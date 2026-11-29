@@ -1,9 +1,28 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // 1. 個人金幣與好友清單：僅已驗證之帳號本人可讀寫
     match /players/{playerId} {
       allow read, write: if request.auth != null
         && request.auth.token.email == (playerId + "@tower.arcade");
+    }
+
+    // 2. 公開名片與在線樓層狀態（不含金幣）：登入玩家可查詢，僅本人可更新
+    match /publicProfiles/{playerId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null
+        && request.auth.token.email == (playerId + "@tower.arcade");
+    }
+
+    // 3. 社群信箱（好友申請 / 回覆 / 房間對戰邀請）：
+    //    - 寄件人可寫入（必須標註本人 fromId）
+    //    - 僅收件人本人可讀取與刪除
+    match /socialInbox/{targetId}/items/{itemId} {
+      allow read, delete: if request.auth != null
+        && request.auth.token.email == (targetId + "@tower.arcade");
+      allow create, update: if request.auth != null
+        && request.resource.data.fromId is string
+        && request.auth.token.email == (request.resource.data.fromId + "@tower.arcade");
     }
   }
 }

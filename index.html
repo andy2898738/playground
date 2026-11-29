@@ -2,9 +2,34 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>遊戲世界大樓 — 雲端金幣與外觀大廳</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="遊戲世界大樓" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#090d1f" />
+  <link rel="manifest" href="manifest.json" />
+  <title>遊戲世界大樓 — 雲端金幣與好友大廳</title>
   <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Noto Sans TC", "PingFang TC", system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    html {
+      font-size: clamp(13px, 0.7vw + 11px, 16px);
+      height: 100dvh;
+      max-height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: #090d1f;
+      -webkit-text-size-adjust: 100%;
+    }
+
     body {
       --bg-sky: linear-gradient(180deg, #090d1f 0%, #141c3b 55%, #1f2954 100%);
       --panel-bg: rgba(18, 25, 52, 0.9);
@@ -16,12 +41,23 @@
       --wall-bg: #1b2444;
       --window-lit: #fde68a;
       --window-dim: #2b3864;
-      min-height: 100dvh;
+      height: 100dvh;
+      max-height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      -webkit-user-select: none;
+      user-select: none;
       background: var(--bg-sky) !important;
       color: var(--text-main) !important;
       transition: background 0.4s ease, color 0.3s ease;
-      padding: clamp(10px, 2vw, 24px);
-      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(6px, 1.1vh, 12px);
+      padding:
+        max(8px, env(safe-area-inset-top))
+        max(10px, env(safe-area-inset-right))
+        max(8px, env(safe-area-inset-bottom))
+        max(10px, env(safe-area-inset-left));
     }
 
     body.day-mode {
@@ -37,65 +73,64 @@
       --window-dim: #94a3b8;
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: "Noto Sans TC", "PingFang TC", system-ui, -apple-system, sans-serif;
-    }
-
-    html {
-      font-size: clamp(14px, 0.9vw + 10px, 17px);
-      background: #090d1f;
-    }
-
     .topbar {
       width: 100%;
       max-width: 1240px;
-      margin: 0 auto clamp(12px, 2vw, 20px);
+      margin: 0 auto;
+      flex-shrink: 0;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px 14px;
+      gap: 6px 10px;
       background: var(--panel-bg);
       border: 1px solid var(--panel-border);
       backdrop-filter: blur(12px);
-      border-radius: 16px;
-      padding: clamp(10px, 1.5vw, 16px) clamp(14px, 2vw, 22px);
+      border-radius: 15px;
+      padding: clamp(7px, 1vh, 12px) clamp(10px, 1.6vw, 18px);
     }
 
     .brand {
       min-width: 0;
-      flex: 1 1 220px;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     .brand h1 {
-      font-size: clamp(1.1rem, 1.5vw, 1.4rem);
-      letter-spacing: 0.04em;
-      line-height: 1.25;
+      font-size: clamp(1rem, 1.4vw, 1.3rem);
+      letter-spacing: 0.03em;
+      line-height: 1.2;
+      white-space: nowrap;
     }
 
     .brand p {
-      font-size: clamp(0.78rem, 0.95vw, 0.88rem);
+      font-size: 0.78rem;
       color: var(--text-sub);
-      margin-top: 3px;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 680px) {
+      .brand p {
+        display: none;
+      }
     }
 
     .top-actions {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       max-width: 100%;
     }
 
     .status-pill {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      font-size: 0.78rem;
-      padding: 6px 10px;
+      gap: 5px;
+      font-size: 0.74rem;
+      padding: 4px 8px;
       border-radius: 999px;
       background: rgba(16, 185, 129, 0.14);
       color: #10b981;
@@ -109,19 +144,25 @@
       border-color: rgba(245, 158, 11, 0.35);
     }
 
+    @media (max-width: 520px) {
+      .status-pill {
+        display: none;
+      }
+    }
+
     .player-badge {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 6px 12px;
-      border-radius: 12px;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 10px;
       background: rgba(56, 189, 248, 0.12);
       border: 2px solid var(--tower-accent);
       cursor: pointer;
-      font-weight: 600;
-      font-size: 0.88rem;
+      font-weight: 700;
+      font-size: 0.82rem;
       color: var(--text-main);
-      max-width: 180px;
+      max-width: 165px;
     }
 
     .player-badge span {
@@ -132,27 +173,27 @@
 
     .player-badge.frame-gold {
       border-color: #fbbf24;
-      box-shadow: 0 0 14px rgba(251, 191, 36, 0.45);
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.45);
       background: linear-gradient(135deg, rgba(251, 191, 36, 0.22), rgba(245, 158, 11, 0.08));
     }
 
     .player-badge.frame-neon {
       border-color: #e879f9;
-      box-shadow: 0 0 14px rgba(232, 121, 249, 0.45);
+      box-shadow: 0 0 12px rgba(232, 121, 249, 0.45);
       background: linear-gradient(135deg, rgba(232, 121, 249, 0.22), rgba(56, 189, 248, 0.12));
     }
 
     .coin-badge {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 6px 12px;
-      border-radius: 12px;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 10px;
       background: rgba(251, 191, 36, 0.16);
       border: 1px solid rgba(251, 191, 36, 0.45);
       color: var(--gold);
-      font-weight: 700;
-      font-size: 0.88rem;
+      font-weight: 800;
+      font-size: 0.84rem;
       cursor: pointer;
       white-space: nowrap;
       transition: transform 0.2s ease;
@@ -165,9 +206,9 @@
     button {
       border: none;
       border-radius: 10px;
-      padding: 8px 13px;
-      font-weight: 600;
-      font-size: 0.86rem;
+      padding: 6px 10px;
+      font-weight: 700;
+      font-size: 0.82rem;
       cursor: pointer;
       white-space: nowrap;
       transition: opacity 0.2s ease, transform 0.15s ease;
@@ -179,7 +220,7 @@
     }
 
     button:disabled {
-      opacity: 0.6;
+      opacity: 0.58;
       cursor: default;
     }
 
@@ -199,19 +240,53 @@
       color: #0f172a;
     }
 
+    .btn-friend {
+      position: relative;
+      background: rgba(99, 102, 241, 0.22);
+      color: var(--text-main);
+      border: 1px solid rgba(129, 140, 248, 0.45);
+    }
+
+    .unread-dot {
+      display: none;
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: #f43f5e;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 900;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 8px rgba(244, 63, 94, 0.65);
+    }
+
+    .unread-dot.show {
+      display: inline-flex;
+    }
+
+    /* 主內容區：鎖定一頁滿版，絕不產生上下捲軸 */
     .main-grid {
       width: 100%;
       max-width: 1240px;
       margin: 0 auto;
+      flex: 1;
+      min-height: 0;
       display: grid;
-      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-      gap: clamp(14px, 2vw, 24px);
-      align-items: start;
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+      gap: clamp(8px, 1.4vw, 18px);
+      align-items: stretch;
     }
 
-    @media (max-width: 900px) {
+    @media (max-width: 820px) and (orientation: portrait) {
       .main-grid {
-        grid-template-columns: minmax(0, 1fr);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
       }
     }
 
@@ -220,13 +295,18 @@
       background: var(--panel-bg);
       border: 1px solid var(--panel-border);
       backdrop-filter: blur(12px);
-      border-radius: 20px;
-      padding: clamp(12px, 1.8vw, 20px);
+      border-radius: 18px;
+      padding: clamp(8px, 1.2vh, 14px);
       min-width: 0;
+      min-height: 0;
+      flex: 1.1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
     }
 
     .tower-wrapper.festive {
-      box-shadow: 0 0 28px rgba(251, 191, 36, 0.28);
+      box-shadow: 0 0 24px rgba(251, 191, 36, 0.28);
       border-color: rgba(251, 191, 36, 0.55);
     }
 
@@ -234,19 +314,22 @@
       text-align: center;
       background: linear-gradient(90deg, #334155, #1e293b);
       color: #f8fafc;
-      padding: 8px 12px;
-      border-radius: 14px 14px 4px 4px;
-      font-size: 0.82rem;
-      letter-spacing: 0.08em;
-      margin-bottom: 10px;
+      padding: clamp(4px, 0.7vh, 7px) 10px;
+      border-radius: 11px 11px 4px 4px;
+      font-size: 0.74rem;
+      letter-spacing: 0.06em;
+      margin-bottom: 6px;
+      flex-shrink: 0;
     }
 
     .tower-body {
+      flex: 1;
+      min-height: 0;
       display: grid;
-      grid-template-columns: minmax(0, 1fr) clamp(58px, 8vw, 82px);
-      gap: 10px;
+      grid-template-columns: minmax(0, 1fr) clamp(50px, 7vw, 72px);
+      gap: 8px;
       background: var(--wall-bg);
-      padding: clamp(8px, 1.2vw, 12px);
+      padding: clamp(6px, 0.9vh, 10px);
       border-radius: 12px;
       align-items: stretch;
     }
@@ -254,22 +337,25 @@
     .floors-column {
       display: flex;
       flex-direction: column-reverse;
-      gap: 8px;
+      gap: clamp(4px, 0.7vh, 8px);
       min-width: 0;
+      min-height: 0;
+      height: 100%;
     }
 
     .floor-row {
+      flex: 1;
+      min-height: 0;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: clamp(9px, 1.2vw, 13px) clamp(10px, 1.4vw, 15px);
-      border-radius: 12px;
+      gap: 8px;
+      padding: 4px clamp(9px, 1.2vw, 14px);
+      border-radius: 10px;
       background: rgba(15, 23, 42, 0.38);
       border: 1px solid rgba(255, 255, 255, 0.1);
       cursor: pointer;
-      min-height: 58px;
-      transition: all 0.2s ease;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
 
     body.day-mode .floor-row {
@@ -290,7 +376,7 @@
     .floor-left {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       min-width: 0;
     }
 
@@ -300,24 +386,25 @@
 
     .floor-tag {
       font-weight: 800;
-      font-size: 0.92rem;
-      min-width: 32px;
+      font-size: 0.88rem;
+      min-width: 28px;
       color: var(--tower-accent);
       flex-shrink: 0;
     }
 
     .floor-title {
       font-weight: 700;
-      font-size: 0.96rem;
+      font-size: 0.9rem;
+      line-height: 1.2;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
     .floor-sub {
-      font-size: 0.76rem;
+      font-size: 0.72rem;
       color: var(--text-sub);
-      margin-top: 2px;
+      margin-top: 1px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -325,13 +412,13 @@
 
     .windows {
       display: flex;
-      gap: 5px;
+      gap: 4px;
       flex-shrink: 0;
     }
 
     .win {
-      width: 12px;
-      height: 18px;
+      width: 10px;
+      height: 15px;
       border-radius: 3px;
       background: var(--window-dim);
     }
@@ -353,63 +440,93 @@
       background: rgba(15, 23, 42, 0.55);
       border: 1px solid rgba(255, 255, 255, 0.15);
       border-radius: 10px;
-      min-height: 256px;
+      min-height: 0;
+      height: 100%;
     }
 
     .elevator-car {
       position: absolute;
-      left: 6px;
-      right: 6px;
-      height: 46px;
+      left: 5px;
+      right: 5px;
+      height: clamp(32px, 19%, 44px);
       border-radius: 8px;
       background: linear-gradient(135deg, #38bdf8, #818cf8);
       color: #0f172a;
       font-weight: 800;
-      font-size: 0.76rem;
+      font-size: 0.72rem;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      line-height: 1.15;
-      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.45);
-      transition: top 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+      line-height: 1.1;
+      box-shadow: 0 4px 12px rgba(56, 189, 248, 0.45);
+      transition: top 0.4s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    /* 右側資訊面板 */
+    /* 右側／下方資訊面板 */
     .inspector {
       background: var(--panel-bg);
       border: 1px solid var(--panel-border);
       backdrop-filter: blur(12px);
-      border-radius: 20px;
-      padding: clamp(14px, 2vw, 22px);
+      border-radius: 18px;
+      padding: clamp(10px, 1.5vh, 18px) clamp(12px, 1.6vw, 20px);
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      justify-content: space-between;
+      gap: clamp(6px, 1vh, 12px);
       min-width: 0;
+      min-height: 0;
+      flex: 0.94;
+      overflow: hidden;
+    }
+
+    .inspector-top {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(5px, 0.8vh, 10px);
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .inspector-head {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     .tags {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 6px;
     }
 
     .tag {
-      font-size: 0.76rem;
-      padding: 4px 10px;
+      font-size: 0.72rem;
+      padding: 2px 8px;
       border-radius: 999px;
       background: rgba(56, 189, 248, 0.15);
       color: var(--tower-accent);
       font-weight: 600;
     }
 
+    .detail-desc {
+      font-size: 0.82rem;
+      line-height: 1.45;
+      color: var(--text-sub);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
     .economy-box {
       background: rgba(15, 23, 42, 0.25);
       border: 1px solid var(--panel-border);
-      border-radius: 14px;
-      padding: 13px;
-      font-size: 0.88rem;
-      line-height: 1.6;
+      border-radius: 12px;
+      padding: clamp(7px, 1vh, 11px) 11px;
+      font-size: 0.8rem;
+      line-height: 1.45;
     }
 
     body.day-mode .economy-box {
@@ -419,24 +536,26 @@
     .action-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 8px;
+      flex-shrink: 0;
     }
 
     .action-row > button {
       white-space: normal;
       text-align: center;
+      padding: 8px 13px;
     }
 
-    /* 彈窗 */
+    /* 彈窗（內部可獨立捲動，不影響主頁一頁鎖定） */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(2, 6, 23, 0.72);
+      background: rgba(2, 6, 23, 0.76);
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 16px;
-      z-index: 50;
+      padding: 14px;
+      z-index: 90;
     }
 
     .modal-backdrop.open {
@@ -445,14 +564,16 @@
 
     .modal-card {
       width: 100%;
-      max-width: 500px;
+      max-width: 480px;
       background: #131c38;
       color: #f8fafc;
       border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 18px;
-      padding: 20px;
-      max-height: 85dvh;
+      padding: 16px;
+      max-height: 86dvh;
       overflow-y: auto;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
     }
 
     .modal-header {
@@ -460,23 +581,26 @@
       justify-content: space-between;
       align-items: center;
       gap: 10px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
 
-    .shop-item {
+    .shop-item,
+    .friend-item {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
-      padding: 12px;
+      gap: 8px;
+      padding: 10px 12px;
       border-radius: 12px;
       background: rgba(255, 255, 255, 0.05);
-      margin-bottom: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      margin-bottom: 8px;
     }
 
-    .shop-item > div {
-      flex: 1 1 200px;
+    .shop-item > div,
+    .friend-item > div {
+      flex: 1 1 180px;
       min-width: 0;
     }
 
@@ -484,21 +608,24 @@
       display: flex;
       justify-content: space-between;
       gap: 10px;
-      padding: 8px 0;
+      padding: 7px 0;
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      font-size: 0.84rem;
+      font-size: 0.82rem;
     }
 
+    /* 16px 防止 iOS Safari 點擊輸入框自動放大畫面 */
     input[type="text"],
     input[type="password"] {
       width: 100%;
-      padding: 10px 12px;
+      padding: 9px 12px;
       border-radius: 10px;
       border: 1px solid rgba(255, 255, 255, 0.2);
-      background: rgba(15, 23, 42, 0.6);
+      background: rgba(15, 23, 42, 0.65);
       color: #fff;
-      margin: 6px 0 12px;
-      font-size: 0.9rem;
+      margin: 5px 0 10px;
+      font-size: 16px;
+      -webkit-user-select: text;
+      user-select: text;
     }
 
     .auth-tabs {
@@ -508,16 +635,16 @@
       background: rgba(15, 23, 42, 0.55);
       padding: 4px;
       border-radius: 12px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       border: 1px solid rgba(255, 255, 255, 0.1);
     }
 
     .auth-tab {
-      padding: 8px 10px;
+      padding: 7px 10px;
       border-radius: 9px;
       background: transparent;
       color: #94a3b8;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       font-weight: 700;
     }
 
@@ -528,20 +655,20 @@
 
     .auth-label {
       display: block;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 700;
       color: #cbd5e1;
     }
 
     .auth-error {
       display: none;
-      padding: 9px 12px;
+      padding: 8px 11px;
       border-radius: 10px;
       background: rgba(244, 63, 94, 0.16);
       border: 1px solid rgba(244, 63, 94, 0.45);
       color: #fda4af;
-      font-size: 0.82rem;
-      margin-bottom: 12px;
+      font-size: 0.8rem;
+      margin-bottom: 10px;
       line-height: 1.45;
     }
 
@@ -553,6 +680,53 @@
       background: rgba(244, 63, 94, 0.2);
       color: #fda4af;
       border: 1px solid rgba(244, 63, 94, 0.4);
+    }
+
+    /* 全站即時對戰邀請橫幅 */
+    .invite-banner {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(94vw, 520px);
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.97), rgba(30, 27, 75, 0.97));
+      border: 1.5px solid rgba(56, 189, 248, 0.65);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65), 0 0 20px rgba(56, 189, 248, 0.25);
+      border-radius: 16px;
+      padding: 11px 14px;
+      z-index: 210;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      color: #f8fafc;
+    }
+
+    .invite-banner.show {
+      display: flex;
+    }
+
+    /* 內嵌全螢幕遊戲舞台（保持 iOS Safari / Android 全螢幕不跳出網址列） */
+    .game-shell-overlay {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100dvh;
+      background: #090d16;
+      z-index: 160;
+      display: none;
+    }
+
+    .game-shell-overlay.active {
+      display: block;
+    }
+
+    .game-shell-overlay iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+      background: #090d16;
     }
 
     /* 電梯前往過場 */
@@ -568,7 +742,7 @@
       gap: 12px;
       padding: 20px;
       text-align: center;
-      z-index: 100;
+      z-index: 190;
       font-size: clamp(1.05rem, 2vw, 1.3rem);
       font-weight: 700;
     }
@@ -579,18 +753,18 @@
 
     .tower-toast {
       position: fixed;
-      top: 18px;
+      top: max(14px, env(safe-area-inset-top));
       left: 50%;
       transform: translateX(-50%) translateY(-10px);
       background: rgba(15, 23, 42, 0.96);
       color: #f8fafc;
       border: 1px solid rgba(56, 189, 248, 0.5);
       border-radius: 14px;
-      padding: 10px 16px;
-      font-size: 0.86rem;
+      padding: 9px 15px;
+      font-size: 0.84rem;
       font-weight: 600;
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
-      z-index: 120;
+      z-index: 220;
       max-width: min(92vw, 460px);
       text-align: center;
       opacity: 0;
@@ -606,25 +780,49 @@
 </head>
 <body>
   <div id="towerToast" class="tower-toast"></div>
+
+  <!-- 跨樓層好友對戰邀請即時通知卡 -->
+  <div id="globalInviteBanner" class="invite-banner">
+    <div style="min-width: 0; flex: 1;">
+      <div id="inviteBannerTitle" style="font-size: 0.86rem; font-weight: 800; color: #38bdf8;">🔔 好友對戰邀請</div>
+      <div id="inviteBannerDesc" style="font-size: 0.76rem; color: #cbd5e1; margin-top: 2px;">邀請你前往 2F《拉密》對戰</div>
+    </div>
+    <div style="display: flex; gap: 6px; flex-shrink: 0;">
+      <button type="button" class="btn-primary" onclick="acceptIncomingGameInvite()">🚀 秒進房</button>
+      <button type="button" class="btn-secondary" onclick="dismissIncomingGameInvite()">略過</button>
+    </div>
+  </div>
+
+  <!-- 全螢幕內嵌小遊戲舞台（避免跳頁導致 iOS Safari 掉出全螢幕與跳出網址列） -->
+  <div id="gameShellOverlay" class="game-shell-overlay">
+    <iframe id="gameShellFrame" title="樓層小遊戲舞台" allow="fullscreen; autoplay; screen-wake-lock; clipboard-write"></iframe>
+  </div>
+
   <header class="topbar">
     <div class="brand">
       <h1>🏢 遊戲世界大樓</h1>
-      <p>跨樓層小遊戲大廳 · 賺金幣、付入場、挑外觀</p>
+      <p>跨樓層小遊戲大廳 · 雲端金幣、好友組隊、挑外觀</p>
     </div>
 
     <div class="top-actions">
       <span id="cloudStatus" class="status-pill">● 雲端連線中</span>
 
-      <button id="playerBadge" class="player-badge" onclick="openPlayerModal()" title="點擊切換玩家">
-        <span>👤 <span id="playerNameLabel">andy</span></span>
+      <button id="playerBadge" class="player-badge" onclick="openPlayerModal()" title="點擊登入或管理帳號">
+        <span>👤 <span id="playerNameLabel">訪客試玩</span></span>
+      </button>
+
+      <button type="button" class="btn-friend" onclick="openFriendsModal()" title="好友名單與對戰邀請">
+        👥 好友
+        <span id="friendUnreadDot" class="unread-dot">0</span>
       </button>
 
       <div id="coinBadge" class="coin-badge" onclick="openWalletModal()" title="查看金幣明細">
         <span>🪙 <span id="coinBalance">500</span></span>
       </div>
 
-      <button class="btn-gold" onclick="openShopModal()">🎨 外觀商店</button>
-      <button class="btn-secondary" onclick="toggleDayNight()">🌓 日夜切換</button>
+      <button class="btn-gold" onclick="openShopModal()">🎨 商店</button>
+      <button class="btn-secondary" onclick="toggleTowerFullscreen()" title="切換全螢幕">⛶</button>
+      <button class="btn-secondary" onclick="toggleDayNight()" title="日夜切換">🌓</button>
     </div>
   </header>
 
@@ -643,15 +841,16 @@
     </section>
 
     <aside class="inspector">
-      <div>
-        <div id="detailFloor" style="font-weight: 800; color: var(--tower-accent); font-size: 0.95rem;">2F</div>
-        <h2 id="detailTitle" style="font-size: clamp(1.25rem, 1.8vw, 1.55rem); margin-top: 2px;">拉密</h2>
+      <div class="inspector-top">
+        <div class="inspector-head">
+          <span id="detailFloor" style="font-weight: 900; color: var(--tower-accent); font-size: 0.95rem;">2F</span>
+          <h2 id="detailTitle" style="font-size: clamp(1.1rem, 1.5vw, 1.4rem);">拉密</h2>
+        </div>
+
+        <div id="detailTags" class="tags"></div>
+        <p id="detailDesc" class="detail-desc"></p>
+        <div id="detailEconomy" class="economy-box"></div>
       </div>
-
-      <div id="detailTags" class="tags"></div>
-      <p id="detailDesc" style="line-height: 1.65; color: var(--text-sub);"></p>
-
-      <div id="detailEconomy" class="economy-box"></div>
 
       <div id="detailActions" class="action-row"></div>
     </aside>
@@ -700,12 +899,12 @@
 
       <!-- 已登入：帳號資訊 / 改暱稱 / 登出 -->
       <div id="authLoggedSection" style="display: none;">
-        <div class="economy-box" style="margin-bottom: 14px;">
+        <div class="economy-box" style="margin-bottom: 12px;">
           <div>🔐 已驗證雲端帳號：<strong id="loggedAccountId" style="color: var(--tower-accent);">andy</strong></div>
-          <div style="font-size: 0.8rem; color: #94a3b8; margin-top: 4px;">已受 Firebase Auth 密碼保護，跨樓層小遊戲自動維持登入狀態。</div>
+          <div style="font-size: 0.78rem; color: #94a3b8; margin-top: 3px;">已受 Firebase Auth 密碼保護，跨樓層小遊戲自動維持登入與好友連線。</div>
         </div>
 
-        <label class="auth-label" for="profileNickInput">顯示暱稱（中英文皆可，對戰時顯示）</label>
+        <label class="auth-label" for="profileNickInput">顯示暱稱（中英文皆可，對戰與好友名單顯示）</label>
         <input id="profileNickInput" type="text" maxlength="12" placeholder="輸入顯示暱稱"
           onkeydown="if(event.key === 'Enter') saveDisplayNickname()" />
 
@@ -717,13 +916,50 @@
     </div>
   </div>
 
+  <!-- 好友系統與跟隨進房彈窗 -->
+  <div id="friendsModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>👥 大樓好友與組隊中心</h3>
+        <button class="btn-secondary" onclick="closeModal('friendsModal')">✕</button>
+      </div>
+
+      <div id="friendsGuestNotice" class="economy-box" style="display: none; margin-bottom: 10px;">
+        🔒 請先登入大樓帳號，即可搜尋代號加好友、查看好友所在樓層與一鍵跟隨進房！
+        <div style="margin-top: 8px;">
+          <button type="button" class="btn-primary" onclick="closeModal('friendsModal'); openPlayerModal();">🔐 立即登入／註冊</button>
+        </div>
+      </div>
+
+      <div id="friendsAuthedContent">
+        <label class="auth-label" for="addFriendInput">輸入好友的大樓帳號代號送出申請</label>
+        <div style="display: flex; gap: 8px; align-items: center; margin: 5px 0 12px;">
+          <input id="addFriendInput" type="text" maxlength="20" placeholder="例如：kevin" style="margin: 0; flex: 1;"
+            onkeydown="if(event.key === 'Enter') sendFriendRequest()" />
+          <button type="button" class="btn-primary" onclick="sendFriendRequest()">➕ 加好友</button>
+        </div>
+
+        <div id="pendingRequestsWrap" style="display: none; margin-bottom: 12px;">
+          <div style="font-size: 0.8rem; font-weight: 800; color: #fbbf24; margin-bottom: 6px;">📩 待確認的好友申請</div>
+          <div id="pendingRequestsList"></div>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+          <span style="font-size: 0.8rem; font-weight: 800; color: #38bdf8;">🟢 我的好友名單（等待室可直接跟隨進房）</span>
+          <button type="button" class="btn-secondary" style="padding: 3px 8px; font-size: 0.72rem;" onclick="refreshFriendsProfiles()">🔄 重新整理</button>
+        </div>
+        <div id="friendsListContainer"></div>
+      </div>
+    </div>
+  </div>
+
   <div id="shopModal" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-header">
         <h3>🎨 大廳外觀商店</h3>
         <button class="btn-secondary" onclick="closeModal('shopModal')">✕</button>
       </div>
-      <p style="font-size: 0.88rem; color: #cbd5e1; margin-bottom: 12px;">目前持有：🪙 <strong id="shopCoins">500</strong></p>
+      <p style="font-size: 0.85rem; color: #cbd5e1; margin-bottom: 10px;">目前持有：🪙 <strong id="shopCoins">500</strong></p>
       <div id="shopList"></div>
     </div>
   </div>
@@ -734,7 +970,7 @@
         <h3>🪙 金幣金庫與收支明細</h3>
         <button class="btn-secondary" onclick="closeModal('walletModal')">✕</button>
       </div>
-      <p style="margin-bottom: 12px;">目前餘額：<strong>🪙 <span id="walletCoins">500</span></strong></p>
+      <p style="margin-bottom: 10px; font-size: 0.88rem;">目前餘額：<strong>🪙 <span id="walletCoins">500</span></strong></p>
       <div id="logList"></div>
     </div>
   </div>
@@ -859,17 +1095,39 @@
       coins: 500,
       equippedFrame: "frame_default",
       ownedItems: ["frame_default"],
+      friends: [],
       lastClaimDate: "",
       logs: [{ floor: "1F", reason: "訪客試玩初始金幣", delta: 500, time: "初始" }]
     };
 
+    const MOCK_PROFILES_KEY = "tower_mock_profiles_v1";
+    const MOCK_INBOX_KEY = "tower_mock_inbox_v1";
+
     let unsubscribeDoc = null;
+    let unsubscribeInbox = null;
+    let presenceHeartbeatTimer = null;
     let db = null;
     let fsApi = null;
     let authInst = null;
     let authApi = null;
     let isOfflineMode = false;
     let toastTimer = null;
+
+    let isEmbeddedGameOpen = false;
+    let embeddedFloorId = "";
+    let pendingFriendRequests = [];
+    let incomingGameInvites = [];
+    let activeBannerInvite = null;
+    const dismissedInviteKeys = new Set();
+
+    function escapeHtmlText(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
 
     function showTowerToast(message) {
       const el = document.getElementById("towerToast");
@@ -943,19 +1201,32 @@
       const saved = safeGetStorage(activeLocalKey());
       if (saved) {
         try {
-          playerData = JSON.parse(saved);
+          const parsed = JSON.parse(saved);
+          playerData = {
+            nickname: isAuthenticated ? playerId : "訪客玩家",
+            coins: 500,
+            equippedFrame: "frame_default",
+            ownedItems: ["frame_default"],
+            friends: [],
+            lastClaimDate: "",
+            logs: [],
+            ...parsed
+          };
         } catch (e) {}
       } else {
+        const defaultFriends = (window.__disableTowerCloudSync && isAuthenticated && playerId === "andy") ? ["kevin"] : [];
         playerData = {
           nickname: isAuthenticated ? (pendingRegisterNickname || playerId) : "訪客玩家",
           coins: 500,
           equippedFrame: "frame_default",
           ownedItems: ["frame_default"],
+          friends: defaultFriends,
           lastClaimDate: "",
           logs: [{ floor: "1F", reason: isAuthenticated ? "新帳號初始金幣" : "訪客試玩初始金幣", delta: 500, time: nowTime() }]
         };
         saveLocalFallback();
       }
+      if (!Array.isArray(playerData.friends)) playerData.friends = [];
       updateCloudStatus();
       renderAll();
     }
@@ -964,30 +1235,324 @@
       safeSetStorage(activeLocalKey(), JSON.stringify(playerData));
     }
 
-    // 沙盒預覽環境專用模擬帳密保險箱（正式環境走真 Firebase Auth）
+    // 沙盒預覽環境專用模擬帳密與好友狀態庫（正式環境走真 Firebase Auth + Firestore）
     function getMockAccounts() {
       try {
         const raw = safeGetStorage(MOCK_ACCOUNTS_KEY);
         if (raw) return JSON.parse(raw);
       } catch (e) {}
-      const seed = { andy: { pwd: "123456", nickname: "andy" } };
+      const seed = {
+        andy: { pwd: "123456", nickname: "andy" },
+        kevin: { pwd: "123456", nickname: "凱文哥" },
+        amy: { pwd: "123456", nickname: "小美" }
+      };
       safeSetStorage(MOCK_ACCOUNTS_KEY, JSON.stringify(seed));
       return seed;
     }
+
+    function getMockProfiles() {
+      try {
+        const raw = safeGetStorage(MOCK_PROFILES_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      const now = Date.now();
+      const seed = {
+        kevin: {
+          accountId: "kevin",
+          nickname: "凱文哥",
+          equippedFrame: "frame_gold",
+          presence: {
+            floor: "2F",
+            gameName: "線上拉密",
+            status: "waiting",
+            roomCode: "668899",
+            entryFee: 100,
+            updatedAt: now
+          }
+        },
+        amy: {
+          accountId: "amy",
+          nickname: "小美",
+          equippedFrame: "frame_neon",
+          presence: {
+            floor: "1F",
+            gameName: "遊戲世界大樓",
+            status: "lobby",
+            roomCode: "",
+            entryFee: 0,
+            updatedAt: now
+          }
+        }
+      };
+      safeSetStorage(MOCK_PROFILES_KEY, JSON.stringify(seed));
+      return seed;
+    }
+
+    function saveMockProfiles(map) {
+      safeSetStorage(MOCK_PROFILES_KEY, JSON.stringify(map || {}));
+    }
+
+    function getMockInboxMap() {
+      try {
+        const raw = safeGetStorage(MOCK_INBOX_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return {};
+    }
+
+    function saveMockInboxMap(map) {
+      safeSetStorage(MOCK_INBOX_KEY, JSON.stringify(map || {}));
+    }
+
+    async function syncPublicPresence(forceProfileFieldsOnly = false) {
+      if (!isAuthenticated || !playerId) return;
+      const baseFields = {
+        accountId: playerId,
+        nickname: (playerData.nickname || "").trim() || playerId,
+        equippedFrame: playerData.equippedFrame || "frame_default"
+      };
+      const payload = (isEmbeddedGameOpen && !forceProfileFieldsOnly)
+        ? null
+        : (isEmbeddedGameOpen
+          ? baseFields
+          : {
+              ...baseFields,
+              presence: {
+                floor: currentFloorId || "1F",
+                gameName: "遊戲世界大樓",
+                status: "lobby",
+                roomCode: "",
+                entryFee: 0,
+                updatedAt: Date.now()
+              }
+            });
+      if (!payload) return;
+
+      if (isOfflineMode || !db || !fsApi) {
+        const map = getMockProfiles();
+        map[playerId] = { ...(map[playerId] || {}), ...payload };
+        saveMockProfiles(map);
+        return;
+      }
+
+      try {
+        await fsApi.setDoc(fsApi.doc(db, "publicProfiles", playerId), payload, { merge: true });
+      } catch (e) {}
+    }
+
+    function startPresenceHeartbeat() {
+      if (presenceHeartbeatTimer) clearInterval(presenceHeartbeatTimer);
+      syncPublicPresence();
+      presenceHeartbeatTimer = setInterval(() => {
+        if (isAuthenticated && document.visibilityState !== "hidden") {
+          syncPublicPresence();
+        }
+      }, 45000);
+    }
+
+    function stopSocialListeners() {
+      if (unsubscribeInbox) {
+        try { unsubscribeInbox(); } catch (e) {}
+        unsubscribeInbox = null;
+      }
+      if (presenceHeartbeatTimer) {
+        clearInterval(presenceHeartbeatTimer);
+        presenceHeartbeatTimer = null;
+      }
+      pendingFriendRequests = [];
+      incomingGameInvites = [];
+      activeBannerInvite = null;
+      updateSocialBadgesAndBanner();
+    }
+
+    async function deleteInboxItem(itemId) {
+      if (!isAuthenticated || !playerId || !itemId) return;
+      if (isOfflineMode || !db || !fsApi) {
+        const all = getMockInboxMap();
+        if (all[playerId]) {
+          delete all[playerId][itemId];
+          saveMockInboxMap(all);
+        }
+        processInboxItems(Object.entries(all[playerId] || {}).map(([id, data]) => ({ id, ...data })));
+        return;
+      }
+      try {
+        await fsApi.deleteDoc(fsApi.doc(db, "socialInbox", playerId, "items", itemId));
+      } catch (e) {}
+    }
+
+    async function processInboxItems(items) {
+      const reqs = [];
+      const invites = [];
+      const now = Date.now();
+
+      for (const item of items) {
+        const fromId = normalizeAccountId(item.fromId);
+        if (!fromId || fromId === playerId) continue;
+
+        if (item.type === "friend_accepted") {
+          if (!(playerData.friends || []).includes(fromId)) {
+            const nextFriends = [...new Set([...(playerData.friends || []), fromId])];
+            playerData.friends = nextFriends;
+            saveLocalFallback();
+            if (!isOfflineMode && db && fsApi) {
+              try {
+                await fsApi.updateDoc(fsApi.doc(db, "players", playerId), {
+                  friends: fsApi.arrayUnion(fromId)
+                });
+              } catch (e) {}
+            }
+            showTowerToast(`🤝 ${item.fromNick || fromId} 已接受你的好友申請！`);
+          }
+          await deleteInboxItem(item.id);
+          if (document.getElementById("friendsModal")?.classList.contains("open")) {
+            refreshFriendsProfiles();
+          }
+          continue;
+        }
+
+        if (item.type === "friend_removed") {
+          if ((playerData.friends || []).includes(fromId)) {
+            playerData.friends = (playerData.friends || []).filter((f) => f !== fromId);
+            saveLocalFallback();
+            if (!isOfflineMode && db && fsApi) {
+              try {
+                await fsApi.updateDoc(fsApi.doc(db, "players", playerId), {
+                  friends: fsApi.arrayRemove(fromId)
+                });
+              } catch (e) {}
+            }
+          }
+          await deleteInboxItem(item.id);
+          if (document.getElementById("friendsModal")?.classList.contains("open")) {
+            refreshFriendsProfiles();
+          }
+          continue;
+        }
+
+        if (item.type === "friend_request") {
+          if ((playerData.friends || []).includes(fromId)) {
+            await deleteInboxItem(item.id);
+          } else {
+            reqs.push(item);
+          }
+          continue;
+        }
+
+        if (item.type === "game_invite") {
+          const ageMs = now - Number(item.createdAt || 0);
+          if (ageMs <= 120000 && item.roomCode) {
+            invites.push(item);
+          } else if (ageMs > 600000) {
+            deleteInboxItem(item.id);
+          }
+        }
+      }
+
+      reqs.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+      invites.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+      pendingFriendRequests = reqs;
+      incomingGameInvites = invites;
+      updateSocialBadgesAndBanner();
+      if (document.getElementById("friendsModal")?.classList.contains("open")) {
+        renderPendingFriendRequests();
+      }
+    }
+
+    function subscribeSocialInbox() {
+      if (unsubscribeInbox) {
+        try { unsubscribeInbox(); } catch (e) {}
+        unsubscribeInbox = null;
+      }
+      if (!isAuthenticated || !playerId) {
+        stopSocialListeners();
+        return;
+      }
+      startPresenceHeartbeat();
+
+      if (isOfflineMode || !db || !fsApi) {
+        const all = getMockInboxMap();
+        const list = Object.entries(all[playerId] || {}).map(([id, data]) => ({ id, ...data }));
+        processInboxItems(list);
+        return;
+      }
+
+      const colRef = fsApi.collection(db, "socialInbox", playerId, "items");
+      unsubscribeInbox = fsApi.onSnapshot(colRef, (snap) => {
+        const list = [];
+        snap.forEach((d) => list.push({ id: d.id, ...(d.data() || {}) }));
+        processInboxItems(list);
+      }, () => {});
+    }
+
+    function updateSocialBadgesAndBanner() {
+      const dot = document.getElementById("friendUnreadDot");
+      const freshInvites = incomingGameInvites.filter(
+        (inv) => !dismissedInviteKeys.has(`${inv.id}_${inv.createdAt || 0}`)
+      );
+      const unreadCount = pendingFriendRequests.length + freshInvites.length;
+      if (dot) {
+        dot.textContent = unreadCount > 9 ? "9+" : String(unreadCount);
+        dot.classList.toggle("show", isAuthenticated && unreadCount > 0);
+      }
+
+      const banner = document.getElementById("globalInviteBanner");
+      if (!banner) return;
+      if (!isAuthenticated || isEmbeddedGameOpen || freshInvites.length === 0) {
+        activeBannerInvite = null;
+        banner.classList.remove("show");
+        return;
+      }
+
+      const top = freshInvites[0];
+      activeBannerInvite = top;
+      const titleEl = document.getElementById("inviteBannerTitle");
+      const descEl = document.getElementById("inviteBannerDesc");
+      if (titleEl) {
+        titleEl.textContent = `🔔 ${top.fromNick || top.fromId} 邀請你組隊對戰！`;
+      }
+      if (descEl) {
+        const feeText = top.entryFee ? ` · 底注 ${top.entryFee} 幣` : "";
+        descEl.textContent = `${top.floor || "2F"}《${top.gameName || "線上拉密"}》· 房號 ${top.roomCode}${feeText}`;
+      }
+      banner.classList.add("show");
+    }
+
+    window.acceptIncomingGameInvite = async function () {
+      const inv = activeBannerInvite;
+      if (!inv) return;
+      dismissedInviteKeys.add(`${inv.id}_${inv.createdAt || 0}`);
+      await deleteInboxItem(inv.id);
+      updateSocialBadgesAndBanner();
+      document.querySelectorAll(".modal-backdrop.open").forEach((m) => m.classList.remove("open"));
+      window.enterFloor(inv.floor || "2F", inv.roomCode || "");
+    };
+
+    window.dismissIncomingGameInvite = async function () {
+      const inv = activeBannerInvite;
+      if (!inv) return;
+      dismissedInviteKeys.add(`${inv.id}_${inv.createdAt || 0}`);
+      await deleteInboxItem(inv.id);
+      updateSocialBadgesAndBanner();
+    };
 
     async function initCloudConnection() {
       if (window.__disableTowerCloudSync) {
         isOfflineMode = true;
         getMockAccounts();
+        getMockProfiles();
         const mockSession = normalizeAccountId(safeGetStorage(MOCK_SESSION_KEY));
         if (mockSession && isValidAccountId(mockSession)) {
           isAuthenticated = true;
           playerId = mockSession;
+          loadLocalFallback();
+          subscribeSocialInbox();
         } else {
           isAuthenticated = false;
           playerId = guestId;
+          stopSocialListeners();
+          loadLocalFallback();
         }
-        loadLocalFallback();
         return;
       }
       try {
@@ -1012,9 +1577,11 @@
             isAuthenticated = true;
             playerId = accId;
             subscribePlayer();
+            subscribeSocialInbox();
           } else {
             isAuthenticated = false;
             playerId = guestId;
+            stopSocialListeners();
             loadLocalFallback();
           }
         });
@@ -1022,6 +1589,7 @@
         isOfflineMode = true;
         isAuthenticated = false;
         playerId = guestId;
+        stopSocialListeners();
         loadLocalFallback();
       }
     }
@@ -1047,10 +1615,12 @@
             coins: 0,
             equippedFrame: "frame_default",
             ownedItems: ["frame_default"],
+            friends: [],
             lastClaimDate: "",
             logs: [],
             ...cloudData
           };
+          if (!Array.isArray(playerData.friends)) playerData.friends = [];
           if (pendingRegisterNickname && cloudData.nickname !== pendingRegisterNickname) {
             playerData.nickname = pendingRegisterNickname;
             pendingRegisterNickname = "";
@@ -1060,6 +1630,7 @@
           }
           saveLocalFallback();
           renderAll();
+          syncPublicPresence(true);
           if (playerData.coins !== prevCoins) {
             bumpCoins();
           }
@@ -1071,10 +1642,12 @@
             coins: 500,
             equippedFrame: "frame_default",
             ownedItems: ["frame_default"],
+            friends: [],
             lastClaimDate: "",
             logs: [{ floor: "1F", reason: "建立雲端玩家帳號", delta: 500, time: nowTime() }]
           };
           await fsApi.setDoc(ref, initial);
+          syncPublicPresence();
         }
       }, (err) => {
         if (err && err.code === "permission-denied") {
@@ -1138,7 +1711,7 @@
       if (ok) showTowerToast(`🆘 已領取破產救濟金 +${RELIEF_AMOUNT} 幣！`);
     };
 
-    window.enterFloor = async function (floorId) {
+    window.enterFloor = async function (floorId, joinRoomCode = "") {
       const floor = FLOORS.find((f) => f.id === floorId);
       if (!floor || !floor.open || !floor.url) return;
 
@@ -1155,6 +1728,10 @@
         if (!ok) return;
       }
 
+      currentFloorId = floor.id;
+      renderTower();
+      renderInspector();
+
       const overlay = document.getElementById("elevatorOverlay");
       document.getElementById("targetFloorLabel").textContent = floor.id;
       overlay.classList.add("active");
@@ -1162,18 +1739,59 @@
       const targetUrl = new URL(floor.url);
       targetUrl.searchParams.set("floor", floor.id);
       targetUrl.searchParams.set("hub", window.location.origin + window.location.pathname);
+      targetUrl.searchParams.set("embedded", "1");
+      const cleanJoin = String(joinRoomCode || "").trim();
+      if (/^\d{6}$/.test(cleanJoin)) {
+        targetUrl.searchParams.set("join", cleanJoin);
+      }
 
       if (typeof window.__onPreviewEnterFloor === "function") {
         setTimeout(() => {
           overlay.classList.remove("active");
-          window.__onPreviewEnterFloor(floor, targetUrl.toString());
-        }, 750);
+          window.__onPreviewEnterFloor(floor, targetUrl.toString(), cleanJoin);
+        }, 650);
+        return;
+      }
+
+      // 使用同網域內嵌全螢幕遊戲舞台，防止 iOS Safari 跳頁時掉出全螢幕與彈出底部網址列
+      const shell = document.getElementById("gameShellOverlay");
+      const frame = document.getElementById("gameShellFrame");
+      if (shell && frame) {
+        isEmbeddedGameOpen = true;
+        embeddedFloorId = floor.id;
+        updateSocialBadgesAndBanner();
+        frame.src = targetUrl.toString();
+        shell.classList.add("active");
+        setTimeout(() => {
+          overlay.classList.remove("active");
+          try { frame.focus(); } catch (e) {}
+        }, 650);
         return;
       }
 
       setTimeout(() => {
         window.location.href = targetUrl.toString();
-      }, 750);
+      }, 650);
+    };
+
+    window.exitEmbeddedGame = function (targetFloor = "2F") {
+      const shell = document.getElementById("gameShellOverlay");
+      const frame = document.getElementById("gameShellFrame");
+      if (shell) shell.classList.remove("active");
+      if (frame) frame.src = "about:blank";
+      isEmbeddedGameOpen = false;
+      const nextF = String(targetFloor || embeddedFloorId || "2F").toUpperCase();
+      if (FLOORS.some((f) => f.id === nextF)) {
+        currentFloorId = nextF;
+      }
+      embeddedFloorId = "";
+      if (!isAuthenticated || isOfflineMode) {
+        loadLocalFallback();
+      } else {
+        renderAll();
+      }
+      syncPublicPresence();
+      updateSocialBadgesAndBanner();
     };
 
     window.buyOrEquip = async function (itemId) {
@@ -1203,6 +1821,7 @@
         } else {
           await fsApi.updateDoc(fsApi.doc(db, "players", playerId), { equippedFrame: item.id });
         }
+        syncPublicPresence(true);
       }
     };
 
@@ -1497,6 +2116,7 @@
             saveLocalFallback();
             renderAll();
           }
+          subscribeSocialInbox();
           document.getElementById("authPwdInput").value = "";
           closeModal("playerModal");
           showTowerToast(`🔐 歡迎回來，${playerData.nickname || playerId}！`);
@@ -1538,6 +2158,7 @@
           await fsApi.updateDoc(fsApi.doc(db, "players", playerId), { nickname: cleaned });
         } catch (e) {}
       }
+      syncPublicPresence(true);
       closeModal("playerModal");
       showTowerToast(`✨ 顯示暱稱已更新為「${cleaned}」`);
     };
@@ -1547,6 +2168,7 @@
         safeSetStorage(MOCK_SESSION_KEY, "");
         isAuthenticated = false;
         playerId = guestId;
+        stopSocialListeners();
         loadLocalFallback();
         closeModal("playerModal");
         showTowerToast("🚪 已登出雲端帳號，切換回訪客模式");
@@ -1555,8 +2177,311 @@
       if (authInst && authApi) {
         try { await authApi.signOut(authInst); } catch (e) {}
       }
+      stopSocialListeners();
       closeModal("playerModal");
       showTowerToast("🚪 已安全登出帳號");
+    };
+
+    async function fetchPublicProfile(targetId) {
+      const cleanId = normalizeAccountId(targetId);
+      if (!cleanId) return null;
+      if (isOfflineMode || !db || !fsApi) {
+        const profiles = getMockProfiles();
+        if (profiles[cleanId]) return profiles[cleanId];
+        const accounts = getMockAccounts();
+        if (accounts[cleanId]) {
+          return {
+            accountId: cleanId,
+            nickname: accounts[cleanId].nickname || cleanId,
+            equippedFrame: "frame_default",
+            presence: { floor: "1F", gameName: "遊戲世界大樓", status: "offline", updatedAt: 0 }
+          };
+        }
+        return null;
+      }
+      try {
+        const snap = await fsApi.getDoc(fsApi.doc(db, "publicProfiles", cleanId));
+        return snap.exists() ? { accountId: cleanId, ...(snap.data() || {}) } : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function pushInboxItemToTarget(targetId, itemId, payload) {
+      const cleanTarget = normalizeAccountId(targetId);
+      if (!cleanTarget || !itemId) return false;
+      if (isOfflineMode || !db || !fsApi) {
+        const all = getMockInboxMap();
+        if (!all[cleanTarget]) all[cleanTarget] = {};
+        all[cleanTarget][itemId] = payload;
+        saveMockInboxMap(all);
+        if (cleanTarget === playerId) {
+          processInboxItems(Object.entries(all[playerId] || {}).map(([id, data]) => ({ id, ...data })));
+        }
+        return true;
+      }
+      await fsApi.setDoc(fsApi.doc(db, "socialInbox", cleanTarget, "items", itemId), payload);
+      return true;
+    }
+
+    function renderPendingFriendRequests() {
+      const wrap = document.getElementById("pendingRequestsWrap");
+      const listEl = document.getElementById("pendingRequestsList");
+      if (!wrap || !listEl) return;
+      if (!isAuthenticated || pendingFriendRequests.length === 0) {
+        wrap.style.display = "none";
+        listEl.innerHTML = "";
+        return;
+      }
+      wrap.style.display = "block";
+      listEl.innerHTML = "";
+      pendingFriendRequests.forEach((req) => {
+        const fid = normalizeAccountId(req.fromId);
+        const nick = (req.fromNick || "").trim() || fid;
+        const row = document.createElement("div");
+        row.className = "friend-item";
+        row.innerHTML = `
+          <div>
+            <div style="font-weight: 800; font-size: 0.88rem;">👋 ${escapeHtmlText(nick)} <small style="color:#94a3b8;">(${escapeHtmlText(fid)})</small></div>
+            <div style="font-size: 0.76rem; color: #fbbf24; margin-top: 2px;">想加你為大樓好友</div>
+          </div>
+        `;
+        const btnWrap = document.createElement("div");
+        btnWrap.style.cssText = "display:flex;gap:6px;";
+        const okBtn = document.createElement("button");
+        okBtn.className = "btn-primary";
+        okBtn.style.cssText = "padding:6px 10px;font-size:0.78rem;";
+        okBtn.textContent = "✅ 接受";
+        okBtn.onclick = () => window.respondFriendRequest(fid, true);
+
+        const noBtn = document.createElement("button");
+        noBtn.className = "btn-secondary";
+        noBtn.style.cssText = "padding:6px 10px;font-size:0.78rem;";
+        noBtn.textContent = "略過";
+        noBtn.onclick = () => window.respondFriendRequest(fid, false);
+
+        btnWrap.appendChild(okBtn);
+        btnWrap.appendChild(noBtn);
+        row.appendChild(btnWrap);
+        listEl.appendChild(row);
+      });
+    }
+
+    window.refreshFriendsProfiles = async function () {
+      const container = document.getElementById("friendsListContainer");
+      if (!container) return;
+      if (!isAuthenticated) {
+        container.innerHTML = "";
+        return;
+      }
+      const friendIds = Array.isArray(playerData.friends) ? [...new Set(playerData.friends)] : [];
+      if (friendIds.length === 0) {
+        container.innerHTML = `<div style="padding: 14px; text-align: center; color: #94a3b8; font-size: 0.82rem; background: rgba(15,23,42,0.4); border-radius: 12px;">目前尚無好友，輸入朋友的大樓帳號代號即可送出申請！</div>`;
+        return;
+      }
+
+      container.innerHTML = `<div style="padding: 10px; color: #94a3b8; font-size: 0.8rem;">同步好友樓層狀態中...</div>`;
+      const profiles = await Promise.all(
+        friendIds.map(async (fid) => {
+          const prof = await fetchPublicProfile(fid);
+          return prof || { accountId: fid, nickname: fid, presence: null };
+        })
+      );
+
+      const now = Date.now();
+      profiles.sort((a, b) => {
+        const aOnline = a.presence && (now - Number(a.presence.updatedAt || 0) < 120000 || isOfflineMode) ? 1 : 0;
+        const bOnline = b.presence && (now - Number(b.presence.updatedAt || 0) < 120000 || isOfflineMode) ? 1 : 0;
+        return bOnline - aOnline;
+      });
+
+      container.innerHTML = "";
+      profiles.forEach((prof) => {
+        const fid = normalizeAccountId(prof.accountId);
+        const nick = (prof.nickname || "").trim() || fid;
+        const pres = prof.presence || {};
+        const isOnline = Boolean(
+          pres.updatedAt && (now - Number(pres.updatedAt) < 120000 || (isOfflineMode && pres.status !== "offline"))
+        );
+        const canFollow = isOnline && pres.status === "waiting" && /^\d{6}$/.test(String(pres.roomCode || ""));
+
+        let statusHtml = `<span style="color:#64748b;">⚫ 離線</span>`;
+        if (isOnline) {
+          if (canFollow) {
+            const feeTxt = pres.entryFee ? ` · 底注 ${pres.entryFee} 幣` : "";
+            statusHtml = `<span style="color:#34d399;font-weight:700;">🟢 ${escapeHtmlText(pres.floor || "2F")}《${escapeHtmlText(pres.gameName || "拉密")}》等待室 (房號 ${escapeHtmlText(pres.roomCode)}${escapeHtmlText(feeTxt)})</span>`;
+          } else if (pres.status === "playing") {
+            statusHtml = `<span style="color:#fbbf24;">🎮 ${escapeHtmlText(pres.floor || "2F")}《${escapeHtmlText(pres.gameName || "拉密")}》對戰進行中</span>`;
+          } else {
+            statusHtml = `<span style="color:#38bdf8;">🟢 位於 ${escapeHtmlText(pres.floor || "1F")} ${escapeHtmlText(pres.gameName || "遊戲世界大樓")}</span>`;
+          }
+        }
+
+        const row = document.createElement("div");
+        row.className = "friend-item";
+        row.innerHTML = `
+          <div>
+            <div style="font-weight: 800; font-size: 0.9rem;">${escapeHtmlText(nick)} <small style="color:#94a3b8;">(${escapeHtmlText(fid)})</small></div>
+            <div style="font-size: 0.76rem; margin-top: 3px;">${statusHtml}</div>
+          </div>
+        `;
+
+        const actWrap = document.createElement("div");
+        actWrap.style.cssText = "display:flex;gap:6px;align-items:center;";
+        if (canFollow) {
+          const followBtn = document.createElement("button");
+          followBtn.className = "btn-primary";
+          followBtn.style.cssText = "padding:6px 10px;font-size:0.78rem;";
+          followBtn.textContent = "🛗 跟隨進房";
+          followBtn.onclick = () => window.followFriendRoom(pres.floor || "2F", pres.roomCode);
+          actWrap.appendChild(followBtn);
+        }
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "btn-secondary";
+        delBtn.style.cssText = "padding:6px 9px;font-size:0.74rem;color:#94a3b8;";
+        delBtn.title = "解除好友";
+        delBtn.textContent = "✕";
+        delBtn.onclick = () => window.removeFriend(fid);
+        actWrap.appendChild(delBtn);
+
+        row.appendChild(actWrap);
+        container.appendChild(row);
+      });
+    };
+
+    window.openFriendsModal = function () {
+      const guestNotice = document.getElementById("friendsGuestNotice");
+      const authedContent = document.getElementById("friendsAuthedContent");
+      if (guestNotice) guestNotice.style.display = isAuthenticated ? "none" : "block";
+      if (authedContent) authedContent.style.display = isAuthenticated ? "block" : "none";
+      if (isAuthenticated) {
+        renderPendingFriendRequests();
+        window.refreshFriendsProfiles();
+      }
+      document.getElementById("friendsModal").classList.add("open");
+    };
+
+    window.sendFriendRequest = async function () {
+      if (!isAuthenticated) {
+        showTowerToast("🔒 請先登入大樓帳號才能加好友喔！");
+        return;
+      }
+      const inp = document.getElementById("addFriendInput");
+      const targetId = normalizeAccountId(inp?.value);
+      if (!isValidAccountId(targetId)) {
+        showTowerToast("⚠️ 請輸入正確的好友帳號代號（2～20 碼小寫英數）");
+        return;
+      }
+      if (targetId === playerId) {
+        showTowerToast("😄 這是你自己的帳號代號喔！");
+        return;
+      }
+      if ((playerData.friends || []).includes(targetId)) {
+        showTowerToast(`✅ 「${targetId}」已經在你的好友名單囉！`);
+        return;
+      }
+
+      const targetProf = await fetchPublicProfile(targetId);
+      if (!targetProf) {
+        showTowerToast(`⚠️ 找不到代號「${targetId}」（請確認對方已註冊並登入過大樓）`);
+        return;
+      }
+
+      try {
+        await pushInboxItemToTarget(targetId, `req_${playerId}`, {
+          type: "friend_request",
+          fromId: playerId,
+          fromNick: (playerData.nickname || "").trim() || playerId,
+          createdAt: Date.now()
+        });
+        if (inp) inp.value = "";
+        // 沙盒預覽若輸入示範帳號 amy，自動模擬秒回同意，方便即時體驗
+        if (isOfflineMode && targetId === "amy") {
+          playerData.friends = [...new Set([...(playerData.friends || []), "amy"])];
+          saveLocalFallback();
+          window.refreshFriendsProfiles();
+          showTowerToast("🎉 已向「小美 (amy)」送出申請並示範自動成為好友！");
+          return;
+        }
+        showTowerToast(`📨 已向「${targetProf.nickname || targetId} (${targetId})」送出好友申請！`);
+      } catch (e) {
+        showTowerToast("⚠️ 送出申請失敗，請確認雲端防盜規則已更新至最新版");
+      }
+    };
+
+    window.respondFriendRequest = async function (fromId, accept) {
+      const cleanFrom = normalizeAccountId(fromId);
+      if (!isAuthenticated || !cleanFrom) return;
+      await deleteInboxItem(`req_${cleanFrom}`);
+      if (accept) {
+        playerData.friends = [...new Set([...(playerData.friends || []), cleanFrom])];
+        saveLocalFallback();
+        if (!isOfflineMode && db && fsApi) {
+          try {
+            await fsApi.updateDoc(fsApi.doc(db, "players", playerId), {
+              friends: fsApi.arrayUnion(cleanFrom)
+            });
+          } catch (e) {}
+        }
+        try {
+          await pushInboxItemToTarget(cleanFrom, `ack_${playerId}`, {
+            type: "friend_accepted",
+            fromId: playerId,
+            fromNick: (playerData.nickname || "").trim() || playerId,
+            createdAt: Date.now()
+          });
+        } catch (e) {}
+        showTowerToast(`🎉 已與「${cleanFrom}」成為大樓好友！`);
+      }
+      renderPendingFriendRequests();
+      window.refreshFriendsProfiles();
+    };
+
+    window.removeFriend = async function (fid) {
+      const cleanFid = normalizeAccountId(fid);
+      if (!isAuthenticated || !cleanFid) return;
+      playerData.friends = (playerData.friends || []).filter((id) => id !== cleanFid);
+      saveLocalFallback();
+      if (!isOfflineMode && db && fsApi) {
+        try {
+          await fsApi.updateDoc(fsApi.doc(db, "players", playerId), {
+            friends: fsApi.arrayRemove(cleanFid)
+          });
+        } catch (e) {}
+      }
+      try {
+        await pushInboxItemToTarget(cleanFid, `rem_${playerId}`, {
+          type: "friend_removed",
+          fromId: playerId,
+          createdAt: Date.now()
+        });
+      } catch (e) {}
+      showTowerToast(`已從好友名單移除「${cleanFid}」`);
+      window.refreshFriendsProfiles();
+    };
+
+    window.followFriendRoom = function (floorId, roomCode) {
+      closeModal("friendsModal");
+      window.enterFloor(floorId || "2F", roomCode);
+    };
+
+    window.simulateIncomingInvite = function (roomCode = "668899") {
+      if (!isAuthenticated) {
+        showTowerToast("🔐 請先點右上角登入帳號（例如示範帳密 andy / 123456）再測試好友邀請！");
+        openPlayerModal();
+        return;
+      }
+      pushInboxItemToTarget(playerId, "inv_kevin", {
+        type: "game_invite",
+        fromId: "kevin",
+        fromNick: "凱文哥",
+        floor: "2F",
+        gameName: "線上拉密",
+        roomCode: String(roomCode || "668899"),
+        entryFee: 100,
+        createdAt: Date.now()
+      });
     };
 
     window.openShopModal = function () {
@@ -1570,12 +2495,119 @@
     };
 
     window.closeModal = function (id) {
-      document.getElementById(id).classList.remove("open");
+      document.getElementById(id)?.classList.remove("open");
     };
 
     window.toggleDayNight = function () {
       document.body.classList.toggle("day-mode");
     };
+
+    window.toggleTowerFullscreen = async function () {
+      const doc = document;
+      const docEl = document.documentElement;
+      const isFs = Boolean(doc.fullscreenElement || doc.webkitFullscreenElement);
+      try {
+        if (isFs) {
+          if (doc.exitFullscreen) await doc.exitFullscreen();
+          else if (doc.webkitExitFullscreen) doc.webkitExitFullscreen();
+        } else if (docEl.requestFullscreen) {
+          await docEl.requestFullscreen({ navigationUI: "hide" });
+        } else if (docEl.webkitRequestFullscreen) {
+          docEl.webkitRequestFullscreen();
+        } else {
+          showTowerToast("📱 iPhone Safari 點擊下方「分享 → 加入主畫面」即可永久全螢幕（進 2F 也不會跳出網址列）");
+        }
+      } catch (e) {
+        showTowerToast("📱 iPhone Safari 點擊下方「分享 → 加入主畫面」即可永久全螢幕遊玩！");
+      }
+    };
+
+    // 監聽內嵌樓層小遊戲傳回的大廳導覽訊號（全程不重整頂層頁面，維持全螢幕）
+    window.addEventListener("message", (ev) => {
+      const data = ev && ev.data;
+      if (!data || typeof data !== "object") return;
+      if (data.type === "TOWER_EXIT_GAME") {
+        window.exitEmbeddedGame(data.targetFloor || "2F");
+      } else if (data.type === "TOWER_OPEN_AUTH") {
+        window.exitEmbeddedGame("1F");
+        window.openPlayerModal();
+      }
+    });
+
+    // 全站手機防縮放 + 防邊緣誤滑返回上一頁保護（支援 iOS Safari 與 Android Chrome）
+    (function installTowerMobileGuards() {
+      const preventZoom = (e) => {
+        if (e.cancelable) e.preventDefault();
+      };
+      document.addEventListener("gesturestart", preventZoom, { passive: false });
+      document.addEventListener("gesturechange", preventZoom, { passive: false });
+      document.addEventListener("gestureend", preventZoom, { passive: false });
+
+      document.addEventListener("touchstart", (e) => {
+        if (e.touches && e.touches.length > 1 && e.cancelable) {
+          e.preventDefault();
+        }
+      }, { passive: false });
+
+      document.addEventListener("touchmove", (e) => {
+        if (e.touches && e.touches.length > 1 && e.cancelable) {
+          e.preventDefault();
+        }
+      }, { passive: false });
+
+      let lastTouchEndAt = 0;
+      document.addEventListener("touchend", (e) => {
+        const now = Date.now();
+        if (now - lastTouchEndAt <= 280) {
+          const interactive = e.target && e.target.closest && e.target.closest("button, a, input, select, textarea, .floor-row, .coin-badge, [onclick]");
+          if (!interactive && e.cancelable) {
+            e.preventDefault();
+          }
+        }
+        lastTouchEndAt = now;
+      }, { passive: false });
+
+      // 攔截手機左右極邊緣滑動（避免 iOS/Android 觸發側滑返回上一頁）
+      document.addEventListener("touchstart", (e) => {
+        if (!e.touches || e.touches.length !== 1) return;
+        const x = e.touches[0].clientX;
+        const w = window.innerWidth || 0;
+        if (w > 0 && (x <= 18 || x >= w - 18)) {
+          const interactive = e.target && e.target.closest && e.target.closest("button, input, a, select, textarea");
+          if (!interactive && e.cancelable) {
+            e.preventDefault();
+          }
+        }
+      }, { passive: false });
+
+      let historyGuardArmed = false;
+      function armHistoryGuard() {
+        if (historyGuardArmed) return;
+        try {
+          window.history.pushState({ towerBackLock: 1 }, "", window.location.href);
+          historyGuardArmed = true;
+        } catch (e) {}
+      }
+      armHistoryGuard();
+      window.addEventListener("pointerdown", armHistoryGuard, { passive: true });
+      window.addEventListener("touchstart", armHistoryGuard, { passive: true });
+
+      window.addEventListener("popstate", () => {
+        try {
+          window.history.pushState({ towerBackLock: 1 }, "", window.location.href);
+        } catch (e) {}
+        const openModals = Array.from(document.querySelectorAll(".modal-backdrop.open"));
+        if (openModals.length > 0) {
+          openModals[openModals.length - 1].classList.remove("open");
+          return;
+        }
+        if (isEmbeddedGameOpen) {
+          showTowerToast("🛡️ 遊戲進行中已鎖定返回鍵（欲回大廳請點遊戲內「🏢 大廳」）");
+          return;
+        }
+        showTowerToast("🛡️ 防誤觸保護中，已暫時鎖定手機返回上一頁");
+      });
+    })();
 
     window.addEventListener("storage", (e) => {
       if (e.key === activeLocalKey() && e.newValue && (!db || isOfflineMode)) {
