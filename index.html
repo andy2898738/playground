@@ -522,9 +522,36 @@
     .elevator-transition.active {
       display: flex;
     }
+
+    .tower-toast {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: rgba(15, 23, 42, 0.96);
+      color: #f8fafc;
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      border-radius: 14px;
+      padding: 10px 16px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+      z-index: 120;
+      max-width: min(92vw, 460px);
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .tower-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
   </style>
 </head>
 <body>
+  <div id="towerToast" class="tower-toast"></div>
   <header class="topbar">
     <div class="brand">
       <h1>🏢 遊戲世界大樓</h1>
@@ -617,10 +644,7 @@
     </div>
   </div>
 
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-    import { getFirestore, doc, setDoc, updateDoc, onSnapshot, increment } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-
+  <script>
     const firebaseConfig = {
       apiKey: "AIzaSyBfd5fw0jS1tDwpdUHwOUdxDKyXtHtG2fw",
       authDomain: "playground-e67f0.firebaseapp.com",
@@ -707,14 +731,17 @@
 
     let unsubscribeDoc = null;
     let db = null;
+    let fsApi = null;
     let isOfflineMode = false;
+    let toastTimer = null;
 
-    try {
-      const app = initializeApp(firebaseConfig);
-      db = getFirestore(app);
-    } catch (err) {
-      isOfflineMode = true;
-      updateCloudStatus(false);
+    function showTowerToast(message) {
+      const el = document.getElementById("towerToast");
+      if (!el) return;
+      el.textContent = message;
+      el.classList.add("show");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
     }
 
     function updateCloudStatus(online) {
@@ -754,6 +781,7 @@
           lastClaimDate: "",
           logs: [{ floor: "1F", reason: "新玩家初始金幣", delta: 500, time: nowTime() }]
         };
+        saveLocalFallback();
       }
       renderAll();
     }
@@ -762,19 +790,41 @@
       localStorage.setItem(`tower_player_${playerId}`, JSON.stringify(playerData));
     }
 
+    async function initCloudConnection() {
+      if (window.__disableTowerCloudSync) {
+        isOfflineMode = true;
+        updateCloudStatus(false);
+        return;
+      }
+      try {
+        const [appMod, fsMod] = await Promise.all([
+          import("https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js"),
+          import("https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js")
+        ]);
+        const app = appMod.getApps().length ? appMod.getApps()[0] : appMod.initializeApp(firebaseConfig);
+        db = fsMod.getFirestore(app);
+        fsApi = fsMod;
+        subscribePlayer();
+      } catch (err) {
+        isOfflineMode = true;
+        updateCloudStatus(false);
+        loadLocalFallback();
+      }
+    }
+
     function subscribePlayer() {
       document.getElementById("playerNameLabel").textContent = playerId;
       if (unsubscribeDoc) {
         unsubscribeDoc();
         unsubscribeDoc = null;
       }
-      if (!db || isOfflineMode) {
+      if (!db || !fsApi || isOfflineMode) {
         loadLocalFallback();
         return;
       }
 
-      const ref = doc(db, "players", playerId);
-      unsubscribeDoc = onSnapshot(ref, async (snap) => {
+      const ref = fsApi.doc(db, "players", playerId);
+      unsubscribeDoc = fsApi.onSnapshot(ref, async (snap) => {
         updateCloudStatus(true);
         if (snap.exists()) {
           const prevCoins = playerData.coins;
@@ -787,6 +837,7 @@
             logs: [],
             ...snap.data()
           };
+          saveLocalFallback();
           renderAll();
           if (playerData.coins !== prevCoins) {
             bumpCoins();
@@ -800,7 +851,7 @@
             lastClaimDate: "",
             logs: [{ floor: "1F", reason: "建立雲端玩家帳號", delta: 500, time: nowTime() }]
           };
-          await setDoc(ref, initial);
+          await fsApi.setDoc(ref, initial);
         }
       }, () => {
         isOfflineMode = true;
@@ -811,13 +862,13 @@
 
     async function mutateCoins(delta, floorId, reason) {
       if (playerData.coins + delta < 0) {
-        alert("金幣不足！先到 1F 領取每日簽到補給，或到其他樓層賺取金幣吧。");
+        showTowerToast("🪙 金幣不足！請先至 1F 領取每日簽到或破產救濟金。");
         return false;
       }
       const newLog = { floor: floorId, reason, delta, time: nowTime() };
       const updatedLogs = [newLog, ...(playerData.logs || [])].slice(0, 30);
 
-      if (!db || isOfflineMode) {
+      if (!db || !fsApi || isOfflineMode) {
         playerData.coins += delta;
         playerData.logs = updatedLogs;
         saveLocalFallback();
@@ -826,9 +877,9 @@
         return true;
       }
 
-      const ref = doc(db, "players", playerId);
-      await updateDoc(ref, {
-        coins: increment(delta),
+      const ref = fsApi.doc(db, "players", playerId);
+      await fsApi.updateDoc(ref, {
+        coins: fsApi.increment(delta),
         logs: updatedLogs
       });
       return true;
@@ -837,28 +888,30 @@
     window.claimDailyBonus = async function () {
       const today = todayKey();
       if (playerData.lastClaimDate === today) {
-        alert("今天的簽到獎勵已經領過囉，明天再來領取！");
+        showTowerToast("✅ 今天的簽到獎勵已經領過囉，明天再來領取！");
         return;
       }
 
       const ok = await mutateCoins(100, "1F", "每日簽到領取");
       if (!ok) return;
+      showTowerToast("🎁 已領取每日簽到 +100 幣！");
 
-      if (!db || isOfflineMode) {
+      if (!db || !fsApi || isOfflineMode) {
         playerData.lastClaimDate = today;
         saveLocalFallback();
         renderAll();
       } else {
-        await updateDoc(doc(db, "players", playerId), { lastClaimDate: today });
+        await fsApi.updateDoc(fsApi.doc(db, "players", playerId), { lastClaimDate: today });
       }
     };
 
     window.claimReliefCoins = async function () {
       if (playerData.coins >= RELIEF_THRESHOLD) {
-        alert(`目前持有 ${playerData.coins} 幣（低於 ${RELIEF_THRESHOLD} 幣無法開局時，才需要領取破產救濟金喔！）`);
+        showTowerToast(`🛟 目前持有 ${playerData.coins} 幣（低於 ${RELIEF_THRESHOLD} 幣時開放破產救濟金）`);
         return;
       }
-      await mutateCoins(RELIEF_AMOUNT, "1F", "破產救濟金補助");
+      const ok = await mutateCoins(RELIEF_AMOUNT, "1F", "破產救濟金補助");
+      if (ok) showTowerToast(`🆘 已領取破產救濟金 +${RELIEF_AMOUNT} 幣！`);
     };
 
     window.enterFloor = async function (floorId) {
@@ -866,7 +919,7 @@
       if (!floor || !floor.open || !floor.url) return;
 
       if (floor.minBalance && playerData.coins < floor.minBalance) {
-        alert(`目前僅剩 ${playerData.coins} 幣（低於本層最低開局底注 ${floor.minBalance} 幣）！已為你切換至 1F 大廳接待處，請先領取每日簽到或破產救濟金。`);
+        showTowerToast(`⚠️ 目前僅剩 ${playerData.coins} 幣（不足最低底注 ${floor.minBalance} 幣），已切換至 1F 領取救濟金！`);
         currentFloorId = "1F";
         renderTower();
         renderInspector();
@@ -887,6 +940,14 @@
       targetUrl.searchParams.set("floor", floor.id);
       targetUrl.searchParams.set("hub", window.location.origin + window.location.pathname);
 
+      if (typeof window.__onPreviewEnterFloor === "function") {
+        setTimeout(() => {
+          overlay.classList.remove("active");
+          window.__onPreviewEnterFloor(floor, targetUrl.toString());
+        }, 750);
+        return;
+      }
+
       setTimeout(() => {
         window.location.href = targetUrl.toString();
       }, 750);
@@ -901,22 +962,23 @@
         const ok = await mutateCoins(-item.price, "1F", `購買外觀：${item.name}`);
         if (!ok) return;
         const nextOwned = [...new Set([...(playerData.ownedItems || []), item.id])];
-        if (!db || isOfflineMode) {
+        if (!db || !fsApi || isOfflineMode) {
           playerData.ownedItems = nextOwned;
           saveLocalFallback();
           renderAll();
         } else {
-          await updateDoc(doc(db, "players", playerId), { ownedItems: nextOwned });
+          await fsApi.updateDoc(fsApi.doc(db, "players", playerId), { ownedItems: nextOwned });
         }
+        showTowerToast(`🎨 已購買並啟用「${item.name}」！`);
       }
 
       if (item.type === "frame") {
-        if (!db || isOfflineMode) {
+        if (!db || !fsApi || isOfflineMode) {
           playerData.equippedFrame = item.id;
           saveLocalFallback();
           renderAll();
         } else {
-          await updateDoc(doc(db, "players", playerId), { equippedFrame: item.id });
+          await fsApi.updateDoc(fsApi.doc(db, "players", playerId), { equippedFrame: item.id });
         }
       }
     };
@@ -1134,6 +1196,7 @@
       localStorage.setItem("gameTower_playerId", playerId);
       closeModal("playerModal");
       subscribePlayer();
+      showTowerToast(`👤 已切換玩家代號為「${playerId}」`);
     };
 
     window.openShopModal = function () {
@@ -1163,7 +1226,8 @@
       }
     });
 
-    subscribePlayer();
+    loadLocalFallback();
+    initCloudConnection();
   </script>
 </body>
 </html>
