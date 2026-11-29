@@ -290,93 +290,311 @@
       }
     }
 
-    /* 大樓與景觀電梯區 */
-    .tower-wrapper {
-      background: var(--panel-bg);
-      border: 1px solid var(--panel-border);
-      backdrop-filter: blur(12px);
-      border-radius: 18px;
-      padding: clamp(8px, 1.2vh, 14px);
-      min-width: 0;
-      min-height: 0;
-      flex: 1.1;
-      display: flex;
-      flex-direction: column;
+    /* 天空日夜背景裝飾（太陽雲朵 / 星空明月） */
+    .sky-backdrop {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
       overflow: hidden;
     }
 
-    .tower-wrapper.festive {
-      box-shadow: 0 0 24px rgba(251, 191, 36, 0.28);
-      border-color: rgba(251, 191, 36, 0.55);
+    .sky-celestial {
+      position: absolute;
+      top: clamp(14px, 3vh, 32px);
+      right: clamp(20px, 6vw, 90px);
+      width: clamp(34px, 5vw, 52px);
+      height: clamp(34px, 5vw, 52px);
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fef9c3 0%, #fde047 65%, rgba(250, 204, 21, 0) 100%);
+      box-shadow: 0 0 28px rgba(253, 224, 71, 0.45);
+      opacity: 0.85;
+      transition: all 0.5s ease;
     }
 
-    .tower-roof {
-      text-align: center;
-      background: linear-gradient(90deg, #334155, #1e293b);
-      color: #f8fafc;
-      padding: clamp(4px, 0.7vh, 7px) 10px;
-      border-radius: 11px 11px 4px 4px;
-      font-size: 0.74rem;
-      letter-spacing: 0.06em;
-      margin-bottom: 6px;
+    body:not(.day-mode) .sky-celestial {
+      background: radial-gradient(circle at 32% 32%, #f8fafc 0%, #cbd5e1 62%, rgba(148, 163, 184, 0) 72%);
+      box-shadow: 0 0 22px rgba(226, 232, 240, 0.35);
+    }
+
+    .sky-stars {
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(1.5px 1.5px at 12% 18%, rgba(255,255,255,0.85), transparent),
+        radial-gradient(1.5px 1.5px at 28% 9%, rgba(253,230,138,0.8), transparent),
+        radial-gradient(2px 2px at 46% 22%, rgba(255,255,255,0.75), transparent),
+        radial-gradient(1.5px 1.5px at 67% 12%, rgba(186,230,253,0.85), transparent),
+        radial-gradient(1.5px 1.5px at 83% 26%, rgba(255,255,255,0.75), transparent),
+        radial-gradient(1px 1px at 19% 36%, rgba(255,255,255,0.65), transparent),
+        radial-gradient(1.5px 1.5px at 58% 34%, rgba(255,255,255,0.6), transparent);
+      opacity: 0.9;
+      transition: opacity 0.4s ease;
+    }
+
+    body.day-mode .sky-stars {
+      opacity: 0;
+    }
+
+    .sky-clouds {
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(ellipse 90px 26px at 18% 16%, rgba(255,255,255,0.65), transparent 72%),
+        radial-gradient(ellipse 130px 32px at 54% 12%, rgba(255,255,255,0.55), transparent 72%),
+        radial-gradient(ellipse 100px 28px at 78% 24%, rgba(255,255,255,0.5), transparent 72%);
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+
+    body.day-mode .sky-clouds {
+      opacity: 1;
+    }
+
+    .topbar,
+    .main-grid {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* 大樓建築外觀與景觀電梯區 */
+    .tower-wrapper {
+      position: relative;
+      background:
+        linear-gradient(180deg, rgba(15, 23, 42, 0.28) 0%, rgba(15, 23, 42, 0.58) 82%, rgba(15, 23, 42, 0.82) 100%);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(8px);
+      border-radius: 18px;
+      padding: clamp(5px, 0.9vh, 10px) clamp(10px, 2vw, 24px) 0;
+      min-width: 0;
+      min-height: 0;
+      flex: 1.16;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    body.day-mode .tower-wrapper {
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.32) 0%, rgba(224, 242, 254, 0.62) 84%, rgba(148, 163, 184, 0.45) 100%);
+    }
+
+    /* 遠景城市剪影增添大樓聳立感 */
+    .tower-wrapper::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 16px;
+      height: 42%;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.28;
+      background:
+        linear-gradient(180deg, currentColor 0%, currentColor 100%) 3% 100% / 9% 62% no-repeat,
+        linear-gradient(180deg, currentColor 0%, currentColor 100%) 13% 100% / 7% 44% no-repeat,
+        linear-gradient(180deg, currentColor 0%, currentColor 100%) 82% 100% / 8% 54% no-repeat,
+        linear-gradient(180deg, currentColor 0%, currentColor 100%) 91% 100% / 7% 72% no-repeat;
+      color: #1e293b;
+    }
+
+    body.day-mode .tower-wrapper::before {
+      color: #64748b;
+      opacity: 0.22;
+    }
+
+    .tower-wrapper.festive {
+      box-shadow: 0 0 26px rgba(251, 191, 36, 0.32);
+      border-color: rgba(251, 191, 36, 0.6);
+    }
+
+    /* 摩天大樓本體結構 */
+    .tower-structure {
+      position: relative;
+      z-index: 1;
+      width: min(100%, 500px);
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    /* 頂樓避雷針 + 霓虹招牌塔冠 + 屋簷女兒牆 */
+    .tower-crown {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
       flex-shrink: 0;
     }
 
+    .tower-spire {
+      position: relative;
+      width: 3px;
+      height: clamp(8px, 1.4vh, 15px);
+      background: linear-gradient(180deg, #f43f5e, #94a3b8);
+      border-radius: 2px 2px 0 0;
+    }
+
+    .tower-spire::before {
+      content: "";
+      position: absolute;
+      top: -3px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #fb7185;
+      box-shadow: 0 0 10px #f43f5e, 0 0 18px rgba(244, 63, 94, 0.8);
+    }
+
+    .tower-penthouse {
+      width: 58%;
+      height: clamp(5px, 0.8vh, 8px);
+      background: linear-gradient(90deg, #334155, #475569, #334155);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-bottom: none;
+      border-radius: 5px 5px 0 0;
+    }
+
+    body.day-mode .tower-penthouse {
+      background: linear-gradient(90deg, #64748b, #94a3b8, #64748b);
+      border-color: rgba(15, 23, 42, 0.22);
+    }
+
+    .tower-roof {
+      width: 92%;
+      text-align: center;
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      color: #fde68a;
+      border: 1.5px solid rgba(56, 189, 248, 0.55);
+      border-bottom: none;
+      padding: clamp(3px, 0.55vh, 6px) 10px;
+      border-radius: 7px 7px 0 0;
+      font-size: 0.72rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      box-shadow: 0 -2px 14px rgba(56, 189, 248, 0.22);
+    }
+
+    body.day-mode .tower-roof {
+      background: linear-gradient(180deg, #0284c7 0%, #0369a1 100%);
+      color: #ffffff;
+      border-color: rgba(15, 23, 42, 0.25);
+      box-shadow: 0 2px 8px rgba(2, 132, 199, 0.22);
+    }
+
+    .tower-cornice {
+      width: 100%;
+      height: clamp(5px, 0.75vh, 8px);
+      background: linear-gradient(90deg, #475569 0%, #94a3b8 50%, #475569 100%);
+      border-radius: 3px 3px 0 0;
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.38);
+    }
+
+    body.day-mode .tower-cornice {
+      background: linear-gradient(90deg, #475569 0%, #cbd5e1 50%, #475569 100%);
+    }
+
+    /* 大樓外牆立面與兩側結構樑柱 */
     .tower-body {
       flex: 1;
       min-height: 0;
+      margin: 0 4px;
       display: grid;
-      grid-template-columns: minmax(0, 1fr) clamp(50px, 7vw, 72px);
-      gap: 8px;
-      background: var(--wall-bg);
-      padding: clamp(6px, 0.9vh, 10px);
-      border-radius: 12px;
+      grid-template-columns: minmax(0, 1fr) clamp(48px, 6.8vw, 68px);
+      gap: 7px;
+      background:
+        repeating-linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.03) 0px,
+          rgba(255, 255, 255, 0.03) 2px,
+          transparent 2px,
+          transparent 22px
+        ),
+        linear-gradient(90deg, #16203d 0%, #223056 50%, #151e3a 100%);
+      border-left: 6px solid #334155;
+      border-right: 6px solid #1e293b;
+      padding: clamp(5px, 0.8vh, 9px) clamp(6px, 1vw, 10px);
       align-items: stretch;
+      box-shadow:
+        inset 0 2px 8px rgba(0, 0, 0, 0.45),
+        8px 0 18px rgba(2, 6, 23, 0.42),
+        -4px 0 12px rgba(2, 6, 23, 0.28);
+    }
+
+    body.day-mode .tower-body {
+      background:
+        repeating-linear-gradient(
+          90deg,
+          rgba(15, 23, 42, 0.04) 0px,
+          rgba(15, 23, 42, 0.04) 2px,
+          transparent 2px,
+          transparent 22px
+        ),
+        linear-gradient(90deg, #cbd5e1 0%, #e2e8f0 48%, #94a3b8 100%);
+      border-left-color: #64748b;
+      border-right-color: #475569;
+      box-shadow:
+        inset 0 2px 6px rgba(15, 23, 42, 0.12),
+        8px 4px 18px rgba(15, 23, 42, 0.16);
     }
 
     .floors-column {
       display: flex;
       flex-direction: column-reverse;
-      gap: clamp(4px, 0.7vh, 8px);
+      gap: clamp(4px, 0.65vh, 7px);
       min-width: 0;
       min-height: 0;
       height: 100%;
     }
 
+    /* 每一層樓板與玻璃帷幕窗 */
     .floor-row {
+      position: relative;
       flex: 1;
       min-height: 0;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 4px clamp(9px, 1.2vw, 14px);
-      border-radius: 10px;
-      background: rgba(15, 23, 42, 0.38);
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 3px clamp(8px, 1.1vw, 12px);
+      border-radius: 6px;
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.72) 0%, rgba(30, 41, 59, 0.62) 100%);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-bottom: 3px solid #475569;
       cursor: pointer;
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
     }
 
     body.day-mode .floor-row {
-      background: rgba(255, 255, 255, 0.72);
-      border-color: rgba(15, 23, 42, 0.12);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(241, 245, 249, 0.82) 100%);
+      border-color: rgba(71, 85, 105, 0.26);
+      border-bottom: 3px solid #64748b;
     }
 
     .floor-row.active {
       border-color: var(--tower-accent);
-      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+      border-bottom-color: var(--tower-accent);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35), inset 0 0 14px rgba(56, 189, 248, 0.14);
     }
 
     .floor-row.floor2-gold {
       border-color: #fbbf24;
-      background: linear-gradient(90deg, rgba(251, 191, 36, 0.22), rgba(15, 23, 42, 0.38));
+      border-bottom-color: #d97706;
+      background: linear-gradient(90deg, rgba(251, 191, 36, 0.26), rgba(15, 23, 42, 0.58));
+    }
+
+    body.day-mode .floor-row.floor2-gold {
+      background: linear-gradient(90deg, rgba(254, 240, 138, 0.75), rgba(255, 255, 255, 0.9));
     }
 
     .floor-left {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       min-width: 0;
     }
 
@@ -385,16 +603,21 @@
     }
 
     .floor-tag {
-      font-weight: 800;
-      font-size: 0.88rem;
-      min-width: 28px;
+      font-weight: 900;
+      font-size: 0.82rem;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      min-width: 32px;
+      text-align: center;
       color: var(--tower-accent);
       flex-shrink: 0;
     }
 
     .floor-title {
-      font-weight: 700;
-      font-size: 0.9rem;
+      font-weight: 800;
+      font-size: 0.88rem;
       line-height: 1.2;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -402,7 +625,7 @@
     }
 
     .floor-sub {
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       color: var(--text-sub);
       margin-top: 1px;
       overflow: hidden;
@@ -410,38 +633,135 @@
       white-space: nowrap;
     }
 
+    /* 大樓外牆玻璃窗格（手機與電腦皆顯示，強化真實大樓視覺） */
     .windows {
-      display: flex;
-      gap: 4px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 3px;
+      padding: 3px 4px;
+      border-radius: 4px;
+      background: rgba(2, 6, 23, 0.38);
+      border: 1px solid rgba(148, 163, 184, 0.2);
       flex-shrink: 0;
     }
 
+    body.day-mode .windows {
+      background: rgba(100, 116, 139, 0.2);
+      border-color: rgba(71, 85, 105, 0.25);
+    }
+
     .win {
-      width: 10px;
-      height: 15px;
-      border-radius: 3px;
+      width: 8px;
+      height: 14px;
+      border-radius: 2px;
       background: var(--window-dim);
+      border: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .win.lit {
-      background: var(--window-lit);
-      box-shadow: 0 0 8px rgba(253, 230, 138, 0.5);
+      background: linear-gradient(180deg, #fef08a 0%, #fbbf24 100%);
+      box-shadow: 0 0 8px rgba(253, 230, 138, 0.65);
     }
 
-    @media (max-width: 520px) {
+    body.day-mode .win.lit {
+      background: linear-gradient(180deg, #e0f2fe 0%, #38bdf8 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    @media (max-width: 420px) {
       .windows {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .windows .win:last-child {
         display: none;
       }
     }
 
-    /* 電梯井：完全依樓層百分比自動定位 */
+    /* 透明景觀電梯井（含鋼索導軌） */
     .elevator-shaft {
       position: relative;
-      background: rgba(15, 23, 42, 0.55);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      border-radius: 10px;
+      background:
+        linear-gradient(90deg, transparent 34%, rgba(148, 163, 184, 0.28) 35%, rgba(148, 163, 184, 0.28) 37%, transparent 38%, transparent 62%, rgba(148, 163, 184, 0.28) 63%, rgba(148, 163, 184, 0.28) 65%, transparent 66%),
+        rgba(15, 23, 42, 0.68);
+      border: 1.5px solid rgba(56, 189, 248, 0.35);
+      border-radius: 6px;
       min-height: 0;
       height: 100%;
+      box-shadow: inset 0 0 10px rgba(2, 6, 23, 0.6);
+    }
+
+    body.day-mode .elevator-shaft {
+      background:
+        linear-gradient(90deg, transparent 34%, rgba(71, 85, 105, 0.32) 35%, rgba(71, 85, 105, 0.32) 37%, transparent 38%, transparent 62%, rgba(71, 85, 105, 0.32) 63%, rgba(71, 85, 105, 0.32) 65%, transparent 66%),
+        rgba(224, 242, 254, 0.72);
+      border-color: rgba(2, 132, 199, 0.45);
+      box-shadow: inset 0 0 8px rgba(15, 23, 42, 0.12);
+    }
+
+    /* 1F 大樓正門雨遮、雙開玻璃大門與廣場地基 */
+    .tower-entrance-base {
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+    }
+
+    .tower-lobby-facade {
+      width: calc(100% - 8px);
+      height: clamp(16px, 2.3vh, 24px);
+      background: linear-gradient(90deg, #1e293b 0%, #334155 50%, #1e293b 100%);
+      border-left: 6px solid #334155;
+      border-right: 6px solid #1e293b;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      position: relative;
+    }
+
+    body.day-mode .tower-lobby-facade {
+      background: linear-gradient(90deg, #64748b 0%, #94a3b8 50%, #64748b 100%);
+      border-left-color: #475569;
+      border-right-color: #334155;
+    }
+
+    .tower-awning {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 48%;
+      height: 5px;
+      border-radius: 0 0 4px 4px;
+      background: repeating-linear-gradient(90deg, #0284c7 0 8px, #bae6fd 8px 16px);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
+    }
+
+    .tower-doors {
+      width: 34%;
+      height: calc(100% - 4px);
+      background: linear-gradient(90deg, rgba(56, 189, 248, 0.35) 0%, rgba(253, 230, 138, 0.75) 48%, rgba(15, 23, 42, 0.9) 50%, rgba(253, 230, 138, 0.75) 52%, rgba(56, 189, 248, 0.35) 100%);
+      border: 1.5px solid #94a3b8;
+      border-bottom: none;
+      border-radius: 3px 3px 0 0;
+    }
+
+    body.day-mode .tower-doors {
+      background: linear-gradient(90deg, #bae6fd 0%, #e0f2fe 48%, #475569 50%, #e0f2fe 52%, #bae6fd 100%);
+      border-color: #334155;
+    }
+
+    .tower-plaza-ground {
+      width: calc(100% + 16px);
+      height: clamp(7px, 1vh, 11px);
+      background: linear-gradient(180deg, #475569 0%, #1e293b 100%);
+      border-top: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 4px 4px 0 0;
+    }
+
+    body.day-mode .tower-plaza-ground {
+      background: linear-gradient(180deg, #94a3b8 0%, #64748b 100%);
+      border-top-color: rgba(255, 255, 255, 0.7);
     }
 
     .elevator-car {
@@ -796,6 +1116,11 @@
   </style>
 </head>
 <body>
+  <div class="sky-backdrop" aria-hidden="true">
+    <div class="sky-stars"></div>
+    <div class="sky-clouds"></div>
+    <div class="sky-celestial"></div>
+  </div>
   <div id="towerToast" class="tower-toast"></div>
 
   <!-- 跨樓層好友對戰邀請即時通知卡 -->
@@ -839,20 +1164,34 @@
 
       <button class="btn-gold" onclick="openShopModal()">🎨 商店</button>
       <button class="btn-secondary" onclick="toggleTowerFullscreen()" title="切換全螢幕">⛶</button>
-      <button class="btn-secondary" onclick="toggleDayNight()" title="日夜切換">🌓</button>
+      <button id="dayNightBadge" class="btn-secondary" onclick="toggleDayNight()" title="依現實時間自動切換日夜（06:00～18:00 白天）">☀️ 日間</button>
     </div>
   </header>
 
   <main class="main-grid">
     <section id="towerWrapper" class="tower-wrapper">
-      <div class="tower-roof">▲ ROOFTOP · 遊戲大樓觀景台 ▲</div>
-      <div class="tower-body">
-        <div id="floorsColumn" class="floors-column"></div>
-        <div id="elevatorShaft" class="elevator-shaft">
-          <div id="elevatorCar" class="elevator-car">
-            <span>🛗</span>
-            <span id="elevatorFloorText">2F</span>
+      <div class="tower-structure">
+        <div class="tower-crown">
+          <div class="tower-spire"></div>
+          <div class="tower-penthouse"></div>
+          <div class="tower-roof">🏢 GAME WORLD TOWER · 遊戲世界大樓</div>
+          <div class="tower-cornice"></div>
+        </div>
+        <div class="tower-body">
+          <div id="floorsColumn" class="floors-column"></div>
+          <div id="elevatorShaft" class="elevator-shaft">
+            <div id="elevatorCar" class="elevator-car">
+              <span>🛗</span>
+              <span id="elevatorFloorText">2F</span>
+            </div>
           </div>
+        </div>
+        <div class="tower-entrance-base" aria-hidden="true">
+          <div class="tower-lobby-facade">
+            <div class="tower-awning"></div>
+            <div class="tower-doors"></div>
+          </div>
+          <div class="tower-plaza-ground"></div>
         </div>
       </div>
     </section>
@@ -1887,7 +2226,8 @@
               <div class="floor-sub">${f.open ? (f.entryFee > 0 ? `入場 ${f.entryFee} 幣 · ${f.rewardHint}` : f.rewardHint) : "尚未開張"}</div>
             </div>
           </div>
-          <div class="windows">
+          <div class="windows" aria-hidden="true">
+            <span class="win ${f.open ? "lit" : ""}"></span>
             <span class="win ${f.open ? "lit" : ""}"></span>
             <span class="win ${f.open ? "lit" : ""}"></span>
           </div>
@@ -2543,9 +2883,35 @@
       document.getElementById(id)?.classList.remove("open");
     };
 
+    function isRealWorldDaytime() {
+      const h = Number.isFinite(window.__overrideHour) ? Number(window.__overrideHour) : new Date().getHours();
+      return h >= 6 && h < 18;
+    }
+
+    function syncRealWorldDayNight() {
+      const isDay = isRealWorldDaytime();
+      document.body.classList.toggle("day-mode", isDay);
+      document.documentElement.style.background = isDay ? "#60a5fa" : "#090d1f";
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute("content", isDay ? "#60a5fa" : "#090d1f");
+      const badge = document.getElementById("dayNightBadge");
+      if (badge) {
+        badge.textContent = isDay ? "☀️ 白天" : "🌙 夜晚";
+      }
+      return isDay;
+    }
+    window.syncRealWorldDayNight = syncRealWorldDayNight;
+
     window.toggleDayNight = function () {
-      document.body.classList.toggle("day-mode");
+      const isDay = syncRealWorldDayNight();
+      showTowerToast(isDay ? "☀️ 目前為現實白天時段（06:00～18:00 自動日間畫面）" : "🌙 目前為現實夜晚時段（18:00～06:00 自動夜間畫面）");
     };
+
+    syncRealWorldDayNight();
+    setInterval(syncRealWorldDayNight, 30000);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") syncRealWorldDayNight();
+    });
 
     window.toggleTowerFullscreen = async function () {
       const doc = document;
