@@ -604,6 +604,23 @@
       min-width: 0;
     }
 
+    .friend-item {
+      flex-wrap: nowrap;
+    }
+
+    .friend-item > div:first-child {
+      flex: 1 1 auto;
+    }
+
+    .friend-item > .friend-actions {
+      flex: 0 0 auto;
+      margin-left: auto;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
     .log-item {
       display: flex;
       justify-content: space-between;
@@ -912,6 +929,17 @@
           <button type="button" class="btn-primary" onclick="saveDisplayNickname()">💾 儲存顯示暱稱</button>
           <button type="button" class="btn-danger" onclick="logoutAccount()">🚪 登出帳號</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="removeFriendConfirmModal" class="modal-backdrop" style="z-index:300;">
+    <div class="modal-card" style="max-width:320px;text-align:center;">
+      <h3 style="margin-bottom:8px;">🗑️ 確定要刪除好友嗎？</h3>
+      <p style="font-size:0.86rem;color:#cbd5e1;margin-bottom:14px;">即將解除與 <strong id="removeFriendName"></strong> 的好友關係，對方也會一併移除你。</p>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn-secondary" style="flex:1;" onclick="cancelRemoveFriend()">取消</button>
+        <button type="button" class="btn-primary" style="flex:1;background:#e11d48;" onclick="doRemoveFriend()">確定刪除</button>
       </div>
     </div>
   </div>
@@ -2327,7 +2355,7 @@
         `;
 
         const actWrap = document.createElement("div");
-        actWrap.style.cssText = "display:flex;gap:6px;align-items:center;";
+        actWrap.className = "friend-actions";
         if (canFollow) {
           const followBtn = document.createElement("button");
           followBtn.className = "btn-primary";
@@ -2342,7 +2370,7 @@
         delBtn.style.cssText = "padding:6px 9px;font-size:0.74rem;color:#94a3b8;";
         delBtn.title = "解除好友";
         delBtn.textContent = "✕";
-        delBtn.onclick = () => window.removeFriend(fid);
+        delBtn.onclick = () => window.confirmRemoveFriend(fid, nick);
         actWrap.appendChild(delBtn);
 
         row.appendChild(actWrap);
@@ -2436,6 +2464,23 @@
       }
       renderPendingFriendRequests();
       window.refreshFriendsProfiles();
+    };
+
+    let pendingRemoveFriendId = "";
+    window.confirmRemoveFriend = function (fid, nick) {
+      pendingRemoveFriendId = normalizeAccountId(fid);
+      const nameEl = document.getElementById("removeFriendName");
+      if (nameEl) nameEl.textContent = `${nick || fid}（${pendingRemoveFriendId}）`;
+      document.getElementById("removeFriendConfirmModal").classList.add("open");
+    };
+    window.cancelRemoveFriend = function () {
+      pendingRemoveFriendId = "";
+      document.getElementById("removeFriendConfirmModal").classList.remove("open");
+    };
+    window.doRemoveFriend = async function () {
+      const fid = pendingRemoveFriendId;
+      window.cancelRemoveFriend();
+      if (fid) await window.removeFriend(fid);
     };
 
     window.removeFriend = async function (fid) {
