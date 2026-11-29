@@ -707,7 +707,7 @@
       { id: "festive_tower", name: "大樓慶典燈光特效", price: 300, type: "tower", desc: "讓整棟遊戲大樓外牆散發暖金光暈。" }
     ];
 
-    const memStorage = new Map();
+    const memStorage = window.__sharedArcadeMemStore || (window.__sharedArcadeMemStore = new Map());
     function safeGetStorage(key) {
       try {
         const v = window.localStorage.getItem(key);
