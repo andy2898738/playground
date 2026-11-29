@@ -630,6 +630,9 @@
       appId: "1:135749339497:web:5aeea99672c7ab30df55f8"
     };
 
+    const RELIEF_THRESHOLD = 50;
+    const RELIEF_AMOUNT = 100;
+
     const FLOORS = [
       {
         id: "1F",
@@ -637,19 +640,21 @@
         url: null,
         open: true,
         entryFee: 0,
-        rewardHint: "每日簽到 +100 幣",
-        tags: ["#大廳櫃檯", "#每日補給", "#新手起點"],
-        desc: "遊戲大樓的一樓接待中心，可以在這裡領取每日金幣補給、查看收支紀錄，或前往各樓層挑戰小遊戲。"
+        rewardHint: "每日簽到 +100 · 低於 50 幣領救濟",
+        tags: ["#大廳櫃檯", "#每日補給", "#破產救濟"],
+        desc: "遊戲大樓的一樓接待中心，可以在這裡領取每日簽到補給、破產救濟金、查看收支紀錄，或前往各樓層挑戰小遊戲。"
       },
       {
         id: "2F",
         name: "拉密",
         url: "https://andy2898738.github.io/Rummikub/",
         open: true,
-        entryFee: 50,
-        rewardHint: "獲勝預計 +150 幣",
-        tags: ["#休閒桌遊", "#邏輯推理", "#輕鬆動腦"],
-        desc: "在二樓的桌遊小館來場數字對決，動動腦筋找出最佳出牌組合。"
+        entryFee: 0,
+        minBalance: 50,
+        feeLabel: "開局底注 50 / 100 / 300 幣",
+        rewardHint: "進場免扣費 · 開局底注 50~300 幣",
+        tags: ["#休閒桌遊", "#邏輯推理", "#連線對戰"],
+        desc: "在二樓的桌遊小館來場數字對決！搭電梯進場免扣費，房主可自選 50 / 100 / 300 幣底注，開局時扣除並依名次結算彩池。"
       },
       {
         id: "3F",
@@ -680,8 +685,17 @@
       { id: "festive_tower", name: "大樓慶典燈光特效", price: 300, type: "tower", desc: "讓整棟遊戲大樓外牆散發暖金光暈。" }
     ];
 
-    let currentFloorId = "2F";
-    let playerId = (localStorage.getItem("gameTower_playerId") || "andy").trim().toLowerCase();
+    const urlParams = new URLSearchParams(window.location.search);
+    const urlPlayer = (urlParams.get("player") || "").trim().toLowerCase();
+    if (urlPlayer) {
+      localStorage.setItem("gameTower_playerId", urlPlayer);
+    }
+    const urlFloor = (urlParams.get("floor") || "").trim().toUpperCase();
+
+    let currentFloorId = FLOORS.some((f) => f.id === urlFloor) ? urlFloor : "2F";
+    let playerId = (urlPlayer || localStorage.getItem("gameTower_playerId") || "andy").trim().toLowerCase();
+    localStorage.setItem("gameTower_playerId", playerId);
+
     let playerData = {
       nickname: playerId,
       coins: 500,
@@ -839,9 +853,25 @@
       }
     };
 
+    window.claimReliefCoins = async function () {
+      if (playerData.coins >= RELIEF_THRESHOLD) {
+        alert(`目前持有 ${playerData.coins} 幣（低於 ${RELIEF_THRESHOLD} 幣無法開局時，才需要領取破產救濟金喔！）`);
+        return;
+      }
+      await mutateCoins(RELIEF_AMOUNT, "1F", "破產救濟金補助");
+    };
+
     window.enterFloor = async function (floorId) {
       const floor = FLOORS.find((f) => f.id === floorId);
       if (!floor || !floor.open || !floor.url) return;
+
+      if (floor.minBalance && playerData.coins < floor.minBalance) {
+        alert(`目前僅剩 ${playerData.coins} 幣（低於本層最低開局底注 ${floor.minBalance} 幣）！已為你切換至 1F 大廳接待處，請先領取每日簽到或破產救濟金。`);
+        currentFloorId = "1F";
+        renderTower();
+        renderInspector();
+        return;
+      }
 
       if (floor.entryFee > 0) {
         const ok = await mutateCoins(-floor.entryFee, floor.id, `${floor.name}入場費`);
@@ -855,6 +885,7 @@
       const targetUrl = new URL(floor.url);
       targetUrl.searchParams.set("player", playerId);
       targetUrl.searchParams.set("floor", floor.id);
+      targetUrl.searchParams.set("hub", window.location.origin + window.location.pathname);
 
       setTimeout(() => {
         window.location.href = targetUrl.toString();
@@ -969,7 +1000,9 @@
       if (!floor.open) {
         ecoEl.innerHTML = "此樓層目前尚未開放，未來新增小遊戲時會在此顯示入場費與獎勵。";
       } else if (floor.id === "1F") {
-        ecoEl.innerHTML = "<strong>大廳補給：</strong>每天可在這裡領取 100 遊戲幣（每日限領一次），也能打開外觀商店打扮你的名牌與大樓。";
+        ecoEl.innerHTML = `<strong>每日簽到：</strong>每天可領取 +100 遊戲幣（每日限一次）<br/><strong>破產救濟金：</strong>當金幣低於 ${RELIEF_THRESHOLD} 幣無法開局時，可在此領取 +${RELIEF_AMOUNT} 幣補助！`;
+      } else if (floor.id === "2F") {
+        ecoEl.innerHTML = "<strong>入場規則：</strong>搭電梯進場免扣費 · 房主自選開局底注 50 / 100 / 300 幣<br/><strong>獎勵機制：</strong>4 人總彩池依名次 200% / 100% / 60% / 40% 結算（冠軍淨贏 +100% 底注）";
       } else {
         ecoEl.innerHTML = `<strong>入場費用：</strong>${floor.entryFee} 幣<br/><strong>獎勵機制：</strong>${floor.rewardHint}`;
       }
@@ -985,12 +1018,34 @@
         btn.disabled = claimedToday;
         btn.onclick = window.claimDailyBonus;
         actionsEl.appendChild(btn);
+
+        const eligibleRelief = playerData.coins < RELIEF_THRESHOLD;
+        const reliefBtn = document.createElement("button");
+        reliefBtn.className = eligibleRelief ? "btn-primary" : "btn-secondary";
+        reliefBtn.textContent = eligibleRelief
+          ? `🆘 領取破產救濟金 +${RELIEF_AMOUNT} 幣`
+          : `🛟 破產救濟金（低於 ${RELIEF_THRESHOLD} 幣開放）`;
+        reliefBtn.disabled = !eligibleRelief;
+        reliefBtn.onclick = window.claimReliefCoins;
+        actionsEl.appendChild(reliefBtn);
       } else if (floor.open && floor.url) {
         const btn = document.createElement("button");
         btn.className = "btn-primary";
-        btn.textContent = floor.entryFee > 0 ? `🛗 付 ${floor.entryFee} 幣並搭乘電梯前往` : "🛗 搭乘電梯前往";
+        btn.textContent = floor.entryFee > 0 ? `🛗 付 ${floor.entryFee} 幣並搭乘電梯前往` : "🛗 搭乘電梯前往（進場免扣費）";
         btn.onclick = () => window.enterFloor(floor.id);
         actionsEl.appendChild(btn);
+
+        if (floor.minBalance && playerData.coins < floor.minBalance) {
+          const go1fBtn = document.createElement("button");
+          go1fBtn.className = "btn-gold";
+          go1fBtn.textContent = `🆘 金幣不足 ${floor.minBalance}，先去 1F 領救濟金`;
+          go1fBtn.onclick = () => {
+            currentFloorId = "1F";
+            renderTower();
+            renderInspector();
+          };
+          actionsEl.appendChild(go1fBtn);
+        }
       }
     }
 
@@ -1051,7 +1106,9 @@
     }
 
     function renderAll() {
-      document.getElementById("playerNameLabel").textContent = playerId;
+      const displayName = (playerData.nickname || "").trim() || playerId;
+      document.getElementById("playerNameLabel").textContent =
+        displayName.toLowerCase() === playerId ? playerId : `${displayName} (${playerId})`;
       document.getElementById("coinBalance").textContent = playerData.coins;
 
       const badge = document.getElementById("playerBadge");
@@ -1096,6 +1153,15 @@
     window.toggleDayNight = function () {
       document.body.classList.toggle("day-mode");
     };
+
+    window.addEventListener("storage", (e) => {
+      if (e.key === `tower_player_${playerId}` && e.newValue && (!db || isOfflineMode)) {
+        try {
+          playerData = JSON.parse(e.newValue);
+          renderAll();
+        } catch (err) {}
+      }
+    });
 
     subscribePlayer();
   </script>
