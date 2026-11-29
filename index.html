@@ -489,14 +489,70 @@
       font-size: 0.84rem;
     }
 
-    input[type="text"] {
+    input[type="text"],
+    input[type="password"] {
       width: 100%;
       padding: 10px 12px;
       border-radius: 10px;
       border: 1px solid rgba(255, 255, 255, 0.2);
       background: rgba(15, 23, 42, 0.6);
       color: #fff;
-      margin: 10px 0 14px;
+      margin: 6px 0 12px;
+      font-size: 0.9rem;
+    }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.55);
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .auth-tab {
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .auth-tab.active {
+      background: var(--tower-accent);
+      color: #fff;
+    }
+
+    .auth-label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+
+    .auth-error {
+      display: none;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: rgba(244, 63, 94, 0.16);
+      border: 1px solid rgba(244, 63, 94, 0.45);
+      color: #fda4af;
+      font-size: 0.82rem;
+      margin-bottom: 12px;
+      line-height: 1.45;
+    }
+
+    .auth-error.show {
+      display: block;
+    }
+
+    .btn-danger {
+      background: rgba(244, 63, 94, 0.2);
+      color: #fda4af;
+      border: 1px solid rgba(244, 63, 94, 0.4);
     }
 
     /* 電梯前往過場 */
@@ -609,13 +665,54 @@
   <div id="playerModal" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-header">
-        <h3>切換／建立玩家代號</h3>
+        <h3 id="playerModalTitle">🔐 大樓帳號登入／註冊</h3>
         <button class="btn-secondary" onclick="closeModal('playerModal')">✕</button>
       </div>
-      <p style="font-size: 0.88rem; color: #cbd5e1;">輸入你的玩家代號（英數或暱稱），金幣與外觀會同步到你的 Firebase 帳號：</p>
-      <input id="playerInput" type="text" placeholder="例如：andy" />
-      <div class="action-row">
-        <button class="btn-primary" onclick="savePlayerId()">確認切換</button>
+
+      <!-- 未登入：登入 / 註冊表單 -->
+      <div id="authGuestSection">
+        <div class="auth-tabs">
+          <button type="button" id="tabBtnLogin" class="auth-tab active" onclick="setAuthTab('login')">🔑 登入現有帳號</button>
+          <button type="button" id="tabBtnRegister" class="auth-tab" onclick="setAuthTab('register')">✨ 註冊新帳號</button>
+        </div>
+
+        <label class="auth-label" for="authIdInput">帳號代號（2～20 碼小寫英數，例如 andy）</label>
+        <input id="authIdInput" type="text" maxlength="20" autocomplete="username" placeholder="例如：andy"
+          onkeydown="if(event.key === 'Enter') submitAuthForm()" />
+
+        <label class="auth-label" for="authPwdInput">登入密碼（至少 6 個字元）</label>
+        <input id="authPwdInput" type="password" autocomplete="current-password" placeholder="請輸入至少 6 碼密碼"
+          onkeydown="if(event.key === 'Enter') submitAuthForm()" />
+
+        <div id="authNickWrap" style="display: none;">
+          <label class="auth-label" for="authNickInput">遊戲顯示暱稱（選填，可輸入中文）</label>
+          <input id="authNickInput" type="text" maxlength="12" placeholder="例如：Andy王（留空則同代號）"
+            onkeydown="if(event.key === 'Enter') submitAuthForm()" />
+        </div>
+
+        <div id="authErrorBox" class="auth-error"></div>
+
+        <div class="action-row">
+          <button type="button" id="authSubmitBtn" class="btn-primary" style="flex: 1;" onclick="submitAuthForm()">🔐 登入並同步雲端金幣</button>
+          <button type="button" class="btn-secondary" onclick="closeModal('playerModal')">先以訪客試玩</button>
+        </div>
+      </div>
+
+      <!-- 已登入：帳號資訊 / 改暱稱 / 登出 -->
+      <div id="authLoggedSection" style="display: none;">
+        <div class="economy-box" style="margin-bottom: 14px;">
+          <div>🔐 已驗證雲端帳號：<strong id="loggedAccountId" style="color: var(--tower-accent);">andy</strong></div>
+          <div style="font-size: 0.8rem; color: #94a3b8; margin-top: 4px;">已受 Firebase Auth 密碼保護，跨樓層小遊戲自動維持登入狀態。</div>
+        </div>
+
+        <label class="auth-label" for="profileNickInput">顯示暱稱（中英文皆可，對戰時顯示）</label>
+        <input id="profileNickInput" type="text" maxlength="12" placeholder="輸入顯示暱稱"
+          onkeydown="if(event.key === 'Enter') saveDisplayNickname()" />
+
+        <div class="action-row" style="justify-content: space-between;">
+          <button type="button" class="btn-primary" onclick="saveDisplayNickname()">💾 儲存顯示暱稱</button>
+          <button type="button" class="btn-danger" onclick="logoutAccount()">🚪 登出帳號</button>
+        </div>
       </div>
     </div>
   </div>
@@ -707,6 +804,10 @@
       { id: "festive_tower", name: "大樓慶典燈光特效", price: 300, type: "tower", desc: "讓整棟遊戲大樓外牆散發暖金光暈。" }
     ];
 
+    const TOWER_AUTH_DOMAIN = "tower.arcade";
+    const MOCK_ACCOUNTS_KEY = "tower_mock_accounts_v1";
+    const MOCK_SESSION_KEY = "tower_mock_session_v1";
+
     const memStorage = window.__sharedArcadeMemStore || (window.__sharedArcadeMemStore = new Map());
     function safeGetStorage(key) {
       try {
@@ -723,30 +824,50 @@
       } catch (e) {}
     }
 
+    function normalizeAccountId(raw) {
+      return (raw || "").trim().toLowerCase();
+    }
+    function isValidAccountId(id) {
+      return /^[a-z0-9][a-z0-9_-]{1,19}$/.test(id);
+    }
+    function accountIdToEmail(id) {
+      return `${normalizeAccountId(id)}@${TOWER_AUTH_DOMAIN}`;
+    }
+    function emailToAccountId(email) {
+      if (!email || typeof email !== "string") return "";
+      const at = email.indexOf("@");
+      return at > 0 ? email.slice(0, at).toLowerCase() : email.toLowerCase();
+    }
+
     let urlParams = new URLSearchParams();
     try { urlParams = new URLSearchParams(window.location.search); } catch (e) {}
-    const urlPlayer = (urlParams.get("player") || "").trim().toLowerCase();
-    if (urlPlayer) {
-      safeSetStorage("gameTower_playerId", urlPlayer);
-    }
     const urlFloor = (urlParams.get("floor") || "").trim().toUpperCase();
-
     let currentFloorId = FLOORS.some((f) => f.id === urlFloor) ? urlFloor : "2F";
-    let playerId = (urlPlayer || safeGetStorage("gameTower_playerId") || "andy").trim().toLowerCase();
-    safeSetStorage("gameTower_playerId", playerId);
 
+    let guestId = safeGetStorage("tower_guest_id");
+    if (!guestId) {
+      guestId = "guest_" + Math.random().toString(36).slice(2, 6);
+      safeSetStorage("tower_guest_id", guestId);
+    }
+
+    let isAuthenticated = false;
+    let authTabMode = "login";
+    let pendingRegisterNickname = "";
+    let playerId = guestId;
     let playerData = {
-      nickname: playerId,
+      nickname: "訪客玩家",
       coins: 500,
       equippedFrame: "frame_default",
       ownedItems: ["frame_default"],
       lastClaimDate: "",
-      logs: [{ floor: "1F", reason: "歡迎來到遊戲世界大樓", delta: 500, time: "初始" }]
+      logs: [{ floor: "1F", reason: "訪客試玩初始金幣", delta: 500, time: "初始" }]
     };
 
     let unsubscribeDoc = null;
     let db = null;
     let fsApi = null;
+    let authInst = null;
+    let authApi = null;
     let isOfflineMode = false;
     let toastTimer = null;
 
@@ -756,16 +877,47 @@
       el.textContent = message;
       el.classList.add("show");
       if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 3400);
     }
 
-    function updateCloudStatus(online) {
+    function setAuthError(msg) {
+      const box = document.getElementById("authErrorBox");
+      if (!box) return;
+      box.textContent = msg || "";
+      box.classList.toggle("show", Boolean(msg));
+    }
+
+    function translateAuthError(err) {
+      const code = (err && err.code) || "";
+      if (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found") {
+        return "❌ 帳號代號或密碼錯誤！（若此代號尚未註冊，請切換上方「✨ 註冊新帳號」）";
+      }
+      if (code === "auth/email-already-in-use") {
+        return "⚠️ 此帳號代號已被註冊！請切換至「🔑 登入現有帳號」輸入密碼，或換一個代號。";
+      }
+      if (code === "auth/weak-password") {
+        return "⚠️ 密碼強度不足，請至少輸入 6 個字元。";
+      }
+      if (code === "auth/too-many-requests") {
+        return "⏳ 密碼嘗試次數過多，系統暫時保護鎖定中，請稍後再試。";
+      }
+      if (code === "auth/operation-not-allowed") {
+        return "⚙️ 請先至 Firebase Console「Authentication → Sign-in method」開啟「電子郵件/密碼」！";
+      }
+      return err?.message || "登入驗證失敗，請檢查網路或帳號密碼。";
+    }
+
+    function updateCloudStatus() {
       const el = document.getElementById("cloudStatus");
-      if (online) {
-        el.textContent = "● 已連線雲端";
+      if (!el) return;
+      if (isAuthenticated && !isOfflineMode) {
+        el.textContent = "● 已驗證雲端";
+        el.classList.remove("offline");
+      } else if (isAuthenticated && isOfflineMode) {
+        el.textContent = "● 已登入（預覽）";
         el.classList.remove("offline");
       } else {
-        el.textContent = "● 本機備援模式";
+        el.textContent = "● 訪客未登入";
         el.classList.add("offline");
       }
     }
@@ -783,85 +935,139 @@
       return `${y}-${m}-${day}`;
     }
 
+    function activeLocalKey() {
+      return isAuthenticated ? `tower_player_${playerId}` : `tower_guest_wallet_${guestId}`;
+    }
+
     function loadLocalFallback() {
-      const saved = safeGetStorage(`tower_player_${playerId}`);
+      const saved = safeGetStorage(activeLocalKey());
       if (saved) {
         try {
           playerData = JSON.parse(saved);
         } catch (e) {}
       } else {
         playerData = {
-          nickname: playerId,
+          nickname: isAuthenticated ? (pendingRegisterNickname || playerId) : "訪客玩家",
           coins: 500,
           equippedFrame: "frame_default",
           ownedItems: ["frame_default"],
           lastClaimDate: "",
-          logs: [{ floor: "1F", reason: "新玩家初始金幣", delta: 500, time: nowTime() }]
+          logs: [{ floor: "1F", reason: isAuthenticated ? "新帳號初始金幣" : "訪客試玩初始金幣", delta: 500, time: nowTime() }]
         };
         saveLocalFallback();
       }
+      updateCloudStatus();
       renderAll();
     }
 
     function saveLocalFallback() {
-      safeSetStorage(`tower_player_${playerId}`, JSON.stringify(playerData));
+      safeSetStorage(activeLocalKey(), JSON.stringify(playerData));
+    }
+
+    // 沙盒預覽環境專用模擬帳密保險箱（正式環境走真 Firebase Auth）
+    function getMockAccounts() {
+      try {
+        const raw = safeGetStorage(MOCK_ACCOUNTS_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      const seed = { andy: { pwd: "123456", nickname: "andy" } };
+      safeSetStorage(MOCK_ACCOUNTS_KEY, JSON.stringify(seed));
+      return seed;
     }
 
     async function initCloudConnection() {
       if (window.__disableTowerCloudSync) {
         isOfflineMode = true;
-        updateCloudStatus(false);
+        getMockAccounts();
+        const mockSession = normalizeAccountId(safeGetStorage(MOCK_SESSION_KEY));
+        if (mockSession && isValidAccountId(mockSession)) {
+          isAuthenticated = true;
+          playerId = mockSession;
+        } else {
+          isAuthenticated = false;
+          playerId = guestId;
+        }
+        loadLocalFallback();
         return;
       }
       try {
-        const [appMod, fsMod] = await Promise.all([
+        const [appMod, authMod, fsMod] = await Promise.all([
           import("https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js"),
+          import("https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js"),
           import("https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js")
         ]);
         const app = appMod.getApps().length ? appMod.getApps()[0] : appMod.initializeApp(firebaseConfig);
+        authInst = authMod.getAuth(app);
+        authApi = authMod;
         db = fsMod.getFirestore(app);
         fsApi = fsMod;
-        subscribePlayer();
+
+        authMod.onAuthStateChanged(authInst, (user) => {
+          if (unsubscribeDoc) {
+            try { unsubscribeDoc(); } catch (e) {}
+            unsubscribeDoc = null;
+          }
+          const accId = user ? emailToAccountId(user.email) : "";
+          if (user && accId) {
+            isAuthenticated = true;
+            playerId = accId;
+            subscribePlayer();
+          } else {
+            isAuthenticated = false;
+            playerId = guestId;
+            loadLocalFallback();
+          }
+        });
       } catch (err) {
         isOfflineMode = true;
-        updateCloudStatus(false);
+        isAuthenticated = false;
+        playerId = guestId;
         loadLocalFallback();
       }
     }
 
     function subscribePlayer() {
-      document.getElementById("playerNameLabel").textContent = playerId;
       if (unsubscribeDoc) {
-        unsubscribeDoc();
+        try { unsubscribeDoc(); } catch (e) {}
         unsubscribeDoc = null;
       }
-      if (!db || !fsApi || isOfflineMode) {
+      if (!isAuthenticated || !db || !fsApi || isOfflineMode) {
         loadLocalFallback();
         return;
       }
 
       const ref = fsApi.doc(db, "players", playerId);
       unsubscribeDoc = fsApi.onSnapshot(ref, async (snap) => {
-        updateCloudStatus(true);
+        updateCloudStatus();
         if (snap.exists()) {
           const prevCoins = playerData.coins;
+          const cloudData = snap.data() || {};
           playerData = {
-            nickname: playerId,
+            nickname: pendingRegisterNickname || cloudData.nickname || playerId,
             coins: 0,
             equippedFrame: "frame_default",
             ownedItems: ["frame_default"],
             lastClaimDate: "",
             logs: [],
-            ...snap.data()
+            ...cloudData
           };
+          if (pendingRegisterNickname && cloudData.nickname !== pendingRegisterNickname) {
+            playerData.nickname = pendingRegisterNickname;
+            pendingRegisterNickname = "";
+            try { await fsApi.updateDoc(ref, { nickname: playerData.nickname }); } catch (e) {}
+          } else {
+            pendingRegisterNickname = "";
+          }
           saveLocalFallback();
           renderAll();
           if (playerData.coins !== prevCoins) {
             bumpCoins();
           }
         } else {
+          const initNick = pendingRegisterNickname || playerId;
+          pendingRegisterNickname = "";
           const initial = {
-            nickname: playerId,
+            nickname: initNick,
             coins: 500,
             equippedFrame: "frame_default",
             ownedItems: ["frame_default"],
@@ -870,9 +1076,10 @@
           };
           await fsApi.setDoc(ref, initial);
         }
-      }, () => {
-        isOfflineMode = true;
-        updateCloudStatus(false);
+      }, (err) => {
+        if (err && err.code === "permission-denied") {
+          showTowerToast("🔒 權限受保護，請重新登入帳號驗證身分");
+        }
         loadLocalFallback();
       });
     }
@@ -885,7 +1092,7 @@
       const newLog = { floor: floorId, reason, delta, time: nowTime() };
       const updatedLogs = [newLog, ...(playerData.logs || [])].slice(0, 30);
 
-      if (!db || !fsApi || isOfflineMode) {
+      if (!isAuthenticated || !db || !fsApi || isOfflineMode) {
         playerData.coins += delta;
         playerData.logs = updatedLogs;
         saveLocalFallback();
@@ -913,7 +1120,7 @@
       if (!ok) return;
       showTowerToast("🎁 已領取每日簽到 +100 幣！");
 
-      if (!db || !fsApi || isOfflineMode) {
+      if (!isAuthenticated || !db || !fsApi || isOfflineMode) {
         playerData.lastClaimDate = today;
         saveLocalFallback();
         renderAll();
@@ -953,7 +1160,6 @@
       overlay.classList.add("active");
 
       const targetUrl = new URL(floor.url);
-      targetUrl.searchParams.set("player", playerId);
       targetUrl.searchParams.set("floor", floor.id);
       targetUrl.searchParams.set("hub", window.location.origin + window.location.pathname);
 
@@ -979,7 +1185,7 @@
         const ok = await mutateCoins(-item.price, "1F", `購買外觀：${item.name}`);
         if (!ok) return;
         const nextOwned = [...new Set([...(playerData.ownedItems || []), item.id])];
-        if (!db || !fsApi || isOfflineMode) {
+        if (!isAuthenticated || !db || !fsApi || isOfflineMode) {
           playerData.ownedItems = nextOwned;
           saveLocalFallback();
           renderAll();
@@ -990,7 +1196,7 @@
       }
 
       if (item.type === "frame") {
-        if (!db || !fsApi || isOfflineMode) {
+        if (!isAuthenticated || !db || !fsApi || isOfflineMode) {
           playerData.equippedFrame = item.id;
           saveLocalFallback();
           renderAll();
@@ -1185,9 +1391,16 @@
     }
 
     function renderAll() {
-      const displayName = (playerData.nickname || "").trim() || playerId;
-      document.getElementById("playerNameLabel").textContent =
-        displayName.toLowerCase() === playerId ? playerId : `${displayName} (${playerId})`;
+      const nameEl = document.getElementById("playerNameLabel");
+      if (nameEl) {
+        if (!isAuthenticated) {
+          nameEl.textContent = "訪客試玩（點此登入）";
+        } else {
+          const displayName = (playerData.nickname || "").trim() || playerId;
+          nameEl.textContent =
+            displayName.toLowerCase() === playerId ? `🔐 ${playerId}` : `🔐 ${displayName} (${playerId})`;
+        }
+      }
       document.getElementById("coinBalance").textContent = playerData.coins;
 
       const badge = document.getElementById("playerBadge");
@@ -1201,19 +1414,149 @@
       renderWallet();
     }
 
+    function syncPlayerModalSections() {
+      const guestSec = document.getElementById("authGuestSection");
+      const loggedSec = document.getElementById("authLoggedSection");
+      const titleEl = document.getElementById("playerModalTitle");
+      if (isAuthenticated) {
+        if (guestSec) guestSec.style.display = "none";
+        if (loggedSec) loggedSec.style.display = "block";
+        if (titleEl) titleEl.textContent = "🔐 雲端帳號設定";
+        const accEl = document.getElementById("loggedAccountId");
+        if (accEl) accEl.textContent = playerId;
+        const nickInp = document.getElementById("profileNickInput");
+        if (nickInp) nickInp.value = playerData.nickname || playerId;
+      } else {
+        if (guestSec) guestSec.style.display = "block";
+        if (loggedSec) loggedSec.style.display = "none";
+        if (titleEl) titleEl.textContent = "🔐 大樓帳號登入／註冊";
+        setAuthTab(authTabMode);
+      }
+      setAuthError("");
+    }
+
+    window.setAuthTab = function (mode) {
+      authTabMode = mode === "register" ? "register" : "login";
+      document.getElementById("tabBtnLogin")?.classList.toggle("active", authTabMode === "login");
+      document.getElementById("tabBtnRegister")?.classList.toggle("active", authTabMode === "register");
+      const nickWrap = document.getElementById("authNickWrap");
+      if (nickWrap) nickWrap.style.display = authTabMode === "register" ? "block" : "none";
+      const submitBtn = document.getElementById("authSubmitBtn");
+      if (submitBtn) {
+        submitBtn.textContent = authTabMode === "register" ? "✨ 註冊並領取 500 初始幣" : "🔐 登入並同步雲端金幣";
+      }
+      setAuthError("");
+    };
+
     window.openPlayerModal = function () {
-      document.getElementById("playerInput").value = playerId;
+      syncPlayerModalSections();
       document.getElementById("playerModal").classList.add("open");
     };
 
-    window.savePlayerId = function () {
-      const val = document.getElementById("playerInput").value.trim().toLowerCase();
-      if (!val) return;
-      playerId = val;
-      safeSetStorage("gameTower_playerId", playerId);
+    window.submitAuthForm = async function () {
+      setAuthError("");
+      const idVal = normalizeAccountId(document.getElementById("authIdInput")?.value);
+      const pwdVal = (document.getElementById("authPwdInput")?.value || "").trim();
+      const nickVal = (document.getElementById("authNickInput")?.value || "").trim().slice(0, 12);
+
+      if (!isValidAccountId(idVal)) {
+        setAuthError("⚠️ 帳號代號請使用 2～20 碼小寫英文字母、數字、底線或減號（例如 andy）。");
+        return;
+      }
+      if (pwdVal.length < 6) {
+        setAuthError("⚠️ 密碼長度至少需要 6 個字元。");
+        return;
+      }
+
+      const btn = document.getElementById("authSubmitBtn");
+      if (btn) btn.disabled = true;
+
+      try {
+        if (window.__disableTowerCloudSync) {
+          const accounts = getMockAccounts();
+          if (authTabMode === "register") {
+            if (accounts[idVal]) {
+              setAuthError("⚠️ 此帳號代號已被註冊！請切換至「🔑 登入現有帳號」輸入密碼。");
+              return;
+            }
+            accounts[idVal] = { pwd: pwdVal, nickname: nickVal || idVal };
+            safeSetStorage(MOCK_ACCOUNTS_KEY, JSON.stringify(accounts));
+            pendingRegisterNickname = nickVal || idVal;
+          } else {
+            if (!accounts[idVal] || accounts[idVal].pwd !== pwdVal) {
+              setAuthError("❌ 帳號代號或密碼錯誤！（預覽預設示範帳密：andy / 123456，或可點上方註冊新帳號）");
+              return;
+            }
+          }
+          safeSetStorage(MOCK_SESSION_KEY, idVal);
+          isAuthenticated = true;
+          playerId = idVal;
+          loadLocalFallback();
+          if (nickVal && authTabMode === "register") {
+            playerData.nickname = nickVal;
+            saveLocalFallback();
+            renderAll();
+          }
+          document.getElementById("authPwdInput").value = "";
+          closeModal("playerModal");
+          showTowerToast(`🔐 歡迎回來，${playerData.nickname || playerId}！`);
+          return;
+        }
+
+        if (!authInst || !authApi) {
+          setAuthError("⚠️ 雲端驗證模組載入中或網路離線，請稍候再試。");
+          return;
+        }
+
+        const email = accountIdToEmail(idVal);
+        if (authTabMode === "register") {
+          pendingRegisterNickname = nickVal || idVal;
+          await authApi.createUserWithEmailAndPassword(authInst, email, pwdVal);
+          showTowerToast(`✨ 註冊成功！已登入雲端帳號「${idVal}」`);
+        } else {
+          await authApi.signInWithEmailAndPassword(authInst, email, pwdVal);
+          showTowerToast(`🔐 登入成功！已同步「${idVal}」雲端金幣`);
+        }
+        document.getElementById("authPwdInput").value = "";
+        closeModal("playerModal");
+      } catch (err) {
+        pendingRegisterNickname = "";
+        setAuthError(translateAuthError(err));
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    };
+
+    window.saveDisplayNickname = async function () {
+      const cleaned = (document.getElementById("profileNickInput")?.value || "").trim().slice(0, 12);
+      if (!cleaned) return;
+      playerData.nickname = cleaned;
+      saveLocalFallback();
+      renderAll();
+      if (isAuthenticated && db && fsApi && !isOfflineMode) {
+        try {
+          await fsApi.updateDoc(fsApi.doc(db, "players", playerId), { nickname: cleaned });
+        } catch (e) {}
+      }
       closeModal("playerModal");
-      subscribePlayer();
-      showTowerToast(`👤 已切換玩家代號為「${playerId}」`);
+      showTowerToast(`✨ 顯示暱稱已更新為「${cleaned}」`);
+    };
+
+    window.logoutAccount = async function () {
+      if (window.__disableTowerCloudSync) {
+        safeSetStorage(MOCK_SESSION_KEY, "");
+        isAuthenticated = false;
+        playerId = guestId;
+        loadLocalFallback();
+        closeModal("playerModal");
+        showTowerToast("🚪 已登出雲端帳號，切換回訪客模式");
+        return;
+      }
+      if (authInst && authApi) {
+        try { await authApi.signOut(authInst); } catch (e) {}
+      }
+      closeModal("playerModal");
+      showTowerToast("🚪 已安全登出帳號");
     };
 
     window.openShopModal = function () {
@@ -1235,7 +1578,7 @@
     };
 
     window.addEventListener("storage", (e) => {
-      if (e.key === `tower_player_${playerId}` && e.newValue && (!db || isOfflineMode)) {
+      if (e.key === activeLocalKey() && e.newValue && (!db || isOfflineMode)) {
         try {
           playerData = JSON.parse(e.newValue);
           renderAll();
