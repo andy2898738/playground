@@ -1209,7 +1209,6 @@
 
       <button class="btn-gold" onclick="openShopModal()">🎨 商店</button>
       <button id="installAppBtn" type="button" class="btn-install-app" onclick="triggerInstallApp()" title="將「遊戲世界大樓」安裝至手機桌面">📲 安裝 App</button>
-      <button id="towerFsBtn" class="btn-secondary" onclick="toggleTowerFullscreen(true)" title="全螢幕模式">⛶</button>
       <button id="dayNightBadge" class="btn-secondary" onclick="toggleDayNight()" title="依現實時間自動切換日夜（06:00～18:00 白天）">☀️ 日間</button>
     </div>
   </header>
@@ -2205,9 +2204,7 @@
       }
 
       stopFriendsLiveWatch();
-      if (!manualExitedTowerFs) {
-        requestNativeTowerFullscreenSilent();
-      }
+      requestNativeTowerFullscreenSilent();
       currentFloorId = floor.id;
       renderTower();
       renderInspector();
@@ -3320,9 +3317,8 @@
             userGestureHistoryArmed = true;
           } catch (err) {}
         }
-        // 進入大廳後首次點擊/觸控自動強制切換為原生全螢幕模式
-        const isFsToggleBtn = e?.target?.closest?.("#towerFsBtn");
-        if (!isFsToggleBtn && !manualExitedTowerFs && !isTowerNativeFullscreen()) {
+        // 進入大廳後自動強制維持原生全螢幕模式
+        if (!isTowerNativeFullscreen()) {
           requestNativeTowerFullscreenSilent();
         }
       }
