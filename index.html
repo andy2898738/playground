@@ -1387,7 +1387,7 @@
         </div>
 
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-          <span style="font-size: 0.8rem; font-weight: 800; color: #38bdf8;">🟢 我的好友名單（等待室可直接跟隨進房）</span>
+          <span style="font-size: 0.8rem; font-weight: 800; color: #38bdf8;">🟢 我的好友名單（狀態即時自動同步）</span>
           <button type="button" class="btn-secondary" style="padding: 3px 8px; font-size: 0.72rem;" onclick="refreshFriendsProfiles()">🔄 重新整理</button>
         </div>
         <div id="friendsListContainer"></div>
@@ -1782,6 +1782,35 @@
       } catch (e) {}
     }
 
+    const PRESENCE_HEARTBEAT_MS = 35000;
+    const PRESENCE_ONLINE_TTL_MS = 75000;
+    let hiddenOfflineGraceTimer = null;
+
+    async function markPublicPresenceOffline() {
+      if (!isAuthenticated || !playerId) return;
+      const offlinePayload = {
+        accountId: playerId,
+        presence: {
+          floor: "1F",
+          gameName: "遊戲世界大樓",
+          status: "offline",
+          roomCode: "",
+          entryFee: 0,
+          updatedAt: 0
+        }
+      };
+      if (isOfflineMode || !db || !fsApi) {
+        const map = getMockProfiles();
+        map[playerId] = { ...(map[playerId] || {}), ...offlinePayload };
+        saveMockProfiles(map);
+        return;
+      }
+      try {
+        await fsApi.setDoc(fsApi.doc(db, "publicProfiles", playerId), offlinePayload, { merge: true });
+      } catch (e) {}
+    }
+    window.markPublicPresenceOffline = markPublicPresenceOffline;
+
     function startPresenceHeartbeat() {
       if (presenceHeartbeatTimer) clearInterval(presenceHeartbeatTimer);
       syncPublicPresence();
@@ -1789,10 +1818,15 @@
         if (isAuthenticated && document.visibilityState !== "hidden") {
           syncPublicPresence();
         }
-      }, 45000);
+      }, PRESENCE_HEARTBEAT_MS);
     }
 
     function stopSocialListeners() {
+      stopFriendsLiveWatch();
+      if (hiddenOfflineGraceTimer) {
+        clearTimeout(hiddenOfflineGraceTimer);
+        hiddenOfflineGraceTimer = null;
+      }
       if (unsubscribeInbox) {
         try { unsubscribeInbox(); } catch (e) {}
         unsubscribeInbox = null;
@@ -2170,6 +2204,7 @@
         if (!ok) return;
       }
 
+      stopFriendsLiveWatch();
       if (!manualExitedTowerFs) {
         requestNativeTowerFullscreenSilent();
       }
@@ -2713,7 +2748,17 @@
       });
     }
 
-    window.refreshFriendsProfiles = async function () {
+    let friendsLiveUnsubs = [];
+    let friendsLiveTickTimer = null;
+    let friendsWatchedKey = "";
+    const liveFriendProfilesCache = new Map();
+
+    function isFriendPresenceOnline(pres, now = Date.now()) {
+      if (!pres || pres.status === "offline" || !pres.updatedAt) return false;
+      return (now - Number(pres.updatedAt)) < PRESENCE_ONLINE_TTL_MS || isOfflineMode;
+    }
+
+    function renderFriendsListFromCache() {
       const container = document.getElementById("friendsListContainer");
       if (!container) return;
       if (!isAuthenticated) {
@@ -2726,18 +2771,11 @@
         return;
       }
 
-      container.innerHTML = `<div style="padding: 10px; color: #94a3b8; font-size: 0.8rem;">同步好友樓層狀態中...</div>`;
-      const profiles = await Promise.all(
-        friendIds.map(async (fid) => {
-          const prof = await fetchPublicProfile(fid);
-          return prof || { accountId: fid, nickname: fid, presence: null };
-        })
-      );
-
       const now = Date.now();
+      const profiles = friendIds.map((fid) => liveFriendProfilesCache.get(fid) || { accountId: fid, nickname: fid, presence: null });
       profiles.sort((a, b) => {
-        const aOnline = a.presence && (now - Number(a.presence.updatedAt || 0) < 120000 || isOfflineMode) ? 1 : 0;
-        const bOnline = b.presence && (now - Number(b.presence.updatedAt || 0) < 120000 || isOfflineMode) ? 1 : 0;
+        const aOnline = isFriendPresenceOnline(a.presence, now) ? 1 : 0;
+        const bOnline = isFriendPresenceOnline(b.presence, now) ? 1 : 0;
         return bOnline - aOnline;
       });
 
@@ -2746,9 +2784,7 @@
         const fid = normalizeAccountId(prof.accountId);
         const nick = (prof.nickname || "").trim() || fid;
         const pres = prof.presence || {};
-        const isOnline = Boolean(
-          pres.updatedAt && (now - Number(pres.updatedAt) < 120000 || (isOfflineMode && pres.status !== "offline"))
-        );
+        const isOnline = isFriendPresenceOnline(pres, now);
         const canFollow = isOnline && pres.status === "waiting" && /^\d{6}$/.test(String(pres.roomCode || ""));
 
         let statusHtml = `<span style="color:#64748b;">⚫ 離線</span>`;
@@ -2796,16 +2832,103 @@
       });
     };
 
+    function stopFriendsLiveWatch() {
+      friendsLiveUnsubs.forEach((u) => { try { u(); } catch (e) {} });
+      friendsLiveUnsubs = [];
+      friendsWatchedKey = "";
+      if (friendsLiveTickTimer) {
+        clearInterval(friendsLiveTickTimer);
+        friendsLiveTickTimer = null;
+      }
+    }
+    window.stopFriendsLiveWatch = stopFriendsLiveWatch;
+    window.isFriendsLiveWatchActive = () => Boolean(friendsLiveUnsubs.length > 0 || friendsLiveTickTimer);
+
+    function startFriendsLiveWatch(forceRestart = false) {
+      if (!isAuthenticated) {
+        stopFriendsLiveWatch();
+        return;
+      }
+      const friendIds = Array.isArray(playerData.friends) ? [...new Set(playerData.friends.map(normalizeAccountId).filter(Boolean))] : [];
+      const nextKey = friendIds.slice().sort().join(",");
+      if (!forceRestart && friendsWatchedKey === nextKey && (friendsLiveUnsubs.length > 0 || friendIds.length === 0)) {
+        renderFriendsListFromCache();
+        return;
+      }
+      stopFriendsLiveWatch();
+      friendsWatchedKey = nextKey;
+
+      if (friendIds.length === 0) {
+        renderFriendsListFromCache();
+        return;
+      }
+
+      if (isOfflineMode || !db || !fsApi) {
+        const map = getMockProfiles();
+        friendIds.forEach((fid) => {
+          liveFriendProfilesCache.set(fid, map[fid] || { accountId: fid, nickname: fid, presence: null });
+        });
+        renderFriendsListFromCache();
+      } else {
+        const container = document.getElementById("friendsListContainer");
+        if (container && liveFriendProfilesCache.size === 0) {
+          container.innerHTML = `<div style="padding: 10px; color: #94a3b8; font-size: 0.8rem;">即時連線好友狀態中...</div>`;
+        }
+        friendIds.forEach((fid) => {
+          const ref = fsApi.doc(db, "publicProfiles", fid);
+          const unsub = fsApi.onSnapshot(ref, (snap) => {
+            const data = snap.exists() ? { accountId: fid, ...(snap.data() || {}) } : { accountId: fid, nickname: fid, presence: null };
+            liveFriendProfilesCache.set(fid, data);
+            if (document.getElementById("friendsModal")?.classList.contains("open")) {
+              renderFriendsListFromCache();
+            }
+          }, () => {});
+          friendsLiveUnsubs.push(unsub);
+        });
+      }
+
+      // 僅在視窗開啟期間每 15 秒本地重算一次離線逾時（0 雲端讀取消耗）
+      friendsLiveTickTimer = setInterval(() => {
+        if (!document.getElementById("friendsModal")?.classList.contains("open")) {
+          stopFriendsLiveWatch();
+          return;
+        }
+        if (isOfflineMode || !db || !fsApi) {
+          const map = getMockProfiles();
+          friendIds.forEach((fid) => {
+            liveFriendProfilesCache.set(fid, map[fid] || { accountId: fid, nickname: fid, presence: null });
+          });
+        }
+        renderFriendsListFromCache();
+      }, 15000);
+    }
+
+    window.refreshFriendsProfiles = async function () {
+      const modalOpen = document.getElementById("friendsModal")?.classList.contains("open");
+      if (modalOpen) {
+        startFriendsLiveWatch(true);
+        return;
+      }
+      const friendIds = Array.isArray(playerData.friends) ? [...new Set(playerData.friends)] : [];
+      await Promise.all(
+        friendIds.map(async (fid) => {
+          const prof = await fetchPublicProfile(fid);
+          liveFriendProfilesCache.set(fid, prof || { accountId: fid, nickname: fid, presence: null });
+        })
+      );
+      renderFriendsListFromCache();
+    };
+
     window.openFriendsModal = function () {
       const guestNotice = document.getElementById("friendsGuestNotice");
       const authedContent = document.getElementById("friendsAuthedContent");
       if (guestNotice) guestNotice.style.display = isAuthenticated ? "none" : "block";
       if (authedContent) authedContent.style.display = isAuthenticated ? "block" : "none";
+      document.getElementById("friendsModal").classList.add("open");
       if (isAuthenticated) {
         renderPendingFriendRequests();
-        window.refreshFriendsProfiles();
+        startFriendsLiveWatch(true);
       }
-      document.getElementById("friendsModal").classList.add("open");
     };
 
     window.sendFriendRequest = async function () {
@@ -2959,6 +3082,9 @@
 
     window.closeModal = function (id) {
       document.getElementById(id)?.classList.remove("open");
+      if (id === "friendsModal") {
+        stopFriendsLiveWatch();
+      }
     };
 
     function isRealWorldDaytime() {
@@ -2988,7 +3114,28 @@
     syncRealWorldDayNight();
     setInterval(syncRealWorldDayNight, 30000);
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") syncRealWorldDayNight();
+      if (document.visibilityState === "visible") {
+        if (hiddenOfflineGraceTimer) {
+          clearTimeout(hiddenOfflineGraceTimer);
+          hiddenOfflineGraceTimer = null;
+        }
+        syncRealWorldDayNight();
+        if (isAuthenticated && !isEmbeddedGameOpen) {
+          syncPublicPresence();
+        }
+      } else if (document.visibilityState === "hidden" && isAuthenticated && !isEmbeddedGameOpen) {
+        if (hiddenOfflineGraceTimer) clearTimeout(hiddenOfflineGraceTimer);
+        hiddenOfflineGraceTimer = setTimeout(() => {
+          hiddenOfflineGraceTimer = null;
+          if (document.visibilityState === "hidden" && !isEmbeddedGameOpen) {
+            markPublicPresenceOffline();
+          }
+        }, 8000);
+      }
+    });
+
+    window.addEventListener("pagehide", () => {
+      markPublicPresenceOffline();
     });
 
     let manualExitedTowerFs = false;
@@ -3192,7 +3339,9 @@
         } catch (e) {}
         const openModals = Array.from(document.querySelectorAll(".modal-backdrop.open"));
         if (openModals.length > 0) {
-          openModals[openModals.length - 1].classList.remove("open");
+          const topModal = openModals[openModals.length - 1];
+          topModal.classList.remove("open");
+          if (topModal.id === "friendsModal") stopFriendsLiveWatch();
           return;
         }
         if (isEmbeddedGameOpen) {
