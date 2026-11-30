@@ -1087,6 +1087,86 @@
       display: flex;
     }
 
+    .dm-messages-box {
+      height: clamp(200px, 36dvh, 300px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .dm-row {
+      display: flex;
+      flex-direction: column;
+      max-width: 84%;
+      gap: 2px;
+    }
+
+    .dm-row.me {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+
+    .dm-row.other {
+      align-self: flex-start;
+      align-items: flex-start;
+    }
+
+    .dm-bubble {
+      padding: 7px 11px;
+      border-radius: 14px;
+      font-size: 0.84rem;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+
+    .dm-row.me .dm-bubble {
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      color: #ffffff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .dm-row.other .dm-bubble {
+      background: rgba(30, 41, 59, 0.95);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #f1f5f9;
+      border-bottom-left-radius: 4px;
+    }
+
+    .dm-room-card {
+      margin-top: 6px;
+      padding: 8px 10px;
+      border-radius: 11px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .dm-quick-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin: 8px 0;
+    }
+
+    .dm-quick-btn {
+      padding: 4px 8px;
+      font-size: 0.74rem;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #bae6fd;
+    }
+
     /* 內嵌全螢幕遊戲舞台（保持 iOS Safari / Android 全螢幕不跳出網址列） */
     .game-shell-overlay {
       position: fixed;
@@ -1166,6 +1246,18 @@
     <div class="sky-celestial"></div>
   </div>
   <div id="towerToast" class="tower-toast"></div>
+
+  <!-- 跨樓層好友私訊即時通知卡 -->
+  <div id="globalDmBanner" class="invite-banner" style="border-color: rgba(16, 185, 129, 0.7);">
+    <div style="min-width: 0; flex: 1;">
+      <div id="dmBannerTitle" style="font-size: 0.86rem; font-weight: 800; color: #34d399;">💬 好友私訊</div>
+      <div id="dmBannerDesc" style="font-size: 0.76rem; color: #cbd5e1; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">傳來了一則新訊息</div>
+    </div>
+    <div style="display: flex; gap: 6px; flex-shrink: 0;">
+      <button type="button" class="btn-primary" style="background:#10b981;" onclick="openDmFromBanner()">💬 回覆</button>
+      <button type="button" class="btn-secondary" onclick="dismissGlobalDmBanner()">略過</button>
+    </div>
+  </div>
 
   <!-- 跨樓層好友對戰邀請即時通知卡 -->
   <div id="globalInviteBanner" class="invite-banner">
@@ -1343,6 +1435,31 @@
       </div>
 
       <button type="button" class="btn-secondary" style="width:100%;padding:9px;" onclick="closeModal('installAppModal')">我知道了</button>
+    </div>
+  </div>
+
+  <!-- 好友 1 對 1 私訊視窗（與拉密等待房互通，保留最近 40 則） -->
+  <div id="friendDmModal" class="modal-backdrop" style="z-index:275;">
+    <div class="modal-card" style="max-width:440px;">
+      <div class="modal-header">
+        <div style="min-width:0;">
+          <h3 id="hubDmTitle" style="font-size:1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">💬 好友私訊</h3>
+          <div id="hubDmSubtitle" style="font-size:0.74rem;color:#94a3b8;margin-top:2px;">最近 40 則即時同步（大廳 ↔ 等待房互通）</div>
+        </div>
+        <button class="btn-secondary" onclick="closeModal('friendDmModal')">✕</button>
+      </div>
+      <div id="hubDmMessages" class="dm-messages-box"></div>
+      <div class="dm-quick-row">
+        <button type="button" class="dm-quick-btn" onclick="sendHubDmMessage('🎮 要不要開一局拉密？')">🎮 要不要開一局？</button>
+        <button type="button" class="dm-quick-btn" onclick="sendHubDmMessage('⏳ 3 缺 1，等你喔！')">⏳ 3 缺 1 等你</button>
+        <button type="button" class="dm-quick-btn" onclick="sendHubDmMessage('👌 馬上到！')">👌 馬上到</button>
+        <button type="button" class="dm-quick-btn" onclick="sendHubDmMessage('😅 稍等我一下喔')">😅 稍等一下</button>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <input id="hubDmInput" type="text" maxlength="80" placeholder="輸入私訊內容..." style="margin:0;flex:1;"
+          onkeydown="if(event.key==='Enter') sendHubDmMessage()" />
+        <button type="button" class="btn-primary" style="padding:9px 14px;" onclick="sendHubDmMessage()">送出</button>
+      </div>
     </div>
   </div>
 
@@ -1543,6 +1660,8 @@
 
     const MOCK_PROFILES_KEY = "tower_mock_profiles_v1";
     const MOCK_INBOX_KEY = "tower_mock_inbox_v1";
+    const MOCK_DM_CHATS_KEY = "tower_mock_dm_chats_v1";
+    const DM_MAX_MESSAGES = 40;
 
     let unsubscribeDoc = null;
     let unsubscribeInbox = null;
@@ -1558,6 +1677,12 @@
     let embeddedFloorId = "";
     let pendingFriendRequests = [];
     let incomingGameInvites = [];
+    let incomingFriendDms = [];
+    let activeBannerDm = null;
+    const dismissedDmKeys = new Set();
+    let activeHubDmFriendId = "";
+    let activeHubDmFriendNick = "";
+    let unsubHubDmChat = null;
     let activeBannerInvite = null;
     const dismissedInviteKeys = new Set();
 
@@ -1822,6 +1947,7 @@
 
     function stopSocialListeners() {
       stopFriendsLiveWatch();
+      stopHubDmWatch();
       if (hiddenOfflineGraceTimer) {
         clearTimeout(hiddenOfflineGraceTimer);
         hiddenOfflineGraceTimer = null;
@@ -1836,7 +1962,9 @@
       }
       pendingFriendRequests = [];
       incomingGameInvites = [];
+      incomingFriendDms = [];
       activeBannerInvite = null;
+      activeBannerDm = null;
       updateSocialBadgesAndBanner();
     }
 
@@ -1859,6 +1987,7 @@
     async function processInboxItems(items) {
       const reqs = [];
       const invites = [];
+      const dms = [];
       const now = Date.now();
 
       for (const item of items) {
@@ -1914,6 +2043,15 @@
           continue;
         }
 
+        if (item.type === "friend_dm") {
+          if (activeHubDmFriendId && activeHubDmFriendId === fromId && document.getElementById("friendDmModal")?.classList.contains("open")) {
+            deleteInboxItem(item.id);
+          } else {
+            dms.push(item);
+          }
+          continue;
+        }
+
         if (item.type === "game_invite") {
           const ageMs = now - Number(item.createdAt || 0);
           if (ageMs <= 120000 && item.roomCode) {
@@ -1926,11 +2064,14 @@
 
       reqs.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
       invites.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+      dms.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
       pendingFriendRequests = reqs;
       incomingGameInvites = invites;
+      incomingFriendDms = dms;
       updateSocialBadgesAndBanner();
       if (document.getElementById("friendsModal")?.classList.contains("open")) {
         renderPendingFriendRequests();
+        renderFriendsListFromCache();
       }
     }
 
@@ -1965,33 +2106,67 @@
       const freshInvites = incomingGameInvites.filter(
         (inv) => !dismissedInviteKeys.has(`${inv.id}_${inv.createdAt || 0}`)
       );
-      const unreadCount = pendingFriendRequests.length + freshInvites.length;
+      const freshDms = incomingFriendDms.filter(
+        (dm) => !dismissedDmKeys.has(`${dm.id}_${dm.createdAt || 0}`)
+      );
+      const unreadCount = pendingFriendRequests.length + freshInvites.length + incomingFriendDms.length;
       if (dot) {
         dot.textContent = unreadCount > 9 ? "9+" : String(unreadCount);
         dot.classList.toggle("show", isAuthenticated && unreadCount > 0);
       }
 
       const banner = document.getElementById("globalInviteBanner");
-      if (!banner) return;
-      if (!isAuthenticated || isEmbeddedGameOpen || freshInvites.length === 0) {
-        activeBannerInvite = null;
-        banner.classList.remove("show");
-        return;
+      const dmBanner = document.getElementById("globalDmBanner");
+      const showInvite = Boolean(banner && isAuthenticated && !isEmbeddedGameOpen && freshInvites.length > 0);
+      if (banner) {
+        if (!showInvite) {
+          activeBannerInvite = null;
+          banner.classList.remove("show");
+        } else {
+          const top = freshInvites[0];
+          activeBannerInvite = top;
+          const titleEl = document.getElementById("inviteBannerTitle");
+          const descEl = document.getElementById("inviteBannerDesc");
+          if (titleEl) titleEl.textContent = `🔔 ${top.fromNick || top.fromId} 邀請你組隊對戰！`;
+          if (descEl) {
+            const feeText = top.entryFee ? ` · 底注 ${top.entryFee} 幣` : "";
+            descEl.textContent = `${top.floor || "2F"}《${top.gameName || "線上拉密"}》· 房號 ${top.roomCode}${feeText}`;
+          }
+          banner.classList.add("show");
+        }
       }
 
-      const top = freshInvites[0];
-      activeBannerInvite = top;
-      const titleEl = document.getElementById("inviteBannerTitle");
-      const descEl = document.getElementById("inviteBannerDesc");
-      if (titleEl) {
-        titleEl.textContent = `🔔 ${top.fromNick || top.fromId} 邀請你組隊對戰！`;
+      if (dmBanner) {
+        const showDm = Boolean(!showInvite && isAuthenticated && !isEmbeddedGameOpen && freshDms.length > 0 && !document.getElementById("friendDmModal")?.classList.contains("open"));
+        if (!showDm) {
+          activeBannerDm = null;
+          dmBanner.classList.remove("show");
+        } else {
+          const topDm = freshDms[0];
+          activeBannerDm = topDm;
+          const tEl = document.getElementById("dmBannerTitle");
+          const dEl = document.getElementById("dmBannerDesc");
+          if (tEl) tEl.textContent = `💬 ${topDm.fromNick || topDm.fromId} 傳來私訊`;
+          if (dEl) dEl.textContent = topDm.roomCode ? `📨 房號 ${topDm.roomCode}：${topDm.text || "一起來玩！"}` : (topDm.text || "新訊息");
+          dmBanner.classList.add("show");
+        }
       }
-      if (descEl) {
-        const feeText = top.entryFee ? ` · 底注 ${top.entryFee} 幣` : "";
-        descEl.textContent = `${top.floor || "2F"}《${top.gameName || "線上拉密"}》· 房號 ${top.roomCode}${feeText}`;
-      }
-      banner.classList.add("show");
     }
+
+    window.openDmFromBanner = function () {
+      const dm = activeBannerDm;
+      if (!dm) return;
+      dismissedDmKeys.add(`${dm.id}_${dm.createdAt || 0}`);
+      document.getElementById("globalDmBanner")?.classList.remove("show");
+      window.openFriendDmModal(dm.fromId, dm.fromNick || dm.fromId);
+    };
+
+    window.dismissGlobalDmBanner = function () {
+      const dm = activeBannerDm;
+      if (!dm) return;
+      dismissedDmKeys.add(`${dm.id}_${dm.createdAt || 0}`);
+      updateSocialBadgesAndBanner();
+    };
 
     window.acceptIncomingGameInvite = async function () {
       const inv = activeBannerInvite;
@@ -2816,6 +2991,15 @@
           actWrap.appendChild(followBtn);
         }
 
+        const hasUnreadDm = incomingFriendDms.some((d) => normalizeAccountId(d.fromId) === fid);
+        const dmBtn = document.createElement("button");
+        dmBtn.className = "btn-friend";
+        dmBtn.style.cssText = "padding:6px 9px;font-size:0.76rem;position:relative;";
+        dmBtn.textContent = hasUnreadDm ? "💬 私訊 ●" : "💬 私訊";
+        if (hasUnreadDm) dmBtn.style.borderColor = "#34d399";
+        dmBtn.onclick = () => window.openFriendDmModal(fid, nick);
+        actWrap.appendChild(dmBtn);
+
         const delBtn = document.createElement("button");
         delBtn.className = "btn-secondary";
         delBtn.style.cssText = "padding:6px 9px;font-size:0.74rem;color:#94a3b8;";
@@ -3077,10 +3261,182 @@
       document.getElementById("walletModal").classList.add("open");
     };
 
+    function getFriendChatId(a, b) {
+      return [normalizeAccountId(a), normalizeAccountId(b)].sort().join("__");
+    }
+
+    function getMockDmChatsMap() {
+      try {
+        const raw = safeGetStorage(MOCK_DM_CHATS_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      const now = Date.now();
+      const seed = {
+        andy__kevin: {
+          participants: ["andy", "kevin"],
+          updatedAt: now - 30000,
+          messages: [
+            { id: "seed_1", fromId: "kevin", fromNick: "凱文哥", text: "哈囉！我在 2F 拉密開好房了，要不要一起玩？", roomCode: "668899", floor: "2F", entryFee: 100, ts: now - 30000 }
+          ]
+        }
+      };
+      safeSetStorage(MOCK_DM_CHATS_KEY, JSON.stringify(seed));
+      return seed;
+    }
+
+    function saveMockDmChatsMap(map) {
+      safeSetStorage(MOCK_DM_CHATS_KEY, JSON.stringify(map || {}));
+    }
+
+    function stopHubDmWatch() {
+      if (unsubHubDmChat) {
+        try { unsubHubDmChat(); } catch (e) {}
+        unsubHubDmChat = null;
+      }
+      activeHubDmFriendId = "";
+      activeHubDmFriendNick = "";
+    }
+    window.stopHubDmWatch = stopHubDmWatch;
+    window.isHubDmWatchActive = () => Boolean(unsubHubDmChat || activeHubDmFriendId);
+
+    function renderHubDmMessages(messages) {
+      const box = document.getElementById("hubDmMessages");
+      if (!box) return;
+      const list = Array.isArray(messages) ? messages : [];
+      if (list.length === 0) {
+        box.innerHTML = `<div style="margin:auto;text-align:center;color:#94a3b8;font-size:0.82rem;">還沒有私訊紀錄，點下方快捷語問問好友要不要開一局吧！</div>`;
+        return;
+      }
+      box.innerHTML = list.map((m) => {
+        const isMe = normalizeAccountId(m.fromId) === playerId;
+        const d = new Date(Number(m.ts || Date.now()));
+        const hhmm = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+        const roomHtml = (m.roomCode && /^\d{6}$/.test(String(m.roomCode))) ? `
+          <div class="dm-room-card">
+            <div style="font-size:0.75rem;line-height:1.3;">
+              <div style="font-weight:800;color:#38bdf8;">🀄 ${escapeHtmlText(m.floor || "2F")} 拉密等待房</div>
+              <div style="color:#cbd5e1;">房號 <strong>${escapeHtmlText(m.roomCode)}</strong>${m.entryFee ? ` · 底注 ${m.entryFee} 幣` : ""}</div>
+            </div>
+            <button type="button" class="btn-primary" style="padding:5px 9px;font-size:0.74rem;" onclick="joinRoomFromHubDm('${escapeHtmlText(m.floor || "2F")}', '${escapeHtmlText(m.roomCode)}')">🚀 秒進房</button>
+          </div>
+        ` : "";
+        return `
+          <div class="dm-row ${isMe ? "me" : "other"}">
+            <div style="font-size:0.68rem;color:#94a3b8;padding:0 4px;">${escapeHtmlText(isMe ? "我" : (m.fromNick || m.fromId))} · ${hhmm}</div>
+            <div class="dm-bubble">${escapeHtmlText(m.text || "")}${roomHtml}</div>
+          </div>
+        `;
+      }).join("");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    window.joinRoomFromHubDm = function (floorId, roomCode) {
+      closeModal("friendDmModal");
+      closeModal("friendsModal");
+      window.enterFloor(floorId || "2F", roomCode);
+    };
+
+    window.openFriendDmModal = async function (friendId, friendNick = "") {
+      if (!isAuthenticated) {
+        showTowerToast("🔒 請先登入大樓帳號才能私訊好友");
+        return;
+      }
+      const cleanFid = normalizeAccountId(friendId);
+      if (!cleanFid || cleanFid === playerId) return;
+      stopHubDmWatch();
+      activeHubDmFriendId = cleanFid;
+      activeHubDmFriendNick = (friendNick || "").trim() || cleanFid;
+
+      const titleEl = document.getElementById("hubDmTitle");
+      if (titleEl) titleEl.textContent = `💬 與 ${activeHubDmFriendNick} (${cleanFid}) 私訊`;
+      document.getElementById("friendDmModal")?.classList.add("open");
+
+      // 清除該好友的未讀提醒
+      await deleteInboxItem(`dm_${cleanFid}`);
+      incomingFriendDms = incomingFriendDms.filter((d) => normalizeAccountId(d.fromId) !== cleanFid);
+      updateSocialBadgesAndBanner();
+      if (document.getElementById("friendsModal")?.classList.contains("open")) {
+        renderFriendsListFromCache();
+      }
+
+      const chatId = getFriendChatId(playerId, cleanFid);
+      if (isOfflineMode || !db || !fsApi) {
+        const map = getMockDmChatsMap();
+        renderHubDmMessages(map[chatId]?.messages || []);
+        return;
+      }
+
+      const box = document.getElementById("hubDmMessages");
+      if (box) box.innerHTML = `<div style="margin:auto;color:#94a3b8;font-size:0.8rem;">讀取對話紀錄中...</div>`;
+      const ref = fsApi.doc(db, "friendChats", chatId);
+      unsubHubDmChat = fsApi.onSnapshot(ref, (snap) => {
+        const data = snap.exists() ? (snap.data() || {}) : {};
+        renderHubDmMessages(data.messages || []);
+      }, () => {
+        if (box) box.innerHTML = `<div style="margin:auto;color:#fda4af;font-size:0.8rem;">⚠️ 讀取失敗，請確認 Firebase Console 已發布新版 firestore.rules</div>`;
+      });
+    };
+
+    window.sendHubDmMessage = async function (quickText = "") {
+      if (!isAuthenticated || !activeHubDmFriendId) return;
+      const inp = document.getElementById("hubDmInput");
+      const text = String(quickText || inp?.value || "").trim().slice(0, 80);
+      if (!text) return;
+      if (!quickText && inp) inp.value = "";
+
+      const targetId = activeHubDmFriendId;
+      const chatId = getFriendChatId(playerId, targetId);
+      const participants = [playerId, targetId].sort();
+      const myNick = (playerData.nickname || "").trim() || playerId;
+      const msgObj = {
+        id: `m_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        fromId: playerId,
+        fromNick: myNick,
+        text,
+        ts: Date.now()
+      };
+
+      if (isOfflineMode || !db || !fsApi) {
+        const map = getMockDmChatsMap();
+        const prev = Array.isArray(map[chatId]?.messages) ? map[chatId].messages : [];
+        const nextMsgs = [...prev, msgObj].slice(-DM_MAX_MESSAGES);
+        map[chatId] = { participants, messages: nextMsgs, updatedAt: Date.now() };
+        saveMockDmChatsMap(map);
+        renderHubDmMessages(nextMsgs);
+        await pushInboxItemToTarget(targetId, `dm_${playerId}`, {
+          type: "friend_dm",
+          fromId: playerId,
+          fromNick: myNick,
+          text,
+          createdAt: Date.now()
+        });
+        return;
+      }
+
+      try {
+        const ref = fsApi.doc(db, "friendChats", chatId);
+        const snap = await fsApi.getDoc(ref);
+        const prev = snap.exists() && Array.isArray(snap.data()?.messages) ? snap.data().messages : [];
+        const nextMsgs = [...prev, msgObj].slice(-DM_MAX_MESSAGES);
+        await fsApi.setDoc(ref, { participants, messages: nextMsgs, updatedAt: Date.now() });
+        await pushInboxItemToTarget(targetId, `dm_${playerId}`, {
+          type: "friend_dm",
+          fromId: playerId,
+          fromNick: myNick,
+          text,
+          createdAt: Date.now()
+        });
+      } catch (e) {
+        showTowerToast("⚠️ 私訊送出失敗，請確認已更新最新版 firestore.rules");
+      }
+    };
+
     window.closeModal = function (id) {
       document.getElementById(id)?.classList.remove("open");
       if (id === "friendsModal") {
         stopFriendsLiveWatch();
+      } else if (id === "friendDmModal") {
+        stopHubDmWatch();
       }
     };
 
@@ -3338,6 +3694,7 @@
           const topModal = openModals[openModals.length - 1];
           topModal.classList.remove("open");
           if (topModal.id === "friendsModal") stopFriendsLiveWatch();
+          if (topModal.id === "friendDmModal") stopHubDmWatch();
           return;
         }
         if (isEmbeddedGameOpen) {

@@ -14,7 +14,7 @@ service cloud.firestore {
         && request.auth.token.email == (playerId + "@tower.arcade");
     }
 
-    // 3. 社群信箱（好友申請 / 回覆 / 房間對戰邀請）：
+    // 3. 社群信箱（好友申請 / 回覆 / 房間對戰邀請 / 好友私訊提醒）：
     //    - 寄件人可寫入（必須標註本人 fromId）
     //    - 僅收件人本人可讀取與刪除
     match /socialInbox/{targetId}/items/{itemId} {
@@ -23,6 +23,25 @@ service cloud.firestore {
       allow create, update: if request.auth != null
         && request.resource.data.fromId is string
         && request.auth.token.email == (request.resource.data.fromId + "@tower.arcade");
+    }
+
+    // 4. 好友一對一私訊（最近 40 則）：僅對話雙方的已驗證帳號本人可讀寫
+    match /friendChats/{chatId} {
+      allow read: if request.auth != null
+        && (
+          (resource != null
+            && resource.data.participants is list
+            && resource.data.participants.size() == 2
+            && (request.auth.token.email == (resource.data.participants[0] + "@tower.arcade")
+                || request.auth.token.email == (resource.data.participants[1] + "@tower.arcade")))
+          || (resource == null && chatId.matches('^[a-z0-9_-]+__[a-z0-9_-]+$'))
+        );
+      allow create, update: if request.auth != null
+        && request.resource.data.participants is list
+        && request.resource.data.participants.size() == 2
+        && chatId == (request.resource.data.participants[0] + "__" + request.resource.data.participants[1])
+        && (request.auth.token.email == (request.resource.data.participants[0] + "@tower.arcade")
+            || request.auth.token.email == (request.resource.data.participants[1] + "@tower.arcade"));
     }
   }
 }
