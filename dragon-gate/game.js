@@ -2194,6 +2194,58 @@
 
   window.DGApp = DGApp;
 
+  /* ---------------- Mobile Front-Camera Cutout & Viewport Guard ---------------- */
+  function syncDgCutoutClasses() {
+    const docEl = document.documentElement;
+    const ua = navigator.userAgent || '';
+    const hasTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || /Android|iPhone|iPad|iPod/i.test(ua);
+    if (!hasTouch) {
+      docEl.classList.remove(
+        'dg-touch-portrait',
+        'dg-android-cutout',
+        'dg-ios-cutout',
+        'dg-touch-landscape-left',
+        'dg-touch-landscape-right',
+        'dg-touch-landscape-both'
+      );
+      return;
+    }
+
+    const w = window.innerWidth || 0;
+    const h = window.innerHeight || 0;
+    const isLandscape = w >= 520 && w >= h * 1.2 && h <= 600;
+    const isAndroid = /Android/i.test(ua);
+    const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+    docEl.classList.toggle('dg-touch-portrait', !isLandscape);
+    docEl.classList.toggle('dg-android-cutout', !isLandscape && isAndroid);
+    docEl.classList.toggle('dg-ios-cutout', !isLandscape && isIOS);
+
+    let side = 'none';
+    if (isLandscape) {
+      const ori = window.screen?.orientation?.type || '';
+      const ang = typeof window.orientation === 'number' ? window.orientation : window.screen?.orientation?.angle;
+      if (ori === 'landscape-primary' || ang === 90) side = 'left';
+      else if (ori === 'landscape-secondary' || ang === -90 || ang === 270) side = 'right';
+      else side = 'both';
+    }
+    docEl.classList.toggle('dg-touch-landscape-left', side === 'left');
+    docEl.classList.toggle('dg-touch-landscape-right', side === 'right');
+    docEl.classList.toggle('dg-touch-landscape-both', side === 'both');
+  }
+
+  syncDgCutoutClasses();
+  window.addEventListener('resize', syncDgCutoutClasses);
+  window.addEventListener('orientationchange', () => setTimeout(syncDgCutoutClasses, 60));
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach((evt) => {
+    document.addEventListener(evt, syncDgCutoutClasses);
+  });
+
+  document.addEventListener('gesturestart', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', (e) => {
+    if (e.touches && e.touches.length > 1 && e.cancelable) e.preventDefault();
+  }, { passive: false });
+
   /* ---------------- Lifecycle & Parent Hub Bridge ---------------- */
   window.addEventListener('message', (ev) => {
     const d = ev && ev.data;
@@ -2206,6 +2258,7 @@
   });
 
   document.addEventListener('DOMContentLoaded', async () => {
+    syncDgCutoutClasses();
     await CloudBridge.init();
 
     uiTickInterval = setInterval(() => {

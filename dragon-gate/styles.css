@@ -4,6 +4,16 @@
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
 
+  --cutout-floor-top: 0px;
+  --cutout-floor-bottom: 0px;
+  --cutout-floor-left: 0px;
+  --cutout-floor-right: 0px;
+
+  --effective-safe-top: max(10px, var(--cutout-floor-top), calc(var(--safe-top) + 8px));
+  --effective-safe-bottom: max(10px, var(--cutout-floor-bottom), calc(var(--safe-bottom) + 6px));
+  --effective-safe-left: max(10px, var(--cutout-floor-left), var(--safe-left));
+  --effective-safe-right: max(10px, var(--cutout-floor-right), var(--safe-right));
+
   --bg-obsidian: #07110d;
   --bg-surface: #0d1d17;
   --bg-elevated: #132920;
@@ -30,6 +40,45 @@
   --card-suit-black: #18181b;
 }
 
+/* 手機直屏前鏡頭／動態島／挖孔屏安全避讓（0ms CSS 即時生效 + JS 精準分級） */
+@media (pointer: coarse) and (orientation: portrait) {
+  :root {
+    --cutout-floor-top: 52px;
+    --cutout-floor-bottom: 16px;
+  }
+}
+
+html.dg-touch-portrait {
+  --cutout-floor-top: 52px;
+  --cutout-floor-bottom: 16px;
+}
+
+html.dg-touch-portrait.dg-android-cutout {
+  --cutout-floor-top: 54px;
+  --cutout-floor-bottom: 18px;
+}
+
+html.dg-touch-portrait.dg-ios-cutout {
+  --cutout-floor-top: 58px;
+  --cutout-floor-bottom: 22px;
+}
+
+/* 手機橫屏前鏡頭左右側安全避讓 */
+html.dg-touch-landscape-left {
+  --cutout-floor-left: 50px;
+  --cutout-floor-right: 16px;
+}
+
+html.dg-touch-landscape-right {
+  --cutout-floor-left: 16px;
+  --cutout-floor-right: 50px;
+}
+
+html.dg-touch-landscape-both {
+  --cutout-floor-left: 46px;
+  --cutout-floor-right: 46px;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -43,6 +92,14 @@ input,
 textarea {
   user-select: text;
   -webkit-user-select: text;
+}
+
+@media (pointer: coarse) {
+  input[type="text"],
+  input[type="password"],
+  textarea {
+    font-size: 16px !important;
+  }
 }
 
 html,
@@ -63,10 +120,10 @@ body {
     repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.012) 0px, rgba(255, 255, 255, 0.012) 2px, transparent 2px, transparent 6px);
   display: flex;
   flex-direction: column;
-  padding-top: max(8px, var(--safe-top));
-  padding-bottom: max(8px, var(--safe-bottom));
-  padding-left: max(10px, var(--safe-left));
-  padding-right: max(10px, var(--safe-right));
+  padding-top: var(--effective-safe-top);
+  padding-bottom: var(--effective-safe-bottom);
+  padding-left: var(--effective-safe-left);
+  padding-right: var(--effective-safe-right);
 }
 
 button {
@@ -1193,7 +1250,11 @@ button:disabled {
   display: none;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding:
+    calc(var(--effective-safe-top) + 10px)
+    max(14px, var(--effective-safe-right))
+    calc(var(--effective-safe-bottom) + 10px)
+    max(14px, var(--effective-safe-left));
   z-index: 90;
 }
 
@@ -1204,7 +1265,7 @@ button:disabled {
 .modal-card {
   width: 100%;
   max-width: 430px;
-  max-height: 86dvh;
+  max-height: calc(100dvh - var(--effective-safe-top) - var(--effective-safe-bottom) - 24px);
   overflow-y: auto;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
@@ -1280,7 +1341,7 @@ button:disabled {
 
 .toast-banner {
   position: fixed;
-  top: max(14px, calc(var(--safe-top) + 8px));
+  top: calc(var(--effective-safe-top) + 6px);
   left: 50%;
   transform: translateX(-50%) translateY(-18px);
   background: rgba(13, 29, 23, 0.96);
@@ -1306,15 +1367,30 @@ button:disabled {
   transform: translateX(-50%) translateY(0);
 }
 
-/* Compact height tuning for smaller phones */
-@media (max-height: 700px) {
-  .playing-card {
-    width: 66px;
-    height: 94px;
-    padding: 5px 6px;
+/* 手機避開前鏡頭後之緊湊牌桌高度自適應（確保 8 席 + 牌桌 + 下注列一頁完整呈現） */
+@media (max-height: 830px) {
+  .app-shell {
+    gap: 6px;
   }
-  .pot-amount {
-    font-size: 1.32rem;
+  .topbar {
+    padding: 5px 9px;
+  }
+  #view-table {
+    gap: 5px;
+  }
+  .seats-ring {
+    gap: 5px;
+  }
+  .table-seat {
+    padding: 4px 6px;
+  }
+  .felt-arena {
+    padding: 8px 10px;
+  }
+  .playing-card {
+    width: clamp(66px, 18vw, 90px);
+    height: clamp(94px, 25vw, 128px);
+    padding: 5px 6px;
   }
   .control-dock {
     padding: 7px 10px 8px;
@@ -1322,6 +1398,24 @@ button:disabled {
   }
   .btn-pass,
   .btn-shoot-main {
-    padding: 8px 12px;
+    padding: 9px 12px;
+  }
+}
+
+@media (max-height: 700px) {
+  .playing-card {
+    width: 60px;
+    height: 86px;
+    padding: 4px 5px;
+  }
+  .pot-amount {
+    font-size: 1.25rem;
+  }
+  .hype-btn {
+    padding: 5px 4px;
+  }
+  .btn-pass,
+  .btn-shoot-main {
+    padding: 7px 10px;
   }
 }
