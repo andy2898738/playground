@@ -3,7 +3,7 @@
 
   const TOWER_AUTH_DOMAIN = 'tower.arcade';
   const TOWER_FIREBASE_CONFIG = {
-    apiKey: ['AIzaSyA5913352-a9', '8c07c7e2c79d86c7b4be0'].join(''),
+    apiKey: 'AIzaSyBfd5fw0jS1tDwpdUHwOUdxDKyXtHtG2fw',
     authDomain: 'playground-e67f0.firebaseapp.com',
     projectId: 'playground-e67f0',
     storageBucket: 'playground-e67f0.firebasestorage.app',
@@ -218,7 +218,7 @@
 
       const fallbackNick = profile.isAuthenticated
         ? (profile.towerPlayerId || '玩家')
-        : `訪客_${profile.deviceId.slice(-4)}`;
+        : '訪客玩家';
 
       if (saved && typeof saved === 'object') {
         profile.coins = Number.isFinite(Number(saved.coins)) ? Math.max(0, Math.round(Number(saved.coins))) : 500;
@@ -251,12 +251,58 @@
         logs: profile.logs.slice(0, 30)
       }));
     },
+    notifyParentProfileSync() {
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({
+            type: 'TOWER_CHILD_PROFILE_SYNC',
+            coins: profile.coins,
+            nickname: profile.nickname,
+            logs: profile.logs
+          }, '*');
+        }
+      } catch (e) {}
+    },
+    applyHubSessionSnapshot(snap) {
+      if (!snap || typeof snap !== 'object') return;
+      if (snap.guestId && typeof snap.guestId === 'string') {
+        safeSet('tower_guest_id', snap.guestId);
+      }
+      const authed = Boolean(snap.isAuthenticated && snap.playerId);
+      const pid = authed ? this.normalizeId(snap.playerId) : '';
+      profile.isAuthenticated = authed;
+      profile.towerPlayerId = pid;
+      safeSet('tower_active_auth_id', pid);
+
+      const pd = snap.playerData;
+      if (pd && typeof pd === 'object') {
+        if (this.pendingWrites === 0 && tableState.phase === 'lobby' && Number.isFinite(Number(pd.coins))) {
+          profile.coins = Math.max(0, Math.round(Number(pd.coins)));
+        }
+        if (pd.nickname && typeof pd.nickname === 'string') {
+          profile.nickname = pd.nickname.trim().slice(0, 12) || (pid || '訪客玩家');
+        }
+        profile.equippedFrame = pd.equippedFrame || 'frame_default';
+        profile.ownedItems = Array.isArray(pd.ownedItems) ? pd.ownedItems : ['frame_default'];
+        profile.friends = Array.isArray(pd.friends) ? pd.friends : [];
+        profile.lastClaimDate = pd.lastClaimDate || '';
+        if (this.pendingWrites === 0 && Array.isArray(pd.logs)) {
+          profile.logs = pd.logs.slice(0, 30);
+        }
+        this.saveLocalMirror();
+      } else {
+        this.loadLocalMirror();
+      }
+      renderTopBar();
+      syncMySeatProfile();
+    },
     mutateCoins(delta, reason) {
       if (!Number.isFinite(delta) || delta === 0) return;
       profile.coins = Math.max(0, Math.round(profile.coins + delta));
       const entry = { floor: '3F', reason, delta, time: nowHHMM() };
       profile.logs = [entry, ...(profile.logs || [])].slice(0, 30);
       this.saveLocalMirror();
+      this.notifyParentProfileSync();
       renderTopBar(true);
 
       if (profile.isAuthenticated && profile.towerPlayerId && this.db && this.fsMod && !this.cloudFailed && !window.__disableTowerCloudSync) {
@@ -283,15 +329,25 @@
         profile.hubUrl = sessionStorage.getItem('arcade_hub_url') || '../';
       } catch (e) {}
 
+      // 0ms 即時讀取大廳已登入帳號與錢包鏡像（免等待、不閃爍訪客狀態）
+      const activeHubAuthId = this.normalizeId(safeGet('tower_active_auth_id') || safeGet(MOCK_SESSION_KEY));
+      if (activeHubAuthId && this.isValidId(activeHubAuthId)) {
+        profile.isAuthenticated = true;
+        profile.towerPlayerId = activeHubAuthId;
+      }
+
       this.loadLocalMirror();
       updateSoundButton();
 
+      // 若內嵌於遊戲大樓 iframe 中，主動向母視窗請求最新即時資料快照
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'TOWER_REQUEST_SESSION' }, '*');
+        }
+      } catch (e) {}
+
       if (window.__disableTowerCloudSync) {
-        const mockSession = this.normalizeId(safeGet(MOCK_SESSION_KEY));
-        if (mockSession && this.isValidId(mockSession)) {
-          profile.isAuthenticated = true;
-          profile.towerPlayerId = mockSession;
-          this.loadLocalMirror();
+        if (profile.isAuthenticated) {
           this.startPresenceHeartbeat();
         }
         return;
@@ -318,12 +374,14 @@
           if (user && accId) {
             profile.isAuthenticated = true;
             profile.towerPlayerId = accId;
+            safeSet('tower_active_auth_id', accId);
             this.loadLocalMirror();
             this.subscribePlayerDoc();
             this.startPresenceHeartbeat();
           } else {
             profile.isAuthenticated = false;
             profile.towerPlayerId = '';
+            safeSet('tower_active_auth_id', '');
             this.stopPresenceHeartbeat();
             this.loadLocalMirror();
           }
@@ -586,14 +644,29 @@
     const guestSec = document.getElementById('authGuestSection');
     const loggedSec = document.getElementById('authLoggedSection');
     const loggedId = document.getElementById('dgLoggedIdText');
+    const logsBox = document.getElementById('dgWalletLogsList');
     if (authStatus) {
       authStatus.textContent = profile.isAuthenticated
-        ? `🔐 雲端同步中 (${profile.towerPlayerId})`
-        : '👤 訪客試玩錢包（登入可跨樓層同步）';
+        ? `🔐 已同步大樓帳號 (${profile.towerPlayerId})`
+        : '👤 已同步大樓訪客錢包';
     }
     if (guestSec) guestSec.style.display = profile.isAuthenticated ? 'none' : 'flex';
     if (loggedSec) loggedSec.style.display = profile.isAuthenticated ? 'flex' : 'none';
     if (loggedId) loggedId.textContent = profile.towerPlayerId;
+    if (logsBox) {
+      const list = Array.isArray(profile.logs) ? profile.logs.slice(0, 12) : [];
+      logsBox.innerHTML = list.length
+        ? list.map((item) => {
+            const d = Number(item.delta) || 0;
+            const dStr = d > 0 ? `+${d}` : String(d);
+            const col = d > 0 ? '#6ee7b7' : (d < 0 ? '#fda4af' : '#cbd5e1');
+            return `<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 6px;border-radius:6px;background:rgba(0,0,0,0.22);">
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">[${escapeHtml(item.floor || '3F')}] ${escapeHtml(item.reason || '')}</span>
+              <strong style="color:${col};white-space:nowrap;">${escapeHtml(dStr)} 幣</strong>
+            </div>`;
+          }).join('')
+        : '<div style="color:var(--text-muted);">尚無收支紀錄</div>';
+    }
   }
 
   function updateSoundButton() {
@@ -2007,6 +2080,7 @@
       }
       profile.nickname = next;
       CloudBridge.saveLocalMirror();
+      CloudBridge.notifyParentProfileSync();
       if (profile.isAuthenticated && profile.towerPlayerId && CloudBridge.db && CloudBridge.fsMod && !CloudBridge.cloudFailed) {
         CloudBridge.fsMod.updateDoc(
           CloudBridge.fsMod.doc(CloudBridge.db, 'players', profile.towerPlayerId),
@@ -2016,75 +2090,22 @@
       renderTopBar();
       syncMySeatProfile();
       CloudBridge.syncPresence();
-      showToast(`✅ 暱稱已更新為「${next}」`);
+      showToast(`✅ 暱稱已同步更新為「${next}」`);
     },
 
-    async submitAuth(mode) {
+    openHubAuth() {
+      this.closeModal('accountModal');
       if (tableState.phase !== 'lobby') {
-        showToast('⚠️ 請先返回 3F 遊戲大廳再切換帳號');
-        return;
+        teardownNetwork();
       }
-      const idRaw = document.getElementById('dgAuthId')?.value || '';
-      const pwdRaw = document.getElementById('dgAuthPwd')?.value || '';
-      const cleanId = CloudBridge.normalizeId(idRaw);
-      if (!CloudBridge.isValidId(cleanId)) {
-        showToast('⚠️ 帳號代號請使用 2～20 碼英數');
-        return;
-      }
-      if (pwdRaw.trim().length < 6) {
-        showToast('⚠️ 密碼長度至少 6 碼');
-        return;
-      }
-
-      if (window.__disableTowerCloudSync || CloudBridge.cloudFailed || !CloudBridge.authInst) {
-        let accounts = {};
-        try { accounts = JSON.parse(safeGet(MOCK_ACCOUNTS_KEY) || '{}'); } catch (e) {}
-        if (mode === 'register') {
-          if (accounts[cleanId]) {
-            showToast('⚠️ 此代號已存在，請直接點登入');
-            return;
-          }
-          accounts[cleanId] = { pwd: pwdRaw.trim(), nickname: cleanId };
-          safeSet(MOCK_ACCOUNTS_KEY, JSON.stringify(accounts));
-        } else if (!accounts[cleanId] || accounts[cleanId].pwd !== pwdRaw.trim()) {
-          showToast('❌ 帳號或密碼錯誤');
+      try {
+        const isEmbedded = new URLSearchParams(window.location.search).get('embedded') === '1';
+        if (isEmbedded && window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'TOWER_OPEN_AUTH' }, '*');
           return;
         }
-        safeSet(MOCK_SESSION_KEY, cleanId);
-        profile.isAuthenticated = true;
-        profile.towerPlayerId = cleanId;
-        CloudBridge.loadLocalMirror();
-        showToast(`🔐 已登入帳號「${cleanId}」`);
-        return;
-      }
-
-      try {
-        const email = CloudBridge.toEmail(cleanId);
-        if (mode === 'register') {
-          await CloudBridge.authMod.createUserWithEmailAndPassword(CloudBridge.authInst, email, pwdRaw.trim());
-          showToast(`✨ 註冊成功！已連結「${cleanId}」`);
-        } else {
-          await CloudBridge.authMod.signInWithEmailAndPassword(CloudBridge.authInst, email, pwdRaw.trim());
-          showToast(`🔐 登入成功！已同步雲端金幣`);
-        }
-      } catch (err) {
-        showToast(`⚠️ 驗證失敗：${err?.code || '請檢查帳密'}`);
-      }
-    },
-
-    async logoutAccount() {
-      if (tableState.phase !== 'lobby') {
-        showToast('⚠️ 請先離開牌桌再登出');
-        return;
-      }
-      safeSet(MOCK_SESSION_KEY, '');
-      if (CloudBridge.authInst && CloudBridge.authMod) {
-        try { await CloudBridge.authMod.signOut(CloudBridge.authInst); } catch (e) {}
-      }
-      profile.isAuthenticated = false;
-      profile.towerPlayerId = '';
-      CloudBridge.loadLocalMirror();
-      showToast('🚪 已切換回訪客模式');
+      } catch (e) {}
+      this.exitToHub('1F', 'open_auth');
     },
 
     async openInviteModal() {
@@ -2093,7 +2114,7 @@
       if (!box) return;
 
       if (!profile.isAuthenticated) {
-        box.innerHTML = `<div style="font-size:0.84rem;color:var(--text-secondary);padding:8px 0;">🔒 請先登入「遊戲世界大樓」帳號，即可一鍵發送跨樓層入房通知給好友！<br/><br/>（未登入也可直接複製上方 <strong>6 碼房號 ${escapeHtml(net.roomCode)}</strong> 傳給朋友進房）</div>`;
+        box.innerHTML = `<div style="font-size:0.84rem;color:var(--text-secondary);padding:8px 0;">🔒 在遊戲大廳登入帳號後，即可一鍵發送跨樓層入房通知給好友！<br/><br/>（訪客也可直接複製上方 <strong>6 碼房號 ${escapeHtml(net.roomCode)}</strong> 傳給朋友進房）</div>`;
         return;
       }
       box.innerHTML = `<div style="font-size:0.82rem;color:var(--text-muted);">正在讀取大樓好友狀態...</div>`;
@@ -2177,7 +2198,9 @@
   window.addEventListener('message', (ev) => {
     const d = ev && ev.data;
     if (!d || typeof d !== 'object') return;
-    if (d.type === 'TOWER_JOIN_ROOM' && /^\d{6}$/.test(String(d.roomCode || '').trim())) {
+    if (d.type === 'TOWER_SESSION_SNAPSHOT') {
+      CloudBridge.applyHubSessionSnapshot(d);
+    } else if (d.type === 'TOWER_JOIN_ROOM' && /^\d{6}$/.test(String(d.roomCode || '').trim())) {
       DGApp.joinOnlineRoom(String(d.roomCode).trim());
     }
   });

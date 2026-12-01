@@ -2071,11 +2071,13 @@
         saveLocalFallback();
       }
       if (!Array.isArray(playerData.friends)) playerData.friends = [];
+      safeSetStorage("tower_active_auth_id", isAuthenticated && playerId ? playerId : "");
       updateCloudStatus();
       renderAll();
     }
 
     function saveLocalFallback() {
+      safeSetStorage("tower_active_auth_id", isAuthenticated && playerId ? playerId : "");
       safeSetStorage(activeLocalKey(), JSON.stringify(playerData));
     }
 
@@ -2999,6 +3001,20 @@
         isEmbeddedGameOpen = true;
         embeddedFloorId = floor.id;
         updateSocialBadgesAndBanner();
+        frame.onload = () => {
+          try {
+            if (isEmbeddedGameOpen && frame.contentWindow) {
+              frame.contentWindow.postMessage({
+                type: "TOWER_SESSION_SNAPSHOT",
+                isAuthenticated,
+                playerId,
+                guestId,
+                isOfflineMode,
+                playerData
+              }, "*");
+            }
+          } catch (e) {}
+        };
         frame.src = targetUrl.toString();
         shell.classList.add("active");
         setTimeout(() => {
@@ -4166,7 +4182,7 @@
     syncHubCutoutClasses();
     requestNativeTowerFullscreenSilent();
 
-    // 監聽內嵌樓層小遊戲傳回的大廳導覽訊號（全程不重整頂層頁面，維持全螢幕）
+    // 監聽內嵌樓層小遊戲傳回的大廳導覽與即時資料同步訊號（全程不重整頂層頁面，維持全螢幕）
     window.addEventListener("message", (ev) => {
       const data = ev && ev.data;
       if (!data || typeof data !== "object") return;
@@ -4175,6 +4191,31 @@
       } else if (data.type === "TOWER_OPEN_AUTH") {
         window.exitEmbeddedGame("1F");
         window.openPlayerModal();
+      } else if (data.type === "TOWER_REQUEST_SESSION") {
+        try {
+          if (ev.source && typeof ev.source.postMessage === "function") {
+            ev.source.postMessage({
+              type: "TOWER_SESSION_SNAPSHOT",
+              isAuthenticated,
+              playerId,
+              guestId,
+              isOfflineMode,
+              playerData
+            }, "*");
+          }
+        } catch (e) {}
+      } else if (data.type === "TOWER_CHILD_PROFILE_SYNC") {
+        if (Number.isFinite(Number(data.coins))) {
+          playerData.coins = Math.max(0, Math.round(Number(data.coins)));
+        }
+        if (data.nickname && typeof data.nickname === "string") {
+          playerData.nickname = data.nickname.trim().slice(0, 12) || playerData.nickname;
+        }
+        if (Array.isArray(data.logs)) {
+          playerData.logs = data.logs.slice(0, 30);
+        }
+        saveLocalFallback();
+        renderAll();
       }
     });
 

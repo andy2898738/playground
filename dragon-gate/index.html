@@ -333,17 +333,17 @@
     </div>
   </div>
 
-  <!-- Account / Wallet Modal -->
+  <!-- Account / Wallet Modal (Synced with Game World Tower Hub) -->
   <div id="accountModal" class="modal-backdrop" onclick="if(event.target===this) DGApp.closeModal('accountModal')">
     <div class="modal-card">
       <div class="modal-head">
-        <h3>🪙 玩家名片與雲端金幣</h3>
+        <h3>🪙 大樓同步錢包與名片</h3>
         <button type="button" class="icon-btn" onclick="DGApp.closeModal('accountModal')">✕</button>
       </div>
 
-      <div style="background:rgba(234,179,8,0.12);border:1px solid rgba(234,179,8,0.3);border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;">
+      <div style="background:rgba(234,179,8,0.12);border:1px solid rgba(234,179,8,0.3);border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
         <div>
-          <div id="modalAuthStatus" style="font-size:0.76rem;color:var(--text-secondary);">訪客試玩錢包</div>
+          <div id="modalAuthStatus" style="font-size:0.76rem;color:var(--text-secondary);">已與遊戲世界大樓同步</div>
           <div style="font-size:1.25rem;font-weight:900;color:var(--gold-bright);">🪙 <span id="modalCoinBalance">500</span> 幣</div>
         </div>
         <button id="btnGo1FRelief" type="button" class="btn-cta btn-ghost" style="padding:7px 11px;font-size:0.76rem;" onclick="DGApp.goTo1FLobby()">
@@ -352,32 +352,27 @@
       </div>
 
       <div class="form-field">
-        <label for="nicknameInput">牌桌顯示暱稱</label>
+        <label for="nicknameInput">牌桌顯示暱稱（自動同步回遊戲大樓）</label>
         <div style="display:flex;gap:6px;">
           <input id="nicknameInput" class="form-input" style="flex:1;" type="text" maxlength="12" placeholder="輸入暱稱" />
           <button type="button" class="btn-cta btn-emerald" style="padding:8px 12px;font-size:0.8rem;" onclick="DGApp.saveNickname()">儲存</button>
         </div>
       </div>
 
-      <div id="authGuestSection" style="display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--border-muted);padding-top:10px;">
-        <div style="font-size:0.78rem;color:var(--text-secondary);">🔐 登入「遊戲世界大樓」帳號即可跨樓層同步金幣與邀請好友：</div>
-        <div class="form-field">
-          <label for="dgAuthId">大樓帳號代號（2~20 碼英數）</label>
-          <input id="dgAuthId" class="form-input" type="text" maxlength="20" placeholder="例如 andy" />
-        </div>
-        <div class="form-field">
-          <label for="dgAuthPwd">密碼（至少 6 碼）</label>
-          <input id="dgAuthPwd" class="form-input" type="password" placeholder="輸入密碼" />
-        </div>
-        <div style="display:flex;gap:8px;">
-          <button type="button" class="btn-cta btn-gold" style="flex:1;padding:9px;font-size:0.84rem;" onclick="DGApp.submitAuth('login')">🔑 登入</button>
-          <button type="button" class="btn-cta btn-ghost" style="flex:1;padding:9px;font-size:0.84rem;" onclick="DGApp.submitAuth('register')">✨ 註冊</button>
-        </div>
+      <div id="authLoggedSection" style="display:none;justify-content:space-between;align-items:center;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);border-radius:10px;padding:8px 11px;">
+        <span style="font-size:0.8rem;color:#6ee7b7;">🔐 已自動同步大樓雲端帳號：<strong id="dgLoggedIdText"></strong></span>
       </div>
 
-      <div id="authLoggedSection" style="display:none;justify-content:space-between;align-items:center;border-top:1px solid var(--border-muted);padding-top:10px;">
-        <span style="font-size:0.82rem;color:#6ee7b7;">✅ 已連結大樓帳號：<strong id="dgLoggedIdText"></strong></span>
-        <button type="button" class="btn-cta btn-ghost" style="padding:6px 11px;font-size:0.76rem;" onclick="DGApp.logoutAccount()">登出</button>
+      <div id="authGuestSection" style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:rgba(255,255,255,0.04);border:1px solid var(--border-muted);border-radius:10px;padding:8px 11px;">
+        <span style="font-size:0.78rem;color:var(--text-secondary);">👤 目前為大樓訪客身分（免重登自動同步）</span>
+        <button type="button" class="btn-cta btn-gold" style="padding:6px 11px;font-size:0.76rem;white-space:nowrap;" onclick="DGApp.openHubAuth()">
+          🔐 大廳登入帳號
+        </button>
+      </div>
+
+      <div class="form-field" style="margin-top:2px;">
+        <label>最近金幣收支紀錄（跨樓層共用）</label>
+        <div id="dgWalletLogsList" style="max-height:140px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;font-size:0.76rem;color:var(--text-secondary);"></div>
       </div>
     </div>
   </div>
