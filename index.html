@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="遊戲世界大樓" />
@@ -1237,6 +1237,72 @@
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
+
+    /* =========================================================
+       MOBILE SOFT-KEYBOARD AVOIDANCE (Android + iPhone iOS Safari / PWA)
+       支援直式與橫式：好友 1對1 私訊彈窗 (#friendDmModal) 與帳號/好友輸入彈窗
+    ========================================================= */
+    :root {
+      --vv-top: 0px;
+      --vv-height: 100dvh;
+      --vv-bottom-inset: 0px;
+      --kb-top-clearance: 10px;
+    }
+
+    .hub-kb-only-btn {
+      display: none !important;
+    }
+
+    html.kb-open .hub-kb-only-btn {
+      display: inline-flex !important;
+    }
+
+    html.kb-open .modal-backdrop.open {
+      top: var(--vv-top, 0px) !important;
+      height: var(--vv-height, 100dvh) !important;
+      bottom: auto !important;
+      align-items: flex-end !important;
+      padding:
+        var(--kb-top-clearance, 8px)
+        max(10px, env(safe-area-inset-right, 0px))
+        6px
+        max(10px, env(safe-area-inset-left, 0px)) !important;
+    }
+
+    html.kb-open .modal-backdrop.open .modal-card {
+      max-height: calc(var(--vv-height, 100dvh) - var(--kb-top-clearance, 8px) - 8px) !important;
+    }
+
+    html.kb-open #friendDmModal.open .modal-card {
+      display: flex !important;
+      flex-direction: column !important;
+      max-width: 540px !important;
+      padding: 10px 12px !important;
+      gap: 6px !important;
+      overflow: hidden !important;
+    }
+
+    html.kb-open #friendDmModal .modal-header {
+      margin-bottom: 0 !important;
+      flex-shrink: 0 !important;
+    }
+
+    html.kb-open #friendDmModal .dm-messages-box {
+      flex: 1 1 auto !important;
+      height: auto !important;
+      min-height: 44px !important;
+      max-height: 180px !important;
+    }
+
+    html.kb-open #friendDmModal .dm-quick-row {
+      margin: 2px 0 !important;
+      flex-shrink: 0 !important;
+    }
+
+    html.kb-open-compact #friendDmModal .dm-quick-row,
+    html.kb-open-compact #friendDmModal #hubDmSubtitle {
+      display: none !important;
+    }
   </style>
 </head>
 <body>
@@ -1446,19 +1512,22 @@
           <h3 id="hubDmTitle" style="font-size:1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">💬 好友私訊</h3>
           <div id="hubDmSubtitle" style="font-size:0.74rem;color:#94a3b8;margin-top:2px;">最近 40 則即時同步（大廳 ↔ 等待房互通）</div>
         </div>
-        <button class="btn-secondary" onclick="closeModal('friendDmModal')">✕</button>
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+          <button type="button" class="btn-secondary hub-kb-only-btn" style="padding:5px 9px;font-size:0.75rem;" onmousedown="event.preventDefault()" onclick="dismissHubKeyboard()">⌨️ 收起</button>
+          <button class="btn-secondary" onclick="closeModal('friendDmModal')">✕</button>
+        </div>
       </div>
       <div id="hubDmMessages" class="dm-messages-box"></div>
       <div class="dm-quick-row">
-        <button type="button" class="dm-quick-btn" onclick="sendHubDmMessage('🎮 要不要開一局拉密？')">🎮 要不要開一局？</button>
-        <button type="button" class="dm-quick-btn" onclick="sendHubDmMessage('⏳ 3 缺 1，等你喔！')">⏳ 3 缺 1 等你</button>
-        <button type="button" class="dm-quick-btn" onclick="sendHubDmMessage('👌 馬上到！')">👌 馬上到</button>
-        <button type="button" class="dm-quick-btn" onclick="sendHubDmMessage('😅 稍等我一下喔')">😅 稍等一下</button>
+        <button type="button" class="dm-quick-btn" onmousedown="event.preventDefault()" onclick="sendHubDmMessage('🎮 要不要開一局拉密？')">🎮 要不要開一局？</button>
+        <button type="button" class="dm-quick-btn" onmousedown="event.preventDefault()" onclick="sendHubDmMessage('⏳ 3 缺 1，等你喔！')">⏳ 3 缺 1 等你</button>
+        <button type="button" class="dm-quick-btn" onmousedown="event.preventDefault()" onclick="sendHubDmMessage('👌 馬上到！')">👌 馬上到</button>
+        <button type="button" class="dm-quick-btn" onmousedown="event.preventDefault()" onclick="sendHubDmMessage('😅 稍等我一下喔')">😅 稍等一下</button>
       </div>
-      <div style="display:flex;gap:6px;align-items:center;">
+      <div style="display:flex;gap:6px;align-items:center;flex-shrink:0;">
         <input id="hubDmInput" type="text" maxlength="80" placeholder="輸入私訊內容..." style="margin:0;flex:1;"
           onkeydown="if(event.key==='Enter') sendHubDmMessage()" />
-        <button type="button" class="btn-primary" style="padding:9px 14px;" onclick="sendHubDmMessage()">送出</button>
+        <button type="button" class="btn-primary" style="padding:9px 14px;" onmousedown="event.preventDefault()" onclick="sendHubDmMessage()">送出</button>
       </div>
     </div>
   </div>
@@ -3432,7 +3501,11 @@
     };
 
     window.closeModal = function (id) {
-      document.getElementById(id)?.classList.remove("open");
+      const modal = document.getElementById(id);
+      if (modal && modal.contains(document.activeElement) && typeof window.dismissHubKeyboard === "function") {
+        window.dismissHubKeyboard();
+      }
+      modal?.classList.remove("open");
       if (id === "friendsModal") {
         stopFriendsLiveWatch();
       } else if (id === "friendDmModal") {
@@ -3506,7 +3579,7 @@
       }
       const w = window.innerWidth || 0;
       const h = window.innerHeight || 0;
-      const isLandscape = w >= h * 1.22 && h <= 580;
+      const isLandscape = w >= 540 && w >= h * 1.22 && h <= 580;
       docEl.classList.toggle("hub-touch-portrait", !isLandscape);
       let side = "none";
       if (isLandscape) {
@@ -3666,12 +3739,32 @@
         } catch (e) {}
       }
 
+      function isHubEditableInput(el) {
+        if (!el || typeof el !== "object") return false;
+        const tag = (el.tagName || "").toUpperCase();
+        if (tag === "TEXTAREA") return !el.disabled && !el.readOnly;
+        if (tag === "INPUT") {
+          const type = String(el.type || "text").toLowerCase();
+          return !["checkbox", "radio", "button", "submit", "reset", "range", "file", "color", "hidden"].includes(type) && !el.disabled && !el.readOnly;
+        }
+        return Boolean(el.isContentEditable);
+      }
+
       function onUserActivationGuard(e) {
         if (!userGestureHistoryArmed) {
           try {
             window.history.pushState({ towerBackLockUser: Date.now() }, "", window.location.href);
             userGestureHistoryArmed = true;
           } catch (err) {}
+        }
+        const targetEl = e && e.target;
+        if (
+          document.documentElement.classList.contains("kb-open") ||
+          isHubEditableInput(document.activeElement) ||
+          isHubEditableInput(targetEl) ||
+          (targetEl && targetEl.closest && targetEl.closest("#friendDmModal, #playerModal, #friendsModal"))
+        ) {
+          return;
         }
         // 進入大廳後自動強制維持原生全螢幕模式
         if (!isTowerNativeFullscreen()) {
@@ -3692,6 +3785,9 @@
         const openModals = Array.from(document.querySelectorAll(".modal-backdrop.open"));
         if (openModals.length > 0) {
           const topModal = openModals[openModals.length - 1];
+          if (topModal.contains(document.activeElement) && typeof window.dismissHubKeyboard === "function") {
+            window.dismissHubKeyboard();
+          }
           topModal.classList.remove("open");
           if (topModal.id === "friendsModal") stopFriendsLiveWatch();
           if (topModal.id === "friendDmModal") stopHubDmWatch();
@@ -3703,6 +3799,133 @@
         }
         showTowerToast("🛡️ 大廳防誤觸保護中，已攔截返回上一頁");
       });
+
+      // 跨平台虛擬鍵盤避讓控制器（Android Chrome / Samsung + iPhone iOS Safari / PWA 直式與橫式）
+      const hubKbBaseline = { port: 0, land: 0 };
+      let hubKbBlurTimer = null;
+      let hubKbWarmupUntil = 0;
+      let hubKbSawShrink = false;
+      let hubKbFollowTimers = [];
+
+      function restoreHubIOSScroll() {
+        try {
+          if (window.scrollY !== 0 || window.scrollX !== 0) window.scrollTo(0, 0);
+          if (document.documentElement) document.documentElement.scrollTop = 0;
+          if (document.body) document.body.scrollTop = 0;
+        } catch (e) {}
+      }
+
+      window.dismissHubKeyboard = function () {
+        hubKbWarmupUntil = 0;
+        hubKbSawShrink = false;
+        const activeEl = document.activeElement;
+        if (isHubEditableInput(activeEl) && typeof activeEl.blur === "function") {
+          activeEl.blur();
+        }
+        syncHubKeyboardViewport();
+        setTimeout(restoreHubIOSScroll, 60);
+      };
+
+      function syncHubKeyboardViewport() {
+        const docEl = document.documentElement;
+        if (!docEl) return;
+
+        const layoutW = Math.max(1, window.innerWidth || docEl.clientWidth || 390);
+        const layoutH = Math.max(1, window.innerHeight || docEl.clientHeight || 780);
+        const oriKey = layoutW >= 540 ? "land" : "port";
+
+        const vv = window.__mockVisualViewport || window.visualViewport;
+        const effTop = vv && Number.isFinite(Number(vv.offsetTop)) ? Math.max(0, Number(vv.offsetTop)) : 0;
+        const effHeight = vv && Number.isFinite(Number(vv.height)) && Number(vv.height) > 0 ? Number(vv.height) : layoutH;
+
+        const activeEl = document.activeElement;
+        const editableFocused = isHubEditableInput(activeEl);
+
+        if (!editableFocused && effTop < 6 && Math.abs(layoutH - effHeight) < 40) {
+          hubKbBaseline[oriKey] = Math.max(layoutH, effHeight);
+        } else if (!hubKbBaseline[oriKey]) {
+          hubKbBaseline[oriKey] = Math.max(layoutH, effHeight);
+        }
+
+        const baselineH = hubKbBaseline[oriKey] || layoutH;
+        const localShrink = Math.max(0, layoutH - (effTop + effHeight)) + effTop;
+        const baseShrink = Math.max(0, baselineH - effHeight);
+        const kbShrink = Math.max(localShrink, baseShrink);
+
+        if (editableFocused && kbShrink > 85) {
+          hubKbSawShrink = true;
+        }
+        if (editableFocused && hubKbSawShrink && kbShrink < 35 && Date.now() > hubKbWarmupUntil) {
+          hubKbSawShrink = false;
+          if (activeEl && typeof activeEl.blur === "function") activeEl.blur();
+        }
+
+        const stillFocused = isHubEditableInput(document.activeElement);
+        const coarseTouch = Boolean(
+          window.__forceTouchKeyboardMode ||
+          window.matchMedia?.("(pointer: coarse)")?.matches ||
+          ("ontouchstart" in window) ||
+          (navigator.maxTouchPoints > 0)
+        );
+        const kbOpen = Boolean(stillFocused && (kbShrink > 65 || (coarseTouch && Date.now() <= hubKbWarmupUntil)));
+        const effBottomInset = kbOpen ? Math.max(0, Math.round(layoutH - (effTop + effHeight))) : 0;
+        const baseSafeTop = docEl.classList.contains("hub-touch-portrait") ? 50 : 10;
+        const topClearance = kbOpen ? Math.max(8, Math.round(baseSafeTop - effTop)) : 10;
+        const kbCompact = Boolean(kbOpen && effHeight <= 320);
+
+        docEl.style.setProperty("--vv-top", `${kbOpen ? Math.round(effTop) : 0}px`);
+        docEl.style.setProperty("--vv-height", kbOpen ? `${Math.max(120, Math.round(effHeight))}px` : "100dvh");
+        docEl.style.setProperty("--vv-bottom-inset", `${effBottomInset}px`);
+        docEl.style.setProperty("--kb-top-clearance", `${topClearance}px`);
+
+        const wasKbOpen = docEl.classList.contains("kb-open");
+        docEl.classList.toggle("kb-open", kbOpen);
+        docEl.classList.toggle("kb-open-compact", kbCompact);
+
+        if (kbOpen && document.activeElement?.id === "hubDmInput") {
+          const box = document.getElementById("hubDmMessages");
+          if (box) box.scrollTop = box.scrollHeight;
+        } else if (wasKbOpen && !stillFocused) {
+          restoreHubIOSScroll();
+        }
+      }
+      window.syncHubKeyboardViewport = syncHubKeyboardViewport;
+
+      document.addEventListener("focusin", (e) => {
+        if (!isHubEditableInput(e.target)) return;
+        if (hubKbBlurTimer) {
+          clearTimeout(hubKbBlurTimer);
+          hubKbBlurTimer = null;
+        }
+        hubKbSawShrink = false;
+        hubKbWarmupUntil = Date.now() + 450;
+        syncHubKeyboardViewport();
+        hubKbFollowTimers.forEach((t) => clearTimeout(t));
+        hubKbFollowTimers = [50, 150, 300, 480].map((ms) => setTimeout(syncHubKeyboardViewport, ms));
+      });
+
+      document.addEventListener("focusout", () => {
+        if (hubKbBlurTimer) clearTimeout(hubKbBlurTimer);
+        hubKbBlurTimer = setTimeout(() => {
+          hubKbBlurTimer = null;
+          if (!isHubEditableInput(document.activeElement)) {
+            hubKbWarmupUntil = 0;
+            hubKbSawShrink = false;
+            syncHubKeyboardViewport();
+            restoreHubIOSScroll();
+            syncHubCutoutClasses();
+          } else {
+            syncHubKeyboardViewport();
+          }
+        }, 120);
+      });
+
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", syncHubKeyboardViewport);
+        window.visualViewport.addEventListener("scroll", syncHubKeyboardViewport);
+      }
+      window.addEventListener("resize", syncHubKeyboardViewport);
+      syncHubKeyboardViewport();
     })();
 
     window.addEventListener("storage", (e) => {
