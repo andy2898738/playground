@@ -1,11 +1,15 @@
-const CACHE_NAME = "game-world-tower-v1";
+const CACHE_NAME = "game-world-tower-v2";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
   "./manifest.json",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
-  "./icons/favicon-64.png"
+  "./icons/favicon-64.png",
+  "./dragon-gate/",
+  "./dragon-gate/index.html",
+  "./dragon-gate/styles.css",
+  "./dragon-gate/game.js"
 ];
 
 self.addEventListener("install", (event) => {

@@ -263,9 +263,15 @@
 
     .radar-floor-grid {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 7px;
       margin-bottom: 10px;
+    }
+
+    @media (max-width: 390px) {
+      .radar-floor-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
     }
 
     .radar-floor-card {
@@ -1816,13 +1822,15 @@
       },
       {
         id: "3F",
-        name: "籌備中樓層",
-        url: null,
-        open: false,
+        name: "射龍門",
+        url: "./dragon-gate/",
+        open: true,
         entryFee: 0,
-        rewardHint: "尚未開張",
-        tags: ["#施工中", "#敬請期待"],
-        desc: "三樓正在裝修中！未來只要提供新遊戲網址，就能直接點亮這一層。"
+        minBalance: 30,
+        feeLabel: "自由彩池底注 10 / 20 / 50 幣",
+        rewardHint: "6~8 人派對 · 進場免扣費 · 底注 10~50 幣",
+        tags: ["#6-8人派對", "#自由彩池", "#AI湊桌"],
+        desc: "三樓龍門俱樂部熱鬧開張！支援 2～8 人連線或 AI 秒湊 8 人滿桌，自由現金彩池即時結算、撞柱翻倍、全場氣泡起鬨！"
       },
       {
         id: "4F",
@@ -2182,13 +2190,15 @@
     let hiddenOfflineGraceTimer = null;
 
     function buildSelfFallbackProfile(now = Date.now()) {
+      const embFloor = embeddedFloorId || "2F";
+      const embName = embFloor === "3F" ? "射龍門" : "線上拉密";
       return {
         accountId: playerId,
         nickname: (playerData.nickname || "").trim() || playerId,
         equippedFrame: playerData.equippedFrame || "frame_default",
         presence: {
-          floor: isEmbeddedGameOpen ? (embeddedFloorId || "2F") : "1F",
-          gameName: isEmbeddedGameOpen ? "線上拉密" : "遊戲世界大樓",
+          floor: isEmbeddedGameOpen ? embFloor : "1F",
+          gameName: isEmbeddedGameOpen ? embName : "遊戲世界大樓",
           status: "lobby",
           roomCode: "",
           entryFee: 0,
@@ -2311,7 +2321,7 @@
 
       const list = onlinePlayersCache.length > 0 ? onlinePlayersCache : [buildSelfFallbackProfile()];
       const total = list.length;
-      const floorCounts = { "1F": 0, "2F": 0 };
+      const floorCounts = { "1F": 0, "2F": 0, "3F": 0 };
       list.forEach((p) => {
         const fl = getEffectivePresenceFloor(p.presence);
         floorCounts[fl] = (floorCounts[fl] || 0) + 1;
@@ -2331,6 +2341,10 @@
           <div class="radar-floor-card clickable" onclick="closeModal('onlineRadarModal'); selectFloor('2F');" title="切換查看 2F 線上拉密">
             <div style="font-size:0.72rem;color:#cbd5e1;font-weight:700;">🀄 2F 拉密</div>
             <div style="font-size:1.15rem;font-weight:900;color:#fbbf24;margin-top:2px;">${floorCounts["2F"] || 0} <small style="font-size:0.75rem;">人</small></div>
+          </div>
+          <div class="radar-floor-card clickable" onclick="closeModal('onlineRadarModal'); selectFloor('3F');" title="切換查看 3F 射龍門">
+            <div style="font-size:0.72rem;color:#cbd5e1;font-weight:700;">🐉 3F 射龍門</div>
+            <div style="font-size:1.15rem;font-weight:900;color:#f43f5e;margin-top:2px;">${floorCounts["3F"] || 0} <small style="font-size:0.75rem;">人</small></div>
           </div>
         `;
       }
@@ -2961,7 +2975,7 @@
       document.getElementById("targetFloorLabel").textContent = floor.id;
       overlay.classList.add("active");
 
-      const targetUrl = new URL(floor.url);
+      const targetUrl = new URL(floor.url, window.location.href);
       targetUrl.searchParams.set("floor", floor.id);
       targetUrl.searchParams.set("hub", window.location.origin + window.location.pathname);
       targetUrl.searchParams.set("embedded", "1");
@@ -3133,6 +3147,8 @@
         ecoEl.innerHTML = `<strong>每日簽到：</strong>每天可領取 +100 遊戲幣（每日限一次）<br/><strong>破產救濟金：</strong>當金幣低於 ${RELIEF_THRESHOLD} 幣無法開局時，可在此領取 +${RELIEF_AMOUNT} 幣補助！`;
       } else if (floor.id === "2F") {
         ecoEl.innerHTML = "<strong>入場規則：</strong>搭電梯進場免扣費 · 房主自選開局底注 50 / 100 / 300 幣<br/><strong>獎勵機制：</strong>4 人總彩池依名次 200% / 100% / 60% / 40% 結算（冠軍淨贏 +100% 底注）";
+      } else if (floor.id === "3F") {
+        ecoEl.innerHTML = "<strong>入場規則：</strong>搭電梯進場免扣費 · 支援 6～8 人連線或 AI 湊桌（底注 10 / 20 / 50 幣）<br/><strong>彩池機制：</strong>方案 A 自由現金彩池即時結算 · Pass 扣 1 底（連號免扣）· 撞柱 2 倍 / 對子鐵支 3 倍！";
       } else {
         ecoEl.innerHTML = `<strong>入場費用：</strong>${floor.entryFee} 幣<br/><strong>獎勵機制：</strong>${floor.rewardHint}`;
       }
@@ -3884,13 +3900,15 @@
         const isMe = normalizeAccountId(m.fromId) === playerId;
         const d = new Date(Number(m.ts || Date.now()));
         const hhmm = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+        const roomFloor = m.floor || "2F";
+        const roomLabel = roomFloor === "3F" ? "🐉 3F 射龍門等待房" : `🀄 ${escapeHtmlText(roomFloor)} 拉密等待房`;
         const roomHtml = (m.roomCode && /^\d{6}$/.test(String(m.roomCode))) ? `
           <div class="dm-room-card">
             <div style="font-size:0.75rem;line-height:1.3;">
-              <div style="font-weight:800;color:#38bdf8;">🀄 ${escapeHtmlText(m.floor || "2F")} 拉密等待房</div>
+              <div style="font-weight:800;color:#38bdf8;">${roomLabel}</div>
               <div style="color:#cbd5e1;">房號 <strong>${escapeHtmlText(m.roomCode)}</strong>${m.entryFee ? ` · 底注 ${m.entryFee} 幣` : ""}</div>
             </div>
-            <button type="button" class="btn-primary" style="padding:5px 9px;font-size:0.74rem;" onclick="joinRoomFromHubDm('${escapeHtmlText(m.floor || "2F")}', '${escapeHtmlText(m.roomCode)}')">🚀 秒進房</button>
+            <button type="button" class="btn-primary" style="padding:5px 9px;font-size:0.74rem;" onclick="joinRoomFromHubDm('${escapeHtmlText(roomFloor)}', '${escapeHtmlText(m.roomCode)}')">🚀 秒進房</button>
           </div>
         ` : "";
         return `
