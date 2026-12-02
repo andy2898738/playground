@@ -818,20 +818,22 @@
       net.bc = null;
     }
     if (typeof BroadcastChannel === 'undefined') return;
-    const bc = new BroadcastChannel(`tower_dg_bc_${code}`);
-    bc.onmessage = (ev) => {
-      const pkt = ev && ev.data;
-      if (!pkt || pkt.roomCode !== net.roomCode || !pkt.msgId) return;
-      if (net.seenMsgIds.has(pkt.msgId)) return;
-      net.seenMsgIds.add(pkt.msgId);
+    try {
+      const bc = new BroadcastChannel(`tower_dg_bc_${code}`);
+      bc.onmessage = (ev) => {
+        const pkt = ev && ev.data;
+        if (!pkt || pkt.roomCode !== net.roomCode || !pkt.msgId) return;
+        if (net.seenMsgIds.has(pkt.msgId)) return;
+        net.seenMsgIds.add(pkt.msgId);
 
-      if (net.isHost) {
-        handleHostReceive(pkt.fromDeviceId, pkt.type, pkt.payload || {});
-      } else {
-        handleGuestReceive(pkt.type, pkt.payload || {});
-      }
-    };
-    net.bc = bc;
+        if (net.isHost) {
+          handleHostReceive(pkt.fromDeviceId, pkt.type, pkt.payload || {});
+        } else {
+          handleGuestReceive(pkt.type, pkt.payload || {});
+        }
+      };
+      net.bc = bc;
+    } catch (e) {}
   }
 
   function handleHostReceive(fromDeviceId, type, payload) {
@@ -1437,7 +1439,7 @@
     if (aiGroup) aiGroup.style.display = net.isHost ? 'flex' : 'none';
     if (tipEl) {
       tipEl.textContent = net.isHost
-        ? '💡 單人或人數不足可點下方「補至 6 人／補滿 8 人」直接開打；等待期間若有真人好友輸入房號進來，滿座會自動替換 AI 讓位！'
+        ? '💡 單人或人數不足可點下方「+1 AI／補滿 8 人」直接開打；等待期間若有真人好友輸入房號進來，滿座會自動替換 AI 讓位！'
         : '💡 已進入包廂！等待房主邀請更多好友或補位開桌，可先在下方輸入訊息打招呼。';
     }
     if (startBtn) {
