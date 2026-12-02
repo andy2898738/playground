@@ -660,9 +660,9 @@
             const d = Number(item.delta) || 0;
             const dStr = d > 0 ? `+${d}` : String(d);
             const col = d > 0 ? '#6ee7b7' : (d < 0 ? '#fda4af' : '#cbd5e1');
-            return `<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 6px;border-radius:6px;background:rgba(0,0,0,0.22);">
-              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">[${escapeHtml(item.floor || '3F')}] ${escapeHtml(item.reason || '')}</span>
-              <strong style="color:${col};white-space:nowrap;">${escapeHtml(dStr)} 幣</strong>
+            return `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:5px 7px;border-radius:7px;background:rgba(0,0,0,0.24);">
+              <span style="word-break:break-word;line-height:1.35;">[${escapeHtml(item.floor || '3F')}] ${escapeHtml(item.reason || '')}</span>
+              <strong style="color:${col};flex-shrink:0;">${escapeHtml(dStr)} 幣</strong>
             </div>`;
           }).join('')
         : '<div style="color:var(--text-muted);">尚無收支紀錄</div>';
@@ -1426,20 +1426,24 @@
     const anteEl = document.getElementById('waitingAnteBadge');
     const countEl = document.getElementById('waitingCountBadge');
     const gridEl = document.getElementById('waitingSeatsGrid');
-    const addAiBtn = document.getElementById('btnAddAiBot');
-    const fillAiBtn = document.getElementById('btnFillAiBots');
+    const aiGroup = document.getElementById('hostAiControlGroup');
+    const tipEl = document.getElementById('waitingHostTip');
     const startBtn = document.getElementById('btnHostStartGame');
 
     if (codeEl) codeEl.textContent = net.roomCode || '------';
     if (anteEl) anteEl.textContent = `底注 ${tableState.ante} 幣`;
     if (countEl) countEl.textContent = `${tableState.players.length} / ${MAX_SEATS} 席`;
 
-    if (addAiBtn) addAiBtn.style.display = net.isHost ? 'inline-flex' : 'none';
-    if (fillAiBtn) fillAiBtn.style.display = net.isHost ? 'inline-flex' : 'none';
+    if (aiGroup) aiGroup.style.display = net.isHost ? 'flex' : 'none';
+    if (tipEl) {
+      tipEl.textContent = net.isHost
+        ? '💡 單人或人數不足可點下方「補至 6 人／補滿 8 人」直接開打；等待期間若有真人好友輸入房號進來，滿座會自動替換 AI 讓位！'
+        : '💡 已進入包廂！等待房主邀請更多好友或補位開桌，可先在下方輸入訊息打招呼。';
+    }
     if (startBtn) {
       startBtn.disabled = !net.isHost || tableState.players.length < 2;
       startBtn.textContent = net.isHost
-        ? `🐉 開桌發牌 (${tableState.players.length}人)`
+        ? `🐉 開桌發牌（目前 ${tableState.players.length} 人）`
         : '⏳ 等待房主開桌...';
     }
 
@@ -1449,11 +1453,11 @@
     for (let i = 0; i < MAX_SEATS; i++) {
       const p = tableState.players[i];
       if (!p) {
-        html += `<div class="wait-seat empty">空位 #${i + 1}<br/><small>等待加入</small></div>`;
+        html += `<div class="wait-seat empty">座位 #${i + 1}<br/><small>等待玩家或 AI</small></div>`;
         continue;
       }
       const frameCls = p.frame === 'frame_gold' ? 'frame-gold' : (p.frame === 'frame_neon' ? 'frame-neon' : '');
-      const roleTag = p.isHost ? '👑 房主' : (p.isAi ? '🤖 AI' : '🟢 玩家');
+      const roleTag = p.isHost ? '👑 房主' : (p.isAi ? '🤖 AI 賭客' : '🟢 真人玩家');
       const showBubble = p.bubbleText && (now - (p.bubbleTs || 0) < 4800);
       const kickBtn = (net.isHost && p.isAi)
         ? `<button type="button" class="kick-ai-btn" onclick="DGApp.removeAiSeat('${escapeHtml(p.seatId)}')">移除</button>`
@@ -1525,7 +1529,7 @@
     if (tableState.phase !== 'playing') return;
     const now = Date.now();
 
-    // 1. Seats Ring (up to 8 players)
+    // 1. Seats Ring (up to 8 players — full text visible without avatar crowding)
     const ringEl = document.getElementById('tableSeatsRing');
     if (ringEl) {
       ringEl.innerHTML = tableState.players.map((p, idx) => {
@@ -1542,11 +1546,11 @@
           <div class="table-seat ${isTurn ? 'is-turn' : ''} ${isMe ? 'is-me' : ''} ${isBroke ? 'is-broke' : ''}">
             ${showBubble ? `<div class="seat-bubble">${escapeHtml(p.bubbleText)}</div>` : ''}
             <div class="t-seat-row1">
-              <div class="t-seat-avatar ${frameCls}">${escapeHtml(p.name.slice(0, 1))}</div>
-              <span class="t-seat-name">${escapeHtml(p.name)}${isMe ? ' (你)' : ''}</span>
+              <span class="t-seat-dot ${frameCls}"></span>
+              <span class="t-seat-name">${escapeHtml(p.name)}${isMe ? '(你)' : ''}</span>
             </div>
             <div class="t-seat-row2">
-              <span class="t-seat-coins">🪙 ${p.coins}</span>
+              <span class="t-seat-coins">🪙${p.coins}</span>
               ${p.lastTag ? `<span class="t-seat-badge ${badgeCls}">${escapeHtml(p.lastTag)}</span>` : ''}
             </div>
           </div>
@@ -1562,7 +1566,7 @@
     const centerLabel = document.getElementById('centerCardLabel');
 
     if (potEl) potEl.textContent = String(tableState.pot);
-    if (shoeEl) shoeEl.textContent = `🂠 牌靴 ${tableState.shoeCount} 張`;
+    if (shoeEl) shoeEl.textContent = `🂠 牌靴剩餘 ${tableState.shoeCount} 張`;
     if (anteEl) anteEl.textContent = `底注 ${tableState.ante} 幣 · Pass -${tableState.ante}`;
 
     const outcomeTriggerKey = `${tableState.roundSeq}_${tableState.gateStage}`;
@@ -1744,47 +1748,18 @@
 
   /* ---------------- Public Actions (DGApp) ---------------- */
   const DGApp = {
-    setSoloSeats(n) {
-      lobbyConfig.soloSeats = n;
-      [6, 7, 8].forEach((val) => {
-        document.getElementById(`btnSeat${val}`)?.classList.toggle('active', val === n);
-      });
-      const cta = document.getElementById('btnStartSoloParty');
-      if (cta) cta.textContent = `🐉 立即開桌（${n} 人派對）`;
-    },
-
     setSelectedAnte(ante) {
       if (!ANTE_TIERS.includes(ante)) return;
       lobbyConfig.ante = ante;
       ANTE_TIERS.forEach((t) => {
-        document.getElementById(`btnSoloAnte${t}`)?.classList.toggle('active', t === ante);
         document.getElementById(`btnRoomAnte${t}`)?.classList.toggle('active', t === ante);
       });
-    },
-
-    startSoloParty() {
-      const minNeed = lobbyConfig.ante * 3;
-      if (profile.coins < minNeed) {
-        showToast(`⚠️ 開設 ${lobbyConfig.ante} 幣桌建議至少持有 ${minNeed} 幣！可點右上角回 1F 領救濟金`);
-        return;
-      }
-      teardownNetwork();
-      net.mode = 'solo';
-      net.isHost = true;
-      net.roomCode = '';
-      tableState.ante = lobbyConfig.ante;
-      tableState.players = [createHostSelfSeat()];
-      while (tableState.players.length < lobbyConfig.soloSeats) {
-        tableState.players.push(buildAiSeat());
-      }
-      currentSliderBet = tableState.ante;
-      beginMatchOnHost();
     },
 
     createOnlineRoom() {
       const minNeed = lobbyConfig.ante * 3;
       if (profile.coins < minNeed) {
-        showToast(`⚠️ 開設 ${lobbyConfig.ante} 幣包廂需至少 ${minNeed} 幣！`);
+        showToast(`⚠️ 開設 ${lobbyConfig.ante} 幣包廂建議至少持有 ${minNeed} 幣！可點右上角金幣回 1F 領救濟金`);
         return;
       }
       teardownNetwork();
@@ -1946,21 +1921,36 @@
       broadcastFromHost('STATE_SYNC');
     },
 
-    fillAiToEight() {
+    fillAiToCount(targetCount = 8) {
       if (!net.isHost || tableState.phase !== 'waiting') return;
-      let added = 0;
-      while (tableState.players.length < MAX_SEATS) {
+      const cap = Math.max(2, Math.min(MAX_SEATS, Math.round(Number(targetCount) || 8)));
+      let changed = false;
+
+      while (tableState.players.length < cap) {
         tableState.players.push(buildAiSeat());
-        added++;
+        changed = true;
       }
-      if (added > 0) {
+
+      // 若目前人數超過目標人數（例如從 8 人改按「補至 6 人」），只從尾端移除多餘 AI，絕不踢真人
+      for (let i = tableState.players.length - 1; i >= 0 && tableState.players.length > cap; i--) {
+        if (tableState.players[i].isAi) {
+          tableState.players.splice(i, 1);
+          changed = true;
+        }
+      }
+
+      if (changed) {
         SoundFX.chip();
-        showToast(`⚡ 已補滿至 8 人桌！隨時可開桌`);
+        showToast(`⚡ 已將包廂人數調整為 ${tableState.players.length} 人！`);
         renderWaitingRoom();
         broadcastFromHost('STATE_SYNC');
       } else {
-        showToast('目前已是 8 人滿桌！');
+        showToast(`目前已經是 ${tableState.players.length} 人囉！`);
       }
+    },
+
+    fillAiToEight() {
+      this.fillAiToCount(8);
     },
 
     removeAiSeat(seatId) {

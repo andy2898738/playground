@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="description" content="遊戲世界大樓 3F《射龍門》— 支援 6 至 8 人同桌派對連線對戰、即時彩池與 AI 賭客補位。" />
+  <meta name="description" content="遊戲世界大樓 3F《射龍門》— 支援 2 至 8 人統一包廂連線與 AI 補位對戰、即時彩池結算。" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -19,7 +19,7 @@
   <div id="dgToast" class="toast-banner" role="status" aria-live="polite"></div>
 
   <div class="app-shell">
-    <!-- Top Navigation Bar -->
+    <!-- Top Navigation Bar (Full text visible, wraps gracefully on ultra-narrow screens) -->
     <header class="topbar">
       <div class="topbar-left">
         <button id="btnExitToHub" type="button" class="btn-back-hub" onclick="DGApp.handleBackAction()">
@@ -32,12 +32,12 @@
       </div>
 
       <div class="topbar-right">
-        <button id="walletBadgeBtn" type="button" class="wallet-chip" onclick="DGApp.openAccountModal()" title="查看雲端金幣與收支">
+        <button id="walletBadgeBtn" type="button" class="wallet-chip" onclick="DGApp.openAccountModal()" title="查看同步金幣與收支">
           🪙 <span id="topCoinValue">500</span>
         </button>
-        <button id="accountPillBtn" type="button" class="player-pill" onclick="DGApp.openAccountModal()" title="帳號與暱稱設定">
+        <button id="accountPillBtn" type="button" class="player-pill" onclick="DGApp.openAccountModal()" title="玩家名片設定">
           <span id="topAuthIcon">👤</span>
-          <span id="topPlayerName">訪客</span>
+          <span id="topPlayerName">訪客玩家</span>
         </button>
         <button id="btnToggleSound" type="button" class="icon-btn" onclick="DGApp.toggleMute()" title="切換音效">
           🔊
@@ -48,17 +48,18 @@
       </div>
     </header>
 
-    <!-- VIEW 1: Game Lobby -->
+    <!-- VIEW 1: Unified Lobby (Single Room System) -->
     <main id="view-lobby" class="view-panel active">
       <div class="lobby-scroll">
         <section class="hero-banner">
           <div class="hero-copy">
             <h1>3F 龍門俱樂部 · 多人射龍門</h1>
-            <p>支援 2～8 人同桌連線或 AI 湊桌！自由現金彩池、撞柱翻倍、全場即時起鬨。</p>
+            <p>統一包廂制（2～8 人）：開房後可邀大樓好友連線，也能隨時補 AI 賭客湊滿 6～8 人直接開打！</p>
             <div class="hero-badges">
-              <span class="meta-tag">👥 6–8 人熱鬧同桌</span>
-              <span class="meta-tag">🪙 方案 A 即時彩池</span>
-              <span class="meta-tag">💥 撞柱 2x · 對子鐵支 3x</span>
+              <span class="meta-tag">👥 最高 8 人同桌</span>
+              <span class="meta-tag">🪙 方案 A 自由現金彩池</span>
+              <span class="meta-tag">🏳️ Pass 扣 1 底 · 連號免扣</span>
+              <span class="meta-tag">💥 撞柱 2 倍 · 對子鐵支 3 倍</span>
             </div>
           </div>
           <div class="hero-cards-preview" aria-hidden="true">
@@ -68,139 +69,119 @@
           </div>
         </section>
 
-        <div class="lobby-grid">
-          <!-- Instant Party with AI -->
-          <section class="mode-card">
-            <div class="mode-card-header">
-              <div>
-                <div class="mode-card-title">⚡ 快速湊桌（單人＋AI 派對）</div>
-                <div class="mode-card-sub">免等房友，秒湊 6～8 人熱鬧開射！</div>
-              </div>
+        <!-- Unified Single Room Creation & Join Card -->
+        <section class="unified-room-card">
+          <div class="mode-card-header">
+            <div>
+              <div class="mode-card-title">🏮 牌局包廂中心（好友連線 ＆ AI 湊桌合一）</div>
+              <div class="mode-card-sub">開設包廂即可取得 6 碼房號；單人想馬上玩，進包廂點「補滿 AI」即可秒開桌！</div>
             </div>
+          </div>
 
-            <div class="selector-group">
-              <span class="selector-label">同桌人數</span>
-              <div class="segmented-row" id="soloSeatCountGroup">
-                <button type="button" id="btnSeat6" class="seg-btn" onclick="DGApp.setSoloSeats(6)">6 人桌</button>
-                <button type="button" id="btnSeat7" class="seg-btn" onclick="DGApp.setSoloSeats(7)">7 人桌</button>
-                <button type="button" id="btnSeat8" class="seg-btn active" onclick="DGApp.setSoloSeats(8)">8 人滿桌</button>
-              </div>
+          <div class="selector-group">
+            <span class="selector-label">選擇每輪底注（開局與彩池見底投入 1 底 · Pass 扣 1 底）</span>
+            <div class="segmented-row" id="roomAnteGroup">
+              <button type="button" id="btnRoomAnte10" class="seg-btn active" onclick="DGApp.setSelectedAnte(10)">
+                🪙 10 幣<span class="seg-sub">建議持有 ≥30</span>
+              </button>
+              <button type="button" id="btnRoomAnte20" class="seg-btn" onclick="DGApp.setSelectedAnte(20)">
+                🪙 20 幣<span class="seg-sub">建議持有 ≥60</span>
+              </button>
+              <button type="button" id="btnRoomAnte50" class="seg-btn" onclick="DGApp.setSelectedAnte(50)">
+                🪙 50 幣<span class="seg-sub">建議持有 ≥150</span>
+              </button>
             </div>
+          </div>
 
-            <div class="selector-group">
-              <span class="selector-label">每輪底注（Pass 扣 1 底）</span>
-              <div class="segmented-row" id="soloAnteGroup">
-                <button type="button" id="btnSoloAnte10" class="seg-btn active" onclick="DGApp.setSelectedAnte(10)">🪙 10 幣</button>
-                <button type="button" id="btnSoloAnte20" class="seg-btn" onclick="DGApp.setSelectedAnte(20)">🪙 20 幣</button>
-                <button type="button" id="btnSoloAnte50" class="seg-btn" onclick="DGApp.setSelectedAnte(50)">🪙 50 幣</button>
-              </div>
-            </div>
+          <button id="btnCreateRoom" type="button" class="btn-cta btn-gold" onclick="DGApp.createOnlineRoom()">
+            🏮 開設包廂（可邀好友或補 AI 開打）
+          </button>
 
-            <button id="btnStartSoloParty" type="button" class="btn-cta btn-gold" onclick="DGApp.startSoloParty()">
-              🐉 立即開桌（8 人派對）
+          <div class="lobby-divider">
+            <span>或輸入好友的 6 碼房號加入包廂</span>
+          </div>
+
+          <div class="join-row">
+            <input id="joinRoomCodeInput" class="code-input" type="text" inputmode="numeric" maxlength="6" placeholder="輸入 6 碼房號" />
+            <button id="btnJoinRoom" type="button" class="btn-cta btn-emerald" onclick="DGApp.joinOnlineRoomFromInput()">
+              🚀 加入包廂
             </button>
-          </section>
-
-          <!-- Multiplayer Room Host / Join -->
-          <section class="mode-card">
-            <div class="mode-card-header">
-              <div>
-                <div class="mode-card-title">🏮 好友連線包廂（2～8 人）</div>
-                <div class="mode-card-sub">開 6 碼房號邀大樓好友，人數不足可加 AI 補位</div>
-              </div>
-            </div>
-
-            <div class="selector-group">
-              <span class="selector-label">包廂底注設定</span>
-              <div class="segmented-row" id="roomAnteGroup">
-                <button type="button" id="btnRoomAnte10" class="seg-btn active" onclick="DGApp.setSelectedAnte(10)">🪙 10 幣</button>
-                <button type="button" id="btnRoomAnte20" class="seg-btn" onclick="DGApp.setSelectedAnte(20)">🪙 20 幣</button>
-                <button type="button" id="btnRoomAnte50" class="seg-btn" onclick="DGApp.setSelectedAnte(50)">🪙 50 幣</button>
-              </div>
-            </div>
-
-            <button id="btnCreateRoom" type="button" class="btn-cta btn-emerald" onclick="DGApp.createOnlineRoom()">
-              ➕ 開設 8 人連線包廂
-            </button>
-
-            <div class="selector-group" style="margin-top: 2px;">
-              <span class="selector-label">或輸入好友的 6 碼房號加入</span>
-              <div class="join-row">
-                <input id="joinRoomCodeInput" class="code-input" type="text" inputmode="numeric" maxlength="6" placeholder="6 碼房號" />
-                <button id="btnJoinRoom" type="button" class="btn-cta btn-ghost" onclick="DGApp.joinOnlineRoomFromInput()">
-                  🚀 進房
-                </button>
-              </div>
-            </div>
-          </section>
-        </div>
+          </div>
+        </section>
       </div>
     </main>
 
-    <!-- VIEW 2: Waiting Room (2-8 Players) -->
-    <section id="view-waiting" class="view-panel" aria-label="連線等待包廂">
+    <!-- VIEW 2: Unified Waiting Room (2-8 Players, Real Friends + AI Fill) -->
+    <section id="view-waiting" class="view-panel" aria-label="牌局等待包廂">
       <div class="waiting-header-card">
         <div class="room-code-box">
-          <span style="font-size:0.78rem;color:var(--text-secondary);font-weight:700;">包廂房號</span>
+          <span class="room-code-caption">包廂房號</span>
           <span id="waitingRoomCode" class="room-code-digits">------</span>
-          <button id="btnCopyRoomCode" type="button" class="btn-cta btn-ghost" style="padding:5px 10px;font-size:0.76rem;" onclick="DGApp.copyRoomCode()">
-            📋 複製
+          <button id="btnCopyRoomCode" type="button" class="btn-cta btn-ghost btn-sm" onclick="DGApp.copyRoomCode()">
+            📋 複製房號
+          </button>
+          <button id="btnInviteFriends" type="button" class="btn-cta btn-ghost btn-sm" onclick="DGApp.openInviteModal()">
+            📨 邀大樓好友
           </button>
         </div>
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div class="waiting-badges-wrap">
           <span id="waitingConnBadge" class="ante-pill">🟢 連線就緒</span>
           <span id="waitingAnteBadge" class="ante-pill">底注 10 幣</span>
           <span id="waitingCountBadge" class="shoe-pill">1 / 8 席</span>
         </div>
       </div>
 
+      <div class="waiting-tip-bar" id="waitingHostTip">
+        💡 單人或人數不足可點下方按鈕補 AI 賭客；等待期間若有真人好友輸入房號進來，滿座時會自動替換 AI 讓位！
+      </div>
+
       <div id="waitingSeatsGrid" class="waiting-seats-grid"></div>
 
       <div class="chat-quick-bar">
         <input id="waitingChatInput" class="chat-input" type="text" maxlength="36" placeholder="在包廂發話打招呼..." onkeydown="if(event.key==='Enter') DGApp.sendCustomChat('waitingChatInput')" />
-        <button id="btnSendWaitingChat" type="button" class="btn-cta btn-ghost" style="padding:7px 12px;font-size:0.8rem;" onclick="DGApp.sendCustomChat('waitingChatInput')">
-          發送
+        <button id="btnSendWaitingChat" type="button" class="btn-cta btn-ghost btn-sm" onclick="DGApp.sendCustomChat('waitingChatInput')">
+          發送訊息
         </button>
       </div>
 
       <div class="waiting-footer">
-        <div class="waiting-actions-left">
-          <button id="btnAddAiBot" type="button" class="btn-cta btn-ghost" style="padding:8px 11px;font-size:0.8rem;" onclick="DGApp.addAiBot()">
-            🤖 +1 AI 賭客
+        <div id="hostAiControlGroup" class="waiting-actions-left">
+          <button id="btnAddAiBot" type="button" class="btn-cta btn-ghost btn-sm" onclick="DGApp.addAiBot()">
+            🤖 +1 AI
           </button>
-          <button id="btnFillAiBots" type="button" class="btn-cta btn-ghost" style="padding:8px 11px;font-size:0.8rem;" onclick="DGApp.fillAiToEight()">
-            ⚡ 湊滿 8 人
+          <button id="btnFillAiSix" type="button" class="btn-cta btn-ghost btn-sm" onclick="DGApp.fillAiToCount(6)">
+            ⚡ 補至 6 人
           </button>
-          <button id="btnInviteFriends" type="button" class="btn-cta btn-ghost" style="padding:8px 11px;font-size:0.8rem;" onclick="DGApp.openInviteModal()">
-            📨 邀大樓好友
+          <button id="btnFillAiBots" type="button" class="btn-cta btn-ghost btn-sm" onclick="DGApp.fillAiToCount(8)">
+            ⚡ 補滿 8 人
           </button>
         </div>
 
         <div class="waiting-actions-right">
-          <button id="btnLeaveWaiting" type="button" class="btn-cta btn-ghost" style="padding:9px 13px;font-size:0.82rem;" onclick="DGApp.leaveRoom()">
+          <button id="btnLeaveWaiting" type="button" class="btn-cta btn-ghost btn-sm" onclick="DGApp.leaveRoom()">
             離開包廂
           </button>
-          <button id="btnHostStartGame" type="button" class="btn-cta btn-gold" style="padding:9px 18px;font-size:0.9rem;" onclick="DGApp.hostStartGame()">
+          <button id="btnHostStartGame" type="button" class="btn-cta btn-gold" style="padding:9px 18px;font-size:0.92rem;" onclick="DGApp.hostStartGame()">
             🐉 開桌發牌
           </button>
         </div>
       </div>
     </section>
 
-    <!-- VIEW 3: Live 6-8 Player Dragon Gate Table -->
+    <!-- VIEW 3: Live 2-8 Player Dragon Gate Table -->
     <section id="view-table" class="view-panel" aria-label="射龍門牌桌">
-      <!-- 8-Player Seat Grid -->
+      <!-- 8-Player Seat Grid (Full name, coins, and action tags visible) -->
       <div id="tableSeatsRing" class="seats-ring"></div>
 
       <!-- Center Emerald Felt Arena -->
       <div id="feltArena" class="felt-arena">
         <div class="arena-top-strip">
-          <span id="shoeCounterPill" class="shoe-pill">🂠 牌靴 52 張</span>
+          <span id="shoeCounterPill" class="shoe-pill">🂠 牌靴剩餘 52 張</span>
           <span id="tableAntePill" class="ante-pill">底注 10 幣 · Pass -10</span>
         </div>
 
         <div class="pot-display">
-          <span class="pot-label">CENTRAL POT · 中央總彩池</span>
+          <span class="pot-label">中央總彩池</span>
           <div class="pot-amount">
             <span>🪙</span>
             <span id="potValueText">0</span>
@@ -239,9 +220,9 @@
 
         <div class="dock-status-row">
           <span id="dockTurnStatus" class="dock-turn-label">等待開局...</span>
-          <div style="display:flex;align-items:center;gap:8px;">
+          <div class="dock-status-right">
             <span id="dockTimerText" class="dock-timer-digits">12s</span>
-            <button id="btnLeaveTable" type="button" class="btn-ghost" style="padding:3px 8px;border-radius:7px;font-size:0.72rem;font-weight:800;" onclick="DGApp.leaveTable()">
+            <button id="btnLeaveTable" type="button" class="btn-ghost btn-leave-sm" onclick="DGApp.leaveTable()">
               🚪 離桌結算
             </button>
           </div>
@@ -250,7 +231,7 @@
         <!-- Active Shooter Controls (shown on My Turn) -->
         <div id="myTurnControls" style="display:none;flex-direction:column;gap:7px;">
           <div class="bet-slider-row">
-            <span style="font-size:0.75rem;color:var(--text-secondary);font-weight:700;">注碼</span>
+            <span class="bet-slider-caption">下注金額</span>
             <input id="betRangeSlider" class="bet-slider" type="range" min="10" max="100" step="1" value="10" oninput="DGApp.onSliderChange(this.value)" />
             <span id="betAmountLabel" class="bet-value-pill">🪙 10 幣</span>
           </div>
@@ -273,9 +254,9 @@
           </div>
 
           <!-- Pair Gate High/Low Action Row -->
-          <div id="pairShootRow" class="primary-actions-row" style="display:none;">
+          <div id="pairShootRow" class="pair-actions-grid" style="display:none;">
             <button id="btnActionPairPass" type="button" class="btn-pass" onclick="DGApp.submitTurnAction('pass')">
-              🏳️ Pass
+              🏳️ Pass (-10)
             </button>
             <button id="btnActionLow" type="button" class="btn-shoot-main btn-emerald" onclick="DGApp.submitTurnAction('low')">
               🔽 猜小
@@ -298,7 +279,7 @@
           </div>
           <div class="chat-quick-bar">
             <input id="tableChatInput" class="chat-input" type="text" maxlength="32" placeholder="輸入嘴砲或應援氣泡..." onkeydown="if(event.key==='Enter') DGApp.sendCustomChat('tableChatInput')" />
-            <button id="btnSendTableChat" type="button" class="btn-cta btn-ghost" style="padding:6px 12px;font-size:0.78rem;" onclick="DGApp.sendCustomChat('tableChatInput')">
+            <button id="btnSendTableChat" type="button" class="btn-cta btn-ghost btn-sm" onclick="DGApp.sendCustomChat('tableChatInput')">
               氣泡發言
             </button>
           </div>
@@ -341,12 +322,12 @@
         <button type="button" class="icon-btn" onclick="DGApp.closeModal('accountModal')">✕</button>
       </div>
 
-      <div style="background:rgba(234,179,8,0.12);border:1px solid rgba(234,179,8,0.3);border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+      <div class="wallet-summary-box">
         <div>
-          <div id="modalAuthStatus" style="font-size:0.76rem;color:var(--text-secondary);">已與遊戲世界大樓同步</div>
+          <div id="modalAuthStatus" style="font-size:0.78rem;color:var(--text-secondary);">已與遊戲世界大樓同步</div>
           <div style="font-size:1.25rem;font-weight:900;color:var(--gold-bright);">🪙 <span id="modalCoinBalance">500</span> 幣</div>
         </div>
-        <button id="btnGo1FRelief" type="button" class="btn-cta btn-ghost" style="padding:7px 11px;font-size:0.76rem;" onclick="DGApp.goTo1FLobby()">
+        <button id="btnGo1FRelief" type="button" class="btn-cta btn-ghost btn-sm" onclick="DGApp.goTo1FLobby()">
           🛎️ 回 1F 簽到/救濟
         </button>
       </div>
@@ -355,7 +336,7 @@
         <label for="nicknameInput">牌桌顯示暱稱（自動同步回遊戲大樓）</label>
         <div style="display:flex;gap:6px;">
           <input id="nicknameInput" class="form-input" style="flex:1;" type="text" maxlength="12" placeholder="輸入暱稱" />
-          <button type="button" class="btn-cta btn-emerald" style="padding:8px 12px;font-size:0.8rem;" onclick="DGApp.saveNickname()">儲存</button>
+          <button type="button" class="btn-cta btn-emerald btn-sm" onclick="DGApp.saveNickname()">儲存</button>
         </div>
       </div>
 
@@ -363,16 +344,16 @@
         <span style="font-size:0.8rem;color:#6ee7b7;">🔐 已自動同步大樓雲端帳號：<strong id="dgLoggedIdText"></strong></span>
       </div>
 
-      <div id="authGuestSection" style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:rgba(255,255,255,0.04);border:1px solid var(--border-muted);border-radius:10px;padding:8px 11px;">
+      <div id="authGuestSection" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;background:rgba(255,255,255,0.04);border:1px solid var(--border-muted);border-radius:10px;padding:8px 11px;">
         <span style="font-size:0.78rem;color:var(--text-secondary);">👤 目前為大樓訪客身分（免重登自動同步）</span>
-        <button type="button" class="btn-cta btn-gold" style="padding:6px 11px;font-size:0.76rem;white-space:nowrap;" onclick="DGApp.openHubAuth()">
+        <button type="button" class="btn-cta btn-gold btn-sm" onclick="DGApp.openHubAuth()">
           🔐 大廳登入帳號
         </button>
       </div>
 
       <div class="form-field" style="margin-top:2px;">
         <label>最近金幣收支紀錄（跨樓層共用）</label>
-        <div id="dgWalletLogsList" style="max-height:140px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;font-size:0.76rem;color:var(--text-secondary);"></div>
+        <div id="dgWalletLogsList" style="max-height:150px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;font-size:0.76rem;color:var(--text-secondary);"></div>
       </div>
     </div>
   </div>
