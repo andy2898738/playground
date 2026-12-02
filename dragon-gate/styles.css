@@ -228,40 +228,36 @@ button:disabled {
   letter-spacing: 0.02em;
 }
 
-.wallet-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 9px;
-  border-radius: 999px;
-  background: rgba(234, 179, 8, 0.14);
-  border: 1px solid rgba(234, 179, 8, 0.38);
-  color: var(--gold-bright);
-  font-weight: 800;
-  font-size: 0.82rem;
-}
-
-.wallet-chip.bump {
-  animation: coinBump 0.32s ease;
-}
-
 @keyframes coinBump {
   0% { transform: scale(1); }
-  45% { transform: scale(1.14); }
+  45% { transform: scale(1.08); }
   100% { transform: scale(1); }
 }
 
 .player-pill {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px 9px;
+  gap: 5px;
+  padding: 5px 10px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--border-muted);
-  font-size: 0.78rem;
-  font-weight: 700;
+  border: 1px solid rgba(234, 179, 8, 0.34);
+  font-size: 0.8rem;
+  font-weight: 800;
   word-break: break-word;
+}
+
+.player-pill.bump {
+  animation: coinBump 0.3s ease;
+}
+
+.pill-sep {
+  opacity: 0.45;
+}
+
+.pill-coins {
+  color: var(--gold-bright);
+  font-weight: 900;
 }
 
 .player-pill.frame-gold {

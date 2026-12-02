@@ -32,12 +32,11 @@
       </div>
 
       <div class="topbar-right">
-        <button id="walletBadgeBtn" type="button" class="wallet-chip" onclick="DGApp.openAccountModal()" title="查看同步金幣與收支">
-          🪙 <span id="topCoinValue">500</span>
-        </button>
-        <button id="accountPillBtn" type="button" class="player-pill" onclick="DGApp.openAccountModal()" title="玩家名片設定">
+        <button id="accountPillBtn" type="button" class="player-pill" onclick="DGApp.openAccountModal()" title="查看同步金幣、收支與暱稱">
           <span id="topAuthIcon">👤</span>
           <span id="topPlayerName">訪客玩家</span>
+          <span class="pill-sep">·</span>
+          <span class="pill-coins">🪙 <span id="topCoinValue">500</span></span>
         </button>
         <button id="btnToggleSound" type="button" class="icon-btn" onclick="DGApp.toggleMute()" title="切換音效">
           🔊
@@ -158,9 +157,6 @@
         </div>
 
         <div class="waiting-actions-right">
-          <button id="btnLeaveWaiting" type="button" class="btn-cta btn-ghost btn-sm" onclick="DGApp.leaveRoom()">
-            離開包廂
-          </button>
           <button id="btnHostStartGame" type="button" class="btn-cta btn-gold" style="padding:9px 18px;font-size:0.92rem;" onclick="DGApp.hostStartGame()">
             🐉 開桌發牌
           </button>
@@ -222,9 +218,6 @@
           <span id="dockTurnStatus" class="dock-turn-label">等待開局...</span>
           <div class="dock-status-right">
             <span id="dockTimerText" class="dock-timer-digits">12s</span>
-            <button id="btnLeaveTable" type="button" class="btn-ghost btn-leave-sm" onclick="DGApp.leaveTable()">
-              🚪 離桌結算
-            </button>
           </div>
         </div>
 
@@ -310,7 +303,6 @@
           ・若兩柱為<strong>連號（如 6 與 7）</strong>無門可射，系統自動<strong>免費跳過</strong>不扣底注！</p>
         <p>6. <strong>防負債保護</strong>：一般門最高可押 <code>min(彩池, 自身金幣 ÷ 2)</code>；對子門最高可押 <code>min(彩池, 自身金幣 ÷ 3)</code>，確保撞柱絕不負債。</p>
       </div>
-      <button type="button" class="btn-cta btn-gold" onclick="DGApp.closeModal('rulesModal')">懂了，開射！</button>
     </div>
   </div>
 

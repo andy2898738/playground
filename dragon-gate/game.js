@@ -611,7 +611,9 @@
     });
     const backBtn = document.getElementById('btnExitToHub');
     if (backBtn) {
-      backBtn.textContent = viewId === 'view-lobby' ? '🏢 回大樓' : '⬅️ 離開';
+      if (viewId === 'view-waiting') backBtn.textContent = '🚪 離開包廂';
+      else if (viewId === 'view-table') backBtn.textContent = '🚪 離桌結算';
+      else backBtn.textContent = '🏢 回大樓';
     }
   }
 
@@ -621,23 +623,21 @@
     const nameEl = document.getElementById('topPlayerName');
     const iconEl = document.getElementById('topAuthIcon');
     const pillEl = document.getElementById('accountPillBtn');
-    const badgeEl = document.getElementById('walletBadgeBtn');
 
     if (coinEl) coinEl.textContent = String(profile.coins);
     if (modalCoinEl) modalCoinEl.textContent = String(profile.coins);
-    if (nameEl) nameEl.textContent = profile.nickname || '訪客';
+    if (nameEl) nameEl.textContent = profile.nickname || '訪客玩家';
     if (iconEl) iconEl.textContent = profile.isAuthenticated ? '🔐' : '👤';
 
     if (pillEl) {
       pillEl.classList.remove('frame-gold', 'frame-neon');
       if (profile.equippedFrame === 'frame_gold') pillEl.classList.add('frame-gold');
       if (profile.equippedFrame === 'frame_neon') pillEl.classList.add('frame-neon');
-    }
-
-    if (bump && badgeEl) {
-      badgeEl.classList.remove('bump');
-      void badgeEl.offsetWidth;
-      badgeEl.classList.add('bump');
+      if (bump) {
+        pillEl.classList.remove('bump');
+        void pillEl.offsetWidth;
+        pillEl.classList.add('bump');
+      }
     }
 
     const authStatus = document.getElementById('modalAuthStatus');
