@@ -2849,16 +2849,21 @@
         if (snap.exists()) {
           const prevCoins = playerData.coins;
           const cloudData = snap.data() || {};
+          const rawCloudCoins = Number(cloudData.coins);
+          const safeCoins = Number.isFinite(rawCloudCoins) ? Math.max(0, Math.round(rawCloudCoins)) : 0;
           playerData = {
             nickname: pendingRegisterNickname || cloudData.nickname || playerId,
-            coins: 0,
             equippedFrame: "frame_default",
             ownedItems: ["frame_default"],
             friends: [],
             lastClaimDate: "",
             logs: [],
-            ...cloudData
+            ...cloudData,
+            coins: safeCoins
           };
+          if (Number.isFinite(rawCloudCoins) && rawCloudCoins < 0) {
+            fsApi.updateDoc(ref, { coins: 0 }).catch(() => {});
+          }
           if (!Array.isArray(playerData.friends)) playerData.friends = [];
           if (pendingRegisterNickname && cloudData.nickname !== pendingRegisterNickname) {
             playerData.nickname = pendingRegisterNickname;
@@ -2897,25 +2902,28 @@
     }
 
     async function mutateCoins(delta, floorId, reason) {
-      if (playerData.coins + delta < 0) {
+      const baseCoins = Math.max(0, Math.round(Number(playerData.coins) || 0));
+      if (baseCoins + delta < 0) {
         showTowerToast("🪙 金幣不足！請先至 1F 領取每日簽到或破產救濟金。");
         return false;
       }
+      const nextCoins = Math.max(0, Math.round(baseCoins + delta));
       const newLog = { floor: floorId, reason, delta, time: nowTime() };
       const updatedLogs = [newLog, ...(playerData.logs || [])].slice(0, 30);
 
+      playerData.coins = nextCoins;
+      playerData.logs = updatedLogs;
+      saveLocalFallback();
+      renderAll();
+      bumpCoins();
+
       if (!isAuthenticated || !db || !fsApi || isOfflineMode) {
-        playerData.coins += delta;
-        playerData.logs = updatedLogs;
-        saveLocalFallback();
-        renderAll();
-        bumpCoins();
         return true;
       }
 
       const ref = fsApi.doc(db, "players", playerId);
       await fsApi.updateDoc(ref, {
-        coins: fsApi.increment(delta),
+        coins: nextCoins === 0 ? 0 : fsApi.increment(delta),
         logs: updatedLogs
       });
       return true;

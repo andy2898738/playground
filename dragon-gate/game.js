@@ -19,6 +19,7 @@
   const MOCK_SESSION_KEY = 'tower_mock_session_v1';
   const MOCK_PROFILES_KEY = 'tower_mock_profiles_v1';
   const MOCK_INBOX_KEY = 'tower_mock_inbox_v1';
+  const APPLIED_TX_KEY = 'tower_dg_applied_tx_v1';
 
   const SUITS = [
     { code: 'S', symbol: '♠', color: 'black' },
@@ -276,7 +277,7 @@
 
       const pd = snap.playerData;
       if (pd && typeof pd === 'object') {
-        if (this.pendingWrites === 0 && tableState.phase === 'lobby' && Number.isFinite(Number(pd.coins))) {
+        if (this.pendingWrites === 0 && tableState.phase !== 'playing' && Number.isFinite(Number(pd.coins))) {
           profile.coins = Math.max(0, Math.round(Number(pd.coins)));
         }
         if (pd.nickname && typeof pd.nickname === 'string') {
@@ -298,8 +299,13 @@
     },
     mutateCoins(delta, reason) {
       if (!Number.isFinite(delta) || delta === 0) return;
-      profile.coins = Math.max(0, Math.round(profile.coins + delta));
-      const entry = { floor: '3F', reason, delta, time: nowHHMM() };
+      const prevCoins = Math.max(0, Math.round(Number(profile.coins) || 0));
+      const nextCoins = Math.max(0, Math.round(prevCoins + delta));
+      const appliedDelta = nextCoins - prevCoins;
+      if (appliedDelta === 0) return;
+
+      profile.coins = nextCoins;
+      const entry = { floor: '3F', reason, delta: appliedDelta, time: nowHHMM() };
       profile.logs = [entry, ...(profile.logs || [])].slice(0, 30);
       this.saveLocalMirror();
       this.notifyParentProfileSync();
@@ -309,7 +315,7 @@
         const ref = this.fsMod.doc(this.db, 'players', profile.towerPlayerId);
         this.pendingWrites++;
         this.fsMod.updateDoc(ref, {
-          coins: this.fsMod.increment(delta),
+          coins: nextCoins === 0 ? 0 : this.fsMod.increment(appliedDelta),
           logs: profile.logs
         }).catch(() => {}).finally(() => {
           this.pendingWrites = Math.max(0, this.pendingWrites - 1);
@@ -399,8 +405,12 @@
         if (!profile.isAuthenticated || profile.towerPlayerId !== pid) return;
         if (snap.exists()) {
           const data = snap.data() || {};
-          if (this.pendingWrites === 0 && Number.isFinite(Number(data.coins))) {
-            profile.coins = Math.max(0, Math.round(Number(data.coins)));
+          const rawCoins = Number(data.coins);
+          if (Number.isFinite(rawCoins) && rawCoins < 0) {
+            profile.coins = 0;
+            this.fsMod.updateDoc(ref, { coins: 0 }).catch(() => {});
+          } else if (this.pendingWrites === 0 && Number.isFinite(rawCoins)) {
+            profile.coins = Math.max(0, Math.round(rawCoins));
           }
           if (data.nickname && typeof data.nickname === 'string') {
             profile.nickname = data.nickname.trim().slice(0, 12) || pid;
@@ -528,6 +538,19 @@
     ante: 10
   };
 
+  function loadAppliedTxIds() {
+    try {
+      const raw = safeGet(APPLIED_TX_KEY);
+      if (raw) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr)) {
+          return new Set(arr.filter((x) => typeof x === 'string' && x).slice(-250));
+        }
+      }
+    } catch (e) {}
+    return new Set();
+  }
+
   const net = {
     mode: 'idle', // 'idle' | 'solo' | 'online'
     isHost: false,
@@ -537,8 +560,19 @@
     guestConns: new Map(), // deviceId -> PeerJS DataConnection
     bc: null,
     seenMsgIds: new Set(),
-    appliedTxIds: new Set()
+    appliedTxIds: loadAppliedTxIds()
   };
+
+  function markTxApplied(txId) {
+    if (!txId || net.appliedTxIds.has(txId)) return;
+    net.appliedTxIds.add(txId);
+    if (net.appliedTxIds.size > 250) {
+      net.appliedTxIds = new Set(Array.from(net.appliedTxIds).slice(-200));
+    }
+    try {
+      safeSet(APPLIED_TX_KEY, JSON.stringify(Array.from(net.appliedTxIds)));
+    } catch (e) {}
+  }
 
   const tableState = {
     phase: 'lobby', // 'lobby' | 'waiting' | 'playing'
@@ -704,15 +738,35 @@
     net.roomCode = '';
     tableState.phase = 'lobby';
     tableState.players = [];
+    tableState.txList = [];
     CloudBridge.syncPresence();
+  }
+
+  function notifyLeaveBeforeTeardown() {
+    if (net.mode === 'online') {
+      if (net.isHost) {
+        broadcastFromHost('HOST_CLOSED');
+      } else {
+        sendToHost('LEAVE_NOTICE', {});
+      }
+    }
+    teardownNetwork();
+  }
+
+  function purgeDeviceTxFromLedger(deviceId) {
+    if (!deviceId || !Array.isArray(tableState.txList)) return;
+    tableState.txList = tableState.txList.filter((t) => t && t.deviceId !== deviceId);
   }
 
   function recordAndApplyLedgerTx(targetDeviceId, delta, reason) {
     if (!delta) return;
     txCounter += 1;
+    const seat = tableState.players.find((p) => p.deviceId === targetDeviceId);
     const tx = {
       txId: `tx_${Date.now()}_${txCounter}_${Math.random().toString(36).slice(2, 6)}`,
       deviceId: targetDeviceId,
+      seatId: seat ? seat.seatId : '',
+      createdAt: Date.now(),
       delta,
       reason
     };
@@ -722,12 +776,21 @@
 
   function processIncomingTxList(list) {
     if (!Array.isArray(list)) return;
+    // 等待包廂與大廳階段絕不執行扣款／派彩，僅標記 txId 已讀防止歷史帳務重播
+    if (tableState.phase !== 'playing') {
+      for (const tx of list) {
+        if (tx && tx.txId) markTxApplied(tx.txId);
+      }
+      return;
+    }
+    const mySeat = tableState.players.find((p) => p.deviceId === profile.deviceId);
     for (const tx of list) {
       if (!tx || !tx.txId || net.appliedTxIds.has(tx.txId)) continue;
-      net.appliedTxIds.add(tx.txId);
-      if (tx.deviceId === profile.deviceId) {
-        CloudBridge.mutateCoins(tx.delta, tx.reason);
-      }
+      markTxApplied(tx.txId);
+      if (tx.deviceId !== profile.deviceId) continue;
+      if (!mySeat) continue;
+      if (tx.seatId && mySeat.seatId && tx.seatId !== mySeat.seatId) continue;
+      CloudBridge.mutateCoins(tx.delta, tx.reason);
     }
   }
 
@@ -851,6 +914,7 @@
         }
       }
       if (!existing) {
+        purgeDeviceTxFromLedger(fromDeviceId);
         existing = {
           seatId: randomId('seat'),
           deviceId: fromDeviceId,
@@ -870,7 +934,11 @@
       } else {
         existing.name = String(payload.name || existing.name).slice(0, 12);
         if (tableState.phase === 'waiting') {
-          existing.coins = Math.max(0, Math.round(Number(payload.coins) || existing.coins));
+          purgeDeviceTxFromLedger(fromDeviceId);
+          const nextCoins = Number(payload.coins);
+          if (Number.isFinite(nextCoins)) {
+            existing.coins = Math.max(0, Math.round(nextCoins));
+          }
         }
         existing.frame = payload.frame || existing.frame;
       }
@@ -881,6 +949,7 @@
     }
 
     if (type === 'LEAVE_NOTICE') {
+      purgeDeviceTxFromLedger(fromDeviceId);
       const idx = tableState.players.findIndex((p) => p.deviceId === fromDeviceId);
       if (idx >= 0) {
         const leaver = tableState.players[idx];
@@ -1058,6 +1127,7 @@
     hostShoe = createShuffledShoe();
     tableState.shoeCount = hostShoe.length;
     tableState.pot = 0;
+    tableState.txList = [];
     tableState.phase = 'playing';
     tableState.turnIdx = 0;
     tableState.roundSeq = 0;
@@ -1081,6 +1151,7 @@
       return;
     }
     tableState.phase = 'waiting';
+    tableState.txList = [];
     renderWaitingRoom();
     switchView('view-waiting');
     CloudBridge.syncPresence();
@@ -1969,26 +2040,12 @@
     },
 
     leaveRoom() {
-      if (net.mode === 'online') {
-        if (net.isHost) {
-          broadcastFromHost('HOST_CLOSED');
-        } else {
-          sendToHost('LEAVE_NOTICE', {});
-        }
-      }
-      teardownNetwork();
+      notifyLeaveBeforeTeardown();
       switchView('view-lobby');
     },
 
     leaveTable() {
-      if (net.mode === 'online') {
-        if (net.isHost) {
-          broadcastFromHost('HOST_CLOSED');
-        } else {
-          sendToHost('LEAVE_NOTICE', {});
-        }
-      }
-      teardownNetwork();
+      notifyLeaveBeforeTeardown();
       switchView('view-lobby');
       showToast(`🪙 已離桌結算，目前持有 ${profile.coins} 幣`);
     },
@@ -2088,7 +2145,7 @@
     openHubAuth() {
       this.closeModal('accountModal');
       if (tableState.phase !== 'lobby') {
-        teardownNetwork();
+        notifyLeaveBeforeTeardown();
       }
       try {
         const isEmbedded = new URLSearchParams(window.location.search).get('embedded') === '1';
@@ -2156,7 +2213,7 @@
     goTo1FLobby() {
       this.closeModal('accountModal');
       if (tableState.phase !== 'lobby') {
-        teardownNetwork();
+        notifyLeaveBeforeTeardown();
       }
       this.exitToHub('1F', 'claim_relief');
     },
@@ -2239,6 +2296,12 @@
   }, { passive: false });
 
   /* ---------------- Lifecycle & Parent Hub Bridge ---------------- */
+  window.addEventListener('pagehide', () => {
+    if (net.mode === 'online' && tableState.phase !== 'lobby') {
+      notifyLeaveBeforeTeardown();
+    }
+  });
+
   window.addEventListener('message', (ev) => {
     const d = ev && ev.data;
     if (!d || typeof d !== 'object') return;
