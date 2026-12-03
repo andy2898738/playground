@@ -1,12 +1,12 @@
-const CACHE_NAME = "game-world-tower-v11";
+const CACHE_NAME = "game-world-tower-v12";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
-  "./manifest.json",
+  "./manifest.json?v=2",
   "./island-world.bundle.js?v=1",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png",
-  "./icons/favicon-64.png",
+  "./icons/icon-192.png?v=2",
+  "./icons/icon-512.png?v=2",
+  "./icons/favicon-64.png?v=2",
   "./dragon-gate/",
   "./dragon-gate/index.html",
   "./dragon-gate/styles.css",
