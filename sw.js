@@ -1,8 +1,9 @@
-const CACHE_NAME = "game-world-tower-v9";
+const CACHE_NAME = "game-world-tower-v10";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
   "./manifest.json",
+  "./island-world.bundle.js?v=1",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/favicon-64.png",

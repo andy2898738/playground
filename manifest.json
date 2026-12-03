@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "遊戲世界大樓",
-  "short_name": "遊戲世界大樓",
-  "description": "跨樓層多人小遊戲大廳 · 雲端金幣、好友組隊、線上拉密",
+  "name": "鬼島求生",
+  "short_name": "鬼島求生",
+  "description": "3D 浮空群島多人小遊戲大廳 · 雲端金幣、好友組隊、飛空艇跳島",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
