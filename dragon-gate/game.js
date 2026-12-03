@@ -345,7 +345,7 @@
       this.loadLocalMirror();
       updateSoundButton();
 
-      // 若內嵌於遊戲大樓 iframe 中，主動向母視窗請求最新即時資料快照
+      // 若內嵌於鬼島群島 iframe 中，主動向母視窗請求最新即時資料快照
       try {
         if (window.parent && window.parent !== window) {
           window.parent.postMessage({ type: 'TOWER_REQUEST_SESSION' }, '*');
@@ -645,9 +645,9 @@
     });
     const backBtn = document.getElementById('btnExitToHub');
     if (backBtn) {
-      if (viewId === 'view-waiting') backBtn.textContent = '🚪 離開包廂';
-      else if (viewId === 'view-table') backBtn.textContent = '🚪 離桌結算';
-      else backBtn.textContent = '🏢 回大樓';
+      if (viewId === 'view-waiting') backBtn.textContent = '🚪 離開雲端艙房';
+      else if (viewId === 'view-table') backBtn.textContent = '🚪 離島結算';
+      else backBtn.textContent = '⛵ 回群島';
     }
   }
 
@@ -681,8 +681,8 @@
     const logsBox = document.getElementById('dgWalletLogsList');
     if (authStatus) {
       authStatus.textContent = profile.isAuthenticated
-        ? `🔐 已同步大樓帳號 (${profile.towerPlayerId})`
-        : '👤 已同步大樓訪客錢包';
+        ? `🔐 已同步群島帳號 (${profile.towerPlayerId})`
+        : '👤 已同步群島訪客錢包';
     }
     if (guestSec) guestSec.style.display = profile.isAuthenticated ? 'none' : 'flex';
     if (loggedSec) loggedSec.style.display = profile.isAuthenticated ? 'flex' : 'none';
@@ -776,7 +776,7 @@
 
   function processIncomingTxList(list) {
     if (!Array.isArray(list)) return;
-    // 等待包廂與大廳階段絕不執行扣款／派彩，僅標記 txId 已讀防止歷史帳務重播
+    // 候島區與大廳階段絕不執行扣款／派彩，僅標記 txId 已讀防止歷史帳務重播
     if (tableState.phase !== 'playing') {
       for (const tx of list) {
         if (tx && tx.txId) markTxApplied(tx.txId);
@@ -909,7 +909,7 @@
         if (aiIdx >= 0 && tableState.phase === 'waiting') {
           tableState.players.splice(aiIdx, 1);
         } else {
-          broadcastFromHost('JOIN_REJECT', { targetDeviceId: fromDeviceId, reason: '包廂座位已滿（8/8）' });
+          broadcastFromHost('JOIN_REJECT', { targetDeviceId: fromDeviceId, reason: '雲端艙房座位已滿（8/8）' });
           return;
         }
       }
@@ -930,7 +930,7 @@
           bubbleTs: 0
         };
         tableState.players.push(existing);
-        showToast(`👋 ${existing.name} 加入了包廂！`);
+        showToast(`👋 ${existing.name} 加入了雲端艙房！`);
       } else {
         existing.name = String(payload.name || existing.name).slice(0, 12);
         if (tableState.phase === 'waiting') {
@@ -957,7 +957,7 @@
         tableState.players.splice(idx, 1);
         if (tableState.phase === 'playing') {
           if (tableState.players.length < 2) {
-            endTableToWaiting('人數不足 2 人，已返回等待包廂');
+            endTableToWaiting('人數不足 2 人，已返回候島區');
             return;
           }
           if (idx < tableState.turnIdx) {
@@ -1000,13 +1000,13 @@
 
   function handleGuestReceive(type, payload) {
     if (type === 'JOIN_REJECT' && payload.targetDeviceId === profile.deviceId) {
-      showToast(`⚠️ ${payload.reason || '無法加入包廂'}`);
+      showToast(`⚠️ ${payload.reason || '無法登入艙房'}`);
       teardownNetwork();
       switchView('view-lobby');
       return;
     }
     if (type === 'HOST_CLOSED') {
-      showToast('🏮 房主已解散包廂，金幣已即時結算保存');
+      showToast('🏮 房主已解散雲端艙房，金幣已即時結算保存');
       teardownNetwork();
       switchView('view-lobby');
       return;
@@ -1173,8 +1173,8 @@
 
     // Refill pot if depleted
     if (tableState.pot < tableState.ante) {
-      collectTableAntes('彩池見底補底注');
-      showToast(`🪙 彩池見底！全員自動補 1 份底注 (+${tableState.ante})`);
+      collectTableAntes('雲幣彩池見底補底注');
+      showToast(`🪙 雲幣彩池見底！全員自動補 1 份底注 (+${tableState.ante})`);
     }
 
     const solventIndices = tableState.players
@@ -1200,7 +1200,7 @@
     if (hostShoe.length < 3) {
       hostShoe = createShuffledShoe();
       tableState.shoeCount = hostShoe.length;
-      showToast('🂠 牌靴已重新洗牌（52 張）');
+      showToast('🂠 符文牌匣已重新洗牌（52 張）');
     }
 
     const rawA = drawCardFromShoe();
@@ -1271,7 +1271,7 @@
     } else if (spread <= 2) {
       line = '🫣 這門縫超窄，小心撞柱啊！';
     } else if (tableState.pot >= tableState.ante * 10) {
-      line = '🔥 彩池超肥，清池就看這把！';
+      line = '🔥 雲幣彩池超肥，清池就看這把！';
     }
     if (line) {
       watcher.bubbleText = line;
@@ -1422,13 +1422,13 @@
       } else if (r3 === leftR || r3 === rightR) {
         delta = -bet * 2;
         outcomeKind = 'crash';
-        banner = `💥 撞柱慘劇！！${shooter.name} 開出 ${RANK_LABELS[r3]} 撞柱，雙倍賠 ${bet * 2} 幣進彩池！`;
+        banner = `💥 撞柱慘劇！！${shooter.name} 開出 ${RANK_LABELS[r3]} 撞柱，雙倍賠 ${bet * 2} 幣進雲幣彩池！`;
         tag = `撞柱 -${bet * 2}`;
         tagKind = 'crash';
       } else {
         delta = -bet;
         outcomeKind = 'lose';
-        banner = `💨 射偏門外！${shooter.name} 開出 ${RANK_LABELS[r3]}，賠付 ${bet} 幣進彩池`;
+        banner = `💨 射偏門外！${shooter.name} 開出 ${RANK_LABELS[r3]}，賠付 ${bet} 幣進雲幣彩池`;
         tag = `射偏 -${bet}`;
         tagKind = 'lose';
       }
@@ -1451,7 +1451,7 @@
       } else {
         delta = -bet;
         outcomeKind = 'lose';
-        banner = `💨 對子${dirLabel}失手！${shooter.name} 開出 ${RANK_LABELS[r3]}，賠付 ${bet} 幣進彩池`;
+        banner = `💨 對子${dirLabel}失手！${shooter.name} 開出 ${RANK_LABELS[r3]}，賠付 ${bet} 幣進雲幣彩池`;
         tag = `${dirLabel} -${bet}`;
         tagKind = 'lose';
       }
@@ -1477,7 +1477,7 @@
       if (aiWatchers.length) {
         const w = aiWatchers[Math.floor(Math.random() * aiWatchers.length)];
         w.bubbleText = outcomeKind === 'crash'
-          ? ['💥 砰！柱子都撞歪啦！', '💸 感謝乾爹贊助彩池！', '🧱 真的撞柱笑死！'][Math.floor(Math.random() * 3)]
+          ? ['💥 砰！柱子都撞歪啦！', '💸 感謝乾爹贊助雲幣彩池！', '🧱 真的撞柱笑死！'][Math.floor(Math.random() * 3)]
           : ['🐉 太狠啦直接清池！', '👏 神射手受我一拜！'][Math.floor(Math.random() * 2)];
         w.bubbleTs = Date.now();
       }
@@ -1511,7 +1511,7 @@
     if (tipEl) {
       tipEl.textContent = net.isHost
         ? '💡 單人或人數不足可點下方「+1 AI／補滿 8 人」直接開打；等待期間若有真人好友輸入房號進來，滿座會自動替換 AI 讓位！'
-        : '💡 已進入包廂！等待房主邀請更多好友或補位開桌，可先在下方輸入訊息打招呼。';
+        : '💡 已進入雲端艙房！等待房主邀請更多好友或補位開桌，可先在下方輸入訊息打招呼。';
     }
     if (startBtn) {
       startBtn.disabled = !net.isHost || tableState.players.length < 2;
@@ -1639,7 +1639,7 @@
     const centerLabel = document.getElementById('centerCardLabel');
 
     if (potEl) potEl.textContent = String(tableState.pot);
-    if (shoeEl) shoeEl.textContent = `🂠 牌靴剩餘 ${tableState.shoeCount} 張`;
+    if (shoeEl) shoeEl.textContent = `🂠 符文牌匣剩餘 ${tableState.shoeCount} 張`;
     if (anteEl) anteEl.textContent = `底注 ${tableState.ante} 幣 · Pass -${tableState.ante}`;
 
     const outcomeTriggerKey = `${tableState.roundSeq}_${tableState.gateStage}`;
@@ -1787,7 +1787,7 @@
     const highBtn = document.getElementById('btnActionHigh');
     const rankTxt = tableState.cardLeft ? RANK_LABELS[tableState.cardLeft.rank] : '';
 
-    if (lbl) lbl.textContent = disabled ? '彩池/餘額不足' : `🪙 ${betVal} 幣`;
+    if (lbl) lbl.textContent = disabled ? '雲幣彩池/餘額不足' : `🪙 ${betVal} 幣`;
     if (shootBtn) {
       shootBtn.textContent = disabled
         ? '餘額不足防撞柱上限'
@@ -1832,7 +1832,7 @@
     createOnlineRoom() {
       const minNeed = lobbyConfig.ante * 3;
       if (profile.coins < minNeed) {
-        showToast(`⚠️ 開設 ${lobbyConfig.ante} 幣包廂建議至少持有 ${minNeed} 幣！可點右上角金幣回 1F 領救濟金`);
+        showToast(`⚠️ 開設 ${lobbyConfig.ante} 幣雲端艙房建議至少持有 ${minNeed} 幣！可點右上角金幣回 1F 領救濟金`);
         return;
       }
       teardownNetwork();
@@ -1850,7 +1850,7 @@
       switchView('view-waiting');
       renderWaitingRoom();
       CloudBridge.syncPresence();
-      showToast(`🏮 已建立包廂 #${code}，快邀好友或加 AI 湊滿 8 人！`);
+      showToast(`🏮 已建立雲端艙房 #${code}，快邀好友或加 AI 湊滿 8 人！`);
     },
 
     attachHostPeer(code) {
@@ -1904,7 +1904,7 @@
     joinOnlineRoom(rawCode) {
       const code = String(rawCode || '').trim();
       if (!/^\d{6}$/.test(code)) {
-        showToast('⚠️ 請輸入正確的 6 位數包廂房號');
+        showToast('⚠️ 請輸入正確的 6 位數艙房房號');
         return;
       }
       teardownNetwork();
@@ -1985,7 +1985,7 @@
     addAiBot() {
       if (!net.isHost || tableState.phase !== 'waiting') return;
       if (tableState.players.length >= MAX_SEATS) {
-        showToast('包廂已滿 8 人囉！');
+        showToast('雲端艙房已滿 8 人囉！');
         return;
       }
       tableState.players.push(buildAiSeat());
@@ -2014,7 +2014,7 @@
 
       if (changed) {
         SoundFX.chip();
-        showToast(`⚡ 已將包廂人數調整為 ${tableState.players.length} 人！`);
+        showToast(`⚡ 已將雲端艙房人數調整為 ${tableState.players.length} 人！`);
         renderWaitingRoom();
         broadcastFromHost('STATE_SYNC');
       } else {
@@ -2047,7 +2047,7 @@
     leaveTable() {
       notifyLeaveBeforeTeardown();
       switchView('view-lobby');
-      showToast(`🪙 已離桌結算，目前持有 ${profile.coins} 幣`);
+      showToast(`🪙 已離島結算，目前持有 ${profile.coins} 幣`);
     },
 
     onSliderChange(val) {
@@ -2166,10 +2166,10 @@
         box.innerHTML = `<div style="font-size:0.84rem;color:var(--text-secondary);padding:8px 0;">🔒 在遊戲大廳登入帳號後，即可一鍵發送跨樓層入房通知給好友！<br/><br/>（訪客也可直接複製上方 <strong>6 碼房號 ${escapeHtml(net.roomCode)}</strong> 傳給朋友進房）</div>`;
         return;
       }
-      box.innerHTML = `<div style="font-size:0.82rem;color:var(--text-muted);">正在讀取大樓好友狀態...</div>`;
+      box.innerHTML = `<div style="font-size:0.82rem;color:var(--text-muted);">正在讀取群島好友狀態...</div>`;
       const list = await CloudBridge.fetchFriends();
       if (!list.length) {
-        box.innerHTML = `<div style="font-size:0.84rem;color:var(--text-secondary);">目前還沒有大樓好友，可先複製房號 <strong>${escapeHtml(net.roomCode)}</strong> 分享，或回大廳新增好友！</div>`;
+        box.innerHTML = `<div style="font-size:0.84rem;color:var(--text-secondary);">目前還沒有群島好友，可先複製房號 <strong>${escapeHtml(net.roomCode)}</strong> 分享，或回大廳新增好友！</div>`;
         return;
       }
       const now = Date.now();

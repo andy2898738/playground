@@ -14,24 +14,24 @@
   --effective-safe-left: max(10px, var(--cutout-floor-left), var(--safe-left));
   --effective-safe-right: max(10px, var(--cutout-floor-right), var(--safe-right));
 
-  --bg-obsidian: #07110d;
-  --bg-surface: #0d1d17;
-  --bg-elevated: #132920;
-  --felt-deep: #0b291e;
-  --felt-mid: #113c2c;
-  --felt-edge: #081f16;
+  --bg-obsidian: #090d1f;
+  --bg-surface: #141c3b;
+  --bg-elevated: #1b2650;
+  --felt-deep: #232e5a;
+  --felt-mid: #34437a;
+  --felt-edge: #141c3b;
 
   --gold-bright: #facc15;
   --gold-warm: #eab308;
   --gold-deep: #a16207;
   --crimson: #e11d48;
   --crimson-deep: #9f1239;
-  --emerald-bright: #10b981;
+  --emerald-bright: #38bdf8;
   --amber-warn: #f59e0b;
 
   --text-primary: #f8fafc;
   --text-secondary: #cbd5e1;
-  --text-muted: #93b0a4;
+  --text-muted: #a8b4d8;
   --border-subtle: rgba(234, 179, 8, 0.24);
   --border-muted: rgba(148, 163, 184, 0.18);
 
@@ -124,7 +124,7 @@ body {
 
 body {
   background-image:
-    radial-gradient(circle at 50% 24%, rgba(17, 60, 44, 0.55) 0%, rgba(7, 17, 13, 0.96) 72%),
+    radial-gradient(circle at 50% 24%, rgba(56, 80, 150, 0.55) 0%, rgba(9, 13, 31, 0.97) 72%),
     repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.012) 0px, rgba(255, 255, 255, 0.012) 2px, transparent 2px, transparent 6px);
   display: flex;
   flex-direction: column;
@@ -174,7 +174,7 @@ button:disabled {
   justify-content: space-between;
   gap: 6px 8px;
   padding: 6px 10px;
-  background: rgba(13, 29, 23, 0.92);
+  background: rgba(18, 25, 52, 0.92);
   border: 1px solid var(--border-muted);
   border-radius: 14px;
   flex-shrink: 0;
@@ -502,9 +502,9 @@ button:disabled {
 }
 
 .btn-emerald {
-  background: linear-gradient(180deg, #10b981, #047857);
+  background: linear-gradient(180deg, #38bdf8, #0284c7);
   color: #ffffff;
-  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.24);
+  box-shadow: 0 4px 14px rgba(56, 189, 248, 0.24);
 }
 
 .btn-crimson {
@@ -669,7 +669,7 @@ button:disabled {
 }
 
 .wait-seat {
-  background: rgba(19, 41, 32, 0.76);
+  background: rgba(27, 38, 80, 0.76);
   border: 1px solid var(--border-muted);
   border-radius: 13px;
   padding: 9px 10px;
@@ -790,7 +790,7 @@ button:disabled {
 
 .table-seat {
   position: relative;
-  background: rgba(13, 29, 23, 0.9);
+  background: rgba(18, 25, 52, 0.9);
   border: 1px solid var(--border-muted);
   border-radius: 11px;
   padding: 5px 6px;
@@ -809,7 +809,7 @@ button:disabled {
 }
 
 .table-seat.is-me {
-  background: rgba(16, 185, 129, 0.14);
+  background: rgba(56, 189, 248, 0.14);
 }
 
 .table-seat.is-me.is-turn {
@@ -877,7 +877,7 @@ button:disabled {
 }
 
 .badge-win {
-  background: rgba(16, 185, 129, 0.24);
+  background: rgba(56, 189, 248, 0.24);
   color: #6ee7b7;
 }
 
@@ -1529,7 +1529,7 @@ button:disabled {
   top: calc(var(--effective-safe-top) + 6px);
   left: 50%;
   transform: translateX(-50%) translateY(-18px);
-  background: rgba(13, 29, 23, 0.96);
+  background: rgba(18, 25, 52, 0.96);
   border: 1px solid rgba(250, 204, 21, 0.48);
   color: #fff;
   font-size: 0.8rem;
@@ -1597,3 +1597,28 @@ button:disabled {
     padding: 5px 4px;
   }
 }
+
+/* ===== 《鬼島求生》空島風格：龍門競技島 ===== */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 50% 14% at 18% 18%, rgba(168, 180, 216, 0.14), transparent 70%),
+    radial-gradient(ellipse 46% 12% at 82% 34%, rgba(168, 180, 216, 0.12), transparent 70%),
+    radial-gradient(circle at 12% 70%, rgba(251, 191, 36, 0.10) 0 3px, transparent 4px),
+    radial-gradient(circle at 88% 12%, rgba(251, 191, 36, 0.12) 0 3px, transparent 4px);
+  animation: skyDrift 26s ease-in-out infinite alternate;
+}
+@keyframes skyDrift { from { transform: translateX(-12px); } to { transform: translateX(12px); } }
+.felt-arena {
+  background:
+    radial-gradient(circle at 50% 46%, rgba(56, 189, 248, 0.20) 0 22%, transparent 23%),
+    radial-gradient(ellipse at 50% 45%, var(--felt-mid) 0%, var(--felt-deep) 68%, var(--felt-edge) 100%);
+  border: 2px solid rgba(56, 189, 248, 0.38);
+  box-shadow: inset 0 0 36px rgba(9, 13, 31, 0.7), 0 0 22px rgba(56, 189, 248, 0.16), 0 8px 22px rgba(0, 0, 0, 0.4);
+}
+.pillar-tag.dragon { text-shadow: 0 0 8px rgba(251, 191, 36, 0.6); }
+.pot-amount { text-shadow: 0 0 12px rgba(251, 191, 36, 0.55); }

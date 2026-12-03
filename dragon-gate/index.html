@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="description" content="遊戲世界大樓 3F《射龍門》— 支援 2 至 8 人統一包廂連線與 AI 補位對戰、即時彩池結算。" />
+  <meta name="description" content="《鬼島求生》龍門競技島《射龍門》— 支援 2 至 8 人統一雲端艙房連線與 AI 補位對戰、即時雲幣彩池結算。" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#07110d" />
-  <title>3F 射龍門 · 遊戲世界大樓</title>
+  <title>龍門競技島 · 射龍門 · 鬼島求生</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;800;900&display=swap" rel="stylesheet" />
@@ -23,7 +23,7 @@
     <header class="topbar">
       <div class="topbar-left">
         <button id="btnExitToHub" type="button" class="btn-back-hub" onclick="DGApp.handleBackAction()">
-          🏢 回大樓
+          ⛵ 回群島
         </button>
         <div class="brand-pill">
           <span class="brand-floor">3F</span>
@@ -52,11 +52,11 @@
       <div class="lobby-onepage">
         <section class="hero-banner">
           <div class="hero-copy">
-            <h1>3F 龍門俱樂部 · 多人射龍門</h1>
-            <p>統一包廂制（2～8 人）：開房可邀大樓好友連線，也能隨時補 AI 賭客直接開打！</p>
+            <h1>龍門競技島 · 多人射龍門</h1>
+            <p>統一雲端艙房制（2～8 人）：開房可邀群島好友連線，也能隨時補 AI 賭客直接開打！</p>
             <div class="hero-badges">
               <span class="meta-tag">👥 2–8 人同桌</span>
-              <span class="meta-tag">🪙 方案 A 自由彩池</span>
+              <span class="meta-tag">🪙 方案 A 自由雲幣彩池</span>
               <span class="meta-tag">🏳️ Pass 扣 1 底 · 連號免扣</span>
               <span class="meta-tag">💥 撞柱 2x · 鐵支 3x</span>
             </div>
@@ -72,13 +72,13 @@
         <section class="unified-room-card">
           <div class="mode-card-header">
             <div>
-              <div class="mode-card-title">🏮 牌局包廂中心（好友連線 ＆ AI 湊桌合一）</div>
-              <div class="mode-card-sub">開房取得 6 碼房號可邀好友；單人想馬上玩，進包廂點「補滿 AI」即可秒開桌！</div>
+              <div class="mode-card-title">🏮 雲端艙房中心（好友連線 ＆ AI 湊桌合一）</div>
+              <div class="mode-card-sub">開房取得 6 碼房號可邀好友；單人想馬上玩，進雲端艙房點「補滿 AI」即可秒開桌！</div>
             </div>
           </div>
 
           <div class="selector-group">
-            <span class="selector-label">選擇每輪底注（開局與彩池見底投入 1 底 · Pass 扣 1 底）</span>
+            <span class="selector-label">選擇每輪底注（開局與雲幣彩池見底投入 1 底 · Pass 扣 1 底）</span>
             <div class="segmented-row" id="roomAnteGroup">
               <button type="button" id="btnRoomAnte10" class="seg-btn active" onclick="DGApp.setSelectedAnte(10)">
                 🪙 10 幣<span class="seg-sub">建議 ≥30</span>
@@ -93,17 +93,17 @@
           </div>
 
           <button id="btnCreateRoom" type="button" class="btn-cta btn-gold" onclick="DGApp.createOnlineRoom()">
-            🏮 開設包廂（可邀好友或補 AI 開打）
+            🏮 開啟艙房（可邀好友或補 AI 開打）
           </button>
 
           <div class="lobby-divider">
-            <span>或輸入好友的 6 碼房號加入包廂</span>
+            <span>或輸入好友的 6 碼房號登入艙房</span>
           </div>
 
           <div class="join-row">
             <input id="joinRoomCodeInput" class="code-input" type="text" inputmode="numeric" maxlength="6" placeholder="輸入 6 碼房號" />
             <button id="btnJoinRoom" type="button" class="btn-cta btn-emerald" onclick="DGApp.joinOnlineRoomFromInput()">
-              🚀 加入包廂
+              🚀 登入艙房
             </button>
           </div>
         </section>
@@ -111,16 +111,16 @@
     </main>
 
     <!-- VIEW 2: Unified Waiting Room (2-8 Players, Real Friends + AI Fill) -->
-    <section id="view-waiting" class="view-panel" aria-label="牌局等待包廂">
+    <section id="view-waiting" class="view-panel" aria-label="牌局候島區">
       <div class="waiting-header-card">
         <div class="room-code-box">
-          <span class="room-code-caption">包廂房號</span>
+          <span class="room-code-caption">艙房房號</span>
           <span id="waitingRoomCode" class="room-code-digits">------</span>
           <button id="btnCopyRoomCode" type="button" class="btn-cta btn-ghost btn-sm" onclick="DGApp.copyRoomCode()">
             📋 複製房號
           </button>
           <button id="btnInviteFriends" type="button" class="btn-cta btn-ghost btn-sm" onclick="DGApp.openInviteModal()">
-            📨 邀大樓好友
+            📨 邀群島好友
           </button>
         </div>
         <div class="waiting-badges-wrap">
@@ -137,7 +137,7 @@
       <div id="waitingSeatsGrid" class="waiting-seats-grid"></div>
 
       <div class="chat-quick-bar">
-        <input id="waitingChatInput" class="chat-input" type="text" maxlength="36" placeholder="在包廂發話打招呼..." onkeydown="if(event.key==='Enter') DGApp.sendCustomChat('waitingChatInput')" />
+        <input id="waitingChatInput" class="chat-input" type="text" maxlength="36" placeholder="在雲端艙房發話打招呼..." onkeydown="if(event.key==='Enter') DGApp.sendCustomChat('waitingChatInput')" />
         <button id="btnSendWaitingChat" type="button" class="btn-cta btn-ghost btn-sm" onclick="DGApp.sendCustomChat('waitingChatInput')">
           發送訊息
         </button>
@@ -169,12 +169,12 @@
       <!-- Center Emerald Felt Arena -->
       <div id="feltArena" class="felt-arena">
         <div class="arena-top-strip">
-          <span id="shoeCounterPill" class="shoe-pill">🂠 牌靴剩餘 52 張</span>
+          <span id="shoeCounterPill" class="shoe-pill">🂠 符文牌匣剩餘 52 張</span>
           <span id="tableAntePill" class="ante-pill">底注 10 幣 · Pass -10</span>
         </div>
 
         <div class="pot-display">
-          <span class="pot-label">中央總彩池</span>
+          <span class="pot-label">中央雲幣彩池</span>
           <div class="pot-amount">
             <span>🪙</span>
             <span id="potValueText">0</span>
@@ -184,7 +184,7 @@
         <!-- Left Pillar / Shot Card / Right Pillar -->
         <div class="gate-stage">
           <div class="card-slot">
-            <span class="pillar-tag dragon">左龍柱</span>
+            <span class="pillar-tag dragon">左符文柱</span>
             <div id="cardLeft" class="playing-card face-down"></div>
           </div>
 
@@ -194,7 +194,7 @@
           </div>
 
           <div class="card-slot">
-            <span class="pillar-tag dragon">右龍柱</span>
+            <span class="pillar-tag dragon">右符文柱</span>
             <div id="cardRight" class="playing-card face-down"></div>
           </div>
         </div>
@@ -286,19 +286,19 @@
         <button type="button" class="icon-btn" onclick="DGApp.closeModal('rulesModal')">✕</button>
       </div>
       <div class="rules-list">
-        <p>1. <strong>自由現金彩池（方案 A）</strong>：開局與彩池見底時，全桌有足夠金幣的玩家各投入 <strong>1 份底注</strong> 進中央彩池。每輪輸贏即時同步雲端金幣，隨時可離桌結算。</p>
+        <p>1. <strong>自由現金雲幣彩池（方案 A）</strong>：開局與雲幣彩池見底時，全桌有足夠金幣的玩家各投入 <strong>1 份底注</strong> 進中央雲幣彩池。每輪輸贏即時同步雲端金幣，隨時可離島結算。</p>
         <p>2. <strong>牌點大小</strong>：標準 52 張撲克牌，<code>A = 1</code>、<code>2～10</code>、<code>J = 11</code>、<code>Q = 12</code>、<code>K = 13</code>（不比花色）。</p>
         <p>3. <strong>一般龍門（兩張不同點）</strong>：<br/>
           ・第三張點數嚴格介於兩柱之間 👉 <strong>進門贏 1 倍注碼</strong>！<br/>
-          ・落在門外 👉 <strong>射偏賠 1 倍注碼</strong>進彩池。<br/>
-          ・等於左柱或右柱點數 👉 <strong>💥 撞柱賠 2 倍注碼</strong>進彩池！</p>
+          ・落在門外 👉 <strong>射偏賠 1 倍注碼</strong>進雲幣彩池。<br/>
+          ・等於左柱或右柱點數 👉 <strong>💥 撞柱賠 2 倍注碼</strong>進雲幣彩池！</p>
         <p>4. <strong>對子門（兩張同點）</strong>：<br/>
           ・可選擇「<strong>猜大</strong>」或「<strong>猜小</strong>」，猜中贏 1 倍、猜錯賠 1 倍。<br/>
           ・若第三張又同點 👉 <strong>💥💥 鐵支撞柱賠 3 倍注碼</strong>！</p>
         <p>5. <strong>棄權 Pass 與連號</strong>：<br/>
-          ・主動 Pass（或 12 秒超時）需付 <strong>1 份底注</strong> 進彩池（並翻開牌頂讓你偷看剛才沒射會怎樣！）。<br/>
+          ・主動 Pass（或 12 秒超時）需付 <strong>1 份底注</strong> 進雲幣彩池（並翻開牌頂讓你偷看剛才沒射會怎樣！）。<br/>
           ・若兩柱為<strong>連號（如 6 與 7）</strong>無門可射，系統自動<strong>免費跳過</strong>不扣底注！</p>
-        <p>6. <strong>防負債保護</strong>：一般門最高可押 <code>min(彩池, 自身金幣 ÷ 2)</code>；對子門最高可押 <code>min(彩池, 自身金幣 ÷ 3)</code>，確保撞柱絕不負債。</p>
+        <p>6. <strong>防負債保護</strong>：一般門最高可押 <code>min(雲幣彩池, 自身金幣 ÷ 2)</code>；對子門最高可押 <code>min(雲幣彩池, 自身金幣 ÷ 3)</code>，確保撞柱絕不負債。</p>
       </div>
     </div>
   </div>
@@ -307,13 +307,13 @@
   <div id="accountModal" class="modal-backdrop" onclick="if(event.target===this) DGApp.closeModal('accountModal')">
     <div class="modal-card">
       <div class="modal-head">
-        <h3>🪙 大樓同步錢包與名片</h3>
+        <h3>🪙 群島同步錢包與名片</h3>
         <button type="button" class="icon-btn" onclick="DGApp.closeModal('accountModal')">✕</button>
       </div>
 
       <div class="wallet-summary-box">
         <div>
-          <div id="modalAuthStatus" style="font-size:0.78rem;color:var(--text-secondary);">已與遊戲世界大樓同步</div>
+          <div id="modalAuthStatus" style="font-size:0.78rem;color:var(--text-secondary);">已與鬼島求生同步</div>
           <div style="font-size:1.25rem;font-weight:900;color:var(--gold-bright);">🪙 <span id="modalCoinBalance">500</span> 幣</div>
         </div>
         <button id="btnGo1FRelief" type="button" class="btn-cta btn-ghost btn-sm" onclick="DGApp.goTo1FLobby()">
@@ -322,7 +322,7 @@
       </div>
 
       <div class="form-field">
-        <label for="nicknameInput">牌桌顯示暱稱（自動同步回遊戲大樓）</label>
+        <label for="nicknameInput">牌桌顯示暱稱（自動同步回鬼島群島）</label>
         <div style="display:flex;gap:6px;">
           <input id="nicknameInput" class="form-input" style="flex:1;" type="text" maxlength="12" placeholder="輸入暱稱" />
           <button type="button" class="btn-cta btn-emerald btn-sm" onclick="DGApp.saveNickname()">儲存</button>
@@ -330,11 +330,11 @@
       </div>
 
       <div id="authLoggedSection" style="display:none;justify-content:space-between;align-items:center;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);border-radius:10px;padding:8px 11px;">
-        <span style="font-size:0.8rem;color:#6ee7b7;">🔐 已自動同步大樓雲端帳號：<strong id="dgLoggedIdText"></strong></span>
+        <span style="font-size:0.8rem;color:#6ee7b7;">🔐 已自動同步群島雲端帳號：<strong id="dgLoggedIdText"></strong></span>
       </div>
 
       <div id="authGuestSection" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;background:rgba(255,255,255,0.04);border:1px solid var(--border-muted);border-radius:10px;padding:8px 11px;">
-        <span style="font-size:0.78rem;color:var(--text-secondary);">👤 目前為大樓訪客身分（免重登自動同步）</span>
+        <span style="font-size:0.78rem;color:var(--text-secondary);">👤 目前為群島訪客身分（免重登自動同步）</span>
         <button type="button" class="btn-cta btn-gold btn-sm" onclick="DGApp.openHubAuth()">
           🔐 大廳登入帳號
         </button>
@@ -351,7 +351,7 @@
   <div id="inviteModal" class="modal-backdrop" onclick="if(event.target===this) DGApp.closeModal('inviteModal')">
     <div class="modal-card">
       <div class="modal-head">
-        <h3>📨 邀請大樓好友來 3F 射龍門</h3>
+        <h3>📨 邀請群島好友來 3F 射龍門</h3>
         <button type="button" class="icon-btn" onclick="DGApp.closeModal('inviteModal')">✕</button>
       </div>
       <div id="inviteFriendsContainer" style="display:flex;flex-direction:column;gap:8px;"></div>
