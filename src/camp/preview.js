@@ -13,12 +13,17 @@ export class AvatarPreview {
 
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.1;
 
-    const hemi = new THREE.HemisphereLight(0xfff5e4, 0x3b4d63, 1.15);
+    const hemi = new THREE.HemisphereLight(0xfff5e4, 0x2c3e55, 0.95);
     this.scene.add(hemi);
-    const key = new THREE.DirectionalLight(0xffffff, 1.25);
-    key.position.set(3, 5, 4);
+    const key = new THREE.DirectionalLight(0xfff6e8, 1.45);
+    key.position.set(3.2, 5.2, 4.2);
     this.scene.add(key);
+    const rim = new THREE.DirectionalLight(0x7dd3fc, 0.9);
+    rim.position.set(-3.5, 3.2, -3.5);
+    this.scene.add(rim);
 
     // 腳下旋轉底座
     const pedestal = new THREE.Mesh(
