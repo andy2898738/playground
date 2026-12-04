@@ -1,60 +1,56 @@
-# 交辦作業：《鬼島求生》3D 浮空群島大廳
+# 交辦作業：《鬼島求生》3D 浮空群島大廳 ＋ 1F 求生營地 3D RPG
 
 > 給接手的 AI／開發者：先完整讀完本檔，再動手修改。回覆使用者請用繁體中文。
 
 ## 1. 專案背景
 - Repo：`andy2898738/playground`（GitHub Pages：https://andy2898738.github.io/playground/）
-- 原本是「遊戲世界大樓」多人小遊戲大廳（大樓＋電梯 UI），已改版為 **3D 奇幻浮空群島《鬼島求生》**（Three.js）。
-- 使用者已確認並上線：commit `3caa868`（main）。
+- 原本是「遊戲世界大樓」多人小遊戲大廳，已改版為 **3D 奇幻浮空群島《鬼島求生》**（Three.js）。
+- **最新進展**：已完成 **1F「求生營地碼頭」3D 求生 RPG（第一期）**，並通過桌機＋手機（393×852）瀏覽器實測（0 console error）。
 
-## 2. 目前狀態：✅ 主要任務已完成
-| 項目 | 狀態 |
-|---|---|
-| 3D 空島場景取代大樓／電梯 | ✅ |
-| 點島第 1 下：選島＋飛空艇飛過去 | ✅ |
-| 點同一島第 2 下：彈出「確定前往XXX遊玩嗎?」＋「是／否」 | ✅ |
-| 移除下方「搭乘電梯／飛空艇登島」按鈕 | ✅ |
-| 1F 再點：提示可領空投／救濟金；4F 再點：封印籌備中提示 | ✅ |
-| 品牌改名、manifest、Service Worker 快取版本 | ✅ |
-| 瀏覽器實測（桌機＋手機 393×852、進入 3F 射龍門） | ✅ 0 console error |
+## 2. 第一期已完成項目（✅）
+| 項目 | 狀態 | 說明 |
+|---|---|---|
+| 大廳 1F 入口串接 | ✅ | 點 1F 第 1 下選島、第 2 下跳確認窗進入 `./survival-camp/` iframe；與大廳金幣即時雙向同步，存檔寫入 Firestore `players/{playerId}.camp` |
+| 3D 求生營地浮空島 | ✅ | 雙模式移動（點地移動＋WASD／手機左下虛擬搖桿＋拖曳轉視角）、5 大互動區（求生帳篷、戶外農地、營火＆料理台、孵蛋與牧場、碼頭商人） |
+| 角色捏臉與服裝系統 | ✅ | 性別、6 種膚色、9 款 2026 流行髮型＋8 種髮色、5 槽位模組化服裝（上衣／下裝／鞋子／頭飾／背飾），含 3D 即時旋轉預覽 |
+| 求生帳篷室內空間 | ✅ | 3D 帳篷內部（睡墊、地毯、3D 儲物箱、3D 鏡面衣櫃），支援背包與儲物箱存取 |
+| 放置種植系統 | ✅ | 初期 6 格（可擴充至 9／12 格）、離線計時、澆水加速 20%、**地瓜苗免費（0 幣）**破產友善 |
+| 營火與料理加工台 | ✅ | 營火免費直烤＋料理台解鎖（100 幣）做濃湯、烤鴨、煙燻培根、牛排、複合豪華料理；含「🔥抓火候」小遊戲（+25% 小費） |
+| 動物孵蛋與肉品加工 | ✅ | 商店買蛋（雞／鴨／豬／牛）→ 孵蛋巢孵化 → 圍欄 3D 動物漫步 → 餵作物加速 50% → 加工成生肉 → 二次加工料理高價變賣 |
+| Service Worker 快取 | ✅ | `sw.js` 已升級為 `game-world-tower-v14` 並預快取 `survival-camp/` 資源 |
 
-## 3. 檔案結構與架構
-- `index.html`：大廳主程式（Firebase Auth/Firestore、金幣、商店、好友／私訊、在線雷達、內嵌遊戲 iframe、postMessage 橋接）。
-  - `FLOORS` 陣列：每筆新增 `island` 欄位（顯示用島名），`name` 保留遊戲名（拉密／射龍門），其他文案引用 `floor.name` 不受影響。
-  - `renderTower()`：已改為呼叫 `window.IslandWorld` API（setActive / setFestive / setGoldRune / setSky）。
-  - `window.handleIslandTap(id)`：點島邏輯（第一下選島、第二下開確認窗）。
-  - `window.confirmEnterIsland(yes)`：確認窗「是」→ 呼叫原本的 `window.enterFloor(id)`。
-  - `pushIslandOnlineCounts()`：在線雷達刷新後，把各島人數推給 3D 標籤。
-  - `window.onIslandWorldReady`：3D 模組載入完成時回呼。
-  - 確認窗 HTML：`#islandConfirmModal`；CSS 在 `</style>` 前的「《鬼島求生》3D 浮空群島舞台」區塊。
-- `src/island-world.js`：3D 場景原始碼（浮島建模、飛空艇、雲海、天燈、標籤投影、Raycaster 點擊）。對外暴露 `window.IslandWorld`。
-- `island-world.bundle.js`：**實際被載入的檔案**（esbuild IIFE，內含 Three.js），`index.html` 末端以 `<script src="island-world.bundle.js?v=1" defer>` 載入。
-- `vendor/three.module.min.js`、`vendor/OrbitControls.js`：Three.js v0.160.0（僅建置時使用）。
-- `sw.js`：快取名 `game-world-tower-v10`，預快取含 `./island-world.bundle.js?v=1`。
-- `dragon-gate/`：3F 射龍門遊戲；2F 拉密在外部 repo `https://andy2898738.github.io/Rummikub/`。
+## 3. 檔案結構與建置指令
+- `index.html`：大廳主程式（已接通 1F `./survival-camp/` 與 `TOWER_CHILD_PROFILE_SYNC` 的 `camp` 雲端同步）。
+- `src/camp/`（3D 求生營地原始碼）：
+  - `src/camp/data.js`：髮型、服裝槽位、作物、動物、料理配方、升級數值表。
+  - `src/camp/avatar.js`：程式化 3D Q 版角色建模與行走動畫。
+  - `src/camp/preview.js`：創角／衣櫃專用的 3D 即時旋轉預覽器。
+  - `src/camp/state.js`：狀態管理、離線時間計算、`postMessage` 橋接與 `localStorage` 備援。
+  - `src/camp/world.js`：Three.js 3D 浮空營地、雙模式移動、動態 3D 作物／蛋／動物、3D 帳篷室內。
+  - `src/camp/main.js`：UI 面板控制、虛擬搖桿、就地更新倒數計時器。
+- `survival-camp/`（實際執行目錄）：
+  - `survival-camp/index.html`、`survival-camp/styles.css`、`survival-camp/camp.bundle.js`
 
-### 修改 3D 場景後的重建指令（在 repo 根目錄）
+### 重建指令（在 repo 根目錄）
 ```bash
+# 重建大廳 3D 群島
 npx -y esbuild src/island-world.js --bundle --format=iife --minify \
   --alias:three=./vendor/three.module.min.js --outfile=island-world.bundle.js
+
+# 重建 1F 求生營地 3D RPG
+npx -y esbuild src/camp/main.js --bundle --format=iife --minify \
+  --alias:three=./vendor/three.module.min.js --outfile=survival-camp/camp.bundle.js
 ```
-重建後務必：把 `index.html` 的 `?v=1` 與 `sw.js` 內同名字串一起 +1，並把 `CACHE_NAME` 版本 +1，避免玩家吃到舊快取。
+重建後若更新版本，請同步遞增 `index.html` / `survival-camp/index.html` 的 `?v=` 參數與 `sw.js` 的 `CACHE_NAME`。
 
 ## 4. ⚠️ 不可破壞的相容性約束
-以下名稱被外部遊戲（拉密、射龍門）與雲端資料依賴，**只能改顯示文字，不能改 ID／鍵名**：
-- 樓層 ID：`"1F" "2F" "3F" "4F"`；URL 參數 `?floor=2F`、`hub=`、`embedded=1`、`join=`
-- Firestore：`players`、`publicProfiles`、`presence.floor`
-- localStorage：`tower_*` 前綴
+- 樓層 ID：`"1F" "2F" "3F" "4F"`；URL 參數 `?floor=`、`hub=`、`embedded=1`、`join=`
+- Firestore：`players`（營地存檔放於 `players/{playerId}.camp`）、`publicProfiles`、`presence.floor`
+- localStorage：`tower_*` 前綴（營地本機備援：`tower_camp_v1_*`）
 - postMessage 類型：`TOWER_EXIT_GAME`、`TOWER_OPEN_AUTH`、`TOWER_REQUEST_SESSION`、`TOWER_SESSION_SNAPSHOT`、`TOWER_CHILD_PROFILE_SYNC`
-- 商店道具 ID：`frame_gold`、`frame_neon`、`floor2_gold`（3D 黃金符文石碑）、`festive_tower`（3D 祈福天燈）
 
-## 5. 待辦／可選後續（尚未做，需先問使用者）
-1. 手機直向選到 3F 時，1F 浮島左緣略被畫面切到（標籤仍可點）。可調 `src/island-world.js` 中 `flyAirshipTo()` 的 `desiredCamTarget`（目前 `pos * 0.42`）或 `computeIdealCamPose()` 的寬度係數 `5.55`。
-2. 射龍門遊戲內返回鍵仍顯示「🏢 回大樓」（`dragon-gate/` 內），以及 `index.html` 一處提示文字「🏢 遊戲大樓」；可改為「⛵ 回群島」。拉密在外部 repo，需另外處理。
-3. `index.html` CSS 中仍保留舊大樓樣式（`.tower-structure`、`.floor-row`、`.elevator-*` 等），已不再使用，可清理。
-4. 本機未提交的預覽檔：`iphone-preview.html`、`ghost-island-preview.html`（原型用，可刪除）。
-5. 3D 標籤點擊目前在 3F 用標籤測過；直接點 3D 島體走同一個 `handleIslandTap`，理論上一致。
-
-## 6. 驗證方式
-- 本機：在 repo 根目錄執行 `python3 -m http.server 8090`，開 `http://localhost:8090/index.html`。
-- 檢查清單：3D 場景非空白、無 console error；2F/3F 下方面板無進場按鈕；點 3F 一下只飛過去；再點跳確認窗；「否」關閉；「是」開啟 `dragon-gate/?floor=3F...` iframe；手機 393×852 排版不溢出。
+## 5. 第二期規劃（待使用者確認後啟動）
+1. **帳篷室內 3D 家具自由網格布置**：家具商店（床鋪、地毯、木桌、營燈、展示架、盆栽等）、室內點選格子擺放／旋轉／回收家具。
+2. **帳篷外觀與空間升級**：小帳篷 → 豪華露營大帳 → 海島木屋，擴大可布置網格。
+3. **更多服裝與飾品商店品項**：季節限定／成就解鎖套裝。
+4. **好友串門子**：透過 `publicProfiles` 或獨立唯讀訪客快照，參觀好友的 3D 求生營地並幫忙澆水。

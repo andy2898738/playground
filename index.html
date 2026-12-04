@@ -1830,12 +1830,12 @@
         id: "1F",
         name: "求生營地",
         island: "求生營地碼頭",
-        url: null,
+        url: "./survival-camp/",
         open: true,
         entryFee: 0,
-        rewardHint: "每日簽到 +100 · 低於 50 幣領救濟",
-        tags: ["#飛空艇母港", "#空投補給", "#求生救濟"],
-        desc: "鬼島求生者的初始據點！營火日夜不滅，每天可在此領取空投物資（+100 幣），若冒險盤纏見底還能向營地申請破產救濟金。"
+        rewardHint: "3D求生RPG種植養殖賺金幣 · 每日空投 +100",
+        tags: ["#3D求生RPG", "#種植料理", "#孵蛋養殖"],
+        desc: "鬼島求生者的專屬 3D 個人據點！可捏臉換裝、經營帳篷儲物箱、種植作物、營火料理加工與孵蛋養動物賺取金幣，也能於下方領取每日空投與救濟金。"
       },
       {
         id: "2F",
@@ -3167,10 +3167,6 @@
         renderInspector();
         return;
       }
-      if (floor.id === "1F") {
-        showTowerToast("⛺ 已在求生營地，可於下方領取每日空投或救濟金！");
-        return;
-      }
       if (!floor.open || !floor.url) {
         showTowerToast("👻 迷霧幽靈古島尚在封印籌備中，敬請期待！");
         return;
@@ -4240,17 +4236,28 @@
           }
         } catch (e) {}
       } else if (data.type === "TOWER_CHILD_PROFILE_SYNC") {
+        const cloudPatch = {};
         if (Number.isFinite(Number(data.coins))) {
           playerData.coins = Math.max(0, Math.round(Number(data.coins)));
+          cloudPatch.coins = playerData.coins;
         }
         if (data.nickname && typeof data.nickname === "string") {
           playerData.nickname = data.nickname.trim().slice(0, 12) || playerData.nickname;
+          cloudPatch.nickname = playerData.nickname;
         }
         if (Array.isArray(data.logs)) {
           playerData.logs = data.logs.slice(0, 30);
+          cloudPatch.logs = playerData.logs;
+        }
+        if (data.camp && typeof data.camp === "object") {
+          playerData.camp = data.camp;
+          cloudPatch.camp = playerData.camp;
         }
         saveLocalFallback();
         renderAll();
+        if (data.persistCloud && isAuthenticated && db && fsApi && !isOfflineMode && playerId && Object.keys(cloudPatch).length > 0) {
+          fsApi.updateDoc(fsApi.doc(db, "players", playerId), cloudPatch).catch(() => {});
+        }
       }
     });
 
