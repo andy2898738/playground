@@ -8,8 +8,8 @@ export class AvatarPreview {
     this.scene.background = new THREE.Color(0x1b2838);
 
     this.camera = new THREE.PerspectiveCamera(36, 1, 0.1, 30);
-    this.camera.position.set(0, 1.35, 3.6);
-    this.camera.lookAt(0, 1.05, 0);
+    this.camera.position.set(0, 1.32, 3.95);
+    this.camera.lookAt(0, 1.12, 0);
 
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
