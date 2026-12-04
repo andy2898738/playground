@@ -11,14 +11,12 @@ import {
   formatDuration
 } from "./data.js";
 import { CampStore } from "./state.js";
-import { CampWorld, ZONES } from "./world.js";
-import { AvatarPreview } from "./preview.js";
+import { renderAvatarSVG } from "./svg-avatar.js";
+import { LOCATION_ICONS, renderCampBackdropSVG } from "./icons.js";
 
 const $ = (id) => document.getElementById(id);
 
 const store = new CampStore();
-let world = null;
-let avatarPreview = null;
 let activeModal = null;
 let draftAvatar = null;
 let activeOutfitTab = "top";
@@ -48,7 +46,6 @@ function closeModal() {
   activeModal = null;
   $("modalBackdrop").classList.remove("active");
   $("modalBody").innerHTML = "";
-  if (avatarPreview) avatarPreview.stop();
   stopCookTiming();
 }
 
@@ -66,7 +63,7 @@ function refreshActiveModal() {
 }
 
 // ==========================================
-// 1. 角色建立 / 衣櫃換裝（含 3D 即時旋轉預覽）
+// 1. 角色建立 / 衣櫃換裝（2D 向量紙娃娃即時預覽）
 // ==========================================
 function openAvatarModal(isFirstSetup = false) {
   draftAvatar = { ...store.camp.avatar };
@@ -77,8 +74,8 @@ function openAvatarModal(isFirstSetup = false) {
     body.innerHTML = `
       <div class="avatar-editor">
         <div class="avatar-preview-wrap">
-          <canvas id="avatarPreviewCanvas"></canvas>
-          <div class="preview-hint">左右拖曳旋轉角色</div>
+          <div id="avatarPreviewStage" class="avatar-preview-stage"></div>
+          <div class="preview-hint">2D 紙娃娃即時預覽</div>
         </div>
         <div class="avatar-controls">
           <div class="ctrl-section">
@@ -111,13 +108,10 @@ function openAvatarModal(isFirstSetup = false) {
       </div>
     `;
 
-    const canvas = $("avatarPreviewCanvas");
-    avatarPreview = new AvatarPreview(canvas);
-    avatarPreview.setAvatar(draftAvatar);
-    avatarPreview.start();
+    const stage = $("avatarPreviewStage");
 
     const syncPreview = () => {
-      avatarPreview.setAvatar(draftAvatar);
+      stage.innerHTML = renderAvatarSVG(draftAvatar, "paperdoll-svg preview-svg");
       renderAvatarControls();
     };
 
@@ -218,11 +212,11 @@ function openAvatarModal(isFirstSetup = false) {
       });
     };
 
-    renderAvatarControls();
+    syncPreview();
 
     $("btnSaveAvatar").onclick = () => {
       store.saveAvatar(draftAvatar, true);
-      if (world) world.refreshAvatar();
+      renderStageCharacters();
       closeModal();
     };
   });
@@ -805,90 +799,129 @@ function handleZoneInteract(zoneId) {
 }
 
 function enterTentInterior() {
-  world.setMode("tent");
-  $("tentOverlayBar").classList.add("active");
-  $("interactBtn").classList.remove("show");
-  showToast("⛺ 進入求生帳篷！可點擊 3D 儲物箱、衣櫃，或使用下方按鈕。");
+  $("mapPins").classList.add("hidden");
+  $("tentRoom").classList.add("active");
+  renderStageCharacters();
+  updateMapBadges();
 }
 
 function exitTentInterior() {
-  world.setMode("island");
-  $("tentOverlayBar").classList.remove("active");
+  $("tentRoom").classList.remove("active");
+  $("mapPins").classList.remove("hidden");
 }
 
-// ==========================================
-// 8. 手機虛擬搖桿綁定
-// ==========================================
-function initVirtualJoystick() {
-  const base = $("joyBase");
-  const knob = $("joyKnob");
-  if (!base || !knob) return;
+function renderStageCharacters() {
+  const html = renderAvatarSVG(store.camp.avatar, "paperdoll-svg stage-svg");
+  const hero = $("heroStageChar");
+  const tentHero = $("tentHeroChar");
+  if (hero) hero.innerHTML = html;
+  if (tentHero) tentHero.innerHTML = html;
+}
 
-  let activeId = null;
-  const maxR = 36;
+function updateMapBadges() {
+  const now = Date.now();
+  const camp = store.camp;
+  const unlocked = store.getUnlockedPlotCount();
 
-  const update = (clientX, clientY) => {
-    const rect = base.getBoundingClientRect();
-    const cx = rect.left + rect.width / 2;
-    const cy = rect.top + rect.height / 2;
-    let dx = clientX - cx;
-    let dy = clientY - cy;
-    const dist = Math.hypot(dx, dy);
-    if (dist > maxR) {
-      dx = (dx / dist) * maxR;
-      dy = (dy / dist) * maxR;
+  // 1. 帳篷儲物箱數量
+  const chestUsed = store.getTotalChestCount();
+  const chestCap = store.getChestCapacity();
+  const bTent = $("badgeTent");
+  if (bTent) {
+    bTent.textContent = `📦 ${chestUsed}/${chestCap}`;
+    bTent.className = "pin-badge show";
+  }
+  const tentSub = $("tentChestSub");
+  if (tentSub) tentSub.textContent = `${chestUsed} / ${chestCap}`;
+
+  // 2. 農地可收成提示
+  const readyCrops = camp.plots
+    .slice(0, unlocked)
+    .filter((p) => p.cropId && store.getPlotProgress(p, now).state === "ready").length;
+  const growingCrops = camp.plots
+    .slice(0, unlocked)
+    .filter((p) => p.cropId && store.getPlotProgress(p, now).state === "growing").length;
+  const bFarm = $("badgeFarm");
+  if (bFarm) {
+    if (readyCrops > 0) {
+      bFarm.textContent = `✨ ${readyCrops} 可收成`;
+      bFarm.className = "pin-badge show ready";
+    } else if (growingCrops > 0) {
+      bFarm.textContent = `🌱 ${growingCrops} 成長中`;
+      bFarm.className = "pin-badge show";
+    } else {
+      bFarm.textContent = "可播種";
+      bFarm.className = "pin-badge show";
     }
-    knob.style.transform = `translate(${dx}px, ${dy}px)`;
-    world && world.setJoystick(dx / maxR, dy / maxR);
-  };
+  }
 
-  base.addEventListener("pointerdown", (e) => {
-    e.stopPropagation();
-    activeId = e.pointerId;
-    base.setPointerCapture(activeId);
-    update(e.clientX, e.clientY);
-  });
-  base.addEventListener("pointermove", (e) => {
-    if (e.pointerId !== activeId) return;
-    e.stopPropagation();
-    update(e.clientX, e.clientY);
-  });
-  const reset = (e) => {
-    if (e.pointerId !== activeId) return;
-    activeId = null;
-    knob.style.transform = "translate(0px, 0px)";
-    world && world.setJoystick(0, 0);
-  };
-  base.addEventListener("pointerup", reset);
-  base.addEventListener("pointercancel", reset);
+  // 3. 營火＆料理可製作數
+  const cookable = RECIPES.filter((r) => store.canCook(r)).length;
+  const bFire = $("badgeCampfire");
+  if (bFire) {
+    if (cookable > 0) {
+      bFire.textContent = `🍳 ${cookable} 可料理`;
+      bFire.className = "pin-badge show ready";
+    } else {
+      bFire.textContent = store.hasUpgrade("kitchen") ? "料理台已開" : "營火直烤";
+      bFire.className = "pin-badge show";
+    }
+  }
+
+  // 4. 動物牧場就緒數
+  const readyEggs = camp.incubators.filter((e) => store.getEggProgress(e, now).ready).length;
+  const readyAnis = camp.animals.filter((a) => store.getAnimalProgress(a, now).ready).length;
+  const bAni = $("badgeAnimals");
+  if (bAni) {
+    const totalReady = readyEggs + readyAnis;
+    if (totalReady > 0) {
+      bAni.textContent = `✨ ${totalReady} 就緒`;
+      bAni.className = "pin-badge show ready";
+    } else {
+      bAni.textContent = `${store.getCurrentAnimalSlotsUsed()}/${store.getPenCapacity()} 隻`;
+      bAni.className = "pin-badge show";
+    }
+  }
+
+  // 5. 碼頭商人可賣總額
+  const sellVal = Object.entries(camp.bag).reduce((sum, [id, qty]) => {
+    const it = ITEMS[id];
+    return sum + (it && it.sellPrice > 0 && qty > 0 ? it.sellPrice * qty : 0);
+  }, 0);
+  const bMerch = $("badgeMerchant");
+  if (bMerch) {
+    if (sellVal > 0) {
+      bMerch.textContent = `💰 可賣 +${sellVal}`;
+      bMerch.className = "pin-badge show ready";
+    } else {
+      bMerch.textContent = "商店・升級";
+      bMerch.className = "pin-badge show";
+    }
+  }
 }
 
 // ==========================================
-// 9. 初始化啟動
+// 8. 初始化啟動（2D 平面模式）
 // ==========================================
 window.addEventListener("DOMContentLoaded", () => {
-  world = new CampWorld($("campCanvas"), $("worldLabels"), store, {
-    onZoneInteract: handleZoneInteract,
-    onNearbyChange: (zoneId) => {
-      const btn = $("interactBtn");
-      if (!zoneId) {
-        btn.classList.remove("show");
-        btn.dataset.zone = "";
-        return;
-      }
-      const z = ZONES.find((x) => x.id === zoneId);
-      btn.textContent = `互動：${z ? z.label : zoneId}`;
-      btn.dataset.zone = zoneId;
-      btn.classList.add("show");
-    },
-    onTentObjectClick: (obj) => {
-      if (obj === "chest") openChestModal();
-      else if (obj === "wardrobe") openAvatarModal(false);
-    }
+  // 繪製 2D 浮空營地全景與 5 個平面地點 Icon
+  const bg = $("campBackdrop");
+  if (bg) bg.innerHTML = renderCampBackdropSVG();
+
+  document.querySelectorAll(".pin-icon[data-icon]").forEach((el) => {
+    const key = el.dataset.icon;
+    if (LOCATION_ICONS[key]) el.innerHTML = LOCATION_ICONS[key];
   });
 
-  initVirtualJoystick();
+  document.querySelectorAll(".map-pin[data-zone]").forEach((btn) => {
+    btn.onclick = () => handleZoneInteract(btn.dataset.zone);
+  });
+
+  $("heroStageChar").onclick = () => openAvatarModal(false);
+
   updateTopHud();
+  renderStageCharacters();
+  updateMapBadges();
 
   $("btnBackLobby").onclick = () => store.exitToLobby();
   $("btnOpenBag").onclick = () => openBagModal();
@@ -898,26 +931,21 @@ window.addEventListener("DOMContentLoaded", () => {
     if (e.target === $("modalBackdrop")) closeModal();
   });
 
-  $("interactBtn").onclick = () => {
-    const z = $("interactBtn").dataset.zone;
-    if (z) handleZoneInteract(z);
-  };
-
   // 帳篷室內快速按鈕
   $("btnTentChest").onclick = () => openChestModal();
   $("btnTentWardrobe").onclick = () => openAvatarModal(false);
   $("btnTentExit").onclick = () => exitTentInterior();
 
-  // 狀態變更時同步 HUD、3D 世界與開啟中的視窗
+  // 狀態變更時同步 HUD、2D 角色、地圖氣泡與開啟中的視窗
   let lastAvatarSig = JSON.stringify(store.camp.avatar);
   store.onChange(() => {
     updateTopHud();
+    updateMapBadges();
     const sig = JSON.stringify(store.camp.avatar);
     if (sig !== lastAvatarSig) {
       lastAvatarSig = sig;
-      if (world) world.refreshAvatar();
+      renderStageCharacters();
     }
-    if (world) world.syncFromState();
     if (activeModal && activeModal.type === "avatar" && store.camp.created && !draftAvatar) {
       closeModal();
     } else {
@@ -925,7 +953,7 @@ window.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // 每秒輕量更新倒數計時條（不重繪整份 DOM，避免吞掉點擊；僅在狀態切換為「就緒」時刷新）
+  // 每秒輕量更新倒數計時條（不重繪整份 DOM，避免吞掉點擊）
   let lastReadySig = "";
   setInterval(() => {
     const now = Date.now();
@@ -944,7 +972,7 @@ window.addEventListener("DOMContentLoaded", () => {
 
     if (readySig !== lastReadySig) {
       lastReadySig = readySig;
-      if (world) world.syncFromState();
+      updateMapBadges();
       if (activeModal && ["farm", "animals"].includes(activeModal.type)) {
         refreshActiveModal();
         return;
@@ -984,5 +1012,5 @@ window.addEventListener("DOMContentLoaded", () => {
     if (!store.camp.created) {
       openAvatarModal(true);
     }
-  }, 380);
+  }, 320);
 });

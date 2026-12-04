@@ -3,12 +3,75 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>求生營地碼頭｜《鬼島求生》3D RPG</title>
-  <link rel="stylesheet" href="styles.css?v=1" />
+  <title>求生營地碼頭｜《鬼島求生》2D 營地</title>
+  <link rel="stylesheet" href="styles.css?v=2" />
 </head>
 <body>
-  <canvas id="campCanvas"></canvas>
-  <div id="worldLabels" class="world-labels"></div>
+  <!-- 2D 營地主舞台 -->
+  <main id="campStage" class="camp-stage">
+    <div id="campBackdrop" class="camp-backdrop"></div>
+
+    <!-- 2D 營地 5 大地點平面 Icon（直接點擊開啟功能） -->
+    <div id="mapPins" class="map-pins">
+      <button type="button" class="map-pin pin-tent" data-zone="tent">
+        <div class="pin-icon" data-icon="tent"></div>
+        <span class="pin-label">⛺ 求生帳篷</span>
+        <span class="pin-badge" id="badgeTent"></span>
+      </button>
+
+      <button type="button" class="map-pin pin-farm" data-zone="farm">
+        <div class="pin-icon" data-icon="farm"></div>
+        <span class="pin-label">🌱 戶外農地</span>
+        <span class="pin-badge" id="badgeFarm"></span>
+      </button>
+
+      <button type="button" class="map-pin pin-campfire" data-zone="campfire">
+        <div class="pin-icon" data-icon="campfire"></div>
+        <span class="pin-label">🔥 營火＆料理</span>
+        <span class="pin-badge" id="badgeCampfire"></span>
+      </button>
+
+      <button type="button" class="map-pin pin-animals" data-zone="animals">
+        <div class="pin-icon" data-icon="animals"></div>
+        <span class="pin-label">🥚 孵蛋與牧場</span>
+        <span class="pin-badge" id="badgeAnimals"></span>
+      </button>
+
+      <button type="button" class="map-pin pin-merchant" data-zone="merchant">
+        <div class="pin-icon" data-icon="merchant"></div>
+        <span class="pin-label">⚓ 碼頭商人</span>
+        <span class="pin-badge" id="badgeMerchant"></span>
+      </button>
+
+      <!-- 主角 2D 紙娃娃立繪站在營地中央 -->
+      <div id="heroStageChar" class="hero-stage-char" title="點擊更換造型"></div>
+    </div>
+
+    <!-- 2D 帳篷室內模式 -->
+    <section id="tentRoom" class="tent-room">
+      <div class="tent-room-bg">
+        <div class="tent-rug"></div>
+        <div id="tentHeroChar" class="tent-hero-char"></div>
+        <div class="tent-actions-grid">
+          <button type="button" id="btnTentChest" class="tent-card-btn">
+            <span class="tent-card-ico">📦</span>
+            <b>儲物箱</b>
+            <small id="tentChestSub">0 / 20</small>
+          </button>
+          <button type="button" id="btnTentWardrobe" class="tent-card-btn">
+            <span class="tent-card-ico">🪞</span>
+            <b>衣櫃換裝</b>
+            <small>髮型・服裝</small>
+          </button>
+          <button type="button" id="btnTentExit" class="tent-card-btn exit">
+            <span class="tent-card-ico">🚪</span>
+            <b>走出帳篷</b>
+            <small>回到營地</small>
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
 
   <!-- 頂部 HUD -->
   <header class="top-hud">
@@ -25,25 +88,7 @@
     </div>
   </header>
 
-  <!-- 操作提示條 -->
-  <div class="control-hint">點地移動 / WASD / 拖曳轉視角 · 點擊建築標籤可直接前往互動</div>
-
-  <!-- 手機左下角虛擬搖桿 -->
-  <div class="joy-wrap" aria-label="移動搖桿">
-    <div id="joyBase" class="joy-base">
-      <div id="joyKnob" class="joy-knob"></div>
-    </div>
-  </div>
-
-  <!-- 靠近設施時右下角大互動按鈕 -->
-  <button type="button" id="interactBtn" class="interact-btn">互動</button>
-
-  <!-- 帳篷室內專屬底部工具列 -->
-  <div id="tentOverlayBar" class="tent-bar">
-    <button type="button" id="btnTentChest" class="btn-gold">📦 儲物箱</button>
-    <button type="button" id="btnTentWardrobe" class="btn-primary">🪞 衣櫃換裝</button>
-    <button type="button" id="btnTentExit" class="btn-secondary">🚪 走出帳篷</button>
-  </div>
+  <div class="control-hint">點擊營地上的任一平面圖示即可互動！</div>
 
   <!-- 通用功能視窗 -->
   <div id="modalBackdrop" class="modal-backdrop">
@@ -59,6 +104,6 @@
   <!-- 提示吐司 -->
   <div id="toast" class="toast"></div>
 
-  <script src="camp.bundle.js?v=7" defer></script>
+  <script src="camp.bundle.js?v=8" defer></script>
 </body>
 </html>
