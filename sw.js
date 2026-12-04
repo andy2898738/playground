@@ -1,4 +1,4 @@
-const CACHE_NAME = "game-world-tower-v19";
+const CACHE_NAME = "game-world-tower-v20";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
@@ -14,7 +14,7 @@ const PRECACHE_URLS = [
   "./survival-camp/",
   "./survival-camp/index.html",
   "./survival-camp/styles.css?v=1",
-  "./survival-camp/camp.bundle.js?v=6"
+  "./survival-camp/camp.bundle.js?v=7"
 ];
 
 self.addEventListener("install", (event) => {
