@@ -757,9 +757,20 @@ export class CampWorld {
     flag.position.set(0.42, 2.7, 0);
     g.add(flag);
 
-    const door = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1.05, 0.14), stdMat(0x2b1b12, 0.9));
-    door.position.set(0, 0.65, 1.18);
+    const slope = Math.atan2(1.75 * Math.SQRT1_2, 2.2);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.96, 0.04), stdMat(0x2b1b12, 0.92));
+    door.position.set(0, 0.66, 0.98);
+    door.rotation.x = -slope;
     g.add(door);
+
+    const flapMat = stdMat(0xffffff, 0.82, 0.04, { map: TEX.tent });
+    for (const s of [-1, 1]) {
+      const flap = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.07, 0.96, 6), flapMat);
+      flap.position.set(s * 0.35, 0.66, 0.99);
+      flap.rotation.x = -slope;
+      flap.rotation.z = s * 0.12;
+      g.add(flap);
+    }
 
     const crate = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), stdMat(0xd4a373, 0.84, 0.05, { map: TEX.wood }));
     crate.position.set(1.25, 0.45, -0.8);
