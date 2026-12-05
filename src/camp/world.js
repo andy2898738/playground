@@ -667,6 +667,98 @@ export class CampWorld {
     this._buildCampfireZone();
     this._buildAnimalZone();
     this._buildMerchantZone();
+    this._buildDistantIslands();
+  }
+
+  _buildDistantIslands() {
+    this.distantIslands = [];
+    const makeBase = (grassCol, rockCol, cryCol, radius = 3.2, depth = 3.8) => {
+      const g = new THREE.Group();
+      const cap = new THREE.Mesh(
+        new THREE.CylinderGeometry(radius, radius * 1.04, 0.36, 16),
+        stdMat(grassCol, 0.88, 0.04, { map: TEX.grass })
+      );
+      cap.position.y = -0.18;
+      g.add(cap);
+      const cone = new THREE.Mesh(
+        new THREE.ConeGeometry(radius * 0.96, depth, 14, 4),
+        stdMat(rockCol, 0.92, 0.04, { map: TEX.rock })
+      );
+      cone.rotation.x = Math.PI;
+      cone.position.y = -0.34 - depth * 0.5;
+      g.add(cone);
+
+      const cryMat = stdMat(cryCol, 0.25, 0.2, { emissive: cryCol, emissiveIntensity: 0.9 });
+      for (let i = 0; i < 3; i++) {
+        const a = (i / 3) * Math.PI * 2 + 0.4;
+        const c = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), cryMat);
+        c.scale.set(0.6, 1.5, 0.6);
+        c.position.set(Math.cos(a) * radius * 0.6, -1.35, Math.sin(a) * radius * 0.6);
+        g.add(c);
+      }
+      return g;
+    };
+
+    // 2F 西島《拉密石陣》：相對 1F 位於右後方較高處
+    const island2F = makeBase(0x34704c, 0x475569, 0x2dd4bf, 3.1, 3.7);
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.9, 1.1), stdMat(0x9b6d43, 0.85, 0.04, { map: TEX.wood }));
+    cabin.position.set(-0.4, 0.45, -0.2);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(1.15, 0.75, 4), stdMat(0x475569, 0.85));
+    roof.rotation.y = Math.PI / 4;
+    roof.position.set(-0.4, 1.25, -0.2);
+    const runeOrb = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.38, 0),
+      stdMat(0x38bdf8, 0.2, 0.2, { emissive: 0x2dd4bf, emissiveIntensity: 1.2 })
+    );
+    runeOrb.position.set(0.85, 0.75, 0.45);
+    island2F.add(cabin, roof, runeOrb);
+    island2F.position.set(6.2, 2.2, -34.0);
+    island2F.userData = { baseY: 2.2, phase: 0.3 };
+    this.islandGroup.add(island2F);
+    this.distantIslands.push(island2F);
+
+    // 3F 東島《龍門競技》：相對 1F 位於右側（雙赤金龍柱）
+    const island3F = makeBase(0x52363c, 0x3b333a, 0xf97316, 3.3, 4.0);
+    const pillarMat = stdMat(0xb91c1c, 0.65, 0.15);
+    const goldMat = stdMat(0xfbbf24, 0.3, 0.6, { emissive: 0xd97706, emissiveIntensity: 0.55 });
+    for (const sx of [-0.95, 0.95]) {
+      const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 2.2, 8), pillarMat);
+      pil.position.set(sx, 1.1, 0);
+      const top = new THREE.Mesh(new THREE.OctahedronGeometry(0.34, 0), goldMat);
+      top.position.set(sx, 2.35, 0);
+      island3F.add(pil, top);
+    }
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.28, 0.42), goldMat);
+    lintel.position.set(0, 1.95, 0);
+    island3F.add(lintel);
+    island3F.position.set(11.8, 0.0, -24.0);
+    island3F.rotation.y = -0.35;
+    island3F.userData = { baseY: 0.0, phase: 1.9 };
+    this.islandGroup.add(island3F);
+    this.distantIslands.push(island3F);
+
+    // 4F 高空《迷霧鬼島》：相對 1F 位於更遠高空右後方（封印石柱＋雲霧）
+    const island4F = makeBase(0x2e3b4e, 0x27303f, 0xa855f7, 3.5, 4.4);
+    const monoMat = stdMat(0x475569, 0.9);
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + 0.3;
+      const mono = new THREE.Mesh(new THREE.BoxGeometry(0.36, 1.6 + (i % 2) * 0.45, 0.36), monoMat);
+      mono.position.set(Math.cos(a) * 1.2, 0.8, Math.sin(a) * 1.2);
+      mono.rotation.z = (i % 2 === 0 ? 0.08 : -0.08);
+      island4F.add(mono);
+    }
+    const mistMat = stdMat(0xcbd5e1, 0.95, 0, { transparent: true, opacity: 0.55 });
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2;
+      const mist = new THREE.Mesh(new THREE.DodecahedronGeometry(0.95, 1), mistMat);
+      mist.scale.set(1.5, 0.55, 1.2);
+      mist.position.set(Math.cos(a) * 2.1, 0.15 + (i % 2) * 0.25, Math.sin(a) * 2.1);
+      island4F.add(mist);
+    }
+    island4F.position.set(13.5, 2.6, -46.0);
+    island4F.userData = { baseY: 2.6, phase: 3.4 };
+    this.islandGroup.add(island4F);
+    this.distantIslands.push(island4F);
   }
 
   _makePineTree() {
@@ -1292,6 +1384,11 @@ export class CampWorld {
         sp.position.z = sp.userData.baseZ + Math.cos(this.elapsed * 4.5 + sp.userData.phase) * 0.08;
         const s = Math.max(0.05, 1.0 - t / 1.4);
         sp.scale.setScalar(s);
+      });
+    }
+    if (this.distantIslands) {
+      this.distantIslands.forEach((isl) => {
+        isl.position.y = isl.userData.baseY + Math.sin(this.elapsed * 0.75 + isl.userData.phase) * 0.35;
       });
     }
     this.fireLight.intensity = 2.3 + Math.sin(this.elapsed * 11) * 0.45;
