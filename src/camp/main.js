@@ -518,30 +518,15 @@ function openBagModal() {
 // 7. 區域互動與啟動
 // ==========================================
 function handleZoneInteract(zoneId) {
-  if (zoneId === "tent") enterTentInterior();
-  else if (zoneId === "farm") openFarmModal();
+  if (zoneId === "farm") openFarmModal();
   else if (zoneId === "campfire") openCampfireModal();
   else if (zoneId === "animals") openAnimalsModal();
   else if (zoneId === "merchant") openMerchantModal();
 }
 
-function enterTentInterior() {
-  world.setMode("tent");
-  $("tentOverlayBar").classList.add("active");
-  showToast("⛺ 進入求生帳篷！可布置家具或開啟儲物箱。");
-}
-
-function exitTentInterior() {
-  world.setMode("island");
-  $("tentOverlayBar").classList.remove("active");
-}
-
 window.addEventListener("DOMContentLoaded", () => {
   world = new CampWorld($("campCanvas"), $("worldLabels"), store, {
-    onZoneInteract: handleZoneInteract,
-    onTentObjectClick: (obj) => {
-      if (obj === "chest") openChestModal();
-    }
+    onZoneInteract: handleZoneInteract
   });
 
   updateTopHud();
@@ -550,10 +535,6 @@ window.addEventListener("DOMContentLoaded", () => {
   $("btnOpenBag").onclick = () => openBagModal();
   $("modalClose").onclick = closeModal;
   $("modalBackdrop").addEventListener("click", (e) => { if (e.target === $("modalBackdrop")) closeModal(); });
-
-  $("btnTentDecor").onclick = () => openDecorateModal();
-  $("btnTentChest").onclick = () => openChestModal();
-  $("btnTentExit").onclick = () => exitTentInterior();
 
   store.onChange(() => {
     updateTopHud();

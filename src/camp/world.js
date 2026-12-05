@@ -1,9 +1,8 @@
 import * as THREE from "three";
 import { CROPS, ANIMALS } from "./data.js";
 
-// 緊湊平衡的 5 大設備座標（手機直式 393x852 也能一次看清、點得到全部設備）
+// 4 大可互動設備座標（帳篷保留純景觀圖案）
 export const ZONES = [
-  { id: "tent", label: "⛺ 求生帳篷", pos: new THREE.Vector3(-4.0, 0, -2.8) },
   { id: "farm", label: "🌱 戶外農地", pos: new THREE.Vector3(3.8, 0, -2.6) },
   { id: "campfire", label: "🔥 營火＆料理", pos: new THREE.Vector3(0.0, 0, 0.2) },
   { id: "animals", label: "🥚 孵蛋與牧場", pos: new THREE.Vector3(-3.8, 0, 3.3) },
@@ -363,8 +362,6 @@ export class CampWorld {
     crate.castShadow = true;
     g.add(crate);
 
-    this._registerHit(tent, "tent");
-    this._registerHit(deck, "tent");
     this.islandGroup.add(g);
   }
 
