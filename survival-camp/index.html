@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>求生營地碼頭｜《鬼島求生》3D RPG</title>
-  <link rel="stylesheet" href="styles.css?v=1" />
+  <title>求生營地碼頭｜《鬼島求生》2.5D 營地</title>
+  <link rel="stylesheet" href="styles.css?v=2" />
 </head>
 <body>
   <canvas id="campCanvas"></canvas>
@@ -19,27 +19,17 @@
       </div>
     </div>
     <div class="hud-right">
-      <button type="button" id="btnOpenWardrobe" class="hud-btn">🪞 造型</button>
       <button type="button" id="btnOpenBag" class="hud-btn">🎒 背包 <span id="hudBagCount" class="badge">0</span></button>
     </div>
   </header>
 
-  <div class="control-hint">點地移動 / WASD / 搖桿 · 點擊建築標籤可直接前往互動</div>
-
-  <div class="joy-wrap" aria-label="移動搖桿">
-    <div id="joyBase" class="joy-base">
-      <div id="joyKnob" class="joy-knob"></div>
-    </div>
-  </div>
-
-  <button type="button" id="interactBtn" class="interact-btn">互動</button>
+  <div class="control-hint">點擊營地上的建築或標籤即可直接互動！</div>
 
   <!-- 帳篷室內專屬底部工具列 -->
   <div id="tentOverlayBar" class="tent-bar">
     <button type="button" id="btnTentDecor" class="btn-gold">🛋️ 布置</button>
     <button type="button" id="btnTentChest" class="btn-primary">📦 儲物箱</button>
-    <button type="button" id="btnTentWardrobe" class="btn-secondary">🪞 衣櫃</button>
-    <button type="button" id="btnTentExit" class="btn-secondary">🚪 走出</button>
+    <button type="button" id="btnTentExit" class="btn-secondary">🚪 走出帳篷</button>
   </div>
 
   <div id="modalBackdrop" class="modal-backdrop">
@@ -54,6 +44,6 @@
 
   <div id="toast" class="toast"></div>
 
-  <script src="camp.bundle.js?v=1" defer></script>
+  <script src="camp.bundle.js?v=2" defer></script>
 </body>
 </html>

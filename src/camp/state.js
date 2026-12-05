@@ -1,6 +1,4 @@
 import {
-  DEFAULT_AVATAR,
-  OUTFIT_SLOTS,
   FURNITURE,
   CROPS,
   ANIMALS,
@@ -9,24 +7,11 @@ import {
   UPGRADES
 } from "./data.js";
 
-const LOCAL_KEY_PREFIX = "tower_camp_v2_";
-
-function getFreeOutfitIds() {
-  const owned = [];
-  Object.values(OUTFIT_SLOTS).forEach((list) => {
-    list.forEach((item) => {
-      if (item.price === 0) owned.push(item.id);
-    });
-  });
-  return owned;
-}
+const LOCAL_KEY_PREFIX = "tower_camp_v3_";
 
 export function createDefaultCampState() {
   return {
-    version: 2,
-    created: false,
-    avatar: { ...DEFAULT_AVATAR },
-    ownedOutfits: getFreeOutfitIds(),
+    version: 3,
     ownedFurniture: ["furn_bed", "furn_rug"],
     placedFurniture: ["furn_bed", "furn_rug"],
     upgrades: [],
@@ -64,17 +49,13 @@ function mergeCampState(raw) {
       watered: Boolean(p && p.watered)
     };
   });
-  const ownedSet = new Set([...def.ownedOutfits, ...(Array.isArray(raw.ownedOutfits) ? raw.ownedOutfits : [])]);
   const ownedFurnSet = new Set([...def.ownedFurniture, ...(Array.isArray(raw.ownedFurniture) ? raw.ownedFurniture : [])]);
   const placedFurn = Array.isArray(raw.placedFurniture)
     ? [...new Set(raw.placedFurniture)].filter((id) => FURNITURE.some((f) => f.id === id))
     : [...def.placedFurniture];
 
   return {
-    version: 2,
-    created: Boolean(raw.created),
-    avatar: { ...DEFAULT_AVATAR, ...(raw.avatar || {}) },
-    ownedOutfits: [...ownedSet],
+    version: 3,
     ownedFurniture: [...ownedFurnSet],
     placedFurniture: placedFurn,
     upgrades: Array.isArray(raw.upgrades) ? [...new Set(raw.upgrades)] : [],

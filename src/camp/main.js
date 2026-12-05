@@ -1,8 +1,4 @@
 import {
-  SKIN_TONES,
-  HAIR_COLORS,
-  HAIRSTYLES,
-  OUTFIT_SLOTS,
   FURNITURE,
   CROPS,
   ANIMALS,
@@ -12,17 +8,13 @@ import {
   formatDuration
 } from "./data.js";
 import { CampStore } from "./state.js";
-import { CampWorld, ZONES } from "./world.js";
-import { AvatarPreview } from "./preview.js";
+import { CampWorld } from "./world.js";
 
 const $ = (id) => document.getElementById(id);
 
 const store = new CampStore();
 let world = null;
-let avatarPreview = null;
 let activeModal = null;
-let draftAvatar = null;
-let activeOutfitTab = "top";
 let activeMerchantTab = "sell";
 let activeCookStation = "campfire";
 let cookTimingState = null;
@@ -49,7 +41,6 @@ function closeModal() {
   activeModal = null;
   $("modalBackdrop").classList.remove("active");
   $("modalBody").innerHTML = "";
-  if (avatarPreview) avatarPreview.stop();
   stopCookTiming();
 }
 
@@ -61,149 +52,13 @@ function openModal(type, title, renderFn) {
 }
 
 function refreshActiveModal() {
-  if (activeModal && typeof activeModal.renderFn === "function" && activeModal.type !== "avatar") {
+  if (activeModal && typeof activeModal.renderFn === "function") {
     activeModal.renderFn();
   }
 }
 
 // ==========================================
-// 1. 角色建立 / 衣櫃換裝（韓式微分碎蓋 & 大波浪長髮）
-// ==========================================
-function openAvatarModal(isFirstSetup = false) {
-  draftAvatar = { ...store.camp.avatar };
-  activeOutfitTab = "top";
-
-  openModal("avatar", isFirstSetup ? "✨ 建立你的求生角色" : "🪞 帳篷衣櫃・造型與服裝", () => {
-    const body = $("modalBody");
-    body.innerHTML = `
-      <div class="avatar-editor">
-        <div class="avatar-preview-wrap">
-          <canvas id="avatarPreviewCanvas"></canvas>
-          <div class="preview-hint">左右拖曳旋轉角色</div>
-        </div>
-        <div class="avatar-controls">
-          <div class="ctrl-section">
-            <div class="ctrl-label">性別</div>
-            <div class="chip-row" id="genderRow"></div>
-          </div>
-          <div class="ctrl-section">
-            <div class="ctrl-label">膚色</div>
-            <div class="swatch-row" id="skinRow"></div>
-          </div>
-          <div class="ctrl-section">
-            <div class="ctrl-label">髮型</div>
-            <div class="chip-row wrap" id="hairStyleRow"></div>
-          </div>
-          <div class="ctrl-section">
-            <div class="ctrl-label">髮色</div>
-            <div class="swatch-row" id="hairColorRow"></div>
-          </div>
-          <div class="ctrl-section">
-            <div class="ctrl-label">服裝系統（基礎免費＋商店解鎖）</div>
-            <div class="subtabs" id="outfitSlotTabs"></div>
-            <div class="outfit-grid" id="outfitGrid"></div>
-          </div>
-          <div class="modal-footer-actions">
-            <button type="button" class="btn-primary full" id="btnSaveAvatar">
-              ${isFirstSetup ? "⛺ 完成創角，開始求生！" : "💾 儲存造型"}
-            </button>
-          </div>
-        </div>
-      </div>
-    `;
-
-    const canvas = $("avatarPreviewCanvas");
-    avatarPreview = new AvatarPreview(canvas);
-    avatarPreview.setAvatar(draftAvatar);
-    avatarPreview.start();
-
-    const syncPreview = () => {
-      avatarPreview.setAvatar(draftAvatar);
-      renderAvatarControls();
-    };
-
-    const renderAvatarControls = () => {
-      $("genderRow").innerHTML = [
-        { id: "male", label: "♂ 男生" },
-        { id: "female", label: "♀ 女生" }
-      ]
-        .map((g) => `<button type="button" class="chip ${draftAvatar.gender === g.id ? "active" : ""}" data-gender="${g.id}">${g.label}</button>`)
-        .join("");
-      $("genderRow").querySelectorAll("button").forEach((b) => {
-        b.onclick = () => {
-          draftAvatar.gender = b.dataset.gender;
-          draftAvatar.hairStyle = draftAvatar.gender === "female" ? "long_wavy" : "korean_fringe";
-          syncPreview();
-        };
-      });
-
-      $("skinRow").innerHTML = SKIN_TONES.map(
-        (s) => `<button type="button" class="swatch ${draftAvatar.skin === s.id ? "active" : ""}" style="background:${s.hex}" title="${s.name}" data-skin="${s.id}"></button>`
-      ).join("");
-      $("skinRow").querySelectorAll("button").forEach((b) => {
-        b.onclick = () => { draftAvatar.skin = b.dataset.skin; syncPreview(); };
-      });
-
-      $("hairStyleRow").innerHTML = HAIRSTYLES.map(
-        (h) => `<button type="button" class="chip ${draftAvatar.hairStyle === h.id ? "active" : ""}" data-hair="${h.id}">${h.name}</button>`
-      ).join("");
-      $("hairStyleRow").querySelectorAll("button").forEach((b) => {
-        b.onclick = () => { draftAvatar.hairStyle = b.dataset.hair; syncPreview(); };
-      });
-
-      $("hairColorRow").innerHTML = HAIR_COLORS.map(
-        (c) => `<button type="button" class="swatch ${draftAvatar.hairColor === c.id ? "active" : ""}" style="background:${c.hex}" title="${c.name}" data-hcolor="${c.id}"></button>`
-      ).join("");
-      $("hairColorRow").querySelectorAll("button").forEach((b) => {
-        b.onclick = () => { draftAvatar.hairColor = b.dataset.hcolor; syncPreview(); };
-      });
-
-      const slotNames = { top: "上衣", bottom: "下裝", shoes: "鞋子", hat: "頭飾", back: "背飾" };
-      $("outfitSlotTabs").innerHTML = Object.entries(slotNames)
-        .map(([k, v]) => `<button type="button" class="subtab ${activeOutfitTab === k ? "active" : ""}" data-slot="${k}">${v}</button>`)
-        .join("");
-      $("outfitSlotTabs").querySelectorAll("button").forEach((b) => {
-        b.onclick = () => { activeOutfitTab = b.dataset.slot; renderAvatarControls(); };
-      });
-
-      const list = OUTFIT_SLOTS[activeOutfitTab] || [];
-      $("outfitGrid").innerHTML = list
-        .map((item) => {
-          const owned = store.camp.ownedOutfits.includes(item.id);
-          const equipped = draftAvatar[activeOutfitTab] === item.id;
-          return `
-            <button type="button" class="outfit-card ${equipped ? "active" : ""}" data-oid="${item.id}">
-              <span class="outfit-dot" style="background:${item.color || "transparent"};border:${item.color ? "none" : "1px dashed #94a3b8"}"></span>
-              <span class="outfit-name">${item.name}</span>
-              <span class="outfit-price">${owned ? (equipped ? "已穿著" : "已擁有") : `💰 ${item.price}`}</span>
-            </button>
-          `;
-        })
-        .join("");
-      $("outfitGrid").querySelectorAll("button").forEach((b) => {
-        b.onclick = () => {
-          const id = b.dataset.oid;
-          if (!store.camp.ownedOutfits.includes(id)) {
-            if (!store.buyOrEquipOutfit(activeOutfitTab, id)) return;
-          }
-          draftAvatar[activeOutfitTab] = id;
-          syncPreview();
-        };
-      });
-    };
-
-    renderAvatarControls();
-
-    $("btnSaveAvatar").onclick = () => {
-      store.saveAvatar(draftAvatar, true);
-      if (world) world.refreshAvatar();
-      closeModal();
-    };
-  });
-}
-
-// ==========================================
-// 2. 帳篷布置系統
+// 1. 帳篷布置系統
 // ==========================================
 function openDecorateModal() {
   openModal("decorate", "🛋️ 帳篷布置・家具與裝飾", () => {
@@ -235,7 +90,7 @@ function openDecorateModal() {
 }
 
 // ==========================================
-// 3. 戶外農地系統
+// 2. 戶外農地系統
 // ==========================================
 let selectedSeedCropId = "sweet_potato";
 
@@ -322,7 +177,7 @@ function openFarmModal() {
 }
 
 // ==========================================
-// 4. 營火與料理台
+// 3. 營火與料理台
 // ==========================================
 function stopCookTiming() {
   if (cookTimingState && cookTimingState.raf) cancelAnimationFrame(cookTimingState.raf);
@@ -415,7 +270,7 @@ function openCampfireModal() {
 }
 
 // ==========================================
-// 5. 動物系統
+// 4. 動物系統
 // ==========================================
 function openAnimalsModal() {
   openModal("animals", "🥚 孵蛋巢與動物牧場", () => {
@@ -492,7 +347,7 @@ function openAnimalsModal() {
 }
 
 // ==========================================
-// 6. 碼頭商人
+// 5. 碼頭商人
 // ==========================================
 function openMerchantModal() {
   openModal("merchant", "⚓ 碼頭商人・收購與商店", () => {
@@ -597,7 +452,7 @@ function openMerchantModal() {
 }
 
 // ==========================================
-// 7. 儲物箱 & 背包
+// 6. 儲物箱 & 背包
 // ==========================================
 function openChestModal() {
   openModal("chest", `📦 帳篷儲物箱（${store.getTotalChestCount()} / ${store.getChestCapacity()}）`, () => {
@@ -660,7 +515,7 @@ function openBagModal() {
 }
 
 // ==========================================
-// 8. 區域互動與搖桿
+// 7. 區域互動與啟動
 // ==========================================
 function handleZoneInteract(zoneId) {
   if (zoneId === "tent") enterTentInterior();
@@ -672,79 +527,41 @@ function handleZoneInteract(zoneId) {
 
 function enterTentInterior() {
   world.setMode("tent");
-  document.body.classList.add("in-tent");
   $("tentOverlayBar").classList.add("active");
-  $("interactBtn").classList.remove("show");
-  showToast("⛺ 進入求生帳篷！可布置家具、開啟儲物箱或換裝。");
+  showToast("⛺ 進入求生帳篷！可布置家具或開啟儲物箱。");
 }
 
 function exitTentInterior() {
   world.setMode("island");
-  document.body.classList.remove("in-tent");
   $("tentOverlayBar").classList.remove("active");
-}
-
-function initVirtualJoystick() {
-  const base = $("joyBase"), knob = $("joyKnob");
-  if (!base || !knob) return;
-  let activeId = null;
-  const maxR = 36;
-  const update = (cx0, cy0) => {
-    const rect = base.getBoundingClientRect();
-    let dx = cx0 - (rect.left + rect.width / 2), dy = cy0 - (rect.top + rect.height / 2);
-    const dist = Math.hypot(dx, dy);
-    if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
-    knob.style.transform = `translate(${dx}px, ${dy}px)`;
-    world && world.setJoystick(dx / maxR, dy / maxR);
-  };
-  base.addEventListener("pointerdown", (e) => { e.stopPropagation(); activeId = e.pointerId; base.setPointerCapture(activeId); update(e.clientX, e.clientY); });
-  base.addEventListener("pointermove", (e) => { if (e.pointerId === activeId) { e.stopPropagation(); update(e.clientX, e.clientY); } });
-  const reset = (e) => { if (e.pointerId === activeId) { activeId = null; knob.style.transform = "translate(0px, 0px)"; world && world.setJoystick(0, 0); } };
-  base.addEventListener("pointerup", reset);
-  base.addEventListener("pointercancel", reset);
 }
 
 window.addEventListener("DOMContentLoaded", () => {
   world = new CampWorld($("campCanvas"), $("worldLabels"), store, {
     onZoneInteract: handleZoneInteract,
-    onNearbyChange: (zoneId) => {
-      const btn = $("interactBtn");
-      if (!zoneId) { btn.classList.remove("show"); btn.dataset.zone = ""; return; }
-      const z = ZONES.find((x) => x.id === zoneId);
-      btn.textContent = `互動：${z ? z.label : zoneId}`;
-      btn.dataset.zone = zoneId;
-      btn.classList.add("show");
-    },
     onTentObjectClick: (obj) => {
       if (obj === "chest") openChestModal();
-      else if (obj === "wardrobe") openAvatarModal(false);
     }
   });
 
-  initVirtualJoystick();
   updateTopHud();
 
   $("btnBackLobby").onclick = () => store.exitToLobby();
   $("btnOpenBag").onclick = () => openBagModal();
-  $("btnOpenWardrobe").onclick = () => openAvatarModal(false);
   $("modalClose").onclick = closeModal;
   $("modalBackdrop").addEventListener("click", (e) => { if (e.target === $("modalBackdrop")) closeModal(); });
-  $("interactBtn").onclick = () => { const z = $("interactBtn").dataset.zone; if (z) handleZoneInteract(z); };
 
   $("btnTentDecor").onclick = () => openDecorateModal();
   $("btnTentChest").onclick = () => openChestModal();
-  $("btnTentWardrobe").onclick = () => openAvatarModal(false);
   $("btnTentExit").onclick = () => exitTentInterior();
 
-  let lastAvatarSig = JSON.stringify(store.camp.avatar);
   store.onChange(() => {
     updateTopHud();
-    if (world) world.applySkyMode(store.skyMode);
-    const sig = JSON.stringify(store.camp.avatar);
-    if (sig !== lastAvatarSig) { lastAvatarSig = sig; if (world) world.refreshAvatar(); }
-    if (world) world.syncFromState();
-    if (activeModal && activeModal.type === "avatar" && store.camp.created && !draftAvatar) closeModal();
-    else refreshActiveModal();
+    if (world) {
+      world.applySkyMode(store.skyMode);
+      world.syncFromState();
+    }
+    refreshActiveModal();
   });
 
   let lastReadySig = "";
@@ -786,6 +603,4 @@ window.addEventListener("DOMContentLoaded", () => {
       });
     }
   }, 1000);
-
-  setTimeout(() => { if (!store.camp.created) openAvatarModal(true); }, 360);
 });
