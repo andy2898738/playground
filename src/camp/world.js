@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { OrbitControls } from "../../vendor/OrbitControls.js";
 import { CROPS, ANIMALS } from "./data.js";
 
 // 4 大可互動設備座標（帳篷保留純景觀圖案）
@@ -128,7 +129,7 @@ export class CampWorld {
     this.scene.background = new THREE.Color(0x0b192c);
     this.scene.fog = new THREE.FogExp2(0x102338, 0.014);
 
-    this.camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.2, 160);
+    this.camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.2, 220);
     this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: "high-performance" });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
@@ -136,6 +137,17 @@ export class CampWorld {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.08;
+
+    this.controls = new OrbitControls(this.camera, this.canvas);
+    this.controls.enableDamping = true;
+    this.controls.dampingFactor = 0.08;
+    this.controls.enablePan = true;
+    this.controls.screenSpacePanning = true;
+    this.controls.panSpeed = 0.7;
+    this.controls.rotateSpeed = 0.75;
+    this.controls.zoomSpeed = 0.9;
+    this.controls.minPolarAngle = Math.PI * 0.14;
+    this.controls.maxPolarAngle = Math.PI * 0.65;
   }
 
   _initLighting() {
@@ -197,7 +209,14 @@ export class CampWorld {
       } else {
         this.camera.position.set(0, 5.2, 7.4);
       }
-      this.camera.lookAt(0, 0.7, -0.5);
+      if (this.controls) {
+        this.controls.target.set(0, 0.7, -0.5);
+        this.controls.minDistance = 5;
+        this.controls.maxDistance = 18;
+        this.controls.update();
+      } else {
+        this.camera.lookAt(0, 0.7, -0.5);
+      }
       return;
     }
 
@@ -205,11 +224,25 @@ export class CampWorld {
       // 直式手機：依水平可視角精確拉遠 2.5D 鏡頭，壓低俯角以完整呈現整座浮空島與下方椎狀石體
       const distScale = Math.min(3.8, Math.max(1.25, 1.56 / aspect));
       this.camera.position.set(0, 6.2 * distScale, 20.5 * distScale);
-      this.camera.lookAt(0, -2.8, 0.2);
+      if (this.controls) {
+        this.controls.target.set(0, -2.8, 0.2);
+        this.controls.minDistance = 14;
+        this.controls.maxDistance = 110;
+        this.controls.update();
+      } else {
+        this.camera.lookAt(0, -2.8, 0.2);
+      }
       if (this.scene.fog) this.scene.fog.density = 0.0022 / distScale;
     } else {
       this.camera.position.set(0, 7.6, 26.5);
-      this.camera.lookAt(0, -2.8, 0.2);
+      if (this.controls) {
+        this.controls.target.set(0, -2.8, 0.2);
+        this.controls.minDistance = 12;
+        this.controls.maxDistance = 65;
+        this.controls.update();
+      } else {
+        this.camera.lookAt(0, -2.8, 0.2);
+      }
       if (this.scene.fog) this.scene.fog.density = 0.0032;
     }
   }
@@ -228,26 +261,103 @@ export class CampWorld {
     this.islandGroup.add(grassTop);
 
     const grassRim = new THREE.Mesh(
-      jitterGeometry(new THREE.CylinderGeometry(9.5, 9.0, 0.45, 16), 0.3, 0.18),
+      jitterGeometry(new THREE.CylinderGeometry(9.5, 9.0, 0.45, 16), 0.32, 0.18),
       stdMat(0x579c68, 0.86)
     );
     grassRim.position.y = -0.62;
     this.islandGroup.add(grassRim);
 
-    const rockGeo = jitterGeometry(new THREE.ConeGeometry(8.6, 9.0, 12, 3), 0.6, 3.6);
-    const rockBottom = new THREE.Mesh(rockGeo, stdMat(0x4b5868, 0.92));
+    // 精細多層次椎狀岩體：高細分主岩盤 + 稜線凸起 + 外凸岩塊 + 懸垂岩錐 + 漂浮碎石
+    const rockColors = [0x4b5868, 0x3b4754, 0x5b697a];
+    const rockGeo = new THREE.ConeGeometry(8.7, 9.2, 20, 6);
+    const rPos = rockGeo.attributes.position;
+    const rv = new THREE.Vector3();
+    for (let i = 0; i < rPos.count; i++) {
+      rv.fromBufferAttribute(rPos, i);
+      if (rv.y < 3.8) {
+        const ang = Math.atan2(rv.z, rv.x);
+        const ridge = Math.sin(ang * 5.0 + rv.y * 0.55) * 0.55 + Math.cos(ang * 9.0 - rv.y * 0.8) * 0.28;
+        const strata = Math.sin(rv.y * 2.1) * 0.22;
+        const radial = Math.hypot(rv.x, rv.z);
+        if (radial > 0.2) {
+          const scale = Math.max(0.45, (radial + ridge + strata) / radial);
+          rv.x *= scale;
+          rv.z *= scale;
+        }
+        rv.y += Math.sin(ang * 7.0 + rv.y) * 0.24;
+        rPos.setXYZ(i, rv.x, rv.y, rv.z);
+      }
+    }
+    jitterGeometry(rockGeo, 0.65, 3.8);
+    const rockBottom = new THREE.Mesh(rockGeo, stdMat(rockColors[0], 0.94));
     rockBottom.rotation.x = Math.PI;
     rockBottom.position.y = -5.1;
+    rockBottom.castShadow = true;
+    rockBottom.receiveShadow = true;
     this.islandGroup.add(rockBottom);
 
-    // 島底發光青色魔晶礦脈
+    // 環繞岩壁的外凸巨石與岩柱（營造真實岩石突出層次感）
+    const buttressSpecs = [
+      // 上層岩壁突出塊
+      { a: 0.25, r: 7.4, y: -1.8, sx: 1.9, sy: 1.35, sz: 1.6, c: 1 },
+      { a: 1.15, r: 7.1, y: -2.2, sx: 2.2, sy: 1.5, sz: 1.4, c: 2 },
+      { a: 2.05, r: 7.5, y: -1.7, sx: 1.7, sy: 1.4, sz: 1.8, c: 0 },
+      { a: 2.95, r: 7.2, y: -2.4, sx: 2.1, sy: 1.6, sz: 1.5, c: 1 },
+      { a: 3.85, r: 7.4, y: -1.9, sx: 1.8, sy: 1.3, sz: 1.7, c: 2 },
+      { a: 4.75, r: 7.0, y: -2.5, sx: 2.3, sy: 1.55, sz: 1.6, c: 1 },
+      { a: 5.55, r: 7.3, y: -2.0, sx: 1.85, sy: 1.45, sz: 1.5, c: 0 },
+      // 中層突岩與峭壁稜角
+      { a: 0.7, r: 5.1, y: -4.2, sx: 1.65, sy: 1.9, sz: 1.45, c: 2 },
+      { a: 1.75, r: 4.9, y: -4.6, sx: 1.8, sy: 1.75, sz: 1.5, c: 1 },
+      { a: 2.65, r: 5.2, y: -4.1, sx: 1.55, sy: 2.0, sz: 1.35, c: 0 },
+      { a: 3.6, r: 4.8, y: -4.8, sx: 1.9, sy: 1.8, sz: 1.55, c: 1 },
+      { a: 4.5, r: 5.0, y: -4.3, sx: 1.6, sy: 1.95, sz: 1.4, c: 2 },
+      { a: 5.4, r: 4.9, y: -4.7, sx: 1.75, sy: 1.7, sz: 1.5, c: 1 },
+      // 下層尖銳岩柱
+      { a: 0.9, r: 2.5, y: -6.9, sx: 1.15, sy: 2.1, sz: 1.1, c: 1 },
+      { a: 2.5, r: 2.3, y: -7.2, sx: 1.25, sy: 2.3, sz: 1.05, c: 2 },
+      { a: 4.1, r: 2.6, y: -6.8, sx: 1.1, sy: 2.0, sz: 1.15, c: 0 },
+      { a: 5.7, r: 2.4, y: -7.3, sx: 1.2, sy: 2.2, sz: 1.0, c: 1 }
+    ];
+    buttressSpecs.forEach((b, idx) => {
+      const geo = jitterGeometry(new THREE.DodecahedronGeometry(1.05, 0), 0.28);
+      const mesh = new THREE.Mesh(geo, stdMat(rockColors[b.c], 0.94));
+      mesh.scale.set(b.sx, b.sy, b.sz);
+      mesh.position.set(Math.cos(b.a) * b.r, b.y, Math.sin(b.a) * b.r);
+      mesh.rotation.set(idx * 0.4, b.a + 0.5, idx * 0.3);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      this.islandGroup.add(mesh);
+    });
+
+    // 底部懸垂岩錐與周圍漂浮碎石
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + 0.4;
+      const spikeGeo = jitterGeometry(new THREE.ConeGeometry(0.95, 3.2, 6, 2), 0.22, 1.3);
+      const spike = new THREE.Mesh(spikeGeo, stdMat(rockColors[(i + 1) % 3], 0.95));
+      spike.rotation.x = Math.PI + (i % 2 === 0 ? 0.12 : -0.1);
+      spike.rotation.z = (i % 2 === 0 ? -0.1 : 0.12);
+      spike.position.set(Math.cos(a) * 1.45, -8.3 - (i % 2) * 0.45, Math.sin(a) * 1.45);
+      this.islandGroup.add(spike);
+
+      const pebble = new THREE.Mesh(
+        jitterGeometry(new THREE.DodecahedronGeometry(0.36 + (i % 2) * 0.16, 0), 0.12),
+        stdMat(rockColors[i % 3], 0.92)
+      );
+      pebble.position.set(Math.cos(a + 0.5) * (3.2 + (i % 2) * 1.3), -8.6 - (i % 3) * 0.6, Math.sin(a + 0.5) * (3.2 + (i % 2) * 1.3));
+      this.islandGroup.add(pebble);
+    }
+
+    // 島底發光青色魔晶礦脈（嵌於岩縫間）
     const crystalMat = stdMat(0x2dd4bf, 0.22, 0.3, { emissive: 0x2dd4bf, emissiveIntensity: 0.85 });
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2 + 0.35;
-      const cry = new THREE.Mesh(new THREE.OctahedronGeometry(0.7, 0), crystalMat);
-      cry.scale.set(0.65, 1.65, 0.65);
-      cry.position.set(Math.cos(a) * 5.6, -3.2 - (i % 2) * 1.1, Math.sin(a) * 5.6);
-      cry.rotation.set(Math.sin(a) * 0.4, a, Math.cos(a) * 0.4);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + 0.35;
+      const cry = new THREE.Mesh(new THREE.OctahedronGeometry(0.68, 0), crystalMat);
+      cry.scale.set(0.62, 1.7, 0.62);
+      const r = i % 2 === 0 ? 5.9 : 4.1;
+      const y = i % 2 === 0 ? -3.1 : -5.3;
+      cry.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
+      cry.rotation.set(Math.sin(a) * 0.45, a, Math.cos(a) * 0.45);
       this.islandGroup.add(cry);
       this.crystals.push(cry);
     }
@@ -729,7 +839,15 @@ export class CampWorld {
   _bindEvents() {
     window.addEventListener("resize", () => this._updateCameraPose());
 
+    let downX = 0;
+    let downY = 0;
+    this.canvas.addEventListener("pointerdown", (e) => {
+      downX = e.clientX;
+      downY = e.clientY;
+    });
+
     this.canvas.addEventListener("pointerup", (e) => {
+      if (Math.hypot(e.clientX - downX, e.clientY - downY) > 8) return;
       const rect = this.canvas.getBoundingClientRect();
       this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -802,6 +920,7 @@ export class CampWorld {
     const dt = Math.min(0.05, this.clock.getDelta());
     this.elapsed += dt;
     this._updateAnimations(dt);
+    if (this.controls) this.controls.update();
     this.renderer.render(this.scene, this.camera);
     this._updateLabelPositions();
   }
