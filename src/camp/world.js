@@ -26,45 +26,53 @@ function makeProcTex(size, drawFn, repeatX = 1, repeatY = 1) {
 }
 
 const TEX = (() => {
+  const softBlob = (ctx, x, y, r, colorInner, colorOuter) => {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, colorInner);
+    g.addColorStop(1, colorOuter);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  };
+
   const grass = makeProcTex(256, (ctx, s) => {
-    ctx.fillStyle = "#3d7c54";
+    ctx.fillStyle = "#3f8258";
     ctx.fillRect(0, 0, s, s);
-    for (let i = 0; i < 420; i++) {
-      const x = (Math.sin(i * 12.9898) * 43758.5453 % 1 + 1) % 1 * s;
-      const y = (Math.sin(i * 78.233) * 19283.13 % 1 + 1) % 1 * s;
-      ctx.fillStyle = i % 3 === 0 ? "rgba(87,156,104,0.45)" : i % 3 === 1 ? "rgba(38,88,56,0.38)" : "rgba(134,239,172,0.22)";
-      ctx.fillRect(x, y, 3 + (i % 4), 6 + (i % 5));
+    for (let i = 0; i < 65; i++) {
+      const x = ((Math.sin(i * 12.9898) * 43758.5453) % 1 + 1) % 1 * s;
+      const y = ((Math.sin(i * 78.233) * 19283.13) % 1 + 1) % 1 * s;
+      const r = 18 + (i % 26);
+      softBlob(
+        ctx, x, y, r,
+        i % 2 === 0 ? "rgba(92,168,112,0.22)" : "rgba(38,88,56,0.2)",
+        "rgba(63,130,88,0)"
+      );
     }
-    for (let i = 0; i < 90; i++) {
-      const x = (Math.sin(i * 45.1) * 9182.3 % 1 + 1) % 1 * s;
-      const y = (Math.sin(i * 91.7) * 3719.7 % 1 + 1) % 1 * s;
-      ctx.fillStyle = i % 2 === 0 ? "rgba(250,204,21,0.28)" : "rgba(255,255,255,0.22)";
-      ctx.fillRect(x, y, 2, 2);
+    for (let i = 0; i < 160; i++) {
+      const x = ((Math.sin(i * 45.1) * 9182.3) % 1 + 1) % 1 * s;
+      const y = ((Math.sin(i * 91.7) * 3719.7) % 1 + 1) % 1 * s;
+      softBlob(ctx, x, y, 3 + (i % 4), "rgba(167,243,208,0.14)", "rgba(167,243,208,0)");
     }
-  }, 4, 4);
+  }, 3, 3);
 
   const rock = makeProcTex(256, (ctx, s) => {
-    ctx.fillStyle = "#526071";
+    ctx.fillStyle = "#4f5d6e";
     ctx.fillRect(0, 0, s, s);
-    for (let y = 0; y < s; y += 16) {
-      ctx.fillStyle = y % 32 === 0 ? "rgba(30,41,59,0.28)" : "rgba(148,163,184,0.16)";
-      ctx.fillRect(0, y, s, 4 + (y % 7));
+    for (let i = 0; i < 80; i++) {
+      const x = ((Math.sin(i * 19.7) * 24182.3) % 1 + 1) % 1 * s;
+      const y = ((Math.sin(i * 53.3) * 17192.7) % 1 + 1) % 1 * s;
+      const r = 16 + (i % 28);
+      softBlob(
+        ctx, x, y, r,
+        i % 2 === 0 ? "rgba(30,41,59,0.24)" : "rgba(148,163,184,0.18)",
+        "rgba(79,93,110,0)"
+      );
     }
-    for (let i = 0; i < 360; i++) {
-      const x = (Math.sin(i * 19.7) * 24182.3 % 1 + 1) % 1 * s;
-      const y = (Math.sin(i * 53.3) * 17192.7 % 1 + 1) % 1 * s;
-      ctx.fillStyle = i % 2 === 0 ? "rgba(15,23,42,0.28)" : "rgba(203,213,225,0.18)";
-      ctx.fillRect(x, y, 4 + (i % 6), 2 + (i % 4));
-    }
-    ctx.strokeStyle = "rgba(15,23,42,0.35)";
-    ctx.lineWidth = 2;
-    for (let i = 0; i < 12; i++) {
-      ctx.beginPath();
-      const sx = (i * 47) % s, sy = (i * 71) % s;
-      ctx.moveTo(sx, sy);
-      ctx.lineTo(sx + 24, sy + 14);
-      ctx.lineTo(sx + 40, sy + 6);
-      ctx.stroke();
+    for (let i = 0; i < 140; i++) {
+      const x = ((Math.sin(i * 31.3) * 11923.1) % 1 + 1) % 1 * s;
+      const y = ((Math.sin(i * 67.1) * 28192.7) % 1 + 1) % 1 * s;
+      softBlob(ctx, x, y, 4 + (i % 5), "rgba(226,232,240,0.09)", "rgba(226,232,240,0)");
     }
   }, 2, 2);
 
@@ -74,17 +82,16 @@ const TEX = (() => {
     const plankH = 32;
     for (let p = 0; p < s / plankH; p++) {
       const y = p * plankH;
-      ctx.fillStyle = p % 2 === 0 ? "rgba(255,235,205,0.08)" : "rgba(69,26,3,0.12)";
+      const g = ctx.createLinearGradient(0, y, 0, y + plankH);
+      g.addColorStop(0, "rgba(69,26,3,0.16)");
+      g.addColorStop(0.15, p % 2 === 0 ? "rgba(255,235,205,0.07)" : "rgba(69,26,3,0.04)");
+      g.addColorStop(0.85, "rgba(0,0,0,0)");
+      g.addColorStop(1, "rgba(45,20,6,0.26)");
+      ctx.fillStyle = g;
       ctx.fillRect(0, y, s, plankH);
-      ctx.fillStyle = "rgba(45,20,6,0.45)";
-      ctx.fillRect(0, y + plankH - 2, s, 2);
-      for (let g = 0; g < 18; g++) {
-        ctx.fillStyle = "rgba(69,26,3,0.16)";
-        ctx.fillRect((g * 31 + p * 19) % s, y + 4 + ((g * 7) % (plankH - 8)), 22 + (g % 18), 2);
+      for (let k = 0; k < 10; k++) {
+        softBlob(ctx, (k * 37 + p * 23) % s, y + 8 + ((k * 7) % 16), 14, "rgba(69,26,3,0.08)", "rgba(69,26,3,0)");
       }
-      ctx.fillStyle = "rgba(30,41,59,0.55)";
-      ctx.fillRect(10, y + 6, 3, 3);
-      ctx.fillRect(s - 14, y + 6, 3, 3);
     }
   }, 1, 1);
 
@@ -92,132 +99,114 @@ const TEX = (() => {
     const stripes = 8;
     const sw = s / stripes;
     for (let i = 0; i < stripes; i++) {
-      ctx.fillStyle = i % 2 === 0 ? "#dc2626" : "#fef3c7";
+      const g = ctx.createLinearGradient(i * sw, 0, (i + 1) * sw, 0);
+      const c1 = i % 2 === 0 ? "#dc2626" : "#fef3c7";
+      const c2 = i % 2 === 0 ? "#b91c1c" : "#fde68a";
+      g.addColorStop(0, c2);
+      g.addColorStop(0.5, c1);
+      g.addColorStop(1, c2);
+      ctx.fillStyle = g;
       ctx.fillRect(i * sw, 0, sw + 1, s);
-    }
-    for (let y = 0; y < s; y += 6) {
-      ctx.fillStyle = "rgba(0,0,0,0.06)";
-      ctx.fillRect(0, y, s, 2);
     }
   }, 1, 1);
 
   const soil = makeProcTex(128, (ctx, s) => {
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, s, s);
-    for (let y = 8; y < s; y += 16) {
-      ctx.fillStyle = "rgba(0,0,0,0.16)";
-      ctx.fillRect(0, y, s, 5);
+    for (let y = 0; y < s; y += 20) {
+      const g = ctx.createLinearGradient(0, y, 0, y + 20);
+      g.addColorStop(0, "rgba(0,0,0,0.14)");
+      g.addColorStop(0.5, "rgba(0,0,0,0)");
+      g.addColorStop(1, "rgba(0,0,0,0.14)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, y, s, 20);
     }
-    for (let i = 0; i < 140; i++) {
-      const x = (i * 37) % s, y = (i * 53) % s;
-      ctx.fillStyle = i % 2 === 0 ? "rgba(0,0,0,0.14)" : "rgba(255,255,255,0.12)";
-      ctx.fillRect(x, y, 3, 2);
+    for (let i = 0; i < 40; i++) {
+      softBlob(ctx, (i * 37) % s, (i * 53) % s, 6, "rgba(0,0,0,0.08)", "rgba(0,0,0,0)");
     }
   }, 1, 1);
 
   const tent = makeProcTex(256, (ctx, s) => {
-    ctx.fillStyle = "#d97736";
+    const g = ctx.createLinearGradient(0, 0, 0, s);
+    g.addColorStop(0, "#e58947");
+    g.addColorStop(0.55, "#d97736");
+    g.addColorStop(1, "#b45920");
+    ctx.fillStyle = g;
     ctx.fillRect(0, 0, s, s);
-    for (let y = 0; y < s; y += 12) {
-      ctx.fillStyle = y % 24 === 0 ? "rgba(255,237,213,0.12)" : "rgba(124,45,18,0.14)";
-      ctx.fillRect(0, y, s, 4);
+    for (let i = 0; i < 45; i++) {
+      softBlob(ctx, (i * 41) % s, (i * 67) % s, 18, "rgba(255,237,213,0.09)", "rgba(255,237,213,0)");
     }
-    ctx.strokeStyle = "rgba(254,243,199,0.32)";
-    ctx.setLineDash([6, 4]);
-    ctx.lineWidth = 2;
-    ctx.strokeRect(8, 8, s - 16, s - 16);
-  }, 2, 1);
+  }, 1, 1);
 
   const feather = makeProcTex(128, (ctx, s) => {
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, s, s);
-    for (let y = 0; y < s; y += 10) {
-      for (let x = (y % 20 === 0 ? 0 : 8); x < s; x += 16) {
-        ctx.fillStyle = "rgba(0,0,0,0.08)";
-        ctx.beginPath();
-        ctx.arc(x, y, 7, 0, Math.PI);
-        ctx.fill();
-        ctx.fillStyle = "rgba(255,255,255,0.28)";
-        ctx.fillRect(x - 1, y - 4, 2, 6);
-      }
+    for (let i = 0; i < 55; i++) {
+      const x = ((Math.sin(i * 19.1) * 19283.7) % 1 + 1) % 1 * s;
+      const y = ((Math.sin(i * 47.7) * 43758.5) % 1 + 1) % 1 * s;
+      softBlob(ctx, x, y, 14, i % 2 === 0 ? "rgba(0,0,0,0.06)" : "rgba(255,255,255,0.18)", "rgba(255,255,255,0)");
     }
-  }, 2, 2);
+  }, 1, 1);
 
   const fur = makeProcTex(128, (ctx, s) => {
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, s, s);
-    for (let i = 0; i < 240; i++) {
-      const x = (Math.sin(i * 23.1) * 19283.7 % 1 + 1) % 1 * s;
-      const y = (Math.sin(i * 61.7) * 43758.5 % 1 + 1) % 1 * s;
-      ctx.fillStyle = i % 2 === 0 ? "rgba(0,0,0,0.09)" : "rgba(255,255,255,0.16)";
-      ctx.fillRect(x, y, 2, 6 + (i % 5));
+    for (let i = 0; i < 65; i++) {
+      const x = ((Math.sin(i * 23.1) * 19283.7) % 1 + 1) % 1 * s;
+      const y = ((Math.sin(i * 61.7) * 43758.5) % 1 + 1) % 1 * s;
+      softBlob(ctx, x, y, 12, i % 2 === 0 ? "rgba(0,0,0,0.07)" : "rgba(255,255,255,0.14)", "rgba(255,255,255,0)");
     }
-  }, 2, 2);
+  }, 1, 1);
 
   const cowSpots = makeProcTex(128, (ctx, s) => {
     ctx.fillStyle = "#f8fafc";
     ctx.fillRect(0, 0, s, s);
-    ctx.fillStyle = "#1e293b";
-    const spots = [[24, 28, 20], [88, 36, 22], [52, 86, 24], [106, 98, 16], [12, 96, 15]];
+    const spots = [[26, 30, 22], [90, 38, 24], [54, 88, 25], [108, 98, 17]];
     spots.forEach(([x, y, r]) => {
-      ctx.beginPath();
-      ctx.ellipse(x, y, r, r * 0.72, x * 0.05, 0, Math.PI * 2);
-      ctx.fill();
+      softBlob(ctx, x, y, r, "rgba(30,41,59,0.94)", "rgba(30,41,59,0)");
     });
-    for (let i = 0; i < 120; i++) {
-      ctx.fillStyle = "rgba(100,116,139,0.12)";
-      ctx.fillRect((i * 29) % s, (i * 47) % s, 2, 5);
-    }
   }, 1, 1);
 
   const flame = makeProcTex(128, (ctx, s) => {
-    const grad = ctx.createLinearGradient(0, s, 0, 0);
-    grad.addColorStop(0, "rgba(255,255,210,0.98)");
-    grad.addColorStop(0.35, "rgba(251,191,36,0.92)");
-    grad.addColorStop(0.7, "rgba(249,115,22,0.75)");
-    grad.addColorStop(1, "rgba(239,68,68,0.05)");
-    ctx.fillStyle = grad;
+    ctx.clearRect(0, 0, s, s);
+    const g = ctx.createRadialGradient(s * 0.5, s * 0.72, 4, s * 0.5, s * 0.52, s * 0.48);
+    g.addColorStop(0, "rgba(255,255,235,1)");
+    g.addColorStop(0.32, "rgba(253,224,71,0.92)");
+    g.addColorStop(0.62, "rgba(249,115,22,0.58)");
+    g.addColorStop(0.88, "rgba(239,68,68,0.14)");
+    g.addColorStop(1, "rgba(239,68,68,0)");
+    ctx.fillStyle = g;
     ctx.fillRect(0, 0, s, s);
-    for (let i = 0; i < 18; i++) {
-      ctx.fillStyle = i % 2 === 0 ? "rgba(254,240,138,0.35)" : "rgba(220,38,38,0.22)";
-      ctx.fillRect((i * 17) % s, (i * 11) % (s * 0.7), 6 + (i % 6), 34 + (i % 24));
-    }
   }, 1, 1);
 
   const bark = makeProcTex(128, (ctx, s) => {
     ctx.fillStyle = "#6d3b1a";
     ctx.fillRect(0, 0, s, s);
-    for (let x = 0; x < s; x += 8) {
-      ctx.fillStyle = x % 16 === 0 ? "rgba(30,15,5,0.35)" : "rgba(180,110,60,0.18)";
-      ctx.fillRect(x, 0, 3 + (x % 3), s);
-    }
-    for (let i = 0; i < 90; i++) {
-      ctx.fillStyle = "rgba(20,10,4,0.25)";
-      ctx.fillRect((i * 19) % s, (i * 37) % s, 2, 12 + (i % 10));
+    for (let x = 0; x < s; x += 12) {
+      const g = ctx.createLinearGradient(x, 0, x + 12, 0);
+      g.addColorStop(0, "rgba(30,15,5,0.22)");
+      g.addColorStop(0.5, "rgba(180,110,60,0.12)");
+      g.addColorStop(1, "rgba(30,15,5,0.22)");
+      ctx.fillStyle = g;
+      ctx.fillRect(x, 0, 12, s);
     }
   }, 1, 1);
 
   const foliage = makeProcTex(128, (ctx, s) => {
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, s, s);
-    for (let i = 0; i < 260; i++) {
-      const x = (Math.sin(i * 15.7) * 29182.3 % 1 + 1) % 1 * s;
-      const y = (Math.sin(i * 49.3) * 18293.7 % 1 + 1) % 1 * s;
-      ctx.fillStyle = i % 3 === 0 ? "rgba(20,83,45,0.28)" : i % 3 === 1 ? "rgba(134,239,172,0.22)" : "rgba(22,101,52,0.2)";
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(x - 4, y + 9);
-      ctx.lineTo(x + 4, y + 9);
-      ctx.closePath();
-      ctx.fill();
+    for (let i = 0; i < 70; i++) {
+      const x = ((Math.sin(i * 15.7) * 29182.3) % 1 + 1) % 1 * s;
+      const y = ((Math.sin(i * 49.3) * 18293.7) % 1 + 1) % 1 * s;
+      softBlob(ctx, x, y, 16, i % 2 === 0 ? "rgba(20,83,45,0.2)" : "rgba(134,239,172,0.18)", "rgba(255,255,255,0)");
     }
-  }, 2, 2);
+  }, 1, 1);
 
   return { grass, rock, wood, awning, soil, tent, feather, fur, cowSpots, flame, bark, foliage };
 })();
 
 function stdMat(color, roughness = 0.82, metalness = 0.06, extra = {}) {
-  return new THREE.MeshStandardMaterial({ color, roughness, metalness, flatShading: true, ...extra });
+  return new THREE.MeshStandardMaterial({ color, roughness, metalness, flatShading: false, ...extra });
 }
 
 function jitterGeometry(geo, amount = 0.28, lockTopY = null) {
@@ -534,101 +523,83 @@ export class CampWorld {
       return geo;
     };
 
-    // 緊湊浮空島底座（非對稱自然草皮與草緣）
-    const grassTopGeo = shapeIslandCap(new THREE.CylinderGeometry(9.2, 9.5, 0.7, 24, 1));
+    // 緊湊浮空島底座（滑順過渡草皮與柔和垂緣）
+    const grassTopGeo = shapeIslandCap(new THREE.CylinderGeometry(9.2, 9.6, 0.72, 36, 2));
     const grassTop = new THREE.Mesh(grassTopGeo, stdMat(0xffffff, 0.88, 0.04, { map: TEX.grass }));
-    grassTop.position.y = -0.35;
+    grassTop.position.y = -0.36;
     grassTop.receiveShadow = true;
     this.islandGroup.add(grassTop);
 
-    const grassRimGeo = shapeIslandCap(new THREE.CylinderGeometry(9.5, 9.0, 0.48, 24, 1), 0.12);
-    jitterGeometry(grassRimGeo, 0.24, 0.18);
-    const grassRim = new THREE.Mesh(grassRimGeo, stdMat(0x86efac, 0.88, 0.04, { map: TEX.grass }));
-    grassRim.position.y = -0.62;
+    const grassRimGeo = shapeIslandCap(new THREE.CylinderGeometry(9.6, 8.8, 0.55, 36, 2), 0.14);
+    const grassRim = new THREE.Mesh(grassRimGeo, stdMat(0x529b68, 0.88, 0.04, { map: TEX.grass }));
+    grassRim.position.y = -0.68;
     this.islandGroup.add(grassRim);
 
-    // 精細多層次椎狀岩體：貼合上方非對稱輪廓 + 稜線凸起 + 外凸岩塊 + 懸垂岩錐 + 漂浮碎石
+    // 一體成型平滑雕塑椎狀岩體：高細分網格 + 平滑岩石稜線凸起 + 頂點漸層著色（上緣暖岩苔色平滑過渡至深岩灰）
     const rockColors = [0xaab6c6, 0x8a97a8, 0xc0cbd8];
-    const rockGeo = new THREE.ConeGeometry(8.7, 9.2, 24, 6);
+    const rockGeo = new THREE.ConeGeometry(8.9, 9.4, 36, 12);
     const rPos = rockGeo.attributes.position;
+    const rColors = new Float32Array(rPos.count * 3);
     const rv = new THREE.Vector3();
+    const topCol = new THREE.Color(0x6b7c74);
+    const midCol = new THREE.Color(0x8896a8);
+    const tipCol = new THREE.Color(0x566478);
+    const tmpCol = new THREE.Color();
+
     for (let i = 0; i < rPos.count; i++) {
       rv.fromBufferAttribute(rPos, i);
       const radial = Math.hypot(rv.x, rv.z);
-      if (radial > 0.2) {
-        // rockBottom 之後會繞 X 軸翻轉 180°，因此對應的島面角度為 atan2(-rv.z, rv.x)
+      const topWeight = THREE.MathUtils.clamp((rv.y + 4.7) / 9.4, 0, 1);
+      if (radial > 0.15) {
         const topAng = Math.atan2(-rv.z, rv.x);
-        const topWeight = THREE.MathUtils.clamp((rv.y + 4.6) / 9.2, 0, 1);
-        const contour = 1.0 + (islandScale(topAng) - 1.0) * (0.25 + 0.75 * topWeight);
+        const contour = 1.0 + (islandScale(topAng) - 1.0) * (0.2 + 0.8 * topWeight);
         const ang = Math.atan2(rv.z, rv.x);
-        const ridge = Math.sin(ang * 5.0 + rv.y * 0.55) * 0.55 + Math.cos(ang * 9.0 - rv.y * 0.8) * 0.28;
-        const strata = Math.sin(rv.y * 2.1) * 0.22;
-        const scale = Math.max(0.45, contour * ((radial + ridge + strata) / radial));
+        const ridge =
+          Math.sin(ang * 4.0 + rv.y * 0.45) * 0.65 * (1.0 - topWeight * 0.45) +
+          Math.cos(ang * 7.0 - rv.y * 0.6) * 0.32 * (1.0 - topWeight * 0.35);
+        const bulge = Math.sin(rv.y * 1.15 + ang * 2.0) * 0.35 * Math.sin(topWeight * Math.PI);
+        const scale = Math.max(0.42, contour * ((radial + ridge + bulge) / radial));
         rv.x *= scale;
         rv.z *= scale;
-        if (rv.y < 3.8) {
-          rv.y += Math.sin(ang * 7.0 + rv.y) * 0.24;
-        }
         rPos.setXYZ(i, rv.x, rv.y, rv.z);
       }
+      if (topWeight > 0.55) {
+        tmpCol.copy(midCol).lerp(topCol, (topWeight - 0.55) / 0.45);
+      } else {
+        tmpCol.copy(tipCol).lerp(midCol, topWeight / 0.55);
+      }
+      rColors[i * 3] = tmpCol.r;
+      rColors[i * 3 + 1] = tmpCol.g;
+      rColors[i * 3 + 2] = tmpCol.b;
     }
-    jitterGeometry(rockGeo, 0.65, 3.8);
-    const rockBottom = new THREE.Mesh(rockGeo, stdMat(rockColors[0], 0.94, 0.05, { map: TEX.rock }));
+    rockGeo.setAttribute("color", new THREE.BufferAttribute(rColors, 3));
+    rockGeo.computeVertexNormals();
+    const rockBottom = new THREE.Mesh(
+      rockGeo,
+      stdMat(0xffffff, 0.92, 0.04, { map: TEX.rock, vertexColors: true })
+    );
     rockBottom.rotation.x = Math.PI;
-    rockBottom.position.y = -5.1;
+    rockBottom.position.y = -5.2;
     rockBottom.castShadow = true;
     rockBottom.receiveShadow = true;
     this.islandGroup.add(rockBottom);
 
-    // 環繞岩壁的外凸巨石與岩柱（營造真實岩石突出層次感）
-    const buttressSpecs = [
-      // 上層岩壁突出塊
-      { a: 0.25, r: 7.4, y: -1.8, sx: 1.9, sy: 1.35, sz: 1.6, c: 1 },
-      { a: 1.15, r: 7.1, y: -2.2, sx: 2.2, sy: 1.5, sz: 1.4, c: 2 },
-      { a: 2.05, r: 7.5, y: -1.7, sx: 1.7, sy: 1.4, sz: 1.8, c: 0 },
-      { a: 2.95, r: 7.2, y: -2.4, sx: 2.1, sy: 1.6, sz: 1.5, c: 1 },
-      { a: 3.85, r: 7.4, y: -1.9, sx: 1.8, sy: 1.3, sz: 1.7, c: 2 },
-      { a: 4.75, r: 7.0, y: -2.5, sx: 2.3, sy: 1.55, sz: 1.6, c: 1 },
-      { a: 5.55, r: 7.3, y: -2.0, sx: 1.85, sy: 1.45, sz: 1.5, c: 0 },
-      // 中層突岩與峭壁稜角
-      { a: 0.7, r: 5.1, y: -4.2, sx: 1.65, sy: 1.9, sz: 1.45, c: 2 },
-      { a: 1.75, r: 4.9, y: -4.6, sx: 1.8, sy: 1.75, sz: 1.5, c: 1 },
-      { a: 2.65, r: 5.2, y: -4.1, sx: 1.55, sy: 2.0, sz: 1.35, c: 0 },
-      { a: 3.6, r: 4.8, y: -4.8, sx: 1.9, sy: 1.8, sz: 1.55, c: 1 },
-      { a: 4.5, r: 5.0, y: -4.3, sx: 1.6, sy: 1.95, sz: 1.4, c: 2 },
-      { a: 5.4, r: 4.9, y: -4.7, sx: 1.75, sy: 1.7, sz: 1.5, c: 1 },
-      // 下層尖銳岩柱
-      { a: 0.9, r: 2.5, y: -6.9, sx: 1.15, sy: 2.1, sz: 1.1, c: 1 },
-      { a: 2.5, r: 2.3, y: -7.2, sx: 1.25, sy: 2.3, sz: 1.05, c: 2 },
-      { a: 4.1, r: 2.6, y: -6.8, sx: 1.1, sy: 2.0, sz: 1.15, c: 0 },
-      { a: 5.7, r: 2.4, y: -7.3, sx: 1.2, sy: 2.2, sz: 1.0, c: 1 }
-    ];
-    buttressSpecs.forEach((b, idx) => {
-      const geo = jitterGeometry(new THREE.DodecahedronGeometry(1.05, 0), 0.28);
-      const mesh = new THREE.Mesh(geo, stdMat(rockColors[b.c], 0.94, 0.05, { map: TEX.rock }));
-      mesh.scale.set(b.sx, b.sy, b.sz);
-      mesh.position.set(Math.cos(b.a) * b.r, b.y, Math.sin(b.a) * b.r);
-      mesh.rotation.set(idx * 0.4, b.a + 0.5, idx * 0.3);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      this.islandGroup.add(mesh);
-    });
-
-    // 底部懸垂岩錐與周圍漂浮碎石
-    for (let i = 0; i < 4; i++) {
-      const a = (i / 4) * Math.PI * 2 + 0.4;
-      const spikeGeo = jitterGeometry(new THREE.ConeGeometry(0.95, 3.2, 6, 2), 0.22, 1.3);
-      const spike = new THREE.Mesh(spikeGeo, stdMat(rockColors[(i + 1) % 3], 0.95, 0.05, { map: TEX.rock }));
-      spike.rotation.x = Math.PI + (i % 2 === 0 ? 0.12 : -0.1);
-      spike.rotation.z = (i % 2 === 0 ? -0.1 : 0.12);
-      spike.position.set(Math.cos(a) * 1.45, -8.3 - (i % 2) * 0.45, Math.sin(a) * 1.45);
+    // 底部柔和懸垂岩尖與漂浮碎石
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2 + 0.5;
+      const spikeGeo = new THREE.ConeGeometry(0.9, 2.8, 12, 4);
+      const spike = new THREE.Mesh(spikeGeo, stdMat(rockColors[(i + 1) % 3], 0.92, 0.04, { map: TEX.rock }));
+      spike.rotation.x = Math.PI + (i % 2 === 0 ? 0.08 : -0.08);
+      spike.rotation.z = (i % 2 === 0 ? -0.08 : 0.08);
+      spike.position.set(Math.cos(a) * 1.25, -8.3 - (i % 2) * 0.35, Math.sin(a) * 1.25);
       this.islandGroup.add(spike);
 
       const pebble = new THREE.Mesh(
-        jitterGeometry(new THREE.DodecahedronGeometry(0.36 + (i % 2) * 0.16, 0), 0.12),
-        stdMat(rockColors[i % 3], 0.92)
+        new THREE.IcosahedronGeometry(0.34 + (i % 2) * 0.12, 1),
+        stdMat(rockColors[i % 3], 0.9, 0.04, { map: TEX.rock })
       );
-      pebble.position.set(Math.cos(a + 0.5) * (3.2 + (i % 2) * 1.3), -8.6 - (i % 3) * 0.6, Math.sin(a + 0.5) * (3.2 + (i % 2) * 1.3));
+      pebble.scale.set(1.15, 0.85, 1.0);
+      pebble.position.set(Math.cos(a + 0.6) * (3.0 + (i % 2) * 1.1), -8.6 - (i % 3) * 0.5, Math.sin(a + 0.6) * (3.0 + (i % 2) * 1.1));
       this.islandGroup.add(pebble);
     }
 
@@ -701,26 +672,46 @@ export class CampWorld {
   _makePineTree() {
     const g = new THREE.Group();
     const trunk = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.13, 0.24, 0.95, 7),
+      new THREE.CylinderGeometry(0.13, 0.24, 0.95, 10),
       stdMat(0x9a5b32, 0.9, 0.04, { map: TEX.bark })
     );
     trunk.position.y = 0.48;
     trunk.castShadow = true;
     g.add(trunk);
 
-    const tierColors = [0x245840, 0x2d6a4f, 0x38805e, 0x4aa376];
-    for (let i = 0; i < 4; i++) {
-      const coneGeo = jitterGeometry(new THREE.ConeGeometry(1.02 - i * 0.19, 1.05 - i * 0.08, 8, 2), 0.12);
-      const cone = new THREE.Mesh(
-        coneGeo,
-        stdMat(tierColors[i], 0.86, 0.03, { map: TEX.foliage })
-      );
-      cone.position.y = 1.05 + i * 0.52;
-      cone.rotation.y = i * 0.55;
-      cone.castShadow = true;
-      cone.receiveShadow = true;
-      g.add(cone);
+    // 連續平滑雕塑樹冠（無圓錐堆疊斷層，帶上下深淺漸層色）
+    const canopyGeo = new THREE.IcosahedronGeometry(1.0, 2);
+    const cp = canopyGeo.attributes.position;
+    const cols = new Float32Array(cp.count * 3);
+    const cv = new THREE.Vector3();
+    const lowC = new THREE.Color(0x245840);
+    const highC = new THREE.Color(0x4ca979);
+    const tmpC = new THREE.Color();
+
+    for (let i = 0; i < cp.count; i++) {
+      cv.fromBufferAttribute(cp, i);
+      const hNorm = THREE.MathUtils.clamp((cv.y + 1.0) * 0.5, 0, 1); // 0 bottom .. 1 top
+      const taper = 1.15 - hNorm * 0.88;
+      const wave = 1.0 + Math.sin(Math.atan2(cv.z, cv.x) * 4.0 + hNorm * 3.0) * 0.08;
+      cv.x *= taper * wave;
+      cv.z *= taper * wave;
+      cv.y = (cv.y + 0.5) * 1.35 + 0.55;
+      cp.setXYZ(i, cv.x, cv.y, cv.z);
+
+      tmpC.copy(lowC).lerp(highC, hNorm);
+      cols[i * 3] = tmpC.r;
+      cols[i * 3 + 1] = tmpC.g;
+      cols[i * 3 + 2] = tmpC.b;
     }
+    canopyGeo.setAttribute("color", new THREE.BufferAttribute(cols, 3));
+    canopyGeo.computeVertexNormals();
+    const canopy = new THREE.Mesh(
+      canopyGeo,
+      stdMat(0xffffff, 0.86, 0.03, { map: TEX.foliage, vertexColors: true })
+    );
+    canopy.castShadow = true;
+    canopy.receiveShadow = true;
+    g.add(canopy);
     return g;
   }
 
@@ -845,35 +836,37 @@ export class CampWorld {
     embers.position.y = 0.07;
     g.add(embers);
 
-    // 5 層多層次半透明火焰（外焰紅橘 → 中焰金橘 → 內芯白金）
-    const flameSpecs = [
-      { r: 0.34, h: 0.92, x: 0, y: 0.52, z: 0, col: 0xf97316, em: 0xea580c, op: 0.78, tilt: 0 },
-      { r: 0.25, h: 0.84, x: -0.09, y: 0.49, z: 0.06, col: 0xfb923c, em: 0xf97316, op: 0.82, tilt: 0.14 },
-      { r: 0.23, h: 0.78, x: 0.1, y: 0.47, z: -0.05, col: 0xfbbf24, em: 0xf59e0b, op: 0.86, tilt: -0.15 },
-      { r: 0.2, h: 0.7, x: 0.02, y: 0.46, z: 0.08, col: 0xfde047, em: 0xfbbf24, op: 0.9, tilt: 0.1 },
-      { r: 0.13, h: 0.54, x: 0, y: 0.42, z: 0, col: 0xfef9c3, em: 0xfef08a, op: 0.95, tilt: 0 }
-    ];
+    // 柔和漸層發光火焰（交叉火舌光暈＋平滑內芯，無圓錐生硬稜角）
     this.flameParts = [];
-    flameSpecs.forEach((fs) => {
-      const f = new THREE.Mesh(
-        new THREE.ConeGeometry(fs.r, fs.h, 7),
-        new THREE.MeshStandardMaterial({
-          color: fs.col,
-          map: TEX.flame,
-          emissive: fs.em,
-          emissiveIntensity: 1.55,
-          roughness: 0.35,
-          transparent: true,
-          opacity: fs.op,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false
-        })
-      );
-      f.position.set(fs.x, fs.y, fs.z);
-      f.rotation.z = fs.tilt;
-      g.add(f);
-      this.flameParts.push(f);
+    const flameMat = new THREE.MeshBasicMaterial({
+      map: TEX.flame,
+      transparent: true,
+      opacity: 0.92,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide
     });
+    for (let i = 0; i < 3; i++) {
+      const plane = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 1.18), flameMat);
+      plane.position.set(0, 0.58, 0);
+      plane.rotation.y = (i / 3) * Math.PI;
+      g.add(plane);
+      this.flameParts.push(plane);
+    }
+    const core = new THREE.Mesh(
+      new THREE.SphereGeometry(0.18, 12, 10),
+      new THREE.MeshBasicMaterial({
+        color: 0xfef08a,
+        transparent: true,
+        opacity: 0.72,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    core.scale.set(0.85, 1.45, 0.85);
+    core.position.y = 0.38;
+    g.add(core);
+    this.flameParts.push(core);
 
     // 飄升火星
     this.flameSparks = [];
