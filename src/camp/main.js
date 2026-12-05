@@ -1,0 +1,791 @@
+import {
+  SKIN_TONES,
+  HAIR_COLORS,
+  HAIRSTYLES,
+  OUTFIT_SLOTS,
+  FURNITURE,
+  CROPS,
+  ANIMALS,
+  RECIPES,
+  ITEMS,
+  UPGRADES,
+  formatDuration
+} from "./data.js";
+import { CampStore } from "./state.js";
+import { CampWorld, ZONES } from "./world.js";
+import { AvatarPreview } from "./preview.js";
+
+const $ = (id) => document.getElementById(id);
+
+const store = new CampStore();
+let world = null;
+let avatarPreview = null;
+let activeModal = null;
+let draftAvatar = null;
+let activeOutfitTab = "top";
+let activeMerchantTab = "sell";
+let activeCookStation = "campfire";
+let cookTimingState = null;
+
+function showToast(msg) {
+  const el = $("toast");
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+store.onToast(showToast);
+
+function updateTopHud() {
+  $("hudCoins").textContent = store.coins.toLocaleString();
+  $("hudName").textContent = store.nickname || "求生冒險者";
+  const bagCount = Object.values(store.camp.bag).reduce((a, b) => a + (Number(b) || 0), 0);
+  $("hudBagCount").textContent = String(bagCount);
+}
+
+function closeModal() {
+  activeModal = null;
+  $("modalBackdrop").classList.remove("active");
+  $("modalBody").innerHTML = "";
+  if (avatarPreview) avatarPreview.stop();
+  stopCookTiming();
+}
+
+function openModal(type, title, renderFn) {
+  activeModal = { type, title, renderFn };
+  $("modalTitle").textContent = title;
+  $("modalBackdrop").classList.add("active");
+  renderFn();
+}
+
+function refreshActiveModal() {
+  if (activeModal && typeof activeModal.renderFn === "function" && activeModal.type !== "avatar") {
+    activeModal.renderFn();
+  }
+}
+
+// ==========================================
+// 1. 角色建立 / 衣櫃換裝（韓式微分碎蓋 & 大波浪長髮）
+// ==========================================
+function openAvatarModal(isFirstSetup = false) {
+  draftAvatar = { ...store.camp.avatar };
+  activeOutfitTab = "top";
+
+  openModal("avatar", isFirstSetup ? "✨ 建立你的求生角色" : "🪞 帳篷衣櫃・造型與服裝", () => {
+    const body = $("modalBody");
+    body.innerHTML = `
+      <div class="avatar-editor">
+        <div class="avatar-preview-wrap">
+          <canvas id="avatarPreviewCanvas"></canvas>
+          <div class="preview-hint">左右拖曳旋轉角色</div>
+        </div>
+        <div class="avatar-controls">
+          <div class="ctrl-section">
+            <div class="ctrl-label">性別</div>
+            <div class="chip-row" id="genderRow"></div>
+          </div>
+          <div class="ctrl-section">
+            <div class="ctrl-label">膚色</div>
+            <div class="swatch-row" id="skinRow"></div>
+          </div>
+          <div class="ctrl-section">
+            <div class="ctrl-label">髮型</div>
+            <div class="chip-row wrap" id="hairStyleRow"></div>
+          </div>
+          <div class="ctrl-section">
+            <div class="ctrl-label">髮色</div>
+            <div class="swatch-row" id="hairColorRow"></div>
+          </div>
+          <div class="ctrl-section">
+            <div class="ctrl-label">服裝系統（基礎免費＋商店解鎖）</div>
+            <div class="subtabs" id="outfitSlotTabs"></div>
+            <div class="outfit-grid" id="outfitGrid"></div>
+          </div>
+          <div class="modal-footer-actions">
+            <button type="button" class="btn-primary full" id="btnSaveAvatar">
+              ${isFirstSetup ? "⛺ 完成創角，開始求生！" : "💾 儲存造型"}
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const canvas = $("avatarPreviewCanvas");
+    avatarPreview = new AvatarPreview(canvas);
+    avatarPreview.setAvatar(draftAvatar);
+    avatarPreview.start();
+
+    const syncPreview = () => {
+      avatarPreview.setAvatar(draftAvatar);
+      renderAvatarControls();
+    };
+
+    const renderAvatarControls = () => {
+      $("genderRow").innerHTML = [
+        { id: "male", label: "♂ 男生" },
+        { id: "female", label: "♀ 女生" }
+      ]
+        .map((g) => `<button type="button" class="chip ${draftAvatar.gender === g.id ? "active" : ""}" data-gender="${g.id}">${g.label}</button>`)
+        .join("");
+      $("genderRow").querySelectorAll("button").forEach((b) => {
+        b.onclick = () => {
+          draftAvatar.gender = b.dataset.gender;
+          draftAvatar.hairStyle = draftAvatar.gender === "female" ? "long_wavy" : "korean_fringe";
+          syncPreview();
+        };
+      });
+
+      $("skinRow").innerHTML = SKIN_TONES.map(
+        (s) => `<button type="button" class="swatch ${draftAvatar.skin === s.id ? "active" : ""}" style="background:${s.hex}" title="${s.name}" data-skin="${s.id}"></button>`
+      ).join("");
+      $("skinRow").querySelectorAll("button").forEach((b) => {
+        b.onclick = () => { draftAvatar.skin = b.dataset.skin; syncPreview(); };
+      });
+
+      $("hairStyleRow").innerHTML = HAIRSTYLES.map(
+        (h) => `<button type="button" class="chip ${draftAvatar.hairStyle === h.id ? "active" : ""}" data-hair="${h.id}">${h.name}</button>`
+      ).join("");
+      $("hairStyleRow").querySelectorAll("button").forEach((b) => {
+        b.onclick = () => { draftAvatar.hairStyle = b.dataset.hair; syncPreview(); };
+      });
+
+      $("hairColorRow").innerHTML = HAIR_COLORS.map(
+        (c) => `<button type="button" class="swatch ${draftAvatar.hairColor === c.id ? "active" : ""}" style="background:${c.hex}" title="${c.name}" data-hcolor="${c.id}"></button>`
+      ).join("");
+      $("hairColorRow").querySelectorAll("button").forEach((b) => {
+        b.onclick = () => { draftAvatar.hairColor = b.dataset.hcolor; syncPreview(); };
+      });
+
+      const slotNames = { top: "上衣", bottom: "下裝", shoes: "鞋子", hat: "頭飾", back: "背飾" };
+      $("outfitSlotTabs").innerHTML = Object.entries(slotNames)
+        .map(([k, v]) => `<button type="button" class="subtab ${activeOutfitTab === k ? "active" : ""}" data-slot="${k}">${v}</button>`)
+        .join("");
+      $("outfitSlotTabs").querySelectorAll("button").forEach((b) => {
+        b.onclick = () => { activeOutfitTab = b.dataset.slot; renderAvatarControls(); };
+      });
+
+      const list = OUTFIT_SLOTS[activeOutfitTab] || [];
+      $("outfitGrid").innerHTML = list
+        .map((item) => {
+          const owned = store.camp.ownedOutfits.includes(item.id);
+          const equipped = draftAvatar[activeOutfitTab] === item.id;
+          return `
+            <button type="button" class="outfit-card ${equipped ? "active" : ""}" data-oid="${item.id}">
+              <span class="outfit-dot" style="background:${item.color || "transparent"};border:${item.color ? "none" : "1px dashed #94a3b8"}"></span>
+              <span class="outfit-name">${item.name}</span>
+              <span class="outfit-price">${owned ? (equipped ? "已穿著" : "已擁有") : `💰 ${item.price}`}</span>
+            </button>
+          `;
+        })
+        .join("");
+      $("outfitGrid").querySelectorAll("button").forEach((b) => {
+        b.onclick = () => {
+          const id = b.dataset.oid;
+          if (!store.camp.ownedOutfits.includes(id)) {
+            if (!store.buyOrEquipOutfit(activeOutfitTab, id)) return;
+          }
+          draftAvatar[activeOutfitTab] = id;
+          syncPreview();
+        };
+      });
+    };
+
+    renderAvatarControls();
+
+    $("btnSaveAvatar").onclick = () => {
+      store.saveAvatar(draftAvatar, true);
+      if (world) world.refreshAvatar();
+      closeModal();
+    };
+  });
+}
+
+// ==========================================
+// 2. 帳篷布置系統
+// ==========================================
+function openDecorateModal() {
+  openModal("decorate", "🛋️ 帳篷布置・家具與裝飾", () => {
+    const body = $("modalBody");
+    body.innerHTML = `
+      <div class="panel-tip">購買並擺放家具，讓你的求生帳篷更溫馨！可隨時切換擺放或收起。</div>
+      <div class="card-list">
+        ${FURNITURE.map((f) => {
+          const owned = store.camp.ownedFurniture.includes(f.id);
+          const placed = store.camp.placedFurniture.includes(f.id);
+          return `
+            <div class="item-row">
+              <div>
+                <b>${f.icon} ${f.name}</b> ${owned ? "" : `<span class="price-tag">💰${f.price}</span>`}
+                <small>${f.desc}</small>
+              </div>
+              <button type="button" class="${placed ? "btn-secondary" : "btn-gold"} btn-sm" data-furn="${f.id}">
+                ${!owned ? `購買 💰${f.price}` : placed ? "收起" : "擺放出來"}
+              </button>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+    body.querySelectorAll("[data-furn]").forEach((b) => {
+      b.onclick = () => store.buyOrToggleFurniture(b.dataset.furn);
+    });
+  });
+}
+
+// ==========================================
+// 3. 戶外農地系統
+// ==========================================
+let selectedSeedCropId = "sweet_potato";
+
+function openFarmModal() {
+  openModal("farm", "🌱 戶外農地（離線照常成長）", () => {
+    const unlocked = store.getUnlockedPlotCount();
+    const now = Date.now();
+    const body = $("modalBody");
+
+    const seedPickerHtml = Object.values(CROPS)
+      .map((c) => {
+        const have = store.camp.bag[`seed_${c.id}`] || 0;
+        const priceLabel = c.seedPrice === 0 ? "免費無限" : have > 0 ? `庫存 ${have}` : `💰${c.seedPrice}`;
+        return `
+          <button type="button" class="seed-pill ${selectedSeedCropId === c.id ? "active" : ""}" data-crop="${c.id}">
+            <span>${c.icon} ${c.name}</span>
+            <small>${formatDuration(c.growSec)} · ${priceLabel}</small>
+          </button>
+        `;
+      })
+      .join("");
+
+    const plotsHtml = store.camp.plots
+      .map((p, idx) => {
+        if (idx >= unlocked) return `<div class="plot-card locked"><div>🔒</div><small>未開墾</small></div>`;
+        if (!p.cropId) {
+          return `
+            <button type="button" class="plot-card empty" data-plant="${idx}">
+              <div class="plot-icon">🟫</div>
+              <div class="plot-title">空地 #${idx + 1}</div>
+              <small>點此種植</small>
+            </button>
+          `;
+        }
+        const c = CROPS[p.cropId];
+        const prog = store.getPlotProgress(p, now);
+        if (prog.state === "ready") {
+          return `
+            <button type="button" class="plot-card ready" data-harvest="${idx}">
+              <div class="plot-icon">${c.icon}</div>
+              <div class="plot-title">${c.name}</div>
+              <small class="ready-tag">✨ 點擊收成</small>
+            </button>
+          `;
+        }
+        return `
+          <div class="plot-card growing" data-plot-state="growing" data-plot-idx="${idx}">
+            <div class="plot-icon">${c.icon}</div>
+            <div class="plot-title">${c.name}</div>
+            <div class="mini-bar"><span data-plot-bar="${idx}" style="width:${Math.round(prog.pct * 100)}%"></span></div>
+            <small data-plot-rem="${idx}">${formatDuration(prog.remSec)}</small>
+            ${p.watered ? `<span class="watered-badge">💧已加速</span>` : `<button type="button" class="btn-tiny" data-water="${idx}">💧澆水 -20%</button>`}
+          </div>
+        `;
+      })
+      .join("");
+
+    body.innerHTML = `
+      <div class="panel-tip">選擇上方種子，點擊下方空地立即種植！<b>地瓜苗永久免費</b>，破產也能隨時東山再起。</div>
+      <div class="seed-picker">${seedPickerHtml}</div>
+      <div class="action-bar">
+        <button type="button" class="btn-gold" id="btnHarvestAll">🌾 一鍵收成全部</button>
+        <button type="button" class="btn-secondary" id="btnPlantAll">🌱 空地全種「${CROPS[selectedSeedCropId].name}」</button>
+      </div>
+      <div class="plots-grid">${plotsHtml}</div>
+    `;
+
+    body.querySelectorAll("[data-crop]").forEach((b) => { b.onclick = () => { selectedSeedCropId = b.dataset.crop; refreshActiveModal(); }; });
+    body.querySelectorAll("[data-plant]").forEach((b) => { b.onclick = () => store.plantPlot(Number(b.dataset.plant), selectedSeedCropId); });
+    body.querySelectorAll("[data-water]").forEach((b) => { b.onclick = () => store.waterPlot(Number(b.dataset.water)); });
+    body.querySelectorAll("[data-harvest]").forEach((b) => { b.onclick = () => store.harvestPlot(Number(b.dataset.harvest)); });
+    $("btnHarvestAll").onclick = () => store.harvestAllReady();
+    $("btnPlantAll").onclick = () => {
+      let planted = 0;
+      for (let i = 0; i < unlocked; i++) {
+        if (!store.camp.plots[i].cropId) {
+          if (store.plantPlot(i, selectedSeedCropId)) planted++;
+          else break;
+        }
+      }
+      if (planted === 0) showToast("🌱 目前沒有空地或金幣不足");
+    };
+  });
+}
+
+// ==========================================
+// 4. 營火與料理台
+// ==========================================
+function stopCookTiming() {
+  if (cookTimingState && cookTimingState.raf) cancelAnimationFrame(cookTimingState.raf);
+  cookTimingState = null;
+}
+
+function startCookTiming(recipeId) {
+  stopCookTiming();
+  const recipe = RECIPES.find((r) => r.id === recipeId);
+  if (!recipe || !store.canCook(recipe)) { store.cookRecipe(recipeId, false); return; }
+  const area = $("cookMiniGame");
+  if (!area) { store.cookRecipe(recipeId, false); return; }
+
+  area.innerHTML = `
+    <div class="fire-game-box">
+      <div class="fire-game-title">🔥 抓準火候烹調「${recipe.name}」（綠色區 +25% 完美小費！）</div>
+      <div class="fire-track"><div class="fire-sweet"></div><div class="fire-cursor" id="fireCursor"></div></div>
+      <button type="button" class="btn-gold full" id="btnHitFire">🔥 就是現在・起鍋！</button>
+    </div>
+  `;
+
+  const start = performance.now();
+  const state = { pos: 0, raf: 0 };
+  cookTimingState = state;
+  const loop = (now) => {
+    state.pos = (Math.sin(((now - start) / 1000) * 1.45 * Math.PI) + 1) / 2;
+    const cur = $("fireCursor");
+    if (cur) cur.style.left = `${state.pos * 100}%`;
+    state.raf = requestAnimationFrame(loop);
+  };
+  state.raf = requestAnimationFrame(loop);
+
+  $("btnHitFire").onclick = () => {
+    const perfect = state.pos >= 0.38 && state.pos <= 0.62;
+    stopCookTiming();
+    store.cookRecipe(recipeId, perfect);
+  };
+}
+
+function openCampfireModal() {
+  if (!store.hasUpgrade("kitchen")) activeCookStation = "campfire";
+
+  openModal("campfire", "🔥 營火與料理加工台", () => {
+    const body = $("modalBody");
+    const kitchenUnlocked = store.hasUpgrade("kitchen");
+    const recipes = RECIPES.filter((r) => r.station === activeCookStation);
+
+    body.innerHTML = `
+      <div class="subtabs">
+        <button type="button" class="subtab ${activeCookStation === "campfire" ? "active" : ""}" data-st="campfire">🔥 營火直烤（免費）</button>
+        <button type="button" class="subtab ${activeCookStation === "kitchen" ? "active" : ""}" data-st="kitchen">🍲 進階料理台 ${kitchenUnlocked ? "" : "🔒"}</button>
+      </div>
+      ${
+        activeCookStation === "kitchen" && !kitchenUnlocked
+          ? `<div class="lock-banner"><div>🔒 尚未解鎖料理台！解鎖後可製作高價濃湯、烤鴨、煙燻培根、牛排與 580 幣複合料理。</div><button type="button" class="btn-gold" id="btnQuickUnlockKitchen">解鎖料理台（💰 100 幣）</button></div>`
+          : ""
+      }
+      <div id="cookMiniGame"></div>
+      <div class="recipe-list">
+        ${recipes
+          .map((r) => {
+            const ingText = Object.entries(r.ingredients)
+              .map(([id, n]) => `<span class="${(store.camp.bag[id] || 0) >= n ? "ok" : "lack"}">${ITEMS[id].icon}${ITEMS[id].name} ${store.camp.bag[id] || 0}/${n}</span>`)
+              .join(" ＋ ");
+            const ok = store.canCook(r);
+            return `
+              <div class="recipe-card">
+                <div class="recipe-main">
+                  <div class="recipe-title">${r.icon} ${r.name} <span class="price-tag">賣 💰${r.sellPrice}</span></div>
+                  <div class="recipe-desc">${r.desc}</div>
+                  <div class="recipe-ing">${ingText}</div>
+                </div>
+                <div class="recipe-btns">
+                  <button type="button" class="btn-primary btn-sm" data-cook="${r.id}" ${ok ? "" : "disabled"}>一鍵做</button>
+                  <button type="button" class="btn-gold btn-sm" data-fire="${r.id}" ${ok ? "" : "disabled"}>🔥抓火候</button>
+                </div>
+              </div>
+            `;
+          })
+          .join("")}
+      </div>
+    `;
+
+    body.querySelectorAll("[data-st]").forEach((b) => { b.onclick = () => { activeCookStation = b.dataset.st; stopCookTiming(); refreshActiveModal(); }; });
+    const unlockBtn = $("btnQuickUnlockKitchen");
+    if (unlockBtn) unlockBtn.onclick = () => store.buyUpgrade("kitchen");
+    body.querySelectorAll("[data-cook]").forEach((b) => { b.onclick = () => store.cookRecipe(b.dataset.cook, false); });
+    body.querySelectorAll("[data-fire]").forEach((b) => { b.onclick = () => startCookTiming(b.dataset.fire); });
+  });
+}
+
+// ==========================================
+// 5. 動物系統
+// ==========================================
+function openAnimalsModal() {
+  openModal("animals", "🥚 孵蛋巢與動物牧場", () => {
+    const body = $("modalBody");
+    const now = Date.now();
+    const eggsInBag = Object.values(ANIMALS).map((a) => ({ a, count: store.camp.bag[`egg_${a.id}`] || 0 })).filter((x) => x.count > 0);
+
+    body.innerHTML = `
+      <div class="panel-tip">牧場空間：<b>${store.getCurrentAnimalSlotsUsed()} / ${store.getPenCapacity()}</b>。餵食農作物可讓動物<b>成長加速 50%</b>！</div>
+      <div class="section-head">🪺 放入動物蛋孵化</div>
+      <div class="chip-row wrap">
+        ${
+          eggsInBag.length > 0
+            ? eggsInBag.map(({ a, count }) => `<button type="button" class="btn-secondary" data-incubate="${a.id}">${a.icon} 孵化 ${a.eggName}（持有 ${count}）</button>`).join("")
+            : `<span class="muted">背包目前沒有動物蛋，請到「⚓ 碼頭商人」購買！</span>`
+        }
+      </div>
+      <div class="section-head">⏳ 孵化中（${store.camp.incubators.length}）</div>
+      <div class="card-list">
+        ${
+          store.camp.incubators.length === 0
+            ? `<div class="muted">孵蛋巢目前空空的。</div>`
+            : store.camp.incubators
+                .map((egg) => {
+                  const a = ANIMALS[egg.animalId];
+                  const prog = store.getEggProgress(egg, now);
+                  return `
+                    <div class="item-row">
+                      <div>
+                        <b>${a.icon} ${a.eggName}</b>
+                        <div class="mini-bar"><span data-egg-bar="${egg.uid}" style="width:${Math.round(prog.pct * 100)}%"></span></div>
+                        <small data-egg-rem="${egg.uid}">${prog.ready ? "✨ 已準備破殼！" : `剩餘 ${formatDuration(prog.remSec)}`}</small>
+                      </div>
+                      <button type="button" class="btn-gold btn-sm" data-hatch="${egg.uid}" ${prog.ready ? "" : "disabled"}>🐣 破殼</button>
+                    </div>
+                  `;
+                })
+                .join("")
+        }
+      </div>
+      <div class="section-head">🐾 牧場飼養中（${store.camp.animals.length}）</div>
+      <div class="card-list">
+        ${
+          store.camp.animals.length === 0
+            ? `<div class="muted">圍欄裡還沒有動物喔，快去孵一顆蛋吧！</div>`
+            : store.camp.animals
+                .map((ani) => {
+                  const a = ANIMALS[ani.animalId];
+                  const prog = store.getAnimalProgress(ani, now);
+                  return `
+                    <div class="item-row">
+                      <div>
+                        <b>${a.animalIcon} ${a.name}</b> ${ani.fedCount > 0 ? `<span class="tag-boost">🥕加速中</span>` : ""}
+                        <div class="mini-bar"><span data-ani-bar="${ani.uid}" style="width:${Math.round(prog.pct * 100)}%"></span></div>
+                        <small data-ani-rem="${ani.uid}">${prog.ready ? `✨ 已長大！可加工為 ${a.meatIcon}${a.meatName}（直賣 ${a.meatSellPrice} 幣）` : `成長剩餘 ${formatDuration(prog.remSec)}`}</small>
+                      </div>
+                      <div class="row-actions">
+                        ${!prog.ready && ani.fedCount === 0 ? `<button type="button" class="btn-secondary btn-sm" data-feed="${ani.uid}">🥕餵作物</button>` : ""}
+                        <button type="button" class="btn-primary btn-sm" data-meat="${ani.uid}" ${prog.ready ? "" : "disabled"}>📦加工肉品</button>
+                      </div>
+                    </div>
+                  `;
+                })
+                .join("")
+        }
+      </div>
+    `;
+
+    body.querySelectorAll("[data-incubate]").forEach((b) => { b.onclick = () => store.startIncubate(b.dataset.incubate); });
+    body.querySelectorAll("[data-hatch]").forEach((b) => { b.onclick = () => store.hatchEgg(b.dataset.hatch); });
+    body.querySelectorAll("[data-feed]").forEach((b) => { b.onclick = () => store.feedAnimal(b.dataset.feed); });
+    body.querySelectorAll("[data-meat]").forEach((b) => { b.onclick = () => store.processAnimalToMeat(b.dataset.meat); });
+  });
+}
+
+// ==========================================
+// 6. 碼頭商人
+// ==========================================
+function openMerchantModal() {
+  openModal("merchant", "⚓ 碼頭商人・收購與商店", () => {
+    const body = $("modalBody");
+    let contentHtml = "";
+
+    if (activeMerchantTab === "sell") {
+      const sellables = Object.entries(store.camp.bag)
+        .filter(([id, qty]) => qty > 0 && ITEMS[id] && ITEMS[id].sellPrice > 0)
+        .map(([id, qty]) => ({ item: ITEMS[id], qty }));
+      const totalVal = sellables.reduce((s, x) => s + x.item.sellPrice * x.qty, 0);
+
+      contentHtml = `
+        <div class="action-bar">
+          <button type="button" class="btn-gold full" id="btnSellAll" ${totalVal > 0 ? "" : "disabled"}>💰 一鍵賣出全部作物／肉品／料理（共 +${totalVal} 幣）</button>
+        </div>
+        <div class="card-list">
+          ${
+            sellables.length === 0
+              ? `<div class="muted">背包目前沒有可販賣的成品，先去種菜、養動物或營火料理吧！</div>`
+              : sellables
+                  .map(
+                    ({ item, qty }) => `
+                  <div class="item-row">
+                    <div><b>${item.icon} ${item.name}</b> <small>x${qty} · 單價 💰${item.sellPrice}</small></div>
+                    <div class="row-actions">
+                      <button type="button" class="btn-secondary btn-sm" data-sell1="${item.id}">賣 1</button>
+                      <button type="button" class="btn-gold btn-sm" data-sellall="${item.id}">全賣 (+${item.sellPrice * qty})</button>
+                    </div>
+                  </div>
+                `
+                  )
+                  .join("")
+          }
+        </div>
+      `;
+    } else if (activeMerchantTab === "eggs") {
+      contentHtml = `
+        <div class="section-head">🥚 購買動物蛋</div>
+        <div class="card-list">
+          ${Object.values(ANIMALS)
+            .map(
+              (a) => `
+            <div class="item-row">
+              <div><b>${a.icon} ${a.eggName}</b> <span class="price-tag">💰${a.eggPrice}</span><small>孵 ${formatDuration(a.hatchSec)} ＋ 養 ${formatDuration(a.growSec)} → ${a.meatName}(${a.meatSellPrice}幣)</small></div>
+              <button type="button" class="btn-primary btn-sm" data-buy="egg_${a.id}">購買</button>
+            </div>
+          `
+            )
+            .join("")}
+        </div>
+        <div class="section-head">🌱 購買作物種子</div>
+        <div class="card-list">
+          ${Object.values(CROPS)
+            .map(
+              (c) => `
+            <div class="item-row">
+              <div><b>${c.icon} ${c.seedName}</b> <span class="price-tag">${c.seedPrice === 0 ? "免費" : `💰${c.seedPrice}`}</span><small>成長 ${formatDuration(c.growSec)} · 生菜 ${c.sellPrice} 幣</small></div>
+              <button type="button" class="btn-secondary btn-sm" data-buy="seed_${c.id}">領取/購買</button>
+            </div>
+          `
+            )
+            .join("")}
+        </div>
+      `;
+    } else {
+      contentHtml = `
+        <div class="card-list">
+          ${UPGRADES.map((u) => {
+            const done = store.hasUpgrade(u.id);
+            const locked = u.requires && !store.hasUpgrade(u.requires);
+            return `
+              <div class="item-row">
+                <div><b>${u.icon} ${u.name}</b><small>${u.desc}</small></div>
+                <button type="button" class="${done ? "btn-secondary" : "btn-gold"} btn-sm" data-up="${u.id}" ${done || locked ? "disabled" : ""}>
+                  ${done ? "✅ 已完成" : locked ? "🔒 需前置" : `💰 ${u.price}`}
+                </button>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
+    body.innerHTML = `
+      <div class="subtabs">
+        <button type="button" class="subtab ${activeMerchantTab === "sell" ? "active" : ""}" data-mtab="sell">💰 賣出變現</button>
+        <button type="button" class="subtab ${activeMerchantTab === "eggs" ? "active" : ""}" data-mtab="eggs">🥚 蛋與種子</button>
+        <button type="button" class="subtab ${activeMerchantTab === "upgrades" ? "active" : ""}" data-mtab="upgrades">🔨 營地升級</button>
+      </div>
+      ${contentHtml}
+    `;
+
+    body.querySelectorAll("[data-mtab]").forEach((b) => { b.onclick = () => { activeMerchantTab = b.dataset.mtab; refreshActiveModal(); }; });
+    const sellAllBtn = $("btnSellAll");
+    if (sellAllBtn) sellAllBtn.onclick = () => store.sellAllProduce();
+    body.querySelectorAll("[data-sell1]").forEach((b) => { b.onclick = () => store.sellItem(b.dataset.sell1, 1); });
+    body.querySelectorAll("[data-sellall]").forEach((b) => { b.onclick = () => store.sellItem(b.dataset.sellall, store.camp.bag[b.dataset.sellall] || 0); });
+    body.querySelectorAll("[data-buy]").forEach((b) => { b.onclick = () => store.buyItem(b.dataset.buy, 1); });
+    body.querySelectorAll("[data-up]").forEach((b) => { b.onclick = () => store.buyUpgrade(b.dataset.up); });
+  });
+}
+
+// ==========================================
+// 7. 儲物箱 & 背包
+// ==========================================
+function openChestModal() {
+  openModal("chest", `📦 帳篷儲物箱（${store.getTotalChestCount()} / ${store.getChestCapacity()}）`, () => {
+    const body = $("modalBody");
+    const bagList = Object.entries(store.camp.bag).filter(([id, q]) => q > 0 && ITEMS[id]);
+    const chestList = Object.entries(store.camp.chest).filter(([id, q]) => q > 0 && ITEMS[id]);
+
+    body.innerHTML = `
+      <div class="two-col">
+        <div>
+          <div class="section-head">🎒 隨身背包（點擊存入）</div>
+          <div class="card-list">
+            ${
+              bagList.length === 0
+                ? `<div class="muted">背包空空的</div>`
+                : bagList.map(([id, qty]) => `<div class="item-row"><span>${ITEMS[id].icon} ${ITEMS[id].name} x${qty}</span><button type="button" class="btn-secondary btn-sm" data-put="${id}">存入 →</button></div>`).join("")
+            }
+          </div>
+        </div>
+        <div>
+          <div class="section-head">📦 儲物箱（點擊取出）</div>
+          <div class="card-list">
+            ${
+              chestList.length === 0
+                ? `<div class="muted">儲物箱目前沒有物品</div>`
+                : chestList.map(([id, qty]) => `<div class="item-row"><span>${ITEMS[id].icon} ${ITEMS[id].name} x${qty}</span><button type="button" class="btn-primary btn-sm" data-take="${id}">← 取出</button></div>`).join("")
+            }
+          </div>
+        </div>
+      </div>
+    `;
+    body.querySelectorAll("[data-put]").forEach((b) => { b.onclick = () => store.moveToChest(b.dataset.put, 1); });
+    body.querySelectorAll("[data-take]").forEach((b) => { b.onclick = () => store.takeFromChest(b.dataset.take, 1); });
+  });
+}
+
+function openBagModal() {
+  openModal("bag", "🎒 隨身背包與統計", () => {
+    const body = $("modalBody");
+    const entries = Object.entries(store.camp.bag).filter(([id, qty]) => qty > 0 && ITEMS[id]);
+    const st = store.camp.stats;
+    body.innerHTML = `
+      <div class="stats-strip">
+        <span>💰 累計賺取 <b>${st.totalEarned}</b> 幣</span>
+        <span>🌾 收成 <b>${st.harvestedCrops}</b></span>
+        <span>🍳 料理 <b>${st.cookedDishes}</b></span>
+        <span>🐾 養殖 <b>${st.raisedAnimals}</b></span>
+      </div>
+      <div class="card-list">
+        ${
+          entries.length === 0
+            ? `<div class="muted">背包目前空空的，去農地種免費地瓜吧！</div>`
+            : entries
+                .map(([id, qty]) => `<div class="item-row"><span>${ITEMS[id].icon} <b>${ITEMS[id].name}</b> x${qty}</span><span class="muted">${ITEMS[id].sellPrice > 0 ? `可賣 💰${ITEMS[id].sellPrice}/個` : "材料／消耗品"}</span></div>`)
+                .join("")
+        }
+      </div>
+    `;
+  });
+}
+
+// ==========================================
+// 8. 區域互動與搖桿
+// ==========================================
+function handleZoneInteract(zoneId) {
+  if (zoneId === "tent") enterTentInterior();
+  else if (zoneId === "farm") openFarmModal();
+  else if (zoneId === "campfire") openCampfireModal();
+  else if (zoneId === "animals") openAnimalsModal();
+  else if (zoneId === "merchant") openMerchantModal();
+}
+
+function enterTentInterior() {
+  world.setMode("tent");
+  document.body.classList.add("in-tent");
+  $("tentOverlayBar").classList.add("active");
+  $("interactBtn").classList.remove("show");
+  showToast("⛺ 進入求生帳篷！可布置家具、開啟儲物箱或換裝。");
+}
+
+function exitTentInterior() {
+  world.setMode("island");
+  document.body.classList.remove("in-tent");
+  $("tentOverlayBar").classList.remove("active");
+}
+
+function initVirtualJoystick() {
+  const base = $("joyBase"), knob = $("joyKnob");
+  if (!base || !knob) return;
+  let activeId = null;
+  const maxR = 36;
+  const update = (cx0, cy0) => {
+    const rect = base.getBoundingClientRect();
+    let dx = cx0 - (rect.left + rect.width / 2), dy = cy0 - (rect.top + rect.height / 2);
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+    knob.style.transform = `translate(${dx}px, ${dy}px)`;
+    world && world.setJoystick(dx / maxR, dy / maxR);
+  };
+  base.addEventListener("pointerdown", (e) => { e.stopPropagation(); activeId = e.pointerId; base.setPointerCapture(activeId); update(e.clientX, e.clientY); });
+  base.addEventListener("pointermove", (e) => { if (e.pointerId === activeId) { e.stopPropagation(); update(e.clientX, e.clientY); } });
+  const reset = (e) => { if (e.pointerId === activeId) { activeId = null; knob.style.transform = "translate(0px, 0px)"; world && world.setJoystick(0, 0); } };
+  base.addEventListener("pointerup", reset);
+  base.addEventListener("pointercancel", reset);
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  world = new CampWorld($("campCanvas"), $("worldLabels"), store, {
+    onZoneInteract: handleZoneInteract,
+    onNearbyChange: (zoneId) => {
+      const btn = $("interactBtn");
+      if (!zoneId) { btn.classList.remove("show"); btn.dataset.zone = ""; return; }
+      const z = ZONES.find((x) => x.id === zoneId);
+      btn.textContent = `互動：${z ? z.label : zoneId}`;
+      btn.dataset.zone = zoneId;
+      btn.classList.add("show");
+    },
+    onTentObjectClick: (obj) => {
+      if (obj === "chest") openChestModal();
+      else if (obj === "wardrobe") openAvatarModal(false);
+    }
+  });
+
+  initVirtualJoystick();
+  updateTopHud();
+
+  $("btnBackLobby").onclick = () => store.exitToLobby();
+  $("btnOpenBag").onclick = () => openBagModal();
+  $("btnOpenWardrobe").onclick = () => openAvatarModal(false);
+  $("modalClose").onclick = closeModal;
+  $("modalBackdrop").addEventListener("click", (e) => { if (e.target === $("modalBackdrop")) closeModal(); });
+  $("interactBtn").onclick = () => { const z = $("interactBtn").dataset.zone; if (z) handleZoneInteract(z); };
+
+  $("btnTentDecor").onclick = () => openDecorateModal();
+  $("btnTentChest").onclick = () => openChestModal();
+  $("btnTentWardrobe").onclick = () => openAvatarModal(false);
+  $("btnTentExit").onclick = () => exitTentInterior();
+
+  let lastAvatarSig = JSON.stringify(store.camp.avatar);
+  store.onChange(() => {
+    updateTopHud();
+    if (world) world.applySkyMode(store.skyMode);
+    const sig = JSON.stringify(store.camp.avatar);
+    if (sig !== lastAvatarSig) { lastAvatarSig = sig; if (world) world.refreshAvatar(); }
+    if (world) world.syncFromState();
+    if (activeModal && activeModal.type === "avatar" && store.camp.created && !draftAvatar) closeModal();
+    else refreshActiveModal();
+  });
+
+  let lastReadySig = "";
+  setInterval(() => {
+    const now = Date.now();
+    const unlocked = store.getUnlockedPlotCount();
+    const readyPlots = store.camp.plots.slice(0, unlocked).map((p) => (p.cropId && store.getPlotProgress(p, now).state === "ready" ? p.index : -1)).filter((x) => x >= 0);
+    const readyEggs = store.camp.incubators.filter((e) => store.getEggProgress(e, now).ready).map((e) => e.uid);
+    const readyAnis = store.camp.animals.filter((a) => store.getAnimalProgress(a, now).ready).map((a) => a.uid);
+    const readySig = `${readyPlots.join(",")}|${readyEggs.join(",")}|${readyAnis.join(",")}`;
+
+    if (readySig !== lastReadySig) {
+      lastReadySig = readySig;
+      if (world) world.syncFromState();
+      if (activeModal && ["farm", "animals"].includes(activeModal.type)) { refreshActiveModal(); return; }
+    }
+
+    if (activeModal && activeModal.type === "farm") {
+      for (let i = 0; i < unlocked; i++) {
+        const p = store.camp.plots[i];
+        if (!p || !p.cropId) continue;
+        const prog = store.getPlotProgress(p, now);
+        const bar = document.querySelector(`[data-plot-bar="${i}"]`), rem = document.querySelector(`[data-plot-rem="${i}"]`);
+        if (bar) bar.style.width = `${Math.round(prog.pct * 100)}%`;
+        if (rem) rem.textContent = formatDuration(prog.remSec);
+      }
+    } else if (activeModal && activeModal.type === "animals") {
+      store.camp.incubators.forEach((egg) => {
+        const prog = store.getEggProgress(egg, now);
+        const bar = document.querySelector(`[data-egg-bar="${egg.uid}"]`), rem = document.querySelector(`[data-egg-rem="${egg.uid}"]`);
+        if (bar) bar.style.width = `${Math.round(prog.pct * 100)}%`;
+        if (rem && !prog.ready) rem.textContent = `剩餘 ${formatDuration(prog.remSec)}`;
+      });
+      store.camp.animals.forEach((ani) => {
+        const prog = store.getAnimalProgress(ani, now);
+        const bar = document.querySelector(`[data-ani-bar="${ani.uid}"]`), rem = document.querySelector(`[data-ani-rem="${ani.uid}"]`);
+        if (bar) bar.style.width = `${Math.round(prog.pct * 100)}%`;
+        if (rem && !prog.ready) rem.textContent = `成長剩餘 ${formatDuration(prog.remSec)}`;
+      });
+    }
+  }, 1000);
+
+  setTimeout(() => { if (!store.camp.created) openAvatarModal(true); }, 360);
+});
