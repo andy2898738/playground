@@ -203,13 +203,15 @@ export class CampWorld {
     }
 
     if (aspect < 1) {
-      // 直式手機：依水平可視角精確拉遠 2.5D 鏡頭，確保整座浮空島與 5 大設備 100% 在畫面內
+      // 直式手機：依水平可視角精確拉遠 2.5D 鏡頭，同時等比例降低霧氣濃度避免畫面霧霧的
       const distScale = Math.min(3.6, Math.max(1.3, 1.52 / aspect));
       this.camera.position.set(0, 11.2 * distScale, 13.4 * distScale);
       this.camera.lookAt(0, -0.4, 0.2);
+      if (this.scene.fog) this.scene.fog.density = 0.0032 / distScale;
     } else {
       this.camera.position.set(0, 13.2, 15.8);
       this.camera.lookAt(0, -0.1, 0.2);
+      if (this.scene.fog) this.scene.fog.density = 0.0045;
     }
   }
 
