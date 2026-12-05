@@ -4,10 +4,10 @@ import { CROPS, ANIMALS } from "./data.js";
 
 // 4 大可互動設備座標（帳篷保留純景觀圖案）
 export const ZONES = [
-  { id: "farm", label: "🌱 戶外農地", pos: new THREE.Vector3(3.8, 0, -2.6), labelY: 3.3 },
-  { id: "campfire", label: "🔥 營火＆料理", pos: new THREE.Vector3(0.0, 0, 0.2), labelY: 2.2 },
-  { id: "animals", label: "🥚 孵蛋與牧場", pos: new THREE.Vector3(-3.8, 0, 3.3), labelY: 0.7 },
-  { id: "merchant", label: "⚓ 碼頭商人", pos: new THREE.Vector3(3.8, 0, 3.8), labelY: 0.7 }
+  { id: "farm", label: "🌱 戶外農地", pos: new THREE.Vector3(2.4, 0, -2.2), labelY: 3.3 },
+  { id: "campfire", label: "🔥 營火＆料理", pos: new THREE.Vector3(-0.9, 0, 0.5), labelY: 2.2 },
+  { id: "animals", label: "🥚 孵蛋與牧場", pos: new THREE.Vector3(-3.2, 0, 3.6), labelY: 0.7 },
+  { id: "merchant", label: "⚓ 碼頭商人", pos: new THREE.Vector3(3.9, 0, 3.1), labelY: 0.8 }
 ];
 
 function stdMat(color, roughness = 0.82, metalness = 0.06, extra = {}) {
@@ -169,7 +169,7 @@ export class CampWorld {
     this.scene.add(this.sunLight);
 
     this.fireLight = new THREE.PointLight(0xff8c24, 2.4, 9);
-    this.fireLight.position.set(0, 1.2, 0.2);
+    this.fireLight.position.set(-0.9, 1.2, 0.5);
     this.scene.add(this.fireLight);
 
     const starGeo = new THREE.BufferGeometry();
@@ -390,14 +390,14 @@ export class CampWorld {
       this.crystals.push(cry);
     }
 
-    // 石板步道連接 5 個設備
+    // 石板步道自然蜿蜒連接各設備
     const pathPts = [
-      [-2.2, -1.5], [-1.1, -0.7], [0, 0.2], [1.9, -1.2],
-      [-2.0, 1.7], [1.9, 2.0]
+      [-2.8, -1.6], [-1.8, -0.6], [-0.9, 0.5], [0.5, -0.8], [1.4, -1.5],
+      [-1.9, 1.8], [-2.5, 2.6], [0.8, 1.5], [2.2, 2.2]
     ];
     pathPts.forEach(([x, z], idx) => {
       const stone = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.48 + (idx % 2) * 0.1, 0.54, 0.07, 7),
+        new THREE.CylinderGeometry(0.45 + (idx % 2) * 0.1, 0.52, 0.07, 7),
         stdMat(0x94a3b8, 0.9)
       );
       stone.position.set(x, 0.02, z);
@@ -405,9 +405,9 @@ export class CampWorld {
       this.islandGroup.add(stone);
     });
 
-    // 裝飾低模松樹（不遮擋任何設備視線）
+    // 裝飾低模松樹（非對稱自然樹叢，全部穩固落在島內草地上）
     const treeCoords = [
-      [-7.4, -0.4, 0.9], [0.0, -6.8, 1.0], [7.4, -0.2, 0.88], [0.0, 6.8, 0.85]
+      [-7.1, 0.6, 0.95], [-1.6, -6.2, 1.02], [6.2, -0.4, 0.88], [6.8, 0.9, 0.72], [0.6, 6.4, 0.84]
     ];
     treeCoords.forEach(([x, z, s]) => {
       const t = this._makePineTree();
@@ -465,8 +465,8 @@ export class CampWorld {
 
   _buildTentZone() {
     const g = new THREE.Group();
-    g.position.set(-4.0, 0, -2.8);
-    g.rotation.y = Math.PI * 0.2;
+    g.position.set(-4.6, 0, -3.4);
+    g.rotation.y = 0.38;
 
     const deck = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.18, 3.4), stdMat(0x854d0e, 0.88));
     deck.position.y = 0.09;
@@ -505,7 +505,8 @@ export class CampWorld {
 
   _buildFarmZone() {
     const g = new THREE.Group();
-    g.position.set(3.8, 0, -2.6);
+    g.position.set(2.4, 0, -2.2);
+    g.rotation.y = -0.18;
 
     const border = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.14, 3.8), stdMat(0x78350f, 0.9));
     border.position.y = 0.04;
@@ -539,7 +540,7 @@ export class CampWorld {
 
   _buildCampfireZone() {
     const g = new THREE.Group();
-    g.position.set(0.0, 0, 0.2);
+    g.position.set(-0.9, 0, 0.5);
 
     for (let i = 0; i < 7; i++) {
       const a = (i / 7) * Math.PI * 2;
@@ -584,7 +585,8 @@ export class CampWorld {
 
   _buildAnimalZone() {
     const g = new THREE.Group();
-    g.position.set(-3.8, 0, 3.3);
+    g.position.set(-3.2, 0, 3.6);
+    g.rotation.y = 0.16;
 
     const pasture = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.08, 3.5), stdMat(0x579c68, 0.9));
     pasture.position.y = 0.04;
@@ -626,11 +628,11 @@ export class CampWorld {
 
   _buildMerchantZone() {
     const g = new THREE.Group();
-    g.position.set(3.8, 0, 3.8);
-    g.rotation.y = -Math.PI * 0.2;
+    g.position.set(3.9, 0, 3.1);
+    g.rotation.y = -0.42;
 
-    const pier = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.22, 3.6), stdMat(0x9b6d43, 0.88));
-    pier.position.set(0, 0.1, 0.4);
+    const pier = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.22, 2.8), stdMat(0x9b6d43, 0.88));
+    pier.position.set(0, 0.1, 0.2);
     pier.receiveShadow = true;
     g.add(pier);
 
