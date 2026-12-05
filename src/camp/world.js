@@ -128,7 +128,92 @@ const TEX = (() => {
     ctx.strokeRect(8, 8, s - 16, s - 16);
   }, 2, 1);
 
-  return { grass, rock, wood, awning, soil, tent };
+  const feather = makeProcTex(128, (ctx, s) => {
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, s, s);
+    for (let y = 0; y < s; y += 10) {
+      for (let x = (y % 20 === 0 ? 0 : 8); x < s; x += 16) {
+        ctx.fillStyle = "rgba(0,0,0,0.08)";
+        ctx.beginPath();
+        ctx.arc(x, y, 7, 0, Math.PI);
+        ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,0.28)";
+        ctx.fillRect(x - 1, y - 4, 2, 6);
+      }
+    }
+  }, 2, 2);
+
+  const fur = makeProcTex(128, (ctx, s) => {
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, s, s);
+    for (let i = 0; i < 240; i++) {
+      const x = (Math.sin(i * 23.1) * 19283.7 % 1 + 1) % 1 * s;
+      const y = (Math.sin(i * 61.7) * 43758.5 % 1 + 1) % 1 * s;
+      ctx.fillStyle = i % 2 === 0 ? "rgba(0,0,0,0.09)" : "rgba(255,255,255,0.16)";
+      ctx.fillRect(x, y, 2, 6 + (i % 5));
+    }
+  }, 2, 2);
+
+  const cowSpots = makeProcTex(128, (ctx, s) => {
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillRect(0, 0, s, s);
+    ctx.fillStyle = "#1e293b";
+    const spots = [[24, 28, 20], [88, 36, 22], [52, 86, 24], [106, 98, 16], [12, 96, 15]];
+    spots.forEach(([x, y, r]) => {
+      ctx.beginPath();
+      ctx.ellipse(x, y, r, r * 0.72, x * 0.05, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    for (let i = 0; i < 120; i++) {
+      ctx.fillStyle = "rgba(100,116,139,0.12)";
+      ctx.fillRect((i * 29) % s, (i * 47) % s, 2, 5);
+    }
+  }, 1, 1);
+
+  const flame = makeProcTex(128, (ctx, s) => {
+    const grad = ctx.createLinearGradient(0, s, 0, 0);
+    grad.addColorStop(0, "rgba(255,255,210,0.98)");
+    grad.addColorStop(0.35, "rgba(251,191,36,0.92)");
+    grad.addColorStop(0.7, "rgba(249,115,22,0.75)");
+    grad.addColorStop(1, "rgba(239,68,68,0.05)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, s, s);
+    for (let i = 0; i < 18; i++) {
+      ctx.fillStyle = i % 2 === 0 ? "rgba(254,240,138,0.35)" : "rgba(220,38,38,0.22)";
+      ctx.fillRect((i * 17) % s, (i * 11) % (s * 0.7), 6 + (i % 6), 34 + (i % 24));
+    }
+  }, 1, 1);
+
+  const bark = makeProcTex(128, (ctx, s) => {
+    ctx.fillStyle = "#6d3b1a";
+    ctx.fillRect(0, 0, s, s);
+    for (let x = 0; x < s; x += 8) {
+      ctx.fillStyle = x % 16 === 0 ? "rgba(30,15,5,0.35)" : "rgba(180,110,60,0.18)";
+      ctx.fillRect(x, 0, 3 + (x % 3), s);
+    }
+    for (let i = 0; i < 90; i++) {
+      ctx.fillStyle = "rgba(20,10,4,0.25)";
+      ctx.fillRect((i * 19) % s, (i * 37) % s, 2, 12 + (i % 10));
+    }
+  }, 1, 1);
+
+  const foliage = makeProcTex(128, (ctx, s) => {
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, s, s);
+    for (let i = 0; i < 260; i++) {
+      const x = (Math.sin(i * 15.7) * 29182.3 % 1 + 1) % 1 * s;
+      const y = (Math.sin(i * 49.3) * 18293.7 % 1 + 1) % 1 * s;
+      ctx.fillStyle = i % 3 === 0 ? "rgba(20,83,45,0.28)" : i % 3 === 1 ? "rgba(134,239,172,0.22)" : "rgba(22,101,52,0.2)";
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - 4, y + 9);
+      ctx.lineTo(x + 4, y + 9);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }, 2, 2);
+
+  return { grass, rock, wood, awning, soil, tent, feather, fur, cowSpots, flame, bark, foliage };
 })();
 
 function stdMat(color, roughness = 0.82, metalness = 0.06, extra = {}) {
@@ -157,29 +242,58 @@ function jitterGeometry(geo, amount = 0.28, lockTopY = null) {
 function buildAnimalMesh(animalId, isAdult) {
   const cfg = ANIMALS[animalId] || ANIMALS.chicken;
   const g = new THREE.Group();
-  const bodyM = stdMat(cfg.bodyColor, 0.72);
-  const accM = stdMat(cfg.accentColor, 0.65);
+  const isBird = animalId === "chicken" || animalId === "duck";
+  const bodyMap = isBird ? TEX.feather : animalId === "cow" ? TEX.cowSpots : TEX.fur;
+  const bodyM = stdMat(animalId === "cow" ? 0xffffff : cfg.bodyColor, 0.74, 0.04, { map: bodyMap });
+  const accM = stdMat(cfg.accentColor, 0.65, 0.05);
   const eyeM = stdMat(0x1b1e28, 0.2);
 
-  if (animalId === "chicken" || animalId === "duck") {
+  if (isBird) {
     const body = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28, 0), bodyM);
-    body.scale.set(0.95, 0.9, 1.15);
+    body.scale.set(0.95, 0.88, 1.2);
     body.position.y = 0.28;
     body.castShadow = true;
     g.add(body);
+
+    // 雙側多層次翅膀與尾羽
+    for (const s of [-1, 1]) {
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.18, 0.34), bodyM);
+      wing.position.set(s * 0.24, 0.3, -0.02);
+      wing.rotation.z = s * -0.18;
+      wing.rotation.x = 0.12;
+      wing.castShadow = true;
+      g.add(wing);
+
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.14, 5), accM);
+      leg.position.set(s * 0.09, 0.07, 0.02);
+      g.add(leg);
+    }
+    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.22, 5), bodyM);
+    tail.position.set(0, 0.37, -0.3);
+    tail.rotation.x = -0.65;
+    g.add(tail);
+
     const head = new THREE.Mesh(new THREE.DodecahedronGeometry(0.18, 0), bodyM);
-    head.position.set(0, 0.52, 0.16);
+    head.position.set(0, 0.52, 0.17);
+    head.castShadow = true;
     g.add(head);
+
+    if (animalId === "chicken") {
+      const comb = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.1, 0.14), stdMat(0xdc2626, 0.6));
+      comb.position.set(0, 0.68, 0.17);
+      g.add(comb);
+    }
+
     const beak = new THREE.Mesh(
       animalId === "duck" ? new THREE.BoxGeometry(0.14, 0.05, 0.16) : new THREE.ConeGeometry(0.05, 0.12, 5),
       accM
     );
-    beak.position.set(0, 0.5, 0.34);
+    beak.position.set(0, 0.5, 0.35);
     if (animalId === "chicken") beak.rotation.x = Math.PI / 2;
     g.add(beak);
     for (const s of [-1, 1]) {
-      const eye = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.035, 0.035), eyeM);
-      eye.position.set(s * 0.1, 0.55, 0.29);
+      const eye = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.036, 0.036), eyeM);
+      eye.position.set(s * 0.1, 0.55, 0.3);
       g.add(eye);
     }
   } else {
@@ -191,19 +305,40 @@ function buildAnimalMesh(animalId, isAdult) {
     head.position.set(0, 0.5, 0.42);
     head.castShadow = true;
     g.add(head);
-    const snout = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.14, 0.1), accM);
+    const snout = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.11), accM);
     snout.position.set(0, 0.44, 0.6);
     g.add(snout);
+
+    // 耳朵、尾巴（與牛角）
     for (const s of [-1, 1]) {
+      const ear = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.1), bodyM);
+      ear.position.set(s * 0.21, 0.6, 0.38);
+      ear.rotation.z = s * -0.35;
+      g.add(ear);
+
+      if (animalId === "cow") {
+        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.14, 5), stdMat(0xfef3c7, 0.5));
+        horn.position.set(s * 0.13, 0.71, 0.42);
+        horn.rotation.z = s * -0.35;
+        g.add(horn);
+      }
+
       const eye = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.04), eyeM);
       eye.position.set(s * 0.1, 0.54, 0.59);
       g.add(eye);
       for (const lz of [-0.2, 0.2]) {
-        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.045, 0.22, 6), accM);
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.046, 0.22, 6), bodyM);
         leg.position.set(s * 0.15, 0.11, lz);
         g.add(leg);
+        const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.052, 0.05, 6), accM);
+        hoof.position.set(s * 0.15, 0.025, lz);
+        g.add(hoof);
       }
     }
+    const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.018, 0.22, 5), accM);
+    tail.position.set(0, 0.4, -0.38);
+    tail.rotation.x = 0.55;
+    g.add(tail);
   }
 
   g.scale.setScalar(cfg.scale * (isAdult ? 0.92 : 0.56));
@@ -565,15 +700,25 @@ export class CampWorld {
 
   _makePineTree() {
     const g = new THREE.Group();
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 0.9, 6), stdMat(0x78350f, 0.9));
-    trunk.position.y = 0.45;
+    const trunk = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.13, 0.24, 0.95, 7),
+      stdMat(0x9a5b32, 0.9, 0.04, { map: TEX.bark })
+    );
+    trunk.position.y = 0.48;
     trunk.castShadow = true;
     g.add(trunk);
-    const leafM = stdMat(0x2d6a4f, 0.85);
-    for (let i = 0; i < 3; i++) {
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.95 - i * 0.22, 1.15, 7), leafM);
-      cone.position.y = 1.2 + i * 0.65;
+
+    const tierColors = [0x245840, 0x2d6a4f, 0x38805e, 0x4aa376];
+    for (let i = 0; i < 4; i++) {
+      const coneGeo = jitterGeometry(new THREE.ConeGeometry(1.02 - i * 0.19, 1.05 - i * 0.08, 8, 2), 0.12);
+      const cone = new THREE.Mesh(
+        coneGeo,
+        stdMat(tierColors[i], 0.86, 0.03, { map: TEX.foliage })
+      );
+      cone.position.y = 1.05 + i * 0.52;
+      cone.rotation.y = i * 0.55;
       cone.castShadow = true;
+      cone.receiveShadow = true;
       g.add(cone);
     }
     return g;
@@ -671,16 +816,65 @@ export class CampWorld {
       g.add(rock);
     }
 
-    const flameColors = [0xf97316, 0xfbbf24, 0xfef08a];
-    this.flameParts = [];
+    // 交叉柴薪與餘燼炭火
+    const logMat = stdMat(0x6b3e21, 0.92, 0.04, { map: TEX.bark });
     for (let i = 0; i < 3; i++) {
+      const log = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.1, 1.1, 6), logMat);
+      const a = (i / 3) * Math.PI;
+      log.position.set(Math.cos(a) * 0.05, 0.13 + i * 0.02, Math.sin(a) * 0.05);
+      log.rotation.z = Math.PI / 2 - 0.14;
+      log.rotation.y = a;
+      log.castShadow = true;
+      g.add(log);
+    }
+    const embers = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.38, 0.44, 0.09, 8),
+      stdMat(0x991b1b, 0.8, 0, { emissive: 0xef4444, emissiveIntensity: 1.15 })
+    );
+    embers.position.y = 0.07;
+    g.add(embers);
+
+    // 5 層多層次半透明火焰（外焰紅橘 → 中焰金橘 → 內芯白金）
+    const flameSpecs = [
+      { r: 0.34, h: 0.92, x: 0, y: 0.52, z: 0, col: 0xf97316, em: 0xea580c, op: 0.78, tilt: 0 },
+      { r: 0.25, h: 0.84, x: -0.09, y: 0.49, z: 0.06, col: 0xfb923c, em: 0xf97316, op: 0.82, tilt: 0.14 },
+      { r: 0.23, h: 0.78, x: 0.1, y: 0.47, z: -0.05, col: 0xfbbf24, em: 0xf59e0b, op: 0.86, tilt: -0.15 },
+      { r: 0.2, h: 0.7, x: 0.02, y: 0.46, z: 0.08, col: 0xfde047, em: 0xfbbf24, op: 0.9, tilt: 0.1 },
+      { r: 0.13, h: 0.54, x: 0, y: 0.42, z: 0, col: 0xfef9c3, em: 0xfef08a, op: 0.95, tilt: 0 }
+    ];
+    this.flameParts = [];
+    flameSpecs.forEach((fs) => {
       const f = new THREE.Mesh(
-        new THREE.ConeGeometry(0.3 - i * 0.06, 0.8 - i * 0.12, 6),
-        stdMat(flameColors[i], 0.3, 0, { emissive: flameColors[i], emissiveIntensity: 1.6 })
+        new THREE.ConeGeometry(fs.r, fs.h, 7),
+        new THREE.MeshStandardMaterial({
+          color: fs.col,
+          map: TEX.flame,
+          emissive: fs.em,
+          emissiveIntensity: 1.55,
+          roughness: 0.35,
+          transparent: true,
+          opacity: fs.op,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        })
       );
-      f.position.set((i - 1) * 0.05, 0.44 + i * 0.08, (i - 1) * 0.03);
+      f.position.set(fs.x, fs.y, fs.z);
+      f.rotation.z = fs.tilt;
       g.add(f);
       this.flameParts.push(f);
+    });
+
+    // 飄升火星
+    this.flameSparks = [];
+    for (let i = 0; i < 4; i++) {
+      const sp = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.045, 0),
+        stdMat(0xfef08a, 0.2, 0, { emissive: 0xfbbf24, emissiveIntensity: 1.8 })
+      );
+      sp.position.set((i - 1.5) * 0.1, 0.6 + i * 0.25, ((i % 2) - 0.5) * 0.14);
+      sp.userData = { baseX: sp.position.x, baseZ: sp.position.z, phase: i * 1.6 };
+      g.add(sp);
+      this.flameSparks.push(sp);
     }
 
     this.kitchenGroup = new THREE.Group();
@@ -967,21 +1161,37 @@ export class CampWorld {
       const crop = CROPS[plot.cropId];
       const prog = this.store.getPlotProgress(plot, now);
       const plant = new THREE.Group();
-      const leafM = stdMat(crop.leafColor, 0.8);
-      const fruitM = stdMat(crop.color, 0.55);
+      const leafM = stdMat(crop.leafColor, 0.8, 0.03, { map: TEX.foliage });
+      const leafDarkM = stdMat(crop.leafColor, 0.85, 0.02, { map: TEX.foliage });
+      const fruitM = stdMat(crop.color, 0.52, 0.06);
+
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.32, 5), leafDarkM);
+      stem.position.y = 0.16;
+      plant.add(stem);
 
       for (let k = 0; k < 4; k++) {
         const a = (k / 4) * Math.PI * 2;
-        const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.38, 5), leafM);
-        leaf.position.set(Math.cos(a) * 0.13, 0.19, Math.sin(a) * 0.13);
-        leaf.rotation.z = Math.cos(a) * 0.4;
-        leaf.rotation.x = Math.sin(a) * 0.4;
+        const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.36, 5), leafM);
+        leaf.position.set(Math.cos(a) * 0.15, 0.15, Math.sin(a) * 0.15);
+        leaf.rotation.z = Math.cos(a) * 0.55;
+        leaf.rotation.x = Math.sin(a) * 0.55;
         plant.add(leaf);
+      }
+      for (let k = 0; k < 3; k++) {
+        const a = (k / 3) * Math.PI * 2 + 0.5;
+        const topLeaf = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.26, 5), leafM);
+        topLeaf.position.set(Math.cos(a) * 0.09, 0.27, Math.sin(a) * 0.09);
+        topLeaf.rotation.z = Math.cos(a) * 0.35;
+        topLeaf.rotation.x = Math.sin(a) * 0.35;
+        plant.add(topLeaf);
       }
       if (prog.pct > 0.45) {
         const fruit = new THREE.Mesh(new THREE.DodecahedronGeometry(0.17, 0), fruitM);
-        fruit.position.y = 0.29;
+        fruit.position.y = 0.32;
         plant.add(fruit);
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.08, 5), leafDarkM);
+        cap.position.y = 0.47;
+        plant.add(cap);
       }
       if (prog.state === "ready") {
         const glow = new THREE.Mesh(new THREE.OctahedronGeometry(0.11), stdMat(0xfbbf24, 0.2, 0.2, { emissive: 0xfbbf24, emissiveIntensity: 1.2 }));
@@ -1064,8 +1274,23 @@ export class CampWorld {
   }
 
   _updateAnimations(dt) {
-    this.flameParts.forEach((f, i) => { f.scale.set(1, 0.88 + Math.sin(this.elapsed * (9 + i * 3) + i) * 0.16, 1); });
-    this.fireLight.intensity = 2.2 + Math.sin(this.elapsed * 11) * 0.4;
+    this.flameParts.forEach((f, i) => {
+      const sy = 0.86 + Math.sin(this.elapsed * (8.5 + i * 2.4) + i * 1.3) * 0.18;
+      const sxz = 0.94 + Math.cos(this.elapsed * (6 + i * 1.9) + i) * 0.08;
+      f.scale.set(sxz, sy, sxz);
+      f.rotation.x = Math.sin(this.elapsed * (4.5 + i) + i) * 0.09;
+    });
+    if (this.flameSparks) {
+      this.flameSparks.forEach((sp) => {
+        const t = (this.elapsed * 0.9 + sp.userData.phase) % 1.4;
+        sp.position.y = 0.45 + t * 0.95;
+        sp.position.x = sp.userData.baseX + Math.sin(this.elapsed * 5 + sp.userData.phase) * 0.08;
+        sp.position.z = sp.userData.baseZ + Math.cos(this.elapsed * 4.5 + sp.userData.phase) * 0.08;
+        const s = Math.max(0.05, 1.0 - t / 1.4);
+        sp.scale.setScalar(s);
+      });
+    }
+    this.fireLight.intensity = 2.3 + Math.sin(this.elapsed * 11) * 0.45;
     this.crystals.forEach((c, i) => { c.rotation.y += dt * (0.4 + (i % 2) * 0.2); });
     this.clouds.forEach((c) => {
       c.userData.angle += c.userData.speed * dt;
