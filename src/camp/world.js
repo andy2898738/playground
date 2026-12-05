@@ -251,40 +251,68 @@ export class CampWorld {
     this.islandGroup = new THREE.Group();
     this.scene.add(this.islandGroup);
 
-    // 緊湊浮空島底座（半徑 9.2，完整呼應大廳 1F 風格）
-    const grassTop = new THREE.Mesh(
-      new THREE.CylinderGeometry(9.2, 9.5, 0.7, 14),
-      stdMat(0x3d7c54, 0.86)
-    );
+    // 非對稱自然輪廓函數（讓空島邊緣有天然半島與凹灣，不再死板正圓）
+    const islandScale = (ang) =>
+      1.0 +
+      0.11 * Math.sin(ang * 2.0 + 0.4) +
+      0.08 * Math.cos(ang * 3.0 - 0.9) +
+      0.05 * Math.sin(ang * 5.0 + 1.2);
+
+    const shapeIslandCap = (geo, yJitter = 0) => {
+      const p = geo.attributes.position;
+      const v = new THREE.Vector3();
+      for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i);
+        const r = Math.hypot(v.x, v.z);
+        if (r > 0.5) {
+          const s = islandScale(Math.atan2(v.z, v.x));
+          v.x *= s;
+          v.z *= s;
+          if (yJitter && v.y < 0.1) {
+            v.y += Math.sin(v.x * 0.9 + v.z * 0.7) * yJitter;
+          }
+        }
+        p.setXYZ(i, v.x, v.y, v.z);
+      }
+      geo.computeVertexNormals();
+      return geo;
+    };
+
+    // 緊湊浮空島底座（非對稱自然草皮與草緣）
+    const grassTopGeo = shapeIslandCap(new THREE.CylinderGeometry(9.2, 9.5, 0.7, 24, 1));
+    const grassTop = new THREE.Mesh(grassTopGeo, stdMat(0x3d7c54, 0.86));
     grassTop.position.y = -0.35;
     grassTop.receiveShadow = true;
     this.islandGroup.add(grassTop);
 
-    const grassRim = new THREE.Mesh(
-      jitterGeometry(new THREE.CylinderGeometry(9.5, 9.0, 0.45, 16), 0.32, 0.18),
-      stdMat(0x579c68, 0.86)
-    );
+    const grassRimGeo = shapeIslandCap(new THREE.CylinderGeometry(9.5, 9.0, 0.48, 24, 1), 0.12);
+    jitterGeometry(grassRimGeo, 0.24, 0.18);
+    const grassRim = new THREE.Mesh(grassRimGeo, stdMat(0x579c68, 0.86));
     grassRim.position.y = -0.62;
     this.islandGroup.add(grassRim);
 
-    // 精細多層次椎狀岩體：高細分主岩盤 + 稜線凸起 + 外凸岩塊 + 懸垂岩錐 + 漂浮碎石
+    // 精細多層次椎狀岩體：貼合上方非對稱輪廓 + 稜線凸起 + 外凸岩塊 + 懸垂岩錐 + 漂浮碎石
     const rockColors = [0x4b5868, 0x3b4754, 0x5b697a];
-    const rockGeo = new THREE.ConeGeometry(8.7, 9.2, 20, 6);
+    const rockGeo = new THREE.ConeGeometry(8.7, 9.2, 24, 6);
     const rPos = rockGeo.attributes.position;
     const rv = new THREE.Vector3();
     for (let i = 0; i < rPos.count; i++) {
       rv.fromBufferAttribute(rPos, i);
-      if (rv.y < 3.8) {
+      const radial = Math.hypot(rv.x, rv.z);
+      if (radial > 0.2) {
+        // rockBottom 之後會繞 X 軸翻轉 180°，因此對應的島面角度為 atan2(-rv.z, rv.x)
+        const topAng = Math.atan2(-rv.z, rv.x);
+        const topWeight = THREE.MathUtils.clamp((rv.y + 4.6) / 9.2, 0, 1);
+        const contour = 1.0 + (islandScale(topAng) - 1.0) * (0.25 + 0.75 * topWeight);
         const ang = Math.atan2(rv.z, rv.x);
         const ridge = Math.sin(ang * 5.0 + rv.y * 0.55) * 0.55 + Math.cos(ang * 9.0 - rv.y * 0.8) * 0.28;
         const strata = Math.sin(rv.y * 2.1) * 0.22;
-        const radial = Math.hypot(rv.x, rv.z);
-        if (radial > 0.2) {
-          const scale = Math.max(0.45, (radial + ridge + strata) / radial);
-          rv.x *= scale;
-          rv.z *= scale;
+        const scale = Math.max(0.45, contour * ((radial + ridge + strata) / radial));
+        rv.x *= scale;
+        rv.z *= scale;
+        if (rv.y < 3.8) {
+          rv.y += Math.sin(ang * 7.0 + rv.y) * 0.24;
         }
-        rv.y += Math.sin(ang * 7.0 + rv.y) * 0.24;
         rPos.setXYZ(i, rv.x, rv.y, rv.z);
       }
     }
