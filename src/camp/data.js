@@ -29,7 +29,7 @@ export const RECIPES = [
   { id: "dish_butter_corn", name: "奶油烤玉米", icon: "🌽🔥", station: "campfire", ingredients: { crop_corn: 1 }, sellPrice: 40, desc: "焦香甜脆的營火烤玉米。" },
   { id: "dish_grilled_chicken", name: "炭烤雞腿排", icon: "🍗🔥", station: "campfire", ingredients: { meat_chicken: 1 }, sellPrice: 95, desc: "外皮酥脆、肉汁飽滿的直火烤雞腿。" },
   { id: "dish_tomato_soup", name: "義式番茄濃湯", icon: "🍅🍲", station: "kitchen", ingredients: { crop_tomato: 1 }, sellPrice: 75, desc: "酸甜濃郁的鑄鐵鍋燉湯。" },
-  { id: "dish_strawberry_jam", name: "海島草莓果醬", icon: "🍓🫙", station: "kitchen", ingredients: { crop_strawberry: 1 }, sellPrice: 125, desc: "手工慢熬的香甜果醬，碼頭商人最愛。" },
+  { id: "dish_strawberry_jam", name: "海島草莓果醬", icon: "🍓🫙", station: "kitchen", ingredients: { crop_strawberry: 1 }, sellPrice: 125, desc: "手工慢熬的香甜果醬，碼頭商店熱銷中。" },
   { id: "dish_pumpkin_soup", name: "黃金南瓜濃湯", icon: "🎃🍲", station: "kitchen", ingredients: { crop_pumpkin: 1 }, sellPrice: 220, desc: "綿密香濃的高級金黃湯品。" },
   { id: "dish_roast_duck", name: "脆皮烤鴨", icon: "🦆🔥", station: "kitchen", ingredients: { meat_duck: 1 }, sellPrice: 165, desc: "油亮酥脆的秘製海島烤鴨。" },
   { id: "dish_smoked_bacon", name: "煙燻培根排", icon: "🥓✨", station: "kitchen", ingredients: { meat_pig: 1 }, sellPrice: 280, desc: "果木煙燻厚切豚肉，香氣四溢。" },

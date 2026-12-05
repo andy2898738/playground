@@ -381,7 +381,7 @@ export class CampStore {
     const recipe = RECIPES.find((r) => r.id === recipeId);
     if (!recipe) return false;
     if (recipe.station === "kitchen" && !this.hasUpgrade("kitchen")) {
-      this.toast("🔒 需要先在碼頭商人處解鎖「料理台」（100 幣）！");
+      this.toast("🔒 需要先在碼頭商店解鎖「料理台」（100 幣）！");
       return false;
     }
     if (!this.canCook(recipe)) {
@@ -522,7 +522,7 @@ export class CampStore {
       return 0;
     }
     this.mutateCoins(earned, `碼頭一鍵收購（${count} 件）`);
-    this.toast(`💰 碼頭商人收購了 ${count} 件商品，進帳 +${earned} 幣！`);
+    this.toast(`💰 碼頭商店收購了 ${count} 件商品，進帳 +${earned} 幣！`);
     return earned;
   }
 

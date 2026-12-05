@@ -285,7 +285,7 @@ function openAnimalsModal() {
         ${
           eggsInBag.length > 0
             ? eggsInBag.map(({ a, count }) => `<button type="button" class="btn-secondary" data-incubate="${a.id}">${a.icon} 孵化 ${a.eggName}（持有 ${count}）</button>`).join("")
-            : `<span class="muted">背包目前沒有動物蛋，請到「⚓ 碼頭商人」購買！</span>`
+            : `<span class="muted">背包目前沒有動物蛋，請到「⚓ 碼頭商店」購買！</span>`
         }
       </div>
       <div class="section-head">⏳ 孵化中（${store.camp.incubators.length}）</div>
@@ -347,10 +347,10 @@ function openAnimalsModal() {
 }
 
 // ==========================================
-// 5. 碼頭商人
+// 5. 碼頭商店
 // ==========================================
 function openMerchantModal() {
-  openModal("merchant", "⚓ 碼頭商人・收購與商店", () => {
+  openModal("merchant", "⚓ 碼頭商店・收購與商店", () => {
     const body = $("modalBody");
     let contentHtml = "";
 

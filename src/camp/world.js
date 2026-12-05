@@ -7,8 +7,129 @@ export const ZONES = [
   { id: "farm", label: "🌱 戶外農地", pos: new THREE.Vector3(2.4, 0, -2.2), labelY: 3.3 },
   { id: "campfire", label: "🔥 營火＆料理", pos: new THREE.Vector3(-0.9, 0, 0.5), labelY: 2.2 },
   { id: "animals", label: "🥚 孵蛋與牧場", pos: new THREE.Vector3(-3.2, 0, 3.6), labelY: 0.7 },
-  { id: "merchant", label: "⚓ 碼頭商人", pos: new THREE.Vector3(3.9, 0, 3.1), labelY: 0.8 }
+  { id: "merchant", label: "⚓ 碼頭商店", pos: new THREE.Vector3(3.9, 0, 3.1), labelY: 0.8 }
 ];
+
+function makeProcTex(size, drawFn, repeatX = 1, repeatY = 1) {
+  const c = document.createElement("canvas");
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext("2d");
+  drawFn(ctx, size);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeatX, repeatY);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+const TEX = (() => {
+  const grass = makeProcTex(256, (ctx, s) => {
+    ctx.fillStyle = "#3d7c54";
+    ctx.fillRect(0, 0, s, s);
+    for (let i = 0; i < 420; i++) {
+      const x = (Math.sin(i * 12.9898) * 43758.5453 % 1 + 1) % 1 * s;
+      const y = (Math.sin(i * 78.233) * 19283.13 % 1 + 1) % 1 * s;
+      ctx.fillStyle = i % 3 === 0 ? "rgba(87,156,104,0.45)" : i % 3 === 1 ? "rgba(38,88,56,0.38)" : "rgba(134,239,172,0.22)";
+      ctx.fillRect(x, y, 3 + (i % 4), 6 + (i % 5));
+    }
+    for (let i = 0; i < 90; i++) {
+      const x = (Math.sin(i * 45.1) * 9182.3 % 1 + 1) % 1 * s;
+      const y = (Math.sin(i * 91.7) * 3719.7 % 1 + 1) % 1 * s;
+      ctx.fillStyle = i % 2 === 0 ? "rgba(250,204,21,0.28)" : "rgba(255,255,255,0.22)";
+      ctx.fillRect(x, y, 2, 2);
+    }
+  }, 4, 4);
+
+  const rock = makeProcTex(256, (ctx, s) => {
+    ctx.fillStyle = "#526071";
+    ctx.fillRect(0, 0, s, s);
+    for (let y = 0; y < s; y += 16) {
+      ctx.fillStyle = y % 32 === 0 ? "rgba(30,41,59,0.28)" : "rgba(148,163,184,0.16)";
+      ctx.fillRect(0, y, s, 4 + (y % 7));
+    }
+    for (let i = 0; i < 360; i++) {
+      const x = (Math.sin(i * 19.7) * 24182.3 % 1 + 1) % 1 * s;
+      const y = (Math.sin(i * 53.3) * 17192.7 % 1 + 1) % 1 * s;
+      ctx.fillStyle = i % 2 === 0 ? "rgba(15,23,42,0.28)" : "rgba(203,213,225,0.18)";
+      ctx.fillRect(x, y, 4 + (i % 6), 2 + (i % 4));
+    }
+    ctx.strokeStyle = "rgba(15,23,42,0.35)";
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 12; i++) {
+      ctx.beginPath();
+      const sx = (i * 47) % s, sy = (i * 71) % s;
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(sx + 24, sy + 14);
+      ctx.lineTo(sx + 40, sy + 6);
+      ctx.stroke();
+    }
+  }, 2, 2);
+
+  const wood = makeProcTex(256, (ctx, s) => {
+    ctx.fillStyle = "#9b6d43";
+    ctx.fillRect(0, 0, s, s);
+    const plankH = 32;
+    for (let p = 0; p < s / plankH; p++) {
+      const y = p * plankH;
+      ctx.fillStyle = p % 2 === 0 ? "rgba(255,235,205,0.08)" : "rgba(69,26,3,0.12)";
+      ctx.fillRect(0, y, s, plankH);
+      ctx.fillStyle = "rgba(45,20,6,0.45)";
+      ctx.fillRect(0, y + plankH - 2, s, 2);
+      for (let g = 0; g < 18; g++) {
+        ctx.fillStyle = "rgba(69,26,3,0.16)";
+        ctx.fillRect((g * 31 + p * 19) % s, y + 4 + ((g * 7) % (plankH - 8)), 22 + (g % 18), 2);
+      }
+      ctx.fillStyle = "rgba(30,41,59,0.55)";
+      ctx.fillRect(10, y + 6, 3, 3);
+      ctx.fillRect(s - 14, y + 6, 3, 3);
+    }
+  }, 1, 1);
+
+  const awning = makeProcTex(256, (ctx, s) => {
+    const stripes = 8;
+    const sw = s / stripes;
+    for (let i = 0; i < stripes; i++) {
+      ctx.fillStyle = i % 2 === 0 ? "#dc2626" : "#fef3c7";
+      ctx.fillRect(i * sw, 0, sw + 1, s);
+    }
+    for (let y = 0; y < s; y += 6) {
+      ctx.fillStyle = "rgba(0,0,0,0.06)";
+      ctx.fillRect(0, y, s, 2);
+    }
+  }, 1, 1);
+
+  const soil = makeProcTex(128, (ctx, s) => {
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, s, s);
+    for (let y = 8; y < s; y += 16) {
+      ctx.fillStyle = "rgba(0,0,0,0.16)";
+      ctx.fillRect(0, y, s, 5);
+    }
+    for (let i = 0; i < 140; i++) {
+      const x = (i * 37) % s, y = (i * 53) % s;
+      ctx.fillStyle = i % 2 === 0 ? "rgba(0,0,0,0.14)" : "rgba(255,255,255,0.12)";
+      ctx.fillRect(x, y, 3, 2);
+    }
+  }, 1, 1);
+
+  const tent = makeProcTex(256, (ctx, s) => {
+    ctx.fillStyle = "#d97736";
+    ctx.fillRect(0, 0, s, s);
+    for (let y = 0; y < s; y += 12) {
+      ctx.fillStyle = y % 24 === 0 ? "rgba(255,237,213,0.12)" : "rgba(124,45,18,0.14)";
+      ctx.fillRect(0, y, s, 4);
+    }
+    ctx.strokeStyle = "rgba(254,243,199,0.32)";
+    ctx.setLineDash([6, 4]);
+    ctx.lineWidth = 2;
+    ctx.strokeRect(8, 8, s - 16, s - 16);
+  }, 2, 1);
+
+  return { grass, rock, wood, awning, soil, tent };
+})();
 
 function stdMat(color, roughness = 0.82, metalness = 0.06, extra = {}) {
   return new THREE.MeshStandardMaterial({ color, roughness, metalness, flatShading: true, ...extra });
@@ -280,19 +401,19 @@ export class CampWorld {
 
     // 緊湊浮空島底座（非對稱自然草皮與草緣）
     const grassTopGeo = shapeIslandCap(new THREE.CylinderGeometry(9.2, 9.5, 0.7, 24, 1));
-    const grassTop = new THREE.Mesh(grassTopGeo, stdMat(0x3d7c54, 0.86));
+    const grassTop = new THREE.Mesh(grassTopGeo, stdMat(0xffffff, 0.88, 0.04, { map: TEX.grass }));
     grassTop.position.y = -0.35;
     grassTop.receiveShadow = true;
     this.islandGroup.add(grassTop);
 
     const grassRimGeo = shapeIslandCap(new THREE.CylinderGeometry(9.5, 9.0, 0.48, 24, 1), 0.12);
     jitterGeometry(grassRimGeo, 0.24, 0.18);
-    const grassRim = new THREE.Mesh(grassRimGeo, stdMat(0x579c68, 0.86));
+    const grassRim = new THREE.Mesh(grassRimGeo, stdMat(0x86efac, 0.88, 0.04, { map: TEX.grass }));
     grassRim.position.y = -0.62;
     this.islandGroup.add(grassRim);
 
     // 精細多層次椎狀岩體：貼合上方非對稱輪廓 + 稜線凸起 + 外凸岩塊 + 懸垂岩錐 + 漂浮碎石
-    const rockColors = [0x4b5868, 0x3b4754, 0x5b697a];
+    const rockColors = [0xaab6c6, 0x8a97a8, 0xc0cbd8];
     const rockGeo = new THREE.ConeGeometry(8.7, 9.2, 24, 6);
     const rPos = rockGeo.attributes.position;
     const rv = new THREE.Vector3();
@@ -317,7 +438,7 @@ export class CampWorld {
       }
     }
     jitterGeometry(rockGeo, 0.65, 3.8);
-    const rockBottom = new THREE.Mesh(rockGeo, stdMat(rockColors[0], 0.94));
+    const rockBottom = new THREE.Mesh(rockGeo, stdMat(rockColors[0], 0.94, 0.05, { map: TEX.rock }));
     rockBottom.rotation.x = Math.PI;
     rockBottom.position.y = -5.1;
     rockBottom.castShadow = true;
@@ -349,7 +470,7 @@ export class CampWorld {
     ];
     buttressSpecs.forEach((b, idx) => {
       const geo = jitterGeometry(new THREE.DodecahedronGeometry(1.05, 0), 0.28);
-      const mesh = new THREE.Mesh(geo, stdMat(rockColors[b.c], 0.94));
+      const mesh = new THREE.Mesh(geo, stdMat(rockColors[b.c], 0.94, 0.05, { map: TEX.rock }));
       mesh.scale.set(b.sx, b.sy, b.sz);
       mesh.position.set(Math.cos(b.a) * b.r, b.y, Math.sin(b.a) * b.r);
       mesh.rotation.set(idx * 0.4, b.a + 0.5, idx * 0.3);
@@ -362,7 +483,7 @@ export class CampWorld {
     for (let i = 0; i < 4; i++) {
       const a = (i / 4) * Math.PI * 2 + 0.4;
       const spikeGeo = jitterGeometry(new THREE.ConeGeometry(0.95, 3.2, 6, 2), 0.22, 1.3);
-      const spike = new THREE.Mesh(spikeGeo, stdMat(rockColors[(i + 1) % 3], 0.95));
+      const spike = new THREE.Mesh(spikeGeo, stdMat(rockColors[(i + 1) % 3], 0.95, 0.05, { map: TEX.rock }));
       spike.rotation.x = Math.PI + (i % 2 === 0 ? 0.12 : -0.1);
       spike.rotation.z = (i % 2 === 0 ? -0.1 : 0.12);
       spike.position.set(Math.cos(a) * 1.45, -8.3 - (i % 2) * 0.45, Math.sin(a) * 1.45);
@@ -468,14 +589,14 @@ export class CampWorld {
     g.position.set(-4.6, 0, -3.4);
     g.rotation.y = 0.38;
 
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.18, 3.4), stdMat(0x854d0e, 0.88));
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.18, 3.4), stdMat(0xc29568, 0.88, 0.04, { map: TEX.wood }));
     deck.position.y = 0.09;
     deck.receiveShadow = true;
     g.add(deck);
 
     const tentGeo = new THREE.ConeGeometry(1.75, 2.2, 4);
     tentGeo.rotateY(Math.PI / 4);
-    const tent = new THREE.Mesh(tentGeo, stdMat(0xd97736, 0.78));
+    const tent = new THREE.Mesh(tentGeo, stdMat(0xffffff, 0.82, 0.04, { map: TEX.tent }));
     tent.position.y = 1.28;
     tent.castShadow = true;
     g.add(tent);
@@ -495,7 +616,7 @@ export class CampWorld {
     door.position.set(0, 0.65, 1.18);
     g.add(door);
 
-    const crate = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), stdMat(0xa16207, 0.82));
+    const crate = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), stdMat(0xd4a373, 0.84, 0.05, { map: TEX.wood }));
     crate.position.set(1.25, 0.45, -0.8);
     crate.castShadow = true;
     g.add(crate);
@@ -508,7 +629,7 @@ export class CampWorld {
     g.position.set(2.4, 0, -2.2);
     g.rotation.y = -0.18;
 
-    const border = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.14, 3.8), stdMat(0x78350f, 0.9));
+    const border = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.14, 3.8), stdMat(0x9a6b42, 0.9, 0.04, { map: TEX.wood }));
     border.position.y = 0.04;
     border.receiveShadow = true;
     g.add(border);
@@ -523,7 +644,7 @@ export class CampWorld {
       const slotGroup = new THREE.Group();
       slotGroup.position.set(px, 0.12, pz);
 
-      const soil = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.12, 0.95), stdMat(0x6b4428, 0.95));
+      const soil = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.12, 0.95), stdMat(0x6b4428, 0.95, 0.02, { map: TEX.soil }));
       soil.receiveShadow = true;
       slotGroup.add(soil);
 
@@ -544,7 +665,7 @@ export class CampWorld {
 
     for (let i = 0; i < 7; i++) {
       const a = (i / 7) * Math.PI * 2;
-      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.2, 0), stdMat(0x64748b, 0.92));
+      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.2, 0), stdMat(0x94a3b8, 0.92, 0.05, { map: TEX.rock }));
       rock.position.set(Math.cos(a) * 0.72, 0.13, Math.sin(a) * 0.72);
       rock.castShadow = true;
       g.add(rock);
@@ -564,7 +685,7 @@ export class CampWorld {
 
     this.kitchenGroup = new THREE.Group();
     this.kitchenGroup.position.set(1.4, 0, -0.2);
-    const table = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.72, 0.8), stdMat(0xa16207, 0.85));
+    const table = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.72, 0.8), stdMat(0xd4a373, 0.85, 0.05, { map: TEX.wood }));
     table.position.y = 0.36;
     table.castShadow = true;
     this.kitchenGroup.add(table);
@@ -588,12 +709,12 @@ export class CampWorld {
     g.position.set(-3.2, 0, 3.6);
     g.rotation.y = 0.16;
 
-    const pasture = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.08, 3.5), stdMat(0x579c68, 0.9));
+    const pasture = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.08, 3.5), stdMat(0xb8f3c6, 0.9, 0.03, { map: TEX.grass }));
     pasture.position.y = 0.04;
     pasture.receiveShadow = true;
     g.add(pasture);
 
-    const fenceM = stdMat(0x92400e, 0.88);
+    const fenceM = stdMat(0xb88655, 0.88, 0.04, { map: TEX.wood });
     const addRail = (w, h, d, x, y, z) => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), fenceM);
       m.position.set(x, y, z);
@@ -631,29 +752,73 @@ export class CampWorld {
     g.position.set(3.9, 0, 3.1);
     g.rotation.y = -0.42;
 
-    const pier = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.22, 2.8), stdMat(0x9b6d43, 0.88));
+    const woodMat = stdMat(0xd6a472, 0.86, 0.05, { map: TEX.wood });
+    const darkWoodMat = stdMat(0x8d5b32, 0.88, 0.05, { map: TEX.wood });
+
+    const pier = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.22, 2.8), woodMat);
     pier.position.set(0, 0.1, 0.2);
     pier.receiveShadow = true;
     g.add(pier);
 
-    const counter = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.78, 0.85), stdMat(0x78350f, 0.88));
+    // 四角碼頭木樁
+    for (const [px, pz] of [[-1.2, -1.0], [1.2, -1.0], [-1.2, 1.4], [1.2, 1.4]]) {
+      const piling = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.55, 7), darkWoodMat);
+      piling.position.set(px, 0.28, pz);
+      piling.castShadow = true;
+      g.add(piling);
+    }
+
+    const counter = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.78, 0.85), darkWoodMat);
     counter.position.set(0, 0.52, -0.35);
     counter.castShadow = true;
     g.add(counter);
 
-    const awning = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.15, 1.25), stdMat(0xd94e4e, 0.72));
-    awning.position.set(0, 1.85, -0.3);
-    awning.rotation.x = 0.18;
+    const counterTop = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.1, 0.96), woodMat);
+    counterTop.position.set(0, 0.92, -0.35);
+    counterTop.castShadow = true;
+    g.add(counterTop);
+
+    // 條紋遮雨棚
+    const awning = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.14, 1.3), stdMat(0xffffff, 0.74, 0.04, { map: TEX.awning }));
+    awning.position.set(0, 1.88, -0.25);
+    awning.rotation.x = 0.2;
     awning.castShadow = true;
     g.add(awning);
 
     for (const sx of [-0.95, 0.95]) {
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 1.75, 6), stdMat(0x5e3c22));
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 1.78, 6), darkWoodMat);
       pole.position.set(sx, 1.0, -0.7);
+      pole.castShadow = true;
       g.add(pole);
     }
 
+    // 商店吊燈與木貨箱陳列
+    const lantern = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.16, 0),
+      stdMat(0xfde047, 0.2, 0.1, { emissive: 0xf59e0b, emissiveIntensity: 1.4 })
+    );
+    lantern.position.set(-0.75, 1.56, 0.22);
+    g.add(lantern);
+
+    const crate = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.44, 0.54), woodMat);
+    crate.position.set(-0.62, 1.18, -0.35);
+    crate.castShadow = true;
+    g.add(crate);
+
+    const goodsColors = [0xef4444, 0xfbbf24, 0x22c55e];
+    goodsColors.forEach((col, i) => {
+      const item = new THREE.Mesh(new THREE.DodecahedronGeometry(0.13, 0), stdMat(col, 0.55));
+      item.position.set(0.25 + i * 0.28, 1.08, -0.32 + (i % 2) * 0.14);
+      g.add(item);
+    });
+
+    const signBoard = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.36, 0.06), woodMat);
+    signBoard.position.set(0.95, 1.45, -0.15);
+    signBoard.rotation.y = 0.25;
+    g.add(signBoard);
+
     this._registerHit(counter, "merchant");
+    this._registerHit(counterTop, "merchant");
     this._registerHit(awning, "merchant");
     this._registerHit(pier, "merchant");
     this.islandGroup.add(g);
