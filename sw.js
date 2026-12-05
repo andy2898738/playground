@@ -1,4 +1,4 @@
-const CACHE_NAME = "game-world-tower-v26";
+const CACHE_NAME = "game-world-tower-v27";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
@@ -32,7 +32,7 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-// 採用 Network-First（網路優先）：每次開啟皆優先取得最新線上版本，斷網時才退回快取
+// 採用 Network-First（網路優先 + 強制向伺服器驗證最新檔，避免手機吃到 GitHub Pages 10 分鐘 HTTP 快取）
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
@@ -40,7 +40,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(
-    fetch(req)
+    fetch(req, { cache: "no-cache" })
       .then((res) => {
         if (res && res.ok) {
           const copy = res.clone();
