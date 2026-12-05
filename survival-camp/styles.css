@@ -45,6 +45,12 @@ html, body {
   transition: opacity 0.15s, background 0.15s;
 }
 .world-label:hover { background: rgba(251, 191, 36, 0.92); color: #1e293b; }
+@media (max-width: 600px) {
+  .world-label {
+    font-size: 10.5px;
+    padding: 3px 7px;
+  }
+}
 
 .top-hud {
   position: fixed;

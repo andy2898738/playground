@@ -3,10 +3,10 @@ import { CROPS, ANIMALS } from "./data.js";
 
 // 4 大可互動設備座標（帳篷保留純景觀圖案）
 export const ZONES = [
-  { id: "farm", label: "🌱 戶外農地", pos: new THREE.Vector3(3.8, 0, -2.6) },
-  { id: "campfire", label: "🔥 營火＆料理", pos: new THREE.Vector3(0.0, 0, 0.2) },
-  { id: "animals", label: "🥚 孵蛋與牧場", pos: new THREE.Vector3(-3.8, 0, 3.3) },
-  { id: "merchant", label: "⚓ 碼頭商人", pos: new THREE.Vector3(3.8, 0, 3.8) }
+  { id: "farm", label: "🌱 戶外農地", pos: new THREE.Vector3(3.8, 0, -2.6), labelY: 3.3 },
+  { id: "campfire", label: "🔥 營火＆料理", pos: new THREE.Vector3(0.0, 0, 0.2), labelY: 2.2 },
+  { id: "animals", label: "🥚 孵蛋與牧場", pos: new THREE.Vector3(-3.8, 0, 3.3), labelY: 0.7 },
+  { id: "merchant", label: "⚓ 碼頭商人", pos: new THREE.Vector3(3.8, 0, 3.8), labelY: 0.7 }
 ];
 
 function stdMat(color, roughness = 0.82, metalness = 0.06, extra = {}) {
@@ -202,15 +202,15 @@ export class CampWorld {
     }
 
     if (aspect < 1) {
-      // 直式手機：依水平可視角精確拉遠 2.5D 鏡頭，同時等比例降低霧氣濃度避免畫面霧霧的
-      const distScale = Math.min(3.6, Math.max(1.3, 1.52 / aspect));
-      this.camera.position.set(0, 11.2 * distScale, 13.4 * distScale);
-      this.camera.lookAt(0, -0.4, 0.2);
-      if (this.scene.fog) this.scene.fog.density = 0.0032 / distScale;
+      // 直式手機：依水平可視角精確拉遠 2.5D 鏡頭，壓低俯角以完整呈現整座浮空島與下方椎狀石體
+      const distScale = Math.min(3.8, Math.max(1.25, 1.56 / aspect));
+      this.camera.position.set(0, 6.2 * distScale, 20.5 * distScale);
+      this.camera.lookAt(0, -2.8, 0.2);
+      if (this.scene.fog) this.scene.fog.density = 0.0022 / distScale;
     } else {
-      this.camera.position.set(0, 13.2, 15.8);
-      this.camera.lookAt(0, -0.1, 0.2);
-      if (this.scene.fog) this.scene.fog.density = 0.0045;
+      this.camera.position.set(0, 7.6, 26.5);
+      this.camera.lookAt(0, -2.8, 0.2);
+      if (this.scene.fog) this.scene.fog.density = 0.0032;
     }
   }
 
@@ -234,10 +234,10 @@ export class CampWorld {
     grassRim.position.y = -0.62;
     this.islandGroup.add(grassRim);
 
-    const rockGeo = jitterGeometry(new THREE.ConeGeometry(8.6, 7.2, 12, 3), 0.6, 2.8);
+    const rockGeo = jitterGeometry(new THREE.ConeGeometry(8.6, 9.0, 12, 3), 0.6, 3.6);
     const rockBottom = new THREE.Mesh(rockGeo, stdMat(0x4b5868, 0.92));
     rockBottom.rotation.x = Math.PI;
-    rockBottom.position.y = -4.2;
+    rockBottom.position.y = -5.1;
     this.islandGroup.add(rockBottom);
 
     // 島底發光青色魔晶礦脈
@@ -246,7 +246,7 @@ export class CampWorld {
       const a = (i / 6) * Math.PI * 2 + 0.35;
       const cry = new THREE.Mesh(new THREE.OctahedronGeometry(0.7, 0), crystalMat);
       cry.scale.set(0.65, 1.65, 0.65);
-      cry.position.set(Math.cos(a) * 6.0, -2.6 - (i % 2) * 0.9, Math.sin(a) * 6.0);
+      cry.position.set(Math.cos(a) * 5.6, -3.2 - (i % 2) * 1.1, Math.sin(a) * 5.6);
       cry.rotation.set(Math.sin(a) * 0.4, a, Math.cos(a) * 0.4);
       this.islandGroup.add(cry);
       this.crystals.push(cry);
@@ -783,7 +783,7 @@ export class CampWorld {
     ZONES.forEach((z) => {
       const el = this.zoneLabels[z.id];
       if (!el) return;
-      const p = new THREE.Vector3(z.pos.x, 2.35, z.pos.z).project(this.camera);
+      const p = new THREE.Vector3(z.pos.x, z.labelY ?? 2.2, z.pos.z).project(this.camera);
       if (p.z > 1) {
         el.style.opacity = "0";
         el.style.pointerEvents = "none";
