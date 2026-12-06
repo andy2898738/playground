@@ -54,13 +54,16 @@ function closeModal() {
 
 function openModal(type, title, renderFn) {
   activeModal = { type, title, renderFn };
-  $("modalTitle").textContent = title;
+  $("modalTitle").textContent = typeof title === "function" ? title() : title;
   $("modalBackdrop").classList.add("active");
   renderFn();
 }
 
 function refreshActiveModal() {
   if (activeModal && typeof activeModal.renderFn === "function") {
+    if (typeof activeModal.title === "function") {
+      $("modalTitle").textContent = activeModal.title();
+    }
     activeModal.renderFn();
   }
 }
@@ -542,7 +545,7 @@ function openMerchantModal() {
 // 6. 儲物箱 & 背包
 // ==========================================
 function openChestModal() {
-  openModal("chest", `📦 帳篷儲物箱（${store.getTotalChestCount()} / ${store.getChestCapacity()}）`, () => {
+  openModal("chest", () => `📦 帳篷儲物箱（${store.getTotalChestCount()} / ${store.getChestCapacity()}）`, () => {
     const body = $("modalBody");
     const bagList = Object.entries(store.camp.bag).filter(([id, q]) => q > 0 && ITEMS[id]);
     const chestList = Object.entries(store.camp.chest).filter(([id, q]) => q > 0 && ITEMS[id]);
