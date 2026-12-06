@@ -128,17 +128,17 @@ const TEX = (() => {
 
   const tent = makeProcTex(256, (ctx, s) => {
     const g = ctx.createLinearGradient(0, 0, 0, s);
-    g.addColorStop(0, "#ede0cf");
-    g.addColorStop(0.55, "#dcc6aa");
-    g.addColorStop(1, "#bfa07e");
+    g.addColorStop(0, "#d6c5b8");
+    g.addColorStop(0.6, "#c2ac9b");
+    g.addColorStop(1, "#a68e7c");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, s, s);
-    for (let x = 0; x < s; x += 32) {
-      ctx.fillStyle = "rgba(120,88,56,0.1)";
+    for (let x = 0; x < s; x += 64) {
+      ctx.fillStyle = "rgba(80,60,45,0.12)";
       ctx.fillRect(x, 0, 2, s);
     }
-    for (let i = 0; i < 45; i++) {
-      softBlob(ctx, (i * 41) % s, (i * 67) % s, 18, "rgba(255,248,238,0.12)", "rgba(255,248,238,0)");
+    for (let i = 0; i < 40; i++) {
+      softBlob(ctx, (i * 41) % s, (i * 67) % s, 18, "rgba(255,248,242,0.1)", "rgba(255,248,242,0)");
     }
   }, 1, 1);
 
@@ -1397,68 +1397,92 @@ export class CampWorld {
     deck.receiveShadow = true;
     g.add(deck);
 
-    const tentMat = stdMat(0xffffff, 0.84, 0.03, { map: TEX.tent });
-    const trimMat = stdMat(0x8c6d4e, 0.88, 0.03);
+    const tentMat = stdMat(0xffffff, 0.82, 0.03, { map: TEX.tent });
+    const skirtMat = stdMat(0x6e5a49, 0.88, 0.03);
+    const poleMat = stdMat(0x2d333b, 0.55, 0.35);
+    const meshMat = stdMat(0x261f1b, 0.92, 0.02);
+    const ropeMat = stdMat(0xe2e8f0, 0.7, 0.05);
 
-    // 露營神殿帳：下緣防泥圍邊 + 圓筒帳壁 + 奶茶色圓錐頂篷
-    const wallSkirt = new THREE.Mesh(new THREE.CylinderGeometry(1.66, 1.7, 0.14, 8), trimMat);
-    wallSkirt.position.y = 0.25;
-    wallSkirt.castShadow = true;
-    g.add(wallSkirt);
+    // 1. 圓頂主帳（Touring Dome 穹頂外帳）+ 底部深摩卡防泥裙邊
+    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(1.44, 1.66, 0.28, 16), skirtMat);
+    skirt.position.set(0, 0.3, -0.1);
+    skirt.scale.set(1.06, 1, 1.04);
+    skirt.castShadow = true;
+    addToonOutline(skirt, 1.022, 0x2c221b);
+    g.add(skirt);
 
-    const tentWall = new THREE.Mesh(new THREE.CylinderGeometry(1.56, 1.66, 0.56, 8), tentMat);
-    tentWall.position.y = 0.58;
-    tentWall.castShadow = true;
-    addToonOutline(tentWall, 1.024, 0x3b2c1e);
-    g.add(tentWall);
+    const domeGeo = new THREE.SphereGeometry(1.45, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.52);
+    const dome = new THREE.Mesh(domeGeo, tentMat);
+    dome.position.set(0, 0.4, -0.1);
+    dome.scale.set(1.06, 0.92, 1.04);
+    dome.castShadow = true;
+    addToonOutline(dome, 1.024, 0x3b2e25);
+    g.add(dome);
 
-    const tentGeo = new THREE.ConeGeometry(1.74, 1.72, 8);
-    const tent = new THREE.Mesh(tentGeo, tentMat);
-    tent.position.y = 1.68;
-    tent.castShadow = true;
-    addToonOutline(tent, 1.026, 0x3b2c1e);
-    g.add(tent);
+    // 交叉營柱弧線與頂部透氣窗
+    [Math.PI / 4, -Math.PI / 4].forEach((rotY) => {
+      const arc = new THREE.Mesh(new THREE.TorusGeometry(1.47, 0.028, 6, 20, Math.PI * 0.92), poleMat);
+      arc.position.set(0, 0.4, -0.1);
+      arc.rotation.y = rotY;
+      arc.rotation.z = Math.PI * 0.04;
+      arc.scale.set(1.05, 0.92, 1.05);
+      g.add(arc);
+    });
+    const vent = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.18, 4), tentMat);
+    vent.position.set(-0.48, 1.56, 0.15);
+    vent.rotation.set(0.25, Math.PI / 4, 0.35);
+    g.add(vent);
 
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 2.75, 6), stdMat(0x78350f));
-    pole.position.y = 1.52;
-    g.add(pole);
+    // 2. 前庭延伸門廳（兩側斜展翼片＋深摩卡底邊＋捲起門簾＋內帳深色網門）
+    const vestGroup = new THREE.Group();
+    vestGroup.position.set(0, 0.18, 0.85);
 
-    const flag = new THREE.Mesh(
-      new THREE.BoxGeometry(0.76, 0.36, 0.05),
-      stdMat(0xd97706, 0.5, 0.1)
-    );
-    flag.position.set(0.4, 2.66, 0);
-    g.add(flag);
+    const vestRoof = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.08, 0.92), tentMat);
+    vestRoof.position.set(0, 1.02, 0.32);
+    vestRoof.rotation.x = 0.24;
+    vestRoof.castShadow = true;
+    vestGroup.add(vestRoof);
 
-    // 露營帳篷前庭門簾與小露營燈
-    const door = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.86, 0.06), stdMat(0x2b1b12, 0.92));
-    door.position.set(0, 0.62, 1.48);
-    g.add(door);
+    // 前庭捲起門簾捲軸
+    const rolledDoor = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 1.06, 8), tentMat);
+    rolledDoor.rotation.z = Math.PI / 2;
+    rolledDoor.position.set(0, 0.92, 0.74);
+    vestGroup.add(rolledDoor);
 
-    const awningRoof = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.06, 0.58), trimMat);
-    awningRoof.position.set(0, 1.08, 1.66);
-    awningRoof.rotation.x = 0.26;
-    awningRoof.castShadow = true;
-    g.add(awningRoof);
+    // 兩側斜展翼牆與深摩卡裙邊
+    [-1, 1].forEach((s) => {
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.96, 0.96), tentMat);
+      wing.position.set(s * 0.68, 0.56, 0.32);
+      wing.rotation.z = -s * 0.3;
+      wing.rotation.y = -s * 0.14;
+      wing.castShadow = true;
+      vestGroup.add(wing);
 
-    const flapMat = stdMat(0xc5a888, 0.84, 0.03);
-    for (const s of [-1, 1]) {
-      const flap = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.07, 0.88, 6), flapMat);
-      flap.position.set(s * 0.38, 0.62, 1.52);
-      flap.rotation.z = s * 0.08;
-      g.add(flap);
+      const wingSkirt = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.22, 1.02), skirtMat);
+      wingSkirt.position.set(s * 0.82, 0.12, 0.34);
+      wingSkirt.rotation.z = -s * 0.3;
+      wingSkirt.rotation.y = -s * 0.14;
+      vestGroup.add(wingSkirt);
 
-      const entryPole = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.9, 6), stdMat(0x5c3a21));
-      entryPole.position.set(s * 0.44, 0.6, 1.88);
-      g.add(entryPole);
-    }
+      const frontPole = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.96, 6), poleMat);
+      frontPole.position.set(s * 0.54, 0.48, 0.74);
+      frontPole.rotation.z = -s * 0.08;
+      vestGroup.add(frontPole);
 
-    const tentLantern = new THREE.Mesh(
-      new THREE.SphereGeometry(0.09, 8, 8),
-      stdMat(0xfef08a, 0.2, 0.1, { emissive: 0xfbbf24, emissiveIntensity: 1.3 })
-    );
-    tentLantern.position.set(0.38, 0.96, 1.82);
-    g.add(tentLantern);
+      // 白色防風拉繩與營釘
+      const guy = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 1.15, 5), ropeMat);
+      guy.position.set(s * 0.92, 0.48, 0.92);
+      guy.rotation.z = -s * 0.52;
+      guy.rotation.x = 0.32;
+      vestGroup.add(guy);
+    });
+
+    // 內帳深色網布拱門入口
+    const innerArch = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.88, 0.08), meshMat);
+    innerArch.position.set(0, 0.44, 0.12);
+    vestGroup.add(innerArch);
+
+    g.add(vestGroup);
 
     const crate = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), stdMat(0xd4a373, 0.84, 0.05, { map: TEX.wood }));
     crate.position.set(1.25, 0.45, -0.8);
