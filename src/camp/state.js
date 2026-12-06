@@ -411,7 +411,8 @@ export class CampStore {
     const recipe = RECIPES.find((r) => r.id === recipeId);
     if (!recipe) return false;
     if (recipe.station === "kitchen" && !this.hasUpgrade("kitchen")) {
-      this.toast("🔒 需要先在碼頭商店解鎖「料理台」（100 幣）！");
+      const kitchenPrice = UPGRADES.find((u) => u.id === "kitchen")?.price ?? 450;
+      this.toast(`🔒 需要先在碼頭商店解鎖「料理台」（${kitchenPrice} 幣）！`);
       return false;
     }
     if (!this.canCook(recipe)) {

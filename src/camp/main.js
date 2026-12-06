@@ -249,7 +249,7 @@ function openCampfireModal() {
       </div>
       ${
         activeCookStation === "kitchen" && !kitchenUnlocked
-          ? `<div class="lock-banner"><div>🔒 尚未解鎖料理台！解鎖後可製作高價濃湯、烤鴨、煙燻培根、牛排與 580 幣複合料理。</div><button type="button" class="btn-gold" id="btnQuickUnlockKitchen">解鎖料理台（💰 100 幣）</button></div>`
+          ? `<div class="lock-banner"><div>🔒 尚未解鎖料理台！解鎖後可製作高價濃湯、烤鴨、煙燻培根、牛排與 580 幣複合料理。</div><button type="button" class="btn-gold" id="btnQuickUnlockKitchen">解鎖料理台（💰 ${UPGRADES.find((u) => u.id === "kitchen")?.price ?? 450} 幣）</button></div>`
           : ""
       }
       <div id="cookMiniGame"></div>
