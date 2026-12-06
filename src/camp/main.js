@@ -135,7 +135,7 @@ function openFarmModal() {
       .join("");
 
     const renderPlotCard = (p, idx) => {
-      if (idx >= unlocked) return `<div class="plot-card locked"><div>🔒</div><small>未開墾</small></div>`;
+      if (!store.isPlotUnlocked(idx)) return `<div class="plot-card locked"><div>🔒</div><small>未開墾</small></div>`;
       if (!p.cropId) {
         return `
           <button type="button" class="plot-card empty" data-plant="${idx}">
@@ -179,9 +179,9 @@ function openFarmModal() {
         <button type="button" class="btn-gold" id="btnHarvestAll">🌾 一鍵收成全部</button>
         <button type="button" class="btn-secondary" id="btnPlantAll">🌱 空地全種「${CROPS[selectedSeedCropId].name}」</button>
       </div>
-      ${hasSecondFarm ? `<div class="section-head">🌿 第一農田（#1～#12）</div>` : ""}
+      ${hasSecondFarm ? `<div class="section-head">🌿 第一農田（#1～#12${store.hasGreenhouse() ? " · 溫室加速 35%" : ""}）</div>` : ""}
       <div class="plots-grid">${firstPlotsHtml}</div>
-      ${hasSecondFarm ? `<div class="section-head">🌾 第二農田（#13～#24）</div><div class="plots-grid">${secondPlotsHtml}</div>` : ""}
+      ${hasSecondFarm ? `<div class="section-head">🌾 第二農田（#13～#24${store.hasGreenhouse2() ? " · 溫室加速 35%" : ""}）</div><div class="plots-grid">${secondPlotsHtml}</div>` : ""}
     `;
 
     body.querySelectorAll("[data-crop]").forEach((b) => { b.onclick = () => { selectedSeedCropId = b.dataset.crop; refreshActiveModal(); }; });
@@ -191,8 +191,8 @@ function openFarmModal() {
     $("btnHarvestAll").onclick = () => store.harvestAllReady();
     $("btnPlantAll").onclick = () => {
       let planted = 0;
-      for (let i = 0; i < unlocked; i++) {
-        if (!store.camp.plots[i].cropId) {
+      for (let i = 0; i < 24; i++) {
+        if (store.isPlotUnlocked(i) && !store.camp.plots[i].cropId) {
           if (store.plantPlot(i, selectedSeedCropId)) planted++;
           else break;
         }
@@ -298,22 +298,46 @@ function openCampfireModal() {
 // ==========================================
 // 4. 動物系統
 // ==========================================
+let selectedIncubatePen = 1;
+
 function openAnimalsModal() {
   const title = () =>
     store.hasSecondPen()
-      ? "🌟 雙區恆溫生態牧場（18 隻 · 孵化成長加速 35%）"
+      ? `🌟 雙區動物牧場（共 ${store.getPenCapacity()} 隻）`
       : store.hasNursery()
         ? "🌟 恆溫生態牧場（孵化・成長加速 35%）"
         : "🥚 孵蛋巢與動物牧場";
   openModal("animals", title, () => {
     const body = $("modalBody");
     const now = Date.now();
-    const nurseryActive = store.hasNursery();
+    const hasSecondPen = store.hasSecondPen();
+    if (!hasSecondPen) selectedIncubatePen = 1;
+    const nursery1 = store.hasNursery();
+    const nursery2 = store.hasNursery2();
+    const used1 = store.getPenSlotsUsed(1);
+    const cap1 = store.getPen1Capacity();
+    const used2 = store.getPenSlotsUsed(2);
+    const cap2 = store.getPen2Capacity();
     const eggsInBag = Object.values(ANIMALS).map((a) => ({ a, count: store.getTotalItemCount(`egg_${a.id}`) })).filter((x) => x.count > 0);
 
     body.innerHTML = `
-      <div class="panel-tip">${nurseryActive ? "🌟 <b>恆溫生態牧場啟用中</b>（孵化與成長加速 35%）｜" : ""}牧場空間：<b>${store.getCurrentAnimalSlotsUsed()} / ${store.getPenCapacity()}</b>。餵食農作物可加速成長（<b>最愛飼料享 1.5 倍加成</b>）；雞、鴨、羊、牛長大後可持續產出副產物！</div>
+      <div class="panel-tip">
+        ${
+          hasSecondPen
+            ? `🏡 第一牧場：<b>${used1}/${cap1}</b>${nursery1 ? "（🌟加速35%）" : ""} ｜ 🏡✨ 第二牧場：<b>${used2}/${cap2}</b>${nursery2 ? "（🌟加速35%）" : ""}。`
+            : `${nursery1 ? "🌟 <b>恆溫生態牧場啟用中</b>（孵化與成長加速 35%）｜" : ""}牧場空間：<b>${used1} / ${cap1}</b>。`
+        }
+        餵食農作物可加速成長（<b>最愛飼料享 1.5 倍加成</b>）；雞、鴨、羊、牛長大後可持續產出副產物！
+      </div>
       <div class="section-head">🪺 放入動物蛋孵化</div>
+      ${
+        hasSecondPen
+          ? `<div class="subtabs" style="margin-bottom:8px;">
+              <button type="button" class="subtab ${selectedIncubatePen === 1 ? "active" : ""}" data-pen="1">🏡 放入第一牧場 (${used1}/${cap1})</button>
+              <button type="button" class="subtab ${selectedIncubatePen === 2 ? "active" : ""}" data-pen="2">🏡✨ 放入第二牧場 (${used2}/${cap2})</button>
+            </div>`
+          : ""
+      }
       <div class="chip-row wrap">
         ${
           eggsInBag.length > 0
@@ -330,10 +354,11 @@ function openAnimalsModal() {
                 .map((egg) => {
                   const a = ANIMALS[egg.animalId];
                   const prog = store.getEggProgress(egg, now);
+                  const penTag = hasSecondPen ? `<span class="tag-boost">${egg.pen === 2 ? "第二牧場" : "第一牧場"}</span> ` : "";
                   return `
                     <div class="item-row">
                       <div>
-                        <b>${a.icon} ${a.eggName}</b>
+                        ${penTag}<b>${a.icon} ${a.eggName}</b>
                         <div class="mini-bar"><span data-egg-bar="${egg.uid}" style="width:${Math.round(prog.pct * 100)}%"></span></div>
                         <small data-egg-rem="${egg.uid}">${prog.ready ? "✨ 已準備破殼！" : `剩餘 ${formatDuration(prog.remSec)}`}</small>
                       </div>
@@ -357,10 +382,11 @@ function openAnimalsModal() {
                   const boostPct = Math.round((prog.boost || 0) * 100);
                   const fedCrop = ani.fedCropId ? CROPS[ani.fedCropId] : null;
                   const favCrop = a.favCrop ? CROPS[a.favCrop] : null;
+                  const penTag = hasSecondPen ? `<span class="tag-boost">${ani.pen === 2 ? "第二牧場" : "第一牧場"}</span> ` : "";
                   return `
                     <div class="item-row">
                       <div>
-                        <b>${a.animalIcon} ${a.name}</b>
+                        ${penTag}<b>${a.animalIcon} ${a.name}</b>
                         ${favCrop && !prog.ready ? `<span class="muted">（💖 最愛：${favCrop.icon}${favCrop.name}）</span>` : ""}
                         ${ani.fedCount > 0 ? `<span class="tag-boost">${ani.fedFav ? "💖" : fedCrop ? fedCrop.icon : "🥕"}加速 ${boostPct}%</span>` : ""}
                         <div class="mini-bar"><span data-ani-bar="${ani.uid}" style="width:${Math.round(prog.pct * 100)}%"></span></div>
@@ -385,7 +411,8 @@ function openAnimalsModal() {
       </div>
     `;
 
-    body.querySelectorAll("[data-incubate]").forEach((b) => { b.onclick = () => store.startIncubate(b.dataset.incubate); });
+    body.querySelectorAll("[data-pen]").forEach((b) => { b.onclick = () => { selectedIncubatePen = Number(b.dataset.pen); refreshActiveModal(); }; });
+    body.querySelectorAll("[data-incubate]").forEach((b) => { b.onclick = () => store.startIncubate(b.dataset.incubate, hasSecondPen ? selectedIncubatePen : 1); });
     body.querySelectorAll("[data-hatch]").forEach((b) => { b.onclick = () => store.hatchEgg(b.dataset.hatch); });
     body.querySelectorAll("[data-feed]").forEach((b) => { b.onclick = () => openFeedPrompt(b.dataset.feed); });
     body.querySelectorAll("[data-prod]").forEach((b) => { b.onclick = () => store.collectByproduct(b.dataset.prod); });
@@ -422,7 +449,7 @@ function openFeedPrompt(uid) {
           const isFav = a.favCrop === c.id;
           const effBoost = isFav ? Math.min(0.9, (c.feedBoost || 0) * 1.5) : (c.feedBoost || 0);
           const boostPct = Math.round(effBoost * 100);
-          const ranchFactor = store.hasNursery() ? 0.65 : 1;
+          const ranchFactor = (ani.pen === 2 ? store.hasNursery2() : store.hasNursery()) ? 0.65 : 1;
           const newTotalSec = a.growSec * ranchFactor * Math.max(0.1, 1 - effBoost);
           const afterRemSec = Math.max(0, newTotalSec - elapsedSec);
           const afterLabel = afterRemSec <= 0 ? "✨ 立即長大！" : `剩餘 ${formatDuration(afterRemSec)}`;
@@ -674,8 +701,7 @@ window.addEventListener("DOMContentLoaded", () => {
   let lastReadySig = "";
   setInterval(() => {
     const now = Date.now();
-    const unlocked = store.getUnlockedPlotCount();
-    const readyPlots = store.camp.plots.slice(0, unlocked).map((p) => (p.cropId && store.getPlotProgress(p, now).state === "ready" ? p.index : -1)).filter((x) => x >= 0);
+    const readyPlots = store.camp.plots.filter((p) => store.isPlotUnlocked(p.index) && p.cropId && store.getPlotProgress(p, now).state === "ready").map((p) => p.index);
     const readyEggs = store.camp.incubators.filter((e) => store.getEggProgress(e, now).ready).map((e) => e.uid);
     const readyAnis = store.camp.animals.filter((a) => store.getAnimalProgress(a, now).ready).map((a) => a.uid);
     const readyProds = store.camp.animals.filter((a) => store.getByproductProgress(a, now)?.ready).map((a) => a.uid);
@@ -688,7 +714,8 @@ window.addEventListener("DOMContentLoaded", () => {
     }
 
     if (activeModal && activeModal.type === "farm") {
-      for (let i = 0; i < unlocked; i++) {
+      for (let i = 0; i < 24; i++) {
+        if (!store.isPlotUnlocked(i)) continue;
         const p = store.camp.plots[i];
         if (!p || !p.cropId) continue;
         const prog = store.getPlotProgress(p, now);

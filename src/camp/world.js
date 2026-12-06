@@ -1647,9 +1647,9 @@ export class CampWorld {
       this.plotMeshes.push({ slotGroup, soil, cropHolder, index: 12 + i });
     }
 
-    const gh2 = this.greenhouseGroup.clone();
-    gh2.visible = true;
-    this.secondFarmGroup.add(gh2);
+    this.secondGreenhouseGroup = this.greenhouseGroup.clone();
+    this.secondGreenhouseGroup.visible = false;
+    this.secondFarmGroup.add(this.secondGreenhouseGroup);
     this.secondFarmGroup.visible = false;
     this.islandGroup.add(this.secondFarmGroup);
   }
@@ -2073,6 +2073,7 @@ export class CampWorld {
     spTrough.position.set(-(spHW - 0.65), 0, spHD - 0.5);
     this.secondPastureGroup.add(spTrough);
 
+    this.secondPastureNurseryGroup = new THREE.Group();
     const spCrystal = new THREE.Mesh(
       new THREE.OctahedronGeometry(0.15, 0),
       stdMat(0xf59e0b, 0.2, 0.3, { emissive: 0xfbbf24, emissiveIntensity: 1.4 })
@@ -2080,7 +2081,9 @@ export class CampWorld {
     spCrystal.position.set(-(spHW - 0.65), 1.35, -(spHD - 0.65));
     const spCrystalPost = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.2, 0.1), spFenceM);
     spCrystalPost.position.set(-(spHW - 0.65), 0.6, -(spHD - 0.65));
-    this.secondPastureGroup.add(spCrystalPost, spCrystal);
+    this.secondPastureNurseryGroup.add(spCrystalPost, spCrystal);
+    this.secondPastureNurseryGroup.visible = false;
+    this.secondPastureGroup.add(this.secondPastureNurseryGroup);
 
     this.secondPastureAnimalsGroup = new THREE.Group();
     this.secondPastureGroup.add(this.secondPastureAnimalsGroup);
@@ -2353,15 +2356,15 @@ export class CampWorld {
     if (this.kitchenGroup) this.kitchenGroup.visible = this.store.hasUpgrade("kitchen");
     if (this.greenhouseGroup) this.greenhouseGroup.visible = this.store.hasGreenhouse();
     if (this.secondFarmGroup) this.secondFarmGroup.visible = this.store.hasSecondFarm();
+    if (this.secondGreenhouseGroup) this.secondGreenhouseGroup.visible = this.store.hasGreenhouse2();
 
     Object.entries(this.tentFurnMeshes).forEach(([id, mesh]) => {
       if (mesh) mesh.visible = camp.placedFurniture.includes(id);
     });
 
-    const unlocked = this.store.getUnlockedPlotCount();
     this.plotMeshes.forEach((pm) => {
       if (pm.index >= 12 && !this.store.hasSecondFarm()) return;
-      const isUnlocked = pm.index < unlocked;
+      const isUnlocked = this.store.isPlotUnlocked(pm.index);
       const plot = camp.plots[pm.index];
       pm.soil.material.color.setHex(!isUnlocked ? 0x4b5563 : plot.watered ? 0x4b2f1c : 0x6b4428);
 
@@ -2437,6 +2440,7 @@ export class CampWorld {
     if (this.pastureNurseryGroup) this.pastureNurseryGroup.visible = this.store.hasNursery();
     const hasSecondPen = this.store.hasSecondPen();
     if (this.secondPastureGroup) this.secondPastureGroup.visible = hasSecondPen;
+    if (this.secondPastureNurseryGroup) this.secondPastureNurseryGroup.visible = this.store.hasNursery2();
 
     while (this.animalsGroup.children.length) this.animalsGroup.remove(this.animalsGroup.children[0]);
     if (this.secondPastureAnimalsGroup) {
@@ -2460,7 +2464,7 @@ export class CampWorld {
       const prog = this.store.getAnimalProgress(ani, now);
       const prod = this.store.getByproductProgress(ani, now);
       const mesh = buildAnimalMesh(ani.animalId, prog.ready);
-      const useSecond = hasSecondPen && this.secondPastureAnimalsGroup && i % 2 === 1;
+      const useSecond = hasSecondPen && this.secondPastureAnimalsGroup && ani.pen === 2;
       const targetGroup = useSecond ? this.secondPastureAnimalsGroup : this.animalsGroup;
       const bounds = useSecond ? spb : pb;
       const slotList = useSecond ? slots2 : slots1;
@@ -2495,7 +2499,7 @@ export class CampWorld {
       });
     });
 
-    const readyCrops = camp.plots.slice(0, unlocked).filter((p) => p.cropId && this.store.getPlotProgress(p, now).state === "ready").length;
+    const readyCrops = camp.plots.filter((p) => this.store.isPlotUnlocked(p.index) && p.cropId && this.store.getPlotProgress(p, now).state === "ready").length;
     const readyEggs = camp.incubators.filter((e) => this.store.getEggProgress(e, now).ready).length;
     const readyAnimals = camp.animals.filter((a) => this.store.getAnimalProgress(a, now).ready).length;
     const readyByproducts = camp.animals.filter((a) => this.store.getByproductProgress(a, now)?.ready).length;

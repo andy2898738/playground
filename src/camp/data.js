@@ -103,12 +103,18 @@ export const UPGRADES = [
   { id: "kitchen", name: "解鎖料理台與鑄鐵鍋", icon: "🍲", price: 450, desc: "在營火旁架設料理台，解鎖高價湯品、烤鴨、牛排與複合豪華料理！" },
   { id: "farm_9", name: "擴充農地（6 → 9 格）", icon: "🌾", price: 500, desc: "開墾更多肥沃土地，一次種植 9 格作物。" },
   { id: "farm_12", name: "擴充農地（9 → 12 格）", icon: "🌻", price: 1200, requires: "farm_9", desc: "解鎖全部 12 格黃金農地，打造高效農場。" },
-  { id: "farm_greenhouse", name: "晉級溫室農田（全作物加速 35%）", icon: "🌿", price: 2800, requires: "farm_12", desc: "為 12 格農地搭設恆溫玻璃溫室，所有作物成長加速 35%（可與澆水疊加）！" },
-  { id: "farm_second", name: "開闢第二農田（12 → 24 格）", icon: "🌾✨", price: 5000, requires: "farm_greenhouse", desc: "在空島北側開闢第二座 12 格溫室農田，總耕作面積翻倍至 24 格！" },
-  { id: "pen_6", name: "擴充動物圍欄（3 → 6 隻）", icon: "🏡", price: 750, desc: "擴大牧場圍欄與設施，同時孵化與飼養最多 6 隻動物。" },
-  { id: "pen_9", name: "晉級大型牧場（6 → 9 隻）", icon: "🌾🏡", price: 1800, requires: "pen_6", desc: "大幅擴建牧場草地與圍欄空間，最多同時飼養 9 隻動物！" },
-  { id: "pen_nursery", name: "晉級恆溫生態牧場（孵化・成長加速 35%）", icon: "🌟", price: 3500, requires: "pen_9", desc: "搭設恆溫孵蛋育幼棚與自動營養飼槽，所有動物孵化與成長速度提升 35%（可與餵食作物疊加）！" },
-  { id: "pen_second", name: "擴建第二牧場（9 → 18 隻）", icon: "🏡✨", price: 6000, requires: "pen_nursery", desc: "在空島南側草地擴建第二座恆溫牧場，動物飼養上限翻倍至 18 隻！" },
+  { id: "farm_greenhouse", name: "晉級溫室農田（第一農田加速 35%）", icon: "🌿", price: 2800, requires: "farm_12", desc: "為第一農田搭設恆溫玻璃溫室，第一農田作物成長加速 35%（可與澆水疊加）！" },
+  { id: "farm2_unlock", name: "開闢第二農田（解鎖 6 格）", icon: "🌾✨", price: 1500, desc: "在空島北側獨立開闢第二座農田，額外獲得 6 格可耕作土地（與第一農田互不影響）！" },
+  { id: "farm2_9", name: "擴充第二農田（6 → 9 格）", icon: "🌾", price: 2200, requires: "farm2_unlock", desc: "開墾第二農田更多肥沃土地，擴充至 9 格作物。" },
+  { id: "farm2_12", name: "擴充第二農田（9 → 12 格）", icon: "🌻", price: 3200, requires: "farm2_9", desc: "解鎖第二農田全部 12 格黃金農地。" },
+  { id: "farm2_greenhouse", name: "晉級第二溫室農田（第二農田加速 35%）", icon: "🌿✨", price: 4500, requires: "farm2_12", desc: "為第二農田搭設恆溫玻璃溫室，第二農田作物成長加速 35%（可與澆水疊加）！" },
+  { id: "pen_6", name: "擴充動物圍欄（3 → 6 隻）", icon: "🏡", price: 750, desc: "擴大第一牧場圍欄與設施，同時孵化與飼養最多 6 隻動物。" },
+  { id: "pen_9", name: "晉級大型牧場（6 → 9 隻）", icon: "🌾🏡", price: 1800, requires: "pen_6", desc: "大幅擴建第一牧場草地與圍欄空間，最多同時飼養 9 隻動物！" },
+  { id: "pen_nursery", name: "晉級恆溫生態牧場（第一牧場加速 35%）", icon: "🌟", price: 3500, requires: "pen_9", desc: "為第一牧場搭設恆溫育幼棚，第一牧場動物孵化與成長速度提升 35%！" },
+  { id: "pen2_unlock", name: "擴建第二牧場（解鎖 3 隻）", icon: "🏡✨", price: 2000, desc: "在空島南側草地獨立擴建第二座牧場，額外獲得 3 隻動物飼養空間（與第一牧場互不影響）！" },
+  { id: "pen2_6", name: "擴充第二牧場圍欄（3 → 6 隻）", icon: "🏡", price: 2800, requires: "pen2_unlock", desc: "擴大第二牧場圍欄與設施，第二牧場可飼養最多 6 隻動物。" },
+  { id: "pen2_9", name: "晉級第二大型牧場（6 → 9 隻）", icon: "🌾🏡", price: 4000, requires: "pen2_6", desc: "擴建第二牧場草地空間，第二牧場最多同時飼養 9 隻動物！" },
+  { id: "pen2_nursery", name: "晉級第二恆溫牧場（第二牧場加速 35%）", icon: "🌟✨", price: 5500, requires: "pen2_9", desc: "為第二牧場搭設恆溫育幼設施，第二牧場動物孵化與成長速度提升 35%！" },
   { id: "chest_40", name: "升級帳篷儲物箱（20 → 40 格）", icon: "📦", price: 350, desc: "擴充帳篷內的儲物箱容量，囤積更多珍貴食材與料理。" },
   { id: "chest_60", name: "擴建大型儲物箱（40 → 60 格）", icon: "📦", price: 800, requires: "chest_40", desc: "加裝雙層實木儲物櫃，容量提升至 60 格。" },
   { id: "chest_80", name: "升級豪華儲物庫（60 → 80 格）", icon: "🗄️", price: 1500, requires: "chest_60", desc: "打造分類保鮮儲物庫，輕鬆存放 80 件物資。" },
@@ -117,8 +123,10 @@ export const UPGRADES = [
 
 export const UPGRADE_GROUPS = [
   { id: "kitchen_group", name: "料理台與鑄鐵鍋", icon: "🍲", steps: ["kitchen"] },
-  { id: "farm_group", name: "農地擴充與溫室", icon: "🌾", steps: ["farm_9", "farm_12", "farm_greenhouse", "farm_second"] },
-  { id: "pen_group", name: "牧場擴建與恆溫育幼", icon: "🏡", steps: ["pen_6", "pen_9", "pen_nursery", "pen_second"] },
+  { id: "farm_group", name: "第一農田擴充與溫室", icon: "🌾", steps: ["farm_9", "farm_12", "farm_greenhouse"] },
+  { id: "farm2_group", name: "第二農田開發與溫室", icon: "🌾✨", steps: ["farm2_unlock", "farm2_9", "farm2_12", "farm2_greenhouse"] },
+  { id: "pen_group", name: "第一牧場擴建與恆溫", icon: "🏡", steps: ["pen_6", "pen_9", "pen_nursery"] },
+  { id: "pen2_group", name: "第二牧場開發與恆溫", icon: "🏡✨", steps: ["pen2_unlock", "pen2_6", "pen2_9", "pen2_nursery"] },
   { id: "chest_group", name: "帳篷儲物箱擴容", icon: "📦", steps: ["chest_40", "chest_60", "chest_80", "chest_100"] }
 ];
 

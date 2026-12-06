@@ -220,20 +220,37 @@ export class CampStore {
   }
 
   hasUpgrade(id) { return this.camp.upgrades.includes(id); }
-  hasSecondFarm() { return this.hasUpgrade("farm_second"); }
-  hasSecondPen() { return this.hasUpgrade("pen_second"); }
-  getUnlockedPlotCount() {
-    if (this.hasUpgrade("farm_second")) return 24;
+  hasSecondFarm() { return this.hasUpgrade("farm2_unlock"); }
+  hasSecondPen() { return this.hasUpgrade("pen2_unlock"); }
+  getFarm1UnlockedCount() {
     if (this.hasUpgrade("farm_12")) return 12;
     if (this.hasUpgrade("farm_9")) return 9;
     return 6;
   }
-  getPenCapacity() {
-    if (this.hasUpgrade("pen_second")) return 18;
+  getFarm2UnlockedCount() {
+    if (!this.hasSecondFarm()) return 0;
+    if (this.hasUpgrade("farm2_12")) return 12;
+    if (this.hasUpgrade("farm2_9")) return 9;
+    return 6;
+  }
+  isPlotUnlocked(plotIndex) {
+    if (plotIndex >= 0 && plotIndex < 12) return plotIndex < this.getFarm1UnlockedCount();
+    if (plotIndex >= 12 && plotIndex < 24) return (plotIndex - 12) < this.getFarm2UnlockedCount();
+    return false;
+  }
+  getUnlockedPlotCount() { return this.getFarm1UnlockedCount() + this.getFarm2UnlockedCount(); }
+  getPen1Capacity() {
     if (this.hasUpgrade("pen_9")) return 9;
     if (this.hasUpgrade("pen_6")) return 6;
     return 3;
   }
+  getPen2Capacity() {
+    if (!this.hasSecondPen()) return 0;
+    if (this.hasUpgrade("pen2_9")) return 9;
+    if (this.hasUpgrade("pen2_6")) return 6;
+    return 3;
+  }
+  getPenCapacity() { return this.getPen1Capacity() + this.getPen2Capacity(); }
   getChestCapacity() {
     if (this.hasUpgrade("chest_100")) return 100;
     if (this.hasUpgrade("chest_80")) return 80;
@@ -321,14 +338,17 @@ export class CampStore {
   }
 
   hasGreenhouse() { return this.hasUpgrade("farm_greenhouse"); }
+  hasGreenhouse2() { return this.hasUpgrade("farm2_greenhouse"); }
   hasNursery() { return this.hasUpgrade("pen_nursery"); }
+  hasNursery2() { return this.hasUpgrade("pen2_nursery"); }
 
   // ---- 農地操作 ----
   getPlotProgress(plot, now = Date.now()) {
     if (!plot || !plot.cropId) return { state: "empty", pct: 0, remSec: 0 };
     const crop = CROPS[plot.cropId];
+    const hasGH = plot.index >= 12 ? this.hasGreenhouse2() : this.hasGreenhouse();
     let factor = 1;
-    if (this.hasGreenhouse()) factor *= 0.65;
+    if (hasGH) factor *= 0.65;
     if (plot.watered) factor *= 0.8;
     const effectiveGrowSec = crop.growSec * factor;
     const elapsedSec = Math.max(0, (now - plot.plantedAt) / 1000);
@@ -337,7 +357,7 @@ export class CampStore {
   }
 
   plantPlot(plotIndex, cropId) {
-    if (plotIndex >= this.getUnlockedPlotCount()) return false;
+    if (!this.isPlotUnlocked(plotIndex)) return false;
     const plot = this.camp.plots[plotIndex];
     const crop = CROPS[cropId];
     if (!plot || !crop || plot.cropId) return false;
@@ -389,7 +409,8 @@ export class CampStore {
   harvestAllReady() {
     let count = 0;
     const now = Date.now();
-    for (let i = 0; i < this.getUnlockedPlotCount(); i++) {
+    for (let i = 0; i < 24; i++) {
+      if (!this.isPlotUnlocked(i)) continue;
       const p = this.camp.plots[i];
       if (p.cropId && this.getPlotProgress(p, now).state === "ready") {
         this.addItem("bag", `crop_${CROPS[p.cropId].id}`, 1);
@@ -443,26 +464,39 @@ export class CampStore {
 
   // ---- 動物系統 ----
   getCurrentAnimalSlotsUsed() { return this.camp.incubators.length + this.camp.animals.length; }
+  getPenSlotsUsed(pen = 1) {
+    const match = (x) => (x.pen === 2 ? 2 : 1) === pen;
+    return this.camp.incubators.filter(match).length + this.camp.animals.filter(match).length;
+  }
 
-  startIncubate(animalId) {
+  startIncubate(animalId, targetPen = null) {
     const animal = ANIMALS[animalId];
     if (!animal) return false;
-    if (this.getCurrentAnimalSlotsUsed() >= this.getPenCapacity()) {
-      this.toast(`🏡 牧場已滿（上限 ${this.getPenCapacity()} 隻），請先收成或擴充圍欄！`);
+    let pen = targetPen === 2 ? 2 : targetPen === 1 ? 1 : null;
+    if (!pen) {
+      if (this.getPenSlotsUsed(1) < this.getPen1Capacity()) pen = 1;
+      else if (this.hasSecondPen() && this.getPenSlotsUsed(2) < this.getPen2Capacity()) pen = 2;
+      else pen = 1;
+    }
+    if (pen === 2 && !this.hasSecondPen()) return false;
+    const cap = pen === 2 ? this.getPen2Capacity() : this.getPen1Capacity();
+    if (this.getPenSlotsUsed(pen) >= cap) {
+      this.toast(`🏡 第${pen === 2 ? "二" : "一"}牧場已滿（上限 ${cap} 隻），請先收成或擴充圍欄！`);
       return false;
     }
     const eggId = `egg_${animalId}`;
     if (this.getTotalItemCount(eggId) <= 0) return false;
     this.consumeItem(eggId, 1);
-    this.camp.incubators.push({ uid: `egg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, animalId, startAt: Date.now() });
+    this.camp.incubators.push({ uid: `egg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, animalId, pen, startAt: Date.now() });
     this.persist(`放入孵化：${animal.eggName}`);
-    this.toast(`🪺 已將 ${animal.eggName} 放進孵蛋巢！`);
+    this.toast(`🪺 已將 ${animal.eggName} 放進第${pen === 2 ? "二" : "一"}牧場孵蛋巢！`);
     return true;
   }
 
   getEggProgress(egg, now = Date.now()) {
     const a = ANIMALS[egg.animalId];
-    const factor = this.hasNursery() ? 0.65 : 1;
+    const hasNursery = egg.pen === 2 ? this.hasNursery2() : this.hasNursery();
+    const factor = hasNursery ? 0.65 : 1;
     const effectiveHatchSec = a.hatchSec * factor;
     const elapsed = Math.max(0, (now - egg.startAt) / 1000);
     const pct = Math.min(1, elapsed / effectiveHatchSec);
@@ -475,17 +509,19 @@ export class CampStore {
     const egg = this.camp.incubators[idx];
     if (!this.getEggProgress(egg).ready) return false;
     const a = ANIMALS[egg.animalId];
+    const pen = egg.pen === 2 ? 2 : 1;
     this.camp.incubators.splice(idx, 1);
-    this.camp.animals.push({ uid: `ani_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, animalId: egg.animalId, bornAt: Date.now(), fedCount: 0 });
+    this.camp.animals.push({ uid: `ani_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, animalId: egg.animalId, pen, bornAt: Date.now(), fedCount: 0 });
     this.persist(`孵化 ${a.name}`);
-    this.toast(`🐣 破殼啦！可愛的 ${a.animalIcon} ${a.name} 進入圍欄了！`);
+    this.toast(`🐣 破殼啦！可愛的 ${a.animalIcon} ${a.name} 進入第${pen === 2 ? "二" : "一"}牧場圍欄了！`);
     return true;
   }
 
   getAnimalProgress(ani, now = Date.now()) {
     const a = ANIMALS[ani.animalId];
     const boost = typeof ani.fedBoost === "number" ? ani.fedBoost : (ani.fedCount > 0 ? 0.5 : 0);
-    const ranchFactor = this.hasNursery() ? 0.65 : 1;
+    const hasNursery = ani.pen === 2 ? this.hasNursery2() : this.hasNursery();
+    const ranchFactor = hasNursery ? 0.65 : 1;
     const feedFactor = boost > 0 ? Math.max(0.1, 1 - boost) : 1;
     const effectiveGrowSec = a.growSec * ranchFactor * feedFactor;
     const elapsed = Math.max(0, (now - ani.bornAt) / 1000);
