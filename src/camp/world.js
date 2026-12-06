@@ -2499,9 +2499,14 @@ export class CampWorld {
       const d = Math.hypot(dx, dz);
       const { headGroup, tail, statusSprite } = act.mesh.userData;
       if (d > 0.12) {
-        act.mesh.position.x += (dx / d) * dt * 0.78;
-        act.mesh.position.z += (dz / d) * dt * 0.78;
-        act.mesh.rotation.y = Math.atan2(dx, dz);
+        const step = Math.min(d, dt * 0.78);
+        act.mesh.position.x += (dx / d) * step;
+        act.mesh.position.z += (dz / d) * step;
+        const desiredYaw = Math.atan2(dx, dz);
+        let diff = desiredYaw - act.mesh.rotation.y;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        act.mesh.rotation.y += diff * Math.min(1, dt * 8);
         act.mesh.position.y = 0.08 + Math.abs(Math.sin(this.elapsed * 7 + idx)) * 0.06;
         if (headGroup) {
           headGroup.rotation.x = Math.sin(this.elapsed * 7 + idx) * 0.08;
@@ -2552,6 +2557,16 @@ export class CampWorld {
           a.mesh.position.z -= nz * push;
           b.mesh.position.x += nx * push;
           b.mesh.position.z += nz * push;
+          if (Math.hypot(a.target.x - b.mesh.position.x, a.target.z - b.mesh.position.z) < minSep ||
+              Math.hypot(a.target.x - a.mesh.position.x, a.target.z - a.mesh.position.z) < 0.35) {
+            a.target.set(a.mesh.position.x, 0.08, a.mesh.position.z);
+            a.wait = Math.max(a.wait, 1.2 + Math.random() * 1.5);
+          }
+          if (Math.hypot(b.target.x - a.mesh.position.x, b.target.z - a.mesh.position.z) < minSep ||
+              Math.hypot(b.target.x - b.mesh.position.x, b.target.z - b.mesh.position.z) < 0.35) {
+            b.target.set(b.mesh.position.x, 0.08, b.mesh.position.z);
+            b.wait = Math.max(b.wait, 1.2 + Math.random() * 1.5);
+          }
         }
       }
     }
@@ -2566,6 +2581,8 @@ export class CampWorld {
         act.mesh.position.x = -1.05 + (ndx / nd) * nestMin;
         act.mesh.position.z = -0.85 + (ndz / nd) * nestMin;
       }
+      act.target.x = THREE.MathUtils.clamp(act.target.x, pb.minX, pb.maxX);
+      act.target.z = THREE.MathUtils.clamp(act.target.z, pb.minZ, pb.maxZ);
     });
   }
 
