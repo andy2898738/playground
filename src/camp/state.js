@@ -229,6 +229,20 @@ export class CampStore {
   getChestCapacity() { return this.hasUpgrade("chest_40") ? 40 : 20; }
   getTotalChestCount() { return Object.values(this.camp.chest).reduce((a, b) => a + (Number(b) || 0), 0); }
 
+  getTotalItemCount(itemId) {
+    return (this.camp.bag[itemId] || 0) + (this.camp.chest[itemId] || 0);
+  }
+
+  consumeItem(itemId, qty = 1) {
+    if (qty <= 0 || this.getTotalItemCount(itemId) < qty) return false;
+    const inBag = this.camp.bag[itemId] || 0;
+    const fromBag = Math.min(inBag, qty);
+    const fromChest = qty - fromBag;
+    if (fromBag > 0) this.addItem("bag", itemId, -fromBag);
+    if (fromChest > 0) this.addItem("chest", itemId, -fromChest);
+    return true;
+  }
+
   addItem(target, itemId, qty = 1) {
     const bag = target === "chest" ? this.camp.chest : this.camp.bag;
     bag[itemId] = (bag[itemId] || 0) + qty;
@@ -314,8 +328,8 @@ export class CampStore {
     if (!plot || !crop || plot.cropId) return false;
 
     const seedId = `seed_${cropId}`;
-    if ((this.camp.bag[seedId] || 0) > 0) {
-      this.addItem("bag", seedId, -1);
+    if (this.getTotalItemCount(seedId) > 0) {
+      this.consumeItem(seedId, 1);
     } else if (crop.seedPrice === 0) {
       // 免費地瓜苗
     } else if (this.coins >= crop.seedPrice) {
@@ -383,7 +397,7 @@ export class CampStore {
   // ---- 營火與料理 ----
   canCook(recipe) {
     if (recipe.station === "kitchen" && !this.hasUpgrade("kitchen")) return false;
-    return Object.entries(recipe.ingredients).every(([itemId, need]) => (this.camp.bag[itemId] || 0) >= need);
+    return Object.entries(recipe.ingredients).every(([itemId, need]) => this.getTotalItemCount(itemId) >= need);
   }
 
   cookRecipe(recipeId, perfectBonus = false) {
@@ -394,10 +408,10 @@ export class CampStore {
       return false;
     }
     if (!this.canCook(recipe)) {
-      this.toast("🧺 背包食材不足（若放在儲物箱請先取出）");
+      this.toast("🧺 食材不足，快去農地或牧場採收吧！");
       return false;
     }
-    Object.entries(recipe.ingredients).forEach(([itemId, need]) => this.addItem("bag", itemId, -need));
+    Object.entries(recipe.ingredients).forEach(([itemId, need]) => this.consumeItem(itemId, need));
     this.addItem("bag", recipe.id, 1);
     this.camp.stats.cookedDishes += 1;
     if (perfectBonus) {
@@ -422,8 +436,8 @@ export class CampStore {
       return false;
     }
     const eggId = `egg_${animalId}`;
-    if ((this.camp.bag[eggId] || 0) <= 0) return false;
-    this.addItem("bag", eggId, -1);
+    if (this.getTotalItemCount(eggId) <= 0) return false;
+    this.consumeItem(eggId, 1);
     this.camp.incubators.push({ uid: `egg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, animalId, startAt: Date.now() });
     this.persist(`放入孵化：${animal.eggName}`);
     this.toast(`🪺 已將 ${animal.eggName} 放進孵蛋巢！`);
@@ -465,14 +479,14 @@ export class CampStore {
     let cropItemId = null;
     if (cropId) {
       const candidate = cropId.startsWith("crop_") ? cropId : `crop_${cropId}`;
-      if ((this.camp.bag[candidate] || 0) > 0 && ITEMS[candidate]?.category === "crop") {
+      if (this.getTotalItemCount(candidate) > 0 && ITEMS[candidate]?.category === "crop") {
         cropItemId = candidate;
       }
     } else {
-      cropItemId = Object.keys(this.camp.bag).find((k) => k.startsWith("crop_") && this.camp.bag[k] > 0 && ITEMS[k]?.category === "crop");
+      cropItemId = Object.keys(ITEMS).find((k) => k.startsWith("crop_") && ITEMS[k]?.category === "crop" && this.getTotalItemCount(k) > 0);
     }
     if (!cropItemId) {
-      this.toast("🌱 背包沒有農作物可以餵食，先收成一些作物吧！");
+      this.toast("🌱 背包與儲物箱都沒有農作物可以餵食，先收成一些作物吧！");
       return false;
     }
     const a = ANIMALS[ani.animalId];
@@ -481,7 +495,7 @@ export class CampStore {
     const isFav = Boolean(crop && a?.favCrop === crop.id);
     const boost = isFav ? Math.min(0.9, baseBoost * 1.5) : baseBoost;
     const boostPct = Math.round(boost * 100);
-    this.addItem("bag", cropItemId, -1);
+    this.consumeItem(cropItemId, 1);
     ani.fedCount = 1;
     ani.fedCropId = crop?.id || null;
     ani.fedBoost = boost;

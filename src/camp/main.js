@@ -117,7 +117,7 @@ function openFarmModal() {
 
     const seedPickerHtml = Object.values(CROPS)
       .map((c) => {
-        const have = store.camp.bag[`seed_${c.id}`] || 0;
+        const have = store.getTotalItemCount(`seed_${c.id}`);
         const priceLabel = c.seedPrice === 0 ? "免費無限" : have > 0 ? `庫存 ${have}` : `💰${c.seedPrice}`;
         const displayGrowSec = hasGreenhouse ? c.growSec * 0.65 : c.growSec;
         return `
@@ -256,7 +256,7 @@ function openCampfireModal() {
         ${recipes
           .map((r) => {
             const ingText = Object.entries(r.ingredients)
-              .map(([id, n]) => `<span class="${(store.camp.bag[id] || 0) >= n ? "ok" : "lack"}">${ITEMS[id].icon}${ITEMS[id].name} ${store.camp.bag[id] || 0}/${n}</span>`)
+              .map(([id, n]) => `<span class="${store.getTotalItemCount(id) >= n ? "ok" : "lack"}">${ITEMS[id].icon}${ITEMS[id].name} ${store.getTotalItemCount(id)}/${n}</span>`)
               .join(" ＋ ");
             const ok = store.canCook(r);
             return `
@@ -292,7 +292,7 @@ function openAnimalsModal() {
   openModal("animals", "🥚 孵蛋巢與動物牧場", () => {
     const body = $("modalBody");
     const now = Date.now();
-    const eggsInBag = Object.values(ANIMALS).map((a) => ({ a, count: store.camp.bag[`egg_${a.id}`] || 0 })).filter((x) => x.count > 0);
+    const eggsInBag = Object.values(ANIMALS).map((a) => ({ a, count: store.getTotalItemCount(`egg_${a.id}`) })).filter((x) => x.count > 0);
 
     body.innerHTML = `
       <div class="panel-tip">牧場空間：<b>${store.getCurrentAnimalSlotsUsed()} / ${store.getPenCapacity()}</b>。餵食農作物可加速成長（<b>最愛飼料享 1.5 倍加成</b>）；雞、鴨、羊、牛長大後可持續產出副產物！</div>
@@ -383,9 +383,9 @@ function openFeedPrompt(uid) {
   const prog = store.getAnimalProgress(ani, now);
   if (prog.ready) return;
 
-  const availableCrops = Object.values(CROPS).filter((c) => (store.camp.bag[`crop_${c.id}`] || 0) > 0);
+  const availableCrops = Object.values(CROPS).filter((c) => store.getTotalItemCount(`crop_${c.id}`) > 0);
   if (availableCrops.length === 0) {
-    store.toast("🌱 背包沒有農作物可以餵食，先收成一些作物吧！");
+    store.toast("🌱 背包與儲物箱都沒有農作物可以餵食，先收成一些作物吧！");
     return;
   }
 
@@ -401,7 +401,7 @@ function openFeedPrompt(uid) {
     <div class="card-list">
       ${availableCrops
         .map((c) => {
-          const qty = store.camp.bag[`crop_${c.id}`] || 0;
+          const qty = store.getTotalItemCount(`crop_${c.id}`);
           const isFav = a.favCrop === c.id;
           const effBoost = isFav ? Math.min(0.9, (c.feedBoost || 0) * 1.5) : (c.feedBoost || 0);
           const boostPct = Math.round(effBoost * 100);
