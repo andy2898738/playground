@@ -900,20 +900,20 @@ export class CampWorld {
         if (Math.hypot(x - sx, z - sz) < 0.92) return false;
       }
       for (const [fx, fz] of placedFlora) {
-        if (Math.hypot(x - fx, z - fz) < 0.72) return false;
+        if (Math.hypot(x - fx, z - fz) < 0.52) return false;
       }
       return true;
     };
 
-    const bladeGeo = new THREE.ConeGeometry(0.042, 0.3, 4);
-    bladeGeo.translate(0, 0.14, 0);
+    const bladeGeo = new THREE.ConeGeometry(0.045, 0.32, 4);
+    bladeGeo.translate(0, 0.15, 0);
     const blossomGeo = new THREE.DodecahedronGeometry(0.065, 0);
 
-    for (let i = 0; i < 160 && placedFlora.length < 36; i++) {
+    for (let i = 0; i < 420 && placedFlora.length < 72; i++) {
       const rx = (Math.sin(i * 12.9898 + 1.7) * 43758.5453) % 1;
       const rz = (Math.sin(i * 78.233 + 3.1) * 19283.13) % 1;
-      const fx = ((rx + 1) % 1 - 0.5) * 17.2;
-      const fz = ((rz + 1) % 1 - 0.5) * 17.2;
+      const fx = ((rx + 1) % 1 - 0.5) * 17.6;
+      const fz = ((rz + 1) % 1 - 0.5) * 17.6;
       if (!isClearForFlora(fx, fz)) continue;
 
       placedFlora.push([fx, fz]);
@@ -921,19 +921,19 @@ export class CampWorld {
       const baseY = getGrassHeight(fx, fz);
       fg.position.set(fx, baseY - 0.02, fz);
 
-      const blades = 3 + (i % 2);
+      const blades = 4 + (i % 3);
       for (let b = 0; b < blades; b++) {
         const ba = (b / blades) * Math.PI * 2 + i * 0.4;
         const blade = new THREE.Mesh(bladeGeo, b % 2 === 0 ? grassBladeMatA : grassBladeMatB);
-        blade.position.set(Math.cos(ba) * 0.05, 0, Math.sin(ba) * 0.05);
-        blade.rotation.z = Math.cos(ba) * 0.24;
-        blade.rotation.x = Math.sin(ba) * 0.24;
-        blade.scale.set(1, 0.8 + ((i + b) % 3) * 0.22, 1);
+        blade.position.set(Math.cos(ba) * 0.06, 0, Math.sin(ba) * 0.06);
+        blade.rotation.z = Math.cos(ba) * 0.26;
+        blade.rotation.x = Math.sin(ba) * 0.26;
+        blade.scale.set(1, 0.8 + ((i + b) % 3) * 0.24, 1);
         fg.add(blade);
       }
 
-      if (i % 5 !== 0) {
-        const stems = i % 3 === 0 ? 2 : 1;
+      if (i % 3 === 0) {
+        const stems = i % 6 === 0 ? 2 : 1;
         for (let s = 0; s < stems; s++) {
           const sa = s * 2.2 + i;
           const stem = new THREE.Mesh(bladeGeo, grassBladeMatA);
@@ -942,7 +942,7 @@ export class CampWorld {
           stem.rotation.z = Math.cos(sa) * 0.14;
           const bloom = new THREE.Mesh(blossomGeo, flowerMats[(i + s) % flowerMats.length]);
           bloom.scale.set(1.1, 0.65, 1.1);
-          bloom.position.set(Math.cos(sa) * 0.03, 0.31, Math.sin(sa) * 0.06);
+          bloom.position.set(Math.cos(sa) * 0.03, 0.32, Math.sin(sa) * 0.06);
           fg.add(stem, bloom);
         }
       }
