@@ -921,10 +921,17 @@ export class CampWorld {
       [-2.3, 2.6], [-3.2, 3.0],
       [2.1, 2.7], [3.5, 3.2]
     ];
+    const secondFarmPathPts = [
+      [2.85, -5.25], [2.95, -6.1]
+    ];
+    const secondPasturePathPts = [
+      [1.3, 4.1], [2.0, 4.9], [2.45, 5.8], [2.85, 6.7]
+    ];
     this.getGrassHeight = getGrassHeight;
     this.pasturePathStones = [];
+    this.secondPasturePathStones = [];
     const stepStoneMat = stdMat(0xbac6d4, 0.88, 0.04, { map: TEX.rock });
-    pathPts.forEach(([x, z], idx) => {
+    const makeSteppingStone = (x, z, idx) => {
       const rTop = 0.4 + (idx % 2) * 0.07;
       const rBot = 0.56 + (idx % 2) * 0.08;
       const sGeo = new THREE.CylinderGeometry(rTop, rBot, 0.18, 9, 2);
@@ -952,9 +959,30 @@ export class CampWorld {
       stone.rotation.y = idx * 0.85;
       stone.castShadow = true;
       stone.receiveShadow = true;
+      return stone;
+    };
+
+    pathPts.forEach(([x, z], idx) => {
+      const stone = makeSteppingStone(x, z, idx);
       this.islandGroup.add(stone);
       if (idx === 6 || idx === 7) this.pasturePathStones.push(stone);
     });
+
+    this.secondFarmPathGroup = new THREE.Group();
+    secondFarmPathPts.forEach(([x, z], idx) => {
+      this.secondFarmPathGroup.add(makeSteppingStone(x, z, 20 + idx));
+    });
+    this.secondFarmPathGroup.visible = false;
+    this.islandGroup.add(this.secondFarmPathGroup);
+
+    this.secondPasturePathGroup = new THREE.Group();
+    secondPasturePathPts.forEach(([x, z], idx) => {
+      const stone = makeSteppingStone(x, z, 30 + idx);
+      this.secondPasturePathGroup.add(stone);
+      if (idx >= 2) this.secondPasturePathStones.push(stone);
+    });
+    this.secondPasturePathGroup.visible = false;
+    this.islandGroup.add(this.secondPasturePathGroup);
 
     // 自然雜草堆與野生花叢（多層寬葉扇形叢生＋葉墊底座＋多朵高低錯落花簇）
     this.swayingFlora = [];
@@ -964,6 +992,7 @@ export class CampWorld {
     const flowerColors = [0xfef08a, 0xfda4af, 0xf8fafc, 0xd8b4fe];
     const flowerMats = flowerColors.map((col) => stdMat(col, 0.68, 0.02));
     const placedFlora = [];
+    const allPathPts = [...pathPts, ...secondFarmPathPts, ...secondPasturePathPts];
 
     const isClearForFlora = (x, z) => {
       const ang = Math.atan2(z, x);
@@ -972,7 +1001,7 @@ export class CampWorld {
       for (const p of flatPads) {
         if (Math.hypot((x - p.x) / (p.rx + 0.42), (z - p.z) / (p.rz + 0.42)) < 1.0) return false;
       }
-      for (const [sx, sz] of pathPts) {
+      for (const [sx, sz] of allPathPts) {
         if (Math.hypot(x - sx, z - sz) < 0.98) return false;
       }
       for (const [fx, fz] of placedFlora) {
@@ -2046,23 +2075,36 @@ export class CampWorld {
     this.secondPastureFenceGroup = new THREE.Group();
     this.secondPastureGroup.add(this.secondPastureFenceGroup);
 
+    const spNest = nest.clone();
+    spNest.position.set(-1.05, 0.18, -0.85);
+    this.secondPastureGroup.add(spNest);
+
+    this.spHayStarter = this.hayStarter.clone();
+    this.secondPastureGroup.add(this.spHayStarter);
+
     const spFenceM = stdMat(0xb88655, 0.88, 0.04, { map: TEX.wood });
     this.secondPastureUpgradeGroup = new THREE.Group();
     this.spShelter = this.pastureShelterGroup.clone();
     this.spTrough = this.pastureTroughGroup.clone();
-    this.secondPastureUpgradeGroup.add(this.spShelter, this.spTrough);
+    const spLampArm = lampArm.clone();
+    const spLampCross = lampCross.clone();
+    const spLampShade = lampShade.clone();
+    const spLampBulb = lampBulb.clone();
+    this.secondPastureUpgradeGroup.add(this.spShelter, this.spTrough, spLampArm, spLampCross, spLampShade, spLampBulb);
     this.secondPastureUpgradeGroup.visible = false;
     this.secondPastureGroup.add(this.secondPastureUpgradeGroup);
 
     this.secondPastureNurseryGroup = new THREE.Group();
-    const spCrystal = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.15, 0),
-      stdMat(0xf59e0b, 0.2, 0.3, { emissive: 0xfbbf24, emissiveIntensity: 1.4 })
-    );
-    const spCrystalPost = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.2, 0.1), spFenceM);
-    this.spCrystal = spCrystal;
-    this.spCrystalPost = spCrystalPost;
-    this.secondPastureNurseryGroup.add(spCrystalPost, spCrystal);
+    [[-0.68, -0.68], [0.68, -0.68], [-0.68, 0.68], [0.68, 0.68]].forEach(([ox, oz]) => {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.38, 0.07), nurseryFrameM);
+      post.position.set(canopyCenter[0] + ox, 0.72, canopyCenter[1] + oz);
+      post.castShadow = true;
+      this.secondPastureNurseryGroup.add(post);
+    });
+    const spCanopyRoof = canopyRoof.clone();
+    const spCanopyCrystal = canopyCrystal.clone();
+    this.spFeederGroup = this.pastureFeederGroup.clone();
+    this.secondPastureNurseryGroup.add(spCanopyRoof, spCanopyCrystal, this.spFeederGroup);
     this.secondPastureNurseryGroup.visible = false;
     this.secondPastureGroup.add(this.secondPastureNurseryGroup);
 
@@ -2113,10 +2155,28 @@ export class CampWorld {
       addSpRail(0.14, 0.72, 0.14, px, 0.36, hd);
     }
 
+    this.spHayStarter.position.set(hw - 0.52, 0.2, -(hd - 0.5));
     this.spShelter.position.set(hw - 0.95, 0, -(hd - 0.92));
-    this.spTrough.position.set(-(hw - 0.65), 0, hd - 0.5);
-    this.spCrystal.position.set(-(hw - 0.65), 1.35, -(hd - 0.65));
-    this.spCrystalPost.position.set(-(hw - 0.65), 0.6, -(hd - 0.65));
+    this.spTrough.position.set(hw - 0.55, 0, hd - 0.5);
+    this.spFeederGroup.position.set(-(hw - 0.78), 0, hd - 0.54);
+
+    if (this.secondPasturePathStones && this.secondPasturePathStones.length >= 2) {
+      const sinR = Math.sin(-0.08);
+      const cosR = Math.cos(-0.08);
+      const gateX = 3.2 - (hd + 0.56) * sinR;
+      const gateZ = 9.5 - (hd + 0.56) * cosR;
+      const farX = 3.2 - (hd + 1.45) * sinR - 0.45;
+      const farZ = 9.5 - (hd + 1.45) * cosR;
+      const pts = [
+        [farX, farZ],
+        [gateX, gateZ]
+      ];
+      pts.forEach(([sx, sz], i) => {
+        const st = this.secondPasturePathStones[i];
+        const sy = this.getGrassHeight ? this.getGrassHeight(sx, sz) : 0;
+        st.position.set(sx, sy + 0.03, sz);
+      });
+    }
   }
 
   _applyPastureTier(tier) {
@@ -2382,6 +2442,7 @@ export class CampWorld {
     if (this.greenhouseGroup) this.greenhouseGroup.visible = this.store.hasGreenhouse();
     if (this.secondFarmGroup) this.secondFarmGroup.visible = this.store.hasSecondFarm();
     if (this.secondGreenhouseGroup) this.secondGreenhouseGroup.visible = this.store.hasGreenhouse2();
+    if (this.secondFarmPathGroup) this.secondFarmPathGroup.visible = this.store.hasSecondFarm();
 
     Object.entries(this.tentFurnMeshes).forEach(([id, mesh]) => {
       if (mesh) mesh.visible = camp.placedFurniture.includes(id);
@@ -2467,6 +2528,7 @@ export class CampWorld {
     const secondPastureTier = this.store.hasUpgrade("pen2_9") ? 2 : this.store.hasUpgrade("pen2_6") ? 1 : 0;
     this._applySecondPastureTier(secondPastureTier);
     if (this.secondPastureGroup) this.secondPastureGroup.visible = hasSecondPen;
+    if (this.secondPasturePathGroup) this.secondPasturePathGroup.visible = hasSecondPen;
     if (this.secondPastureUpgradeGroup) this.secondPastureUpgradeGroup.visible = secondPastureTier >= 1;
     if (this.secondPastureNurseryGroup) this.secondPastureNurseryGroup.visible = this.store.hasNursery2();
 
@@ -2521,7 +2583,7 @@ export class CampWorld {
         radius,
         bounds,
         group: useSecond ? 2 : 1,
-        nestCenter: useSecond ? null : [-1.05, -0.85],
+        nestCenter: [-1.05, -0.85],
         target: new THREE.Vector3(sx, 0.08, sz),
         wait: 0.6 + i * 0.55 + Math.random() * 1.2
       });

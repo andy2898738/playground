@@ -1,4 +1,4 @@
-const CACHE_NAME = "game-world-tower-v87";
+const CACHE_NAME = "game-world-tower-v88";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
