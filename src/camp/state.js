@@ -15,7 +15,7 @@ export function createDefaultCampState() {
     ownedFurniture: ["furn_bed", "furn_rug"],
     placedFurniture: ["furn_bed", "furn_rug"],
     upgrades: [],
-    plots: Array.from({ length: 12 }, (_, i) => ({
+    plots: Array.from({ length: 24 }, (_, i) => ({
       index: i,
       cropId: null,
       plantedAt: 0,
@@ -40,7 +40,7 @@ export function createDefaultCampState() {
 function mergeCampState(raw) {
   const def = createDefaultCampState();
   if (!raw || typeof raw !== "object") return def;
-  const plots = Array.from({ length: 12 }, (_, i) => {
+  const plots = Array.from({ length: 24 }, (_, i) => {
     const p = Array.isArray(raw.plots) && raw.plots[i] ? raw.plots[i] : null;
     return {
       index: i,
@@ -220,8 +220,16 @@ export class CampStore {
   }
 
   hasUpgrade(id) { return this.camp.upgrades.includes(id); }
-  getUnlockedPlotCount() { return this.hasUpgrade("farm_12") ? 12 : this.hasUpgrade("farm_9") ? 9 : 6; }
+  hasSecondFarm() { return this.hasUpgrade("farm_second"); }
+  hasSecondPen() { return this.hasUpgrade("pen_second"); }
+  getUnlockedPlotCount() {
+    if (this.hasUpgrade("farm_second")) return 24;
+    if (this.hasUpgrade("farm_12")) return 12;
+    if (this.hasUpgrade("farm_9")) return 9;
+    return 6;
+  }
   getPenCapacity() {
+    if (this.hasUpgrade("pen_second")) return 18;
     if (this.hasUpgrade("pen_9")) return 9;
     if (this.hasUpgrade("pen_6")) return 6;
     return 3;

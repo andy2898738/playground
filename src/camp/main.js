@@ -107,12 +107,16 @@ function openDecorateModal() {
 let selectedSeedCropId = "sweet_potato";
 
 function openFarmModal() {
-  const title = store.hasGreenhouse()
-    ? "🌿 溫室農田（加速 35% · 離線照常成長）"
-    : "🌱 戶外農地（離線照常成長）";
+  const title = () =>
+    store.hasSecondFarm()
+      ? "🌿 雙區溫室農田（24 格 · 加速 35%）"
+      : store.hasGreenhouse()
+        ? "🌿 溫室農田（加速 35% · 離線照常成長）"
+        : "🌱 戶外農地（離線照常成長）";
   openModal("farm", title, () => {
     const unlocked = store.getUnlockedPlotCount();
     const hasGreenhouse = store.hasGreenhouse();
+    const hasSecondFarm = store.hasSecondFarm();
     const now = Date.now();
     const body = $("modalBody");
 
@@ -130,40 +134,43 @@ function openFarmModal() {
       })
       .join("");
 
-    const plotsHtml = store.camp.plots
-      .map((p, idx) => {
-        if (idx >= unlocked) return `<div class="plot-card locked"><div>🔒</div><small>未開墾</small></div>`;
-        if (!p.cropId) {
-          return `
-            <button type="button" class="plot-card empty" data-plant="${idx}">
-              <div class="plot-icon">🟫</div>
-              <div class="plot-title">空地 #${idx + 1}</div>
-              <small>點此種植</small>
-            </button>
-          `;
-        }
-        const c = CROPS[p.cropId];
-        const prog = store.getPlotProgress(p, now);
-        if (prog.state === "ready") {
-          return `
-            <button type="button" class="plot-card ready" data-harvest="${idx}">
-              <div class="plot-icon">${c.icon}</div>
-              <div class="plot-title">${c.name}</div>
-              <small class="ready-tag">✨ 點擊收成</small>
-            </button>
-          `;
-        }
+    const renderPlotCard = (p, idx) => {
+      if (idx >= unlocked) return `<div class="plot-card locked"><div>🔒</div><small>未開墾</small></div>`;
+      if (!p.cropId) {
         return `
-          <div class="plot-card growing" data-plot-state="growing" data-plot-idx="${idx}">
+          <button type="button" class="plot-card empty" data-plant="${idx}">
+            <div class="plot-icon">🟫</div>
+            <div class="plot-title">空地 #${idx + 1}</div>
+            <small>點此種植</small>
+          </button>
+        `;
+      }
+      const c = CROPS[p.cropId];
+      const prog = store.getPlotProgress(p, now);
+      if (prog.state === "ready") {
+        return `
+          <button type="button" class="plot-card ready" data-harvest="${idx}">
             <div class="plot-icon">${c.icon}</div>
             <div class="plot-title">${c.name}</div>
-            <div class="mini-bar"><span data-plot-bar="${idx}" style="width:${Math.round(prog.pct * 100)}%"></span></div>
-            <small data-plot-rem="${idx}">${formatDuration(prog.remSec)}</small>
-            ${p.watered ? `<span class="watered-badge">💧已加速</span>` : `<button type="button" class="btn-tiny" data-water="${idx}">💧澆水 -20%</button>`}
-          </div>
+            <small class="ready-tag">✨ 點擊收成</small>
+          </button>
         `;
-      })
-      .join("");
+      }
+      return `
+        <div class="plot-card growing" data-plot-state="growing" data-plot-idx="${idx}">
+          <div class="plot-icon">${c.icon}</div>
+          <div class="plot-title">${c.name}</div>
+          <div class="mini-bar"><span data-plot-bar="${idx}" style="width:${Math.round(prog.pct * 100)}%"></span></div>
+          <small data-plot-rem="${idx}">${formatDuration(prog.remSec)}</small>
+          ${p.watered ? `<span class="watered-badge">💧已加速</span>` : `<button type="button" class="btn-tiny" data-water="${idx}">💧澆水 -20%</button>`}
+        </div>
+      `;
+    };
+
+    const firstPlotsHtml = store.camp.plots.slice(0, 12).map((p, idx) => renderPlotCard(p, idx)).join("");
+    const secondPlotsHtml = hasSecondFarm
+      ? store.camp.plots.slice(12, 24).map((p, i) => renderPlotCard(p, i + 12)).join("")
+      : "";
 
     body.innerHTML = `
       <div class="panel-tip">選擇上方種子，點擊下方空地立即種植！<b>地瓜苗永久免費</b>，破產也能隨時東山再起。</div>
@@ -172,7 +179,9 @@ function openFarmModal() {
         <button type="button" class="btn-gold" id="btnHarvestAll">🌾 一鍵收成全部</button>
         <button type="button" class="btn-secondary" id="btnPlantAll">🌱 空地全種「${CROPS[selectedSeedCropId].name}」</button>
       </div>
-      <div class="plots-grid">${plotsHtml}</div>
+      ${hasSecondFarm ? `<div class="section-head">🌿 第一農田（#1～#12）</div>` : ""}
+      <div class="plots-grid">${firstPlotsHtml}</div>
+      ${hasSecondFarm ? `<div class="section-head">🌾 第二農田（#13～#24）</div><div class="plots-grid">${secondPlotsHtml}</div>` : ""}
     `;
 
     body.querySelectorAll("[data-crop]").forEach((b) => { b.onclick = () => { selectedSeedCropId = b.dataset.crop; refreshActiveModal(); }; });
@@ -290,10 +299,12 @@ function openCampfireModal() {
 // 4. 動物系統
 // ==========================================
 function openAnimalsModal() {
-  const hasNursery = store.hasNursery();
-  const title = hasNursery
-    ? "🌟 恆溫生態牧場（孵化・成長加速 35%）"
-    : "🥚 孵蛋巢與動物牧場";
+  const title = () =>
+    store.hasSecondPen()
+      ? "🌟 雙區恆溫生態牧場（18 隻 · 孵化成長加速 35%）"
+      : store.hasNursery()
+        ? "🌟 恆溫生態牧場（孵化・成長加速 35%）"
+        : "🥚 孵蛋巢與動物牧場";
   openModal("animals", title, () => {
     const body = $("modalBody");
     const now = Date.now();

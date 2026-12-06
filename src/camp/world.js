@@ -688,16 +688,18 @@ export class CampWorld {
     // 安全平坦區遮罩（確保所有互動設施、步道、水池與樹木底座維持水平 y=0，僅開闊草地柔和起伏）
     const flatPads = [
       { x: -4.8, z: -4.4, rx: 2.3, rz: 2.3 },   // 帳篷
-      { x: 2.7, z: -2.9, rx: 2.9, rz: 2.4 },    // 農地／溫室
+      { x: 2.7, z: -2.9, rx: 2.9, rz: 2.4 },    // 第一農地／溫室
+      { x: 2.8, z: -7.6, rx: 2.9, rz: 2.4 },    // 第二農地／溫室
       { x: 0.35, z: 2.25, rx: 2.1, rz: 1.5 },   // 營火＋行動廚房
-      { x: -6.3, z: 4.1, rx: 4.8, rz: 4.0 },    // 牧場（支援擴充至大型牧場）
+      { x: -6.3, z: 4.1, rx: 4.8, rz: 4.0 },    // 第一牧場（支援擴充至大型牧場）
+      { x: 0.5, z: 8.2, rx: 3.3, rz: 2.8 },     // 第二牧場
       { x: 5.4, z: 3.8, rx: 2.1, rz: 1.9 },     // 碼頭商店
       { x: pondCX, z: pondCZ, rx: 1.5, rz: 1.5 }, // 水池
       { x: -10.8, z: -0.6, rx: 1.1, rz: 1.1 },  // 松樹 1
-      { x: -1.0, z: -6.5, rx: 1.1, rz: 1.1 },   // 松樹 2
+      { x: -2.2, z: -8.2, rx: 1.1, rz: 1.1 },   // 松樹 2
       { x: 6.6, z: -0.2, rx: 1.1, rz: 1.1 },    // 松樹 3
       { x: 7.2, z: 1.1, rx: 1.0, rz: 1.0 },     // 松樹 4
-      { x: 1.6, z: 6.8, rx: 1.1, rz: 1.1 }      // 松樹 5
+      { x: 5.2, z: 8.8, rx: 1.1, rz: 1.1 }      // 松樹 5
     ];
     const smoothMask = (x, z, rNorm) => {
       let m = rNorm > 0.86 ? THREE.MathUtils.clamp((1.0 - rNorm) / 0.14, 0, 1) : 1.0;
@@ -1054,7 +1056,7 @@ export class CampWorld {
 
     // 裝飾低模松樹（非對稱自然樹叢，全部穩固落在島內草地上）
     const treeCoords = [
-      [-10.8, -0.6, 0.95], [-1.0, -6.5, 1.02], [6.6, -0.2, 0.88], [7.2, 1.1, 0.72], [1.6, 6.8, 0.84]
+      [-10.8, -0.6, 0.95], [-2.2, -8.2, 1.02], [6.6, -0.2, 0.88], [7.2, 1.1, 0.72], [5.2, 8.8, 0.84]
     ];
     treeCoords.forEach(([x, z, s]) => {
       const t = this._makePineTree();
@@ -1612,6 +1614,44 @@ export class CampWorld {
     g.add(this.greenhouseGroup);
 
     this.islandGroup.add(g);
+
+    // 第二農田（解鎖 farm_second 後顯示：12 格溫室農田，索引 12~23）
+    this.secondFarmGroup = new THREE.Group();
+    this.secondFarmGroup.position.set(2.8, 0, -7.6);
+    this.secondFarmGroup.rotation.y = -0.18;
+
+    const border2 = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.14, 3.8), stdMat(0x9a6b42, 0.9, 0.04, { map: TEX.wood }));
+    border2.position.y = 0.04;
+    border2.receiveShadow = true;
+    this.secondFarmGroup.add(border2);
+
+    for (let i = 0; i < 12; i++) {
+      const col = i % 4;
+      const row = Math.floor(i / 4);
+      const px = (col - 1.5) * 1.1;
+      const pz = (row - 1) * 1.1;
+
+      const slotGroup = new THREE.Group();
+      slotGroup.position.set(px, 0.12, pz);
+
+      const soil = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.12, 0.95), stdMat(0x6b4428, 0.95, 0.02, { map: TEX.soil }));
+      soil.receiveShadow = true;
+      slotGroup.add(soil);
+
+      const cropHolder = new THREE.Group();
+      cropHolder.position.y = 0.08;
+      slotGroup.add(cropHolder);
+
+      this._registerHit(soil, "farm", { plotIndex: 12 + i });
+      this.secondFarmGroup.add(slotGroup);
+      this.plotMeshes.push({ slotGroup, soil, cropHolder, index: 12 + i });
+    }
+
+    const gh2 = this.greenhouseGroup.clone();
+    gh2.visible = true;
+    this.secondFarmGroup.add(gh2);
+    this.secondFarmGroup.visible = false;
+    this.islandGroup.add(this.secondFarmGroup);
   }
 
   _buildCampfireZone() {
@@ -1991,6 +2031,64 @@ export class CampWorld {
 
     this._registerHit(pasture, "animals");
     this.islandGroup.add(g);
+
+    // 第二牧場（解鎖 pen_second 後顯示：位於空島南側草地）
+    this.secondPastureGroup = new THREE.Group();
+    this.secondPastureGroup.position.set(0.5, 0, 8.2);
+    this.secondPastureGroup.rotation.y = -0.08;
+
+    const spW = 5.8;
+    const spD = 4.8;
+    const spHW = spW * 0.5;
+    const spHD = spD * 0.5;
+    const secondPasture = new THREE.Mesh(new THREE.BoxGeometry(spW, 0.08, spD), stdMat(0xb8f3c6, 0.9, 0.03, { map: TEX.grass }));
+    secondPasture.position.y = 0.04;
+    secondPasture.receiveShadow = true;
+    this.secondPastureGroup.add(secondPasture);
+
+    const spFenceM = stdMat(0xb88655, 0.88, 0.04, { map: TEX.wood });
+    const addSpRail = (w, h, d, x, y, z) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), spFenceM);
+      m.position.set(x, y, z);
+      m.castShadow = true;
+      this.secondPastureGroup.add(m);
+    };
+    const spGateW = Math.max(0.8, (spW - 1.2) * 0.5);
+    addSpRail(spGateW, 0.11, 0.1, -(spHW - spGateW * 0.5), 0.48, -spHD);
+    addSpRail(spGateW, 0.11, 0.1, spHW - spGateW * 0.5, 0.48, -spHD);
+    addSpRail(spW, 0.11, 0.1, 0, 0.48, spHD);
+    addSpRail(0.1, 0.11, spD, -spHW, 0.48, 0);
+    addSpRail(0.1, 0.11, spD, spHW, 0.48, 0);
+    for (let i = 0; i < 6; i++) {
+      const px = -spHW + (i / 5) * spW;
+      addSpRail(0.14, 0.72, 0.14, px, 0.36, -spHD);
+      addSpRail(0.14, 0.72, 0.14, px, 0.36, spHD);
+    }
+
+    const spShelter = this.pastureShelterGroup.clone();
+    spShelter.position.set(spHW - 0.95, 0, -(spHD - 0.92));
+    this.secondPastureGroup.add(spShelter);
+
+    const spTrough = this.pastureTroughGroup.clone();
+    spTrough.position.set(-(spHW - 0.65), 0, spHD - 0.5);
+    this.secondPastureGroup.add(spTrough);
+
+    const spCrystal = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.15, 0),
+      stdMat(0xf59e0b, 0.2, 0.3, { emissive: 0xfbbf24, emissiveIntensity: 1.4 })
+    );
+    spCrystal.position.set(-(spHW - 0.65), 1.35, -(spHD - 0.65));
+    const spCrystalPost = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.2, 0.1), spFenceM);
+    spCrystalPost.position.set(-(spHW - 0.65), 0.6, -(spHD - 0.65));
+    this.secondPastureGroup.add(spCrystalPost, spCrystal);
+
+    this.secondPastureAnimalsGroup = new THREE.Group();
+    this.secondPastureGroup.add(this.secondPastureAnimalsGroup);
+    this.secondPastureBounds = { minX: -(spHW - 0.38), maxX: spHW - 0.38, minZ: -(spHD - 0.38), maxZ: spHD - 0.38 };
+
+    this._registerHit(secondPasture, "animals");
+    this.secondPastureGroup.visible = false;
+    this.islandGroup.add(this.secondPastureGroup);
   }
 
   _applyPastureTier(tier) {
@@ -2254,6 +2352,7 @@ export class CampWorld {
 
     if (this.kitchenGroup) this.kitchenGroup.visible = this.store.hasUpgrade("kitchen");
     if (this.greenhouseGroup) this.greenhouseGroup.visible = this.store.hasGreenhouse();
+    if (this.secondFarmGroup) this.secondFarmGroup.visible = this.store.hasSecondFarm();
 
     Object.entries(this.tentFurnMeshes).forEach(([id, mesh]) => {
       if (mesh) mesh.visible = camp.placedFurniture.includes(id);
@@ -2261,6 +2360,7 @@ export class CampWorld {
 
     const unlocked = this.store.getUnlockedPlotCount();
     this.plotMeshes.forEach((pm) => {
+      if (pm.index >= 12 && !this.store.hasSecondFarm()) return;
       const isUnlocked = pm.index < unlocked;
       const plot = camp.plots[pm.index];
       pm.soil.material.color.setHex(!isUnlocked ? 0x4b5563 : plot.watered ? 0x4b2f1c : 0x6b4428);
@@ -2335,21 +2435,37 @@ export class CampWorld {
     this._applyPastureTier(pastureTier);
     if (this.pastureUpgradeGroup) this.pastureUpgradeGroup.visible = pastureTier >= 1;
     if (this.pastureNurseryGroup) this.pastureNurseryGroup.visible = this.store.hasNursery();
+    const hasSecondPen = this.store.hasSecondPen();
+    if (this.secondPastureGroup) this.secondPastureGroup.visible = hasSecondPen;
 
     while (this.animalsGroup.children.length) this.animalsGroup.remove(this.animalsGroup.children[0]);
+    if (this.secondPastureAnimalsGroup) {
+      while (this.secondPastureAnimalsGroup.children.length) this.secondPastureAnimalsGroup.remove(this.secondPastureAnimalsGroup.children[0]);
+    }
     this.animalActors = [];
     const pb = this.pastureBounds;
-    const spawnSlots = [
-      [0.85, -0.75], [-0.15, 0.75], [1.15, 0.65],
-      [-1.15, 0.65], [0.25, -0.15], [pb.maxX * 0.72, -0.1],
-      [pb.minX * 0.65, pb.maxZ * 0.68], [0.1, pb.maxZ * 0.72], [pb.maxX * 0.68, pb.maxZ * 0.66]
+    const spb = this.secondPastureBounds || pb;
+    const makeSlots = (b) => [
+      [b.maxX * 0.45, b.minZ * 0.45], [b.minX * 0.25, b.maxZ * 0.45], [b.maxX * 0.65, b.maxZ * 0.4],
+      [b.minX * 0.6, b.maxZ * 0.35], [0.2, -0.15], [b.maxX * 0.72, -0.1],
+      [b.minX * 0.65, b.maxZ * 0.68], [0.1, b.maxZ * 0.72], [b.maxX * 0.68, b.maxZ * 0.66]
     ];
+    const slots1 = makeSlots(pb);
+    const slots2 = makeSlots(spb);
+    let idx1 = 0;
+    let idx2 = 0;
+
     camp.animals.forEach((ani, i) => {
       const aCfg = ANIMALS[ani.animalId];
       const prog = this.store.getAnimalProgress(ani, now);
       const prod = this.store.getByproductProgress(ani, now);
       const mesh = buildAnimalMesh(ani.animalId, prog.ready);
-      const [sx, sz] = spawnSlots[i % spawnSlots.length];
+      const useSecond = hasSecondPen && this.secondPastureAnimalsGroup && i % 2 === 1;
+      const targetGroup = useSecond ? this.secondPastureAnimalsGroup : this.animalsGroup;
+      const bounds = useSecond ? spb : pb;
+      const slotList = useSecond ? slots2 : slots1;
+      const slotIdx = useSecond ? idx2++ : idx1++;
+      const [sx, sz] = slotList[slotIdx % slotList.length];
       mesh.position.set(sx, 0.08, sz);
 
       let badgeEmoji = null;
@@ -2365,12 +2481,15 @@ export class CampWorld {
         mesh.userData.statusSprite = sp;
       }
 
-      this.animalsGroup.add(mesh);
+      targetGroup.add(mesh);
       const radius = Math.max(0.32, Math.min(0.62, (aCfg?.scale || 0.85) * (prog.ready ? 0.52 : 0.36)));
       this.animalActors.push({
         mesh,
         animalId: ani.animalId,
         radius,
+        bounds,
+        group: useSecond ? 2 : 1,
+        nestCenter: useSecond ? null : [-1.05, -0.85],
         target: new THREE.Vector3(sx, 0.08, sz),
         wait: 0.6 + i * 0.55 + Math.random() * 1.2
       });
@@ -2381,9 +2500,9 @@ export class CampWorld {
     const readyAnimals = camp.animals.filter((a) => this.store.getAnimalProgress(a, now).ready).length;
     const readyByproducts = camp.animals.filter((a) => this.store.getByproductProgress(a, now)?.ready).length;
 
-    const farmName = this.store.hasGreenhouse() ? "🌿 溫室農田" : "🌱 戶外農地";
+    const farmName = this.store.hasSecondFarm() ? "🌿 雙區溫室農田" : this.store.hasGreenhouse() ? "🌿 溫室農田" : "🌱 戶外農地";
     if (this.zoneLabels.farm) this.zoneLabels.farm.textContent = readyCrops > 0 ? `${farmName} (✨${readyCrops}可收)` : farmName;
-    const ranchName = this.store.hasNursery() ? "🌟 恆溫牧場" : "🥚 孵蛋與牧場";
+    const ranchName = this.store.hasSecondPen() ? "🌟 雙區恆溫牧場" : this.store.hasNursery() ? "🌟 恆溫牧場" : "🥚 孵蛋與牧場";
     if (this.zoneLabels.animals) {
       const totalReady = readyEggs + readyAnimals + readyByproducts;
       this.zoneLabels.animals.textContent = totalReady > 0 ? `${ranchName} (✨${totalReady}就緒)` : ranchName;
@@ -2465,21 +2584,23 @@ export class CampWorld {
     });
     this.eggsGroup.children.forEach((e, i) => { e.rotation.z = Math.sin(this.elapsed * (e.userData.wobble || 1.5) + i) * 0.16; });
     const pb = this.pastureBounds || { minX: -1.62, maxX: 1.62, minZ: -1.36, maxZ: 1.36 };
-    const spanX = pb.maxX - pb.minX;
-    const spanZ = pb.maxZ - pb.minZ;
     this.animalActors.forEach((act, idx) => {
+      const bnd = act.bounds || pb;
+      const spanX = bnd.maxX - bnd.minX;
+      const spanZ = bnd.maxZ - bnd.minZ;
       act.wait -= dt;
       if (act.wait <= 0) {
         let bestX = act.mesh.position.x;
         let bestZ = act.mesh.position.z;
         for (let tries = 0; tries < 14; tries++) {
-          const cx = pb.minX + Math.random() * spanX;
-          const cz = pb.minZ + Math.random() * spanZ;
-          if (Math.hypot(cx - (-1.05), cz - (-0.85)) < 0.85 + act.radius) continue;
+          const cx = bnd.minX + Math.random() * spanX;
+          const cz = bnd.minZ + Math.random() * spanZ;
+          if (act.nestCenter && Math.hypot(cx - act.nestCenter[0], cz - act.nestCenter[1]) < 0.85 + act.radius) continue;
           let clear = true;
           for (let j = 0; j < this.animalActors.length; j++) {
             if (j === idx) continue;
             const other = this.animalActors[j];
+            if (other.group !== act.group) continue;
             const minSep = act.radius + other.radius + 0.22;
             if (Math.hypot(cx - other.mesh.position.x, cz - other.mesh.position.z) < minSep ||
                 Math.hypot(cx - other.target.x, cz - other.target.z) < minSep) {
@@ -2545,6 +2666,7 @@ export class CampWorld {
       for (let j = i + 1; j < this.animalActors.length; j++) {
         const a = this.animalActors[i];
         const b = this.animalActors[j];
+        if (a.group !== b.group) continue;
         let dx = b.mesh.position.x - a.mesh.position.x;
         let dz = b.mesh.position.z - a.mesh.position.z;
         let dist = Math.hypot(dx, dz);
@@ -2572,18 +2694,21 @@ export class CampWorld {
       }
     }
     this.animalActors.forEach((act) => {
-      act.mesh.position.x = THREE.MathUtils.clamp(act.mesh.position.x, pb.minX, pb.maxX);
-      act.mesh.position.z = THREE.MathUtils.clamp(act.mesh.position.z, pb.minZ, pb.maxZ);
-      const ndx = act.mesh.position.x - (-1.05);
-      const ndz = act.mesh.position.z - (-0.85);
-      const nd = Math.hypot(ndx, ndz);
-      const nestMin = 0.8 + act.radius;
-      if (nd < nestMin && nd > 0.001) {
-        act.mesh.position.x = -1.05 + (ndx / nd) * nestMin;
-        act.mesh.position.z = -0.85 + (ndz / nd) * nestMin;
+      const bnd = act.bounds || pb;
+      act.mesh.position.x = THREE.MathUtils.clamp(act.mesh.position.x, bnd.minX, bnd.maxX);
+      act.mesh.position.z = THREE.MathUtils.clamp(act.mesh.position.z, bnd.minZ, bnd.maxZ);
+      if (act.nestCenter) {
+        const ndx = act.mesh.position.x - act.nestCenter[0];
+        const ndz = act.mesh.position.z - act.nestCenter[1];
+        const nd = Math.hypot(ndx, ndz);
+        const nestMin = 0.8 + act.radius;
+        if (nd < nestMin && nd > 0.001) {
+          act.mesh.position.x = act.nestCenter[0] + (ndx / nd) * nestMin;
+          act.mesh.position.z = act.nestCenter[1] + (ndz / nd) * nestMin;
+        }
       }
-      act.target.x = THREE.MathUtils.clamp(act.target.x, pb.minX, pb.maxX);
-      act.target.z = THREE.MathUtils.clamp(act.target.z, pb.minZ, pb.maxZ);
+      act.target.x = THREE.MathUtils.clamp(act.target.x, bnd.minX, bnd.maxX);
+      act.target.z = THREE.MathUtils.clamp(act.target.z, bnd.minZ, bnd.maxZ);
     });
   }
 

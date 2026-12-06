@@ -104,9 +104,11 @@ export const UPGRADES = [
   { id: "farm_9", name: "擴充農地（6 → 9 格）", icon: "🌾", price: 500, desc: "開墾更多肥沃土地，一次種植 9 格作物。" },
   { id: "farm_12", name: "擴充農地（9 → 12 格）", icon: "🌻", price: 1200, requires: "farm_9", desc: "解鎖全部 12 格黃金農地，打造高效農場。" },
   { id: "farm_greenhouse", name: "晉級溫室農田（全作物加速 35%）", icon: "🌿", price: 2800, requires: "farm_12", desc: "為 12 格農地搭設恆溫玻璃溫室，所有作物成長加速 35%（可與澆水疊加）！" },
+  { id: "farm_second", name: "開闢第二農田（12 → 24 格）", icon: "🌾✨", price: 5000, requires: "farm_greenhouse", desc: "在空島北側開闢第二座 12 格溫室農田，總耕作面積翻倍至 24 格！" },
   { id: "pen_6", name: "擴充動物圍欄（3 → 6 隻）", icon: "🏡", price: 750, desc: "擴大牧場圍欄與設施，同時孵化與飼養最多 6 隻動物。" },
   { id: "pen_9", name: "晉級大型牧場（6 → 9 隻）", icon: "🌾🏡", price: 1800, requires: "pen_6", desc: "大幅擴建牧場草地與圍欄空間，最多同時飼養 9 隻動物！" },
   { id: "pen_nursery", name: "晉級恆溫生態牧場（孵化・成長加速 35%）", icon: "🌟", price: 3500, requires: "pen_9", desc: "搭設恆溫孵蛋育幼棚與自動營養飼槽，所有動物孵化與成長速度提升 35%（可與餵食作物疊加）！" },
+  { id: "pen_second", name: "擴建第二牧場（9 → 18 隻）", icon: "🏡✨", price: 6000, requires: "pen_nursery", desc: "在空島南側草地擴建第二座恆溫牧場，動物飼養上限翻倍至 18 隻！" },
   { id: "chest_40", name: "升級帳篷儲物箱（20 → 40 格）", icon: "📦", price: 350, desc: "擴充帳篷內的儲物箱容量，囤積更多珍貴食材與料理。" },
   { id: "chest_60", name: "擴建大型儲物箱（40 → 60 格）", icon: "📦", price: 800, requires: "chest_40", desc: "加裝雙層實木儲物櫃，容量提升至 60 格。" },
   { id: "chest_80", name: "升級豪華儲物庫（60 → 80 格）", icon: "🗄️", price: 1500, requires: "chest_60", desc: "打造分類保鮮儲物庫，輕鬆存放 80 件物資。" },
@@ -115,8 +117,8 @@ export const UPGRADES = [
 
 export const UPGRADE_GROUPS = [
   { id: "kitchen_group", name: "料理台與鑄鐵鍋", icon: "🍲", steps: ["kitchen"] },
-  { id: "farm_group", name: "農地擴充與溫室", icon: "🌾", steps: ["farm_9", "farm_12", "farm_greenhouse"] },
-  { id: "pen_group", name: "牧場擴建與恆溫育幼", icon: "🏡", steps: ["pen_6", "pen_9", "pen_nursery"] },
+  { id: "farm_group", name: "農地擴充與溫室", icon: "🌾", steps: ["farm_9", "farm_12", "farm_greenhouse", "farm_second"] },
+  { id: "pen_group", name: "牧場擴建與恆溫育幼", icon: "🏡", steps: ["pen_6", "pen_9", "pen_nursery", "pen_second"] },
   { id: "chest_group", name: "帳篷儲物箱擴容", icon: "📦", steps: ["chest_40", "chest_60", "chest_80", "chest_100"] }
 ];
 
