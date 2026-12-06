@@ -471,15 +471,52 @@ export class CampStore {
       this.toast("🌱 背包沒有農作物可以餵食，先收成一些作物吧！");
       return false;
     }
+    const a = ANIMALS[ani.animalId];
     const crop = CROPS[ITEMS[cropItemId].cropId];
-    const boost = crop?.feedBoost ?? 0.5;
+    const baseBoost = crop?.feedBoost ?? 0.5;
+    const isFav = Boolean(crop && a?.favCrop === crop.id);
+    const boost = isFav ? Math.min(0.9, baseBoost * 1.5) : baseBoost;
     const boostPct = Math.round(boost * 100);
     this.addItem("bag", cropItemId, -1);
     ani.fedCount = 1;
     ani.fedCropId = crop?.id || null;
     ani.fedBoost = boost;
+    ani.fedFav = isFav;
     this.persist(`餵食動物：${crop ? crop.name : ITEMS[cropItemId].name}`);
-    this.toast(`${crop ? crop.icon : "🥕"} 餵食 ${ITEMS[cropItemId].name}（價值 ${crop?.sellPrice ?? 0} 幣）成功！動物成長加速 ${boostPct}%！`);
+    this.toast(
+      isFav
+        ? `💖 最愛飼料！餵食 ${crop.icon}${crop.name} 成長加速 ${boostPct}%！`
+        : `${crop ? crop.icon : "🥕"} 餵食 ${ITEMS[cropItemId].name}（價值 ${crop?.sellPrice ?? 0} 幣）成功！動物成長加速 ${boostPct}%！`
+    );
+    return true;
+  }
+
+  getByproductProgress(ani, now = Date.now()) {
+    const a = ANIMALS[ani.animalId];
+    if (!a?.byproduct) return null;
+    const growProg = this.getAnimalProgress(ani, now);
+    if (!growProg.ready) return null;
+    const effectiveGrowSec = growProg.boost > 0 ? a.growSec * Math.max(0.1, 1 - growProg.boost) : a.growSec;
+    const baseAt = typeof ani.lastProdAt === "number" ? ani.lastProdAt : (ani.bornAt + effectiveGrowSec * 1000);
+    const elapsed = Math.max(0, (now - baseAt) / 1000);
+    const pct = Math.min(1, elapsed / a.byproduct.intervalSec);
+    return {
+      ready: pct >= 1,
+      pct,
+      remSec: Math.max(0, a.byproduct.intervalSec - elapsed),
+      byproduct: a.byproduct
+    };
+  }
+
+  collectByproduct(uid) {
+    const ani = this.camp.animals.find((x) => x.uid === uid);
+    if (!ani) return false;
+    const prod = this.getByproductProgress(ani);
+    if (!prod || !prod.ready) return false;
+    ani.lastProdAt = Date.now();
+    this.addItem("bag", prod.byproduct.id, 1);
+    this.persist(`採收副產物：${prod.byproduct.name}`);
+    this.toast(`🧺 採收成功！獲得 ${prod.byproduct.icon} ${prod.byproduct.name} x1！`);
     return true;
   }
 
@@ -530,7 +567,7 @@ export class CampStore {
     Object.entries({ ...this.camp.bag }).forEach(([itemId, qty]) => {
       const item = ITEMS[itemId];
       if (!item || !item.sellPrice || qty <= 0) return;
-      if (item.category === "crop" || item.category === "meat" || item.category === "dish") {
+      if (item.category === "crop" || item.category === "meat" || item.category === "dish" || item.category === "byproduct") {
         this.addItem("bag", itemId, -qty);
         earned += item.sellPrice * qty;
         count += qty;

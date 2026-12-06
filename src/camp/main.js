@@ -292,7 +292,7 @@ function openAnimalsModal() {
     const eggsInBag = Object.values(ANIMALS).map((a) => ({ a, count: store.camp.bag[`egg_${a.id}`] || 0 })).filter((x) => x.count > 0);
 
     body.innerHTML = `
-      <div class="panel-tip">牧場空間：<b>${store.getCurrentAnimalSlotsUsed()} / ${store.getPenCapacity()}</b>。餵食農作物可讓動物<b>成長加速 50%</b>！</div>
+      <div class="panel-tip">牧場空間：<b>${store.getCurrentAnimalSlotsUsed()} / ${store.getPenCapacity()}</b>。餵食農作物可加速成長（<b>最愛飼料享 1.5 倍加成</b>）；雞、鴨、羊、牛長大後可持續產出副產物！</div>
       <div class="section-head">🪺 放入動物蛋孵化</div>
       <div class="chip-row wrap">
         ${
@@ -333,17 +333,28 @@ function openAnimalsModal() {
                 .map((ani) => {
                   const a = ANIMALS[ani.animalId];
                   const prog = store.getAnimalProgress(ani, now);
+                  const prod = store.getByproductProgress(ani, now);
                   const boostPct = Math.round((prog.boost || 0) * 100);
                   const fedCrop = ani.fedCropId ? CROPS[ani.fedCropId] : null;
+                  const favCrop = a.favCrop ? CROPS[a.favCrop] : null;
                   return `
                     <div class="item-row">
                       <div>
-                        <b>${a.animalIcon} ${a.name}</b> ${ani.fedCount > 0 ? `<span class="tag-boost">${fedCrop ? fedCrop.icon : "🥕"}加速 ${boostPct}%</span>` : ""}
+                        <b>${a.animalIcon} ${a.name}</b>
+                        ${favCrop && !prog.ready ? `<span class="muted">（💖 最愛：${favCrop.icon}${favCrop.name}）</span>` : ""}
+                        ${ani.fedCount > 0 ? `<span class="tag-boost">${ani.fedFav ? "💖" : fedCrop ? fedCrop.icon : "🥕"}加速 ${boostPct}%</span>` : ""}
                         <div class="mini-bar"><span data-ani-bar="${ani.uid}" style="width:${Math.round(prog.pct * 100)}%"></span></div>
-                        <small data-ani-rem="${ani.uid}">${prog.ready ? `✨ 已長大！可加工為 ${a.meatIcon}${a.meatName}（直賣 ${a.meatSellPrice} 幣）` : `成長剩餘 ${formatDuration(prog.remSec)}`}</small>
+                        <small data-ani-rem="${ani.uid}">${prog.ready ? `✨ 已成年！可加工為 ${a.meatIcon}${a.meatName}（${a.meatSellPrice} 幣）` : `成長剩餘 ${formatDuration(prog.remSec)}`}</small>
+                        ${
+                          prod
+                            ? `<div class="mini-bar" style="margin-top:4px;"><span data-prod-bar="${ani.uid}" style="width:${Math.round(prod.pct * 100)}%;background:#f59e0b;"></span></div>
+                               <small data-prod-rem="${ani.uid}">${prod.ready ? `✨ ${prod.byproduct.icon}${prod.byproduct.name} 已可採收（${prod.byproduct.sellPrice} 幣）` : `${prod.byproduct.icon}${prod.byproduct.name} 產出剩餘 ${formatDuration(prod.remSec)}`}</small>`
+                            : ""
+                        }
                       </div>
                       <div class="row-actions">
                         ${!prog.ready && ani.fedCount === 0 ? `<button type="button" class="btn-secondary btn-sm" data-feed="${ani.uid}">🥕餵作物</button>` : ""}
+                        ${prod ? `<button type="button" class="btn-gold btn-sm" data-prod="${ani.uid}" ${prod.ready ? "" : "disabled"}>🧺採收${prod.byproduct.icon}</button>` : ""}
                         <button type="button" class="btn-primary btn-sm" data-meat="${ani.uid}" ${prog.ready ? "" : "disabled"}>📦加工肉品</button>
                       </div>
                     </div>
@@ -357,6 +368,7 @@ function openAnimalsModal() {
     body.querySelectorAll("[data-incubate]").forEach((b) => { b.onclick = () => store.startIncubate(b.dataset.incubate); });
     body.querySelectorAll("[data-hatch]").forEach((b) => { b.onclick = () => store.hatchEgg(b.dataset.hatch); });
     body.querySelectorAll("[data-feed]").forEach((b) => { b.onclick = () => openFeedPrompt(b.dataset.feed); });
+    body.querySelectorAll("[data-prod]").forEach((b) => { b.onclick = () => store.collectByproduct(b.dataset.prod); });
     body.querySelectorAll("[data-meat]").forEach((b) => { b.onclick = () => store.processAnimalToMeat(b.dataset.meat); });
   });
 }
@@ -378,22 +390,25 @@ function openFeedPrompt(uid) {
   const elapsedSec = Math.max(0, (now - ani.bornAt) / 1000);
   $("feedPromptTitle").textContent = `🥕 餵食 ${a.animalIcon} ${a.name}`;
   const body = $("feedPromptBody");
+  const favCrop = a.favCrop ? CROPS[a.favCrop] : null;
   body.innerHTML = `
     <div class="panel-tip">
-      請選擇要餵食的農作物！作物價值越高，動物成長速度提升越多（目前剩餘 <b>${formatDuration(prog.remSec)}</b>）。
+      請選擇要餵食的農作物！${favCrop ? `<b>${a.animalIcon} ${a.name} 最愛 ${favCrop.icon}${favCrop.name}</b>（加速效果 <b>1.5 倍</b>）` : "作物價值越高，動物成長速度提升越多"}（目前剩餘 <b>${formatDuration(prog.remSec)}</b>）。
     </div>
     <div class="card-list">
       ${availableCrops
         .map((c) => {
           const qty = store.camp.bag[`crop_${c.id}`] || 0;
-          const boostPct = Math.round((c.feedBoost || 0) * 100);
-          const newTotalSec = a.growSec * Math.max(0.1, 1 - (c.feedBoost || 0));
+          const isFav = a.favCrop === c.id;
+          const effBoost = isFav ? Math.min(0.9, (c.feedBoost || 0) * 1.5) : (c.feedBoost || 0);
+          const boostPct = Math.round(effBoost * 100);
+          const newTotalSec = a.growSec * Math.max(0.1, 1 - effBoost);
           const afterRemSec = Math.max(0, newTotalSec - elapsedSec);
           const afterLabel = afterRemSec <= 0 ? "✨ 立即長大！" : `剩餘 ${formatDuration(afterRemSec)}`;
           return `
             <div class="item-row">
               <div>
-                <b>${c.icon} ${c.name}</b> <span class="muted">庫存 x${qty} · 價值 💰${c.sellPrice}</span>
+                <b>${c.icon} ${c.name}</b> ${isFav ? `<span class="tag-boost">💖 最愛 x1.5</span>` : ""} <span class="muted">庫存 x${qty} · 價值 💰${c.sellPrice}</span>
                 <div class="recipe-desc"><span class="tag-boost">⚡ 成長加速 ${boostPct}%</span> · 餵食後 ${afterLabel}</div>
               </div>
               <button type="button" class="btn-gold btn-sm" data-feed-crop="${c.id}">餵食 ${c.icon}</button>
@@ -626,7 +641,8 @@ window.addEventListener("DOMContentLoaded", () => {
     const readyPlots = store.camp.plots.slice(0, unlocked).map((p) => (p.cropId && store.getPlotProgress(p, now).state === "ready" ? p.index : -1)).filter((x) => x >= 0);
     const readyEggs = store.camp.incubators.filter((e) => store.getEggProgress(e, now).ready).map((e) => e.uid);
     const readyAnis = store.camp.animals.filter((a) => store.getAnimalProgress(a, now).ready).map((a) => a.uid);
-    const readySig = `${readyPlots.join(",")}|${readyEggs.join(",")}|${readyAnis.join(",")}`;
+    const readyProds = store.camp.animals.filter((a) => store.getByproductProgress(a, now)?.ready).map((a) => a.uid);
+    const readySig = `${readyPlots.join(",")}|${readyEggs.join(",")}|${readyAnis.join(",")}|${readyProds.join(",")}`;
 
     if (readySig !== lastReadySig) {
       lastReadySig = readySig;
@@ -655,6 +671,12 @@ window.addEventListener("DOMContentLoaded", () => {
         const bar = document.querySelector(`[data-ani-bar="${ani.uid}"]`), rem = document.querySelector(`[data-ani-rem="${ani.uid}"]`);
         if (bar) bar.style.width = `${Math.round(prog.pct * 100)}%`;
         if (rem && !prog.ready) rem.textContent = `成長剩餘 ${formatDuration(prog.remSec)}`;
+        const prod = store.getByproductProgress(ani, now);
+        if (prod) {
+          const pBar = document.querySelector(`[data-prod-bar="${ani.uid}"]`), pRem = document.querySelector(`[data-prod-rem="${ani.uid}"]`);
+          if (pBar) pBar.style.width = `${Math.round(prod.pct * 100)}%`;
+          if (pRem && !prod.ready) pRem.textContent = `${prod.byproduct.icon}${prod.byproduct.name} 產出剩餘 ${formatDuration(prod.remSec)}`;
+        }
       });
     }
   }, 1000);

@@ -398,7 +398,16 @@ function buildAnimalMesh(animalId, isAdult) {
     body.position.y = 0.36;
     body.castShadow = true;
     g.add(body);
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.32, 0.34), bodyM);
+    if (animalId === "sheep") {
+      const woolM = stdMat(0xffffff, 0.92, 0.02);
+      [[0, 0.42, 0.05, 0.32], [-0.18, 0.38, -0.1, 0.24], [0.18, 0.38, -0.1, 0.24], [0, 0.4, -0.24, 0.25], [0, 0.56, 0.35, 0.14]].forEach(([wx, wy, wz, wr]) => {
+        const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(wr, 1), woolM);
+        puff.position.set(wx, wy, wz);
+        puff.castShadow = true;
+        g.add(puff);
+      });
+    }
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.32, 0.34), animalId === "sheep" ? stdMat(0x334155, 0.8) : bodyM);
     head.position.set(0, 0.5, 0.42);
     head.castShadow = true;
     g.add(head);
@@ -2140,11 +2149,12 @@ export class CampWorld {
     const readyCrops = camp.plots.slice(0, unlocked).filter((p) => p.cropId && this.store.getPlotProgress(p, now).state === "ready").length;
     const readyEggs = camp.incubators.filter((e) => this.store.getEggProgress(e, now).ready).length;
     const readyAnimals = camp.animals.filter((a) => this.store.getAnimalProgress(a, now).ready).length;
+    const readyByproducts = camp.animals.filter((a) => this.store.getByproductProgress(a, now)?.ready).length;
 
     const farmName = this.store.hasGreenhouse() ? "🌿 溫室農田" : "🌱 戶外農地";
     if (this.zoneLabels.farm) this.zoneLabels.farm.textContent = readyCrops > 0 ? `${farmName} (✨${readyCrops}可收)` : farmName;
     if (this.zoneLabels.animals) {
-      const totalReady = readyEggs + readyAnimals;
+      const totalReady = readyEggs + readyAnimals + readyByproducts;
       this.zoneLabels.animals.textContent = totalReady > 0 ? `🥚 牧場 (✨${totalReady}就緒)` : "🥚 孵蛋與牧場";
     }
   }

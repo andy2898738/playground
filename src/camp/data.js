@@ -18,21 +18,62 @@ export const CROPS = {
 };
 
 export const ANIMALS = {
-  chicken: { id: "chicken", name: "小雞", eggName: "小雞蛋", icon: "🐣", animalIcon: "🐔", eggPrice: 25, hatchSec: 15 * 60, growSec: 45 * 60, meatId: "meat_chicken", meatName: "生雞肉", meatIcon: "🍗", meatSellPrice: 60, bodyColor: "#fff8e7", accentColor: "#e65239", scale: 0.72 },
-  duck: { id: "duck", name: "小鴨", eggName: "小鴨蛋", icon: "🥚", animalIcon: "🦆", eggPrice: 45, hatchSec: 30 * 60, growSec: 90 * 60, meatId: "meat_duck", meatName: "生鴨肉", meatIcon: "🍖", meatSellPrice: 105, bodyColor: "#f7e07e", accentColor: "#eb8a2f", scale: 0.8 },
-  pig: { id: "pig", name: "小豬", eggName: "小豬蛋", icon: "🩷", animalIcon: "🐷", eggPrice: 75, hatchSec: 45 * 60, growSec: 150 * 60, meatId: "meat_pig", meatName: "生豬肉", meatIcon: "🥓", meatSellPrice: 175, bodyColor: "#f7b2be", accentColor: "#de7c90", scale: 0.96 },
-  cow: { id: "cow", name: "小牛", eggName: "小牛蛋", icon: "🤍", animalIcon: "🐮", eggPrice: 120, hatchSec: 60 * 60, growSec: 240 * 60, meatId: "meat_cow", meatName: "頂級牛肉", meatIcon: "🥩", meatSellPrice: 280, bodyColor: "#f5f5f5", accentColor: "#333333", scale: 1.12 }
+  chicken: {
+    id: "chicken", name: "小雞", eggName: "小雞蛋", icon: "🐣", animalIcon: "🐔",
+    eggPrice: 25, hatchSec: 15 * 60, growSec: 45 * 60,
+    meatId: "meat_chicken", meatName: "生雞肉", meatIcon: "🍗", meatSellPrice: 60,
+    bodyColor: "#fff8e7", accentColor: "#e65239", scale: 0.72,
+    favCrop: "corn",
+    byproduct: { id: "prod_egg_chicken", name: "新鮮雞蛋", icon: "🥚", sellPrice: 22, intervalSec: 12 * 60 }
+  },
+  duck: {
+    id: "duck", name: "小鴨", eggName: "小鴨蛋", icon: "🥚", animalIcon: "🦆",
+    eggPrice: 45, hatchSec: 30 * 60, growSec: 90 * 60,
+    meatId: "meat_duck", meatName: "生鴨肉", meatIcon: "🍖", meatSellPrice: 105,
+    bodyColor: "#f7e07e", accentColor: "#eb8a2f", scale: 0.8,
+    favCrop: "tomato",
+    byproduct: { id: "prod_egg_duck", name: "新鮮鴨蛋", icon: "🥚✨", sellPrice: 38, intervalSec: 18 * 60 }
+  },
+  pig: {
+    id: "pig", name: "小豬", eggName: "小豬蛋", icon: "🩷", animalIcon: "🐷",
+    eggPrice: 75, hatchSec: 45 * 60, growSec: 150 * 60,
+    meatId: "meat_pig", meatName: "生豬肉", meatIcon: "🥓", meatSellPrice: 175,
+    bodyColor: "#f7b2be", accentColor: "#de7c90", scale: 0.96,
+    favCrop: "sweet_potato",
+    byproduct: null
+  },
+  sheep: {
+    id: "sheep", name: "小綿羊", eggName: "綿羊蛋", icon: "🐑", animalIcon: "🐑",
+    eggPrice: 90, hatchSec: 50 * 60, growSec: 180 * 60,
+    meatId: "meat_sheep", meatName: "鮮嫩羊肉", meatIcon: "🍖", meatSellPrice: 210,
+    bodyColor: "#f8fafc", accentColor: "#cbd5e1", scale: 0.94,
+    favCrop: "strawberry",
+    byproduct: { id: "prod_wool", name: "蓬鬆羊毛", icon: "🧶", sellPrice: 95, intervalSec: 28 * 60 }
+  },
+  cow: {
+    id: "cow", name: "小牛", eggName: "小牛蛋", icon: "🤍", animalIcon: "🐮",
+    eggPrice: 120, hatchSec: 60 * 60, growSec: 240 * 60,
+    meatId: "meat_cow", meatName: "頂級牛肉", meatIcon: "🥩", meatSellPrice: 280,
+    bodyColor: "#f5f5f5", accentColor: "#333333", scale: 1.12,
+    favCrop: "pumpkin",
+    byproduct: { id: "prod_milk", name: "香醇鮮奶", icon: "🥛", sellPrice: 65, intervalSec: 24 * 60 }
+  }
 };
 
 export const RECIPES = [
   { id: "dish_roasted_sweet_potato", name: "炭烤地瓜", icon: "🍠🔥", station: "campfire", ingredients: { crop_sweet_potato: 1 }, sellPrice: 20, desc: "營火慢烤出的蜜香地瓜，破產翻身神物。" },
   { id: "dish_butter_corn", name: "奶油烤玉米", icon: "🌽🔥", station: "campfire", ingredients: { crop_corn: 1 }, sellPrice: 40, desc: "焦香甜脆的營火烤玉米。" },
   { id: "dish_grilled_chicken", name: "炭烤雞腿排", icon: "🍗🔥", station: "campfire", ingredients: { meat_chicken: 1 }, sellPrice: 95, desc: "外皮酥脆、肉汁飽滿的直火烤雞腿。" },
+  { id: "dish_omelet", name: "海島嫩煎蛋捲", icon: "🍳🍅", station: "campfire", ingredients: { prod_egg_chicken: 1, crop_tomato: 1 }, sellPrice: 85, desc: "新鮮雞蛋搭配多汁番茄煎出的金黃蛋捲。" },
   { id: "dish_tomato_soup", name: "義式番茄濃湯", icon: "🍅🍲", station: "kitchen", ingredients: { crop_tomato: 1 }, sellPrice: 75, desc: "酸甜濃郁的鑄鐵鍋燉湯。" },
+  { id: "dish_salted_duck_egg", name: "黃金鹹鴨蛋", icon: "🥚🔥", station: "kitchen", ingredients: { prod_egg_duck: 1 }, sellPrice: 65, desc: "油香起沙的秘製海島鹹鴨蛋。" },
   { id: "dish_strawberry_jam", name: "海島草莓果醬", icon: "🍓🫙", station: "kitchen", ingredients: { crop_strawberry: 1 }, sellPrice: 125, desc: "手工慢熬的香甜果醬，碼頭商店熱銷中。" },
+  { id: "dish_strawberry_milk", name: "海島草莓牛奶", icon: "🍓🥛", station: "kitchen", ingredients: { prod_milk: 1, crop_strawberry: 1 }, sellPrice: 185, desc: "香醇鮮奶調和鮮甜草莓，營地人氣飲品。" },
   { id: "dish_pumpkin_soup", name: "黃金南瓜濃湯", icon: "🎃🍲", station: "kitchen", ingredients: { crop_pumpkin: 1 }, sellPrice: 220, desc: "綿密香濃的高級金黃湯品。" },
+  { id: "dish_creamy_pumpkin_soup", name: "奶油濃郁南瓜湯", icon: "🥛🎃", station: "kitchen", ingredients: { prod_milk: 1, crop_pumpkin: 1 }, sellPrice: 280, desc: "加入鮮奶熬煮的極致濃郁南瓜湯。" },
   { id: "dish_roast_duck", name: "脆皮烤鴨", icon: "🦆🔥", station: "kitchen", ingredients: { meat_duck: 1 }, sellPrice: 165, desc: "油亮酥脆的秘製海島烤鴨。" },
   { id: "dish_smoked_bacon", name: "煙燻培根排", icon: "🥓✨", station: "kitchen", ingredients: { meat_pig: 1 }, sellPrice: 280, desc: "果木煙燻厚切豚肉，香氣四溢。" },
+  { id: "dish_roast_lamb", name: "迷迭香烤羊排", icon: "🍖🌿", station: "kitchen", ingredients: { meat_sheep: 1 }, sellPrice: 340, desc: "外焦裡嫩的海島香草烤羊排。" },
   { id: "dish_charcoal_steak", name: "厚切炭烤牛排", icon: "🥩🔥", station: "kitchen", ingredients: { meat_cow: 1 }, sellPrice: 450, desc: "五星級主廚火候煎烤的頂級牛排。" },
   { id: "dish_chicken_corn_soup", name: "鄉村雞肉濃湯", icon: "🍲🍗", station: "kitchen", ingredients: { crop_corn: 1, meat_chicken: 1 }, sellPrice: 150, desc: "玉米與雞肉交織的暖胃招牌湯。" },
   { id: "dish_pumpkin_pork", name: "黃金南瓜炙燒豚排", icon: "🎃🥓", station: "kitchen", ingredients: { crop_pumpkin: 1, meat_pig: 1 }, sellPrice: 560, desc: "南瓜泥搭配焦香豚排，高價宴客佳餚。" },
@@ -49,6 +90,9 @@ Object.values(CROPS).forEach((c) => {
 Object.values(ANIMALS).forEach((a) => {
   ITEMS[`egg_${a.id}`] = { id: `egg_${a.id}`, name: a.eggName, icon: a.icon, category: "egg", animalId: a.id, buyPrice: a.eggPrice, sellPrice: Math.floor(a.eggPrice * 0.5) };
   ITEMS[a.meatId] = { id: a.meatId, name: a.meatName, icon: a.meatIcon, category: "meat", animalId: a.id, sellPrice: a.meatSellPrice };
+  if (a.byproduct) {
+    ITEMS[a.byproduct.id] = { id: a.byproduct.id, name: a.byproduct.name, icon: a.byproduct.icon, category: "byproduct", animalId: a.id, sellPrice: a.byproduct.sellPrice };
+  }
 });
 
 RECIPES.forEach((r) => {
