@@ -881,6 +881,80 @@ export class CampWorld {
       this.islandGroup.add(stone);
     });
 
+    // 隨機花草叢（避開所有設施、水池、步道與樹木，依地形高度種植並隨風輕拂）
+    this.swayingFlora = [];
+    const grassBladeMatA = stdMat(0x55a668, 0.85, 0.02);
+    const grassBladeMatB = stdMat(0x6ec47e, 0.85, 0.02);
+    const flowerColors = [0xfef08a, 0xfda4af, 0xf8fafc, 0xd8b4fe];
+    const flowerMats = flowerColors.map((col) => stdMat(col, 0.7, 0.02));
+    const placedFlora = [];
+
+    const isClearForFlora = (x, z) => {
+      const ang = Math.atan2(z, x);
+      const r = Math.hypot(x, z);
+      if (r < 0.8 || r > 8.25 * islandScale(ang)) return false;
+      for (const p of flatPads) {
+        if (Math.hypot((x - p.x) / (p.rx + 0.35), (z - p.z) / (p.rz + 0.35)) < 1.0) return false;
+      }
+      for (const [sx, sz] of pathPts) {
+        if (Math.hypot(x - sx, z - sz) < 0.92) return false;
+      }
+      for (const [fx, fz] of placedFlora) {
+        if (Math.hypot(x - fx, z - fz) < 0.72) return false;
+      }
+      return true;
+    };
+
+    const bladeGeo = new THREE.ConeGeometry(0.042, 0.3, 4);
+    bladeGeo.translate(0, 0.14, 0);
+    const blossomGeo = new THREE.DodecahedronGeometry(0.065, 0);
+
+    for (let i = 0; i < 160 && placedFlora.length < 36; i++) {
+      const rx = (Math.sin(i * 12.9898 + 1.7) * 43758.5453) % 1;
+      const rz = (Math.sin(i * 78.233 + 3.1) * 19283.13) % 1;
+      const fx = ((rx + 1) % 1 - 0.5) * 17.2;
+      const fz = ((rz + 1) % 1 - 0.5) * 17.2;
+      if (!isClearForFlora(fx, fz)) continue;
+
+      placedFlora.push([fx, fz]);
+      const fg = new THREE.Group();
+      const baseY = getGrassHeight(fx, fz);
+      fg.position.set(fx, baseY - 0.02, fz);
+
+      const blades = 3 + (i % 2);
+      for (let b = 0; b < blades; b++) {
+        const ba = (b / blades) * Math.PI * 2 + i * 0.4;
+        const blade = new THREE.Mesh(bladeGeo, b % 2 === 0 ? grassBladeMatA : grassBladeMatB);
+        blade.position.set(Math.cos(ba) * 0.05, 0, Math.sin(ba) * 0.05);
+        blade.rotation.z = Math.cos(ba) * 0.24;
+        blade.rotation.x = Math.sin(ba) * 0.24;
+        blade.scale.set(1, 0.8 + ((i + b) % 3) * 0.22, 1);
+        fg.add(blade);
+      }
+
+      if (i % 5 !== 0) {
+        const stems = i % 3 === 0 ? 2 : 1;
+        for (let s = 0; s < stems; s++) {
+          const sa = s * 2.2 + i;
+          const stem = new THREE.Mesh(bladeGeo, grassBladeMatA);
+          stem.scale.set(0.65, 1.08, 0.65);
+          stem.position.set(Math.cos(sa) * 0.06, 0, Math.sin(sa) * 0.06);
+          stem.rotation.z = Math.cos(sa) * 0.14;
+          const bloom = new THREE.Mesh(blossomGeo, flowerMats[(i + s) % flowerMats.length]);
+          bloom.scale.set(1.1, 0.65, 1.1);
+          bloom.position.set(Math.cos(sa) * 0.03, 0.31, Math.sin(sa) * 0.06);
+          fg.add(stem, bloom);
+        }
+      }
+
+      this.islandGroup.add(fg);
+      this.swayingFlora.push({
+        group: fg,
+        phase: fx * 0.45 + fz * 0.35 + i * 0.2,
+        amp: 0.09 + (i % 3) * 0.025
+      });
+    }
+
     // 裝飾低模松樹（非對稱自然樹叢，全部穩固落在島內草地上）
     const treeCoords = [
       [-7.4, -0.3, 0.95], [-1.0, -6.5, 1.02], [6.6, -0.2, 0.88], [7.2, 1.1, 0.72], [1.6, 6.8, 0.84]
@@ -2087,6 +2161,12 @@ export class CampWorld {
       });
     }
     if (TEX.water) TEX.water.offset.y += dt * 0.85;
+    if (this.swayingFlora) {
+      this.swayingFlora.forEach((f) => {
+        f.group.rotation.z = Math.sin(this.elapsed * 2.1 + f.phase) * f.amp;
+        f.group.rotation.x = Math.cos(this.elapsed * 1.6 + f.phase * 0.7) * (f.amp * 0.65);
+      });
+    }
     if (this.distantIslands) {
       this.distantIslands.forEach((isl) => {
         isl.position.y = isl.userData.baseY + Math.sin(this.elapsed * 0.75 + isl.userData.phase) * 0.35;
