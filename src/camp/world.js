@@ -336,6 +336,40 @@ function jitterGeometry(geo, amount = 0.28, lockTopY = null) {
   return geo;
 }
 
+const STATUS_SPRITE_CACHE = new Map();
+function makeStatusSprite(emoji) {
+  if (!STATUS_SPRITE_CACHE.has(emoji)) {
+    const c = document.createElement("canvas");
+    c.width = 128;
+    c.height = 128;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+    ctx.beginPath();
+    ctx.arc(64, 58, 44, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.75)";
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(52, 98);
+    ctx.lineTo(64, 118);
+    ctx.lineTo(76, 98);
+    ctx.closePath();
+    ctx.fill();
+    ctx.font = "54px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(emoji, 64, 60);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    STATUS_SPRITE_CACHE.set(emoji, tex);
+  }
+  const mat = new THREE.SpriteMaterial({ map: STATUS_SPRITE_CACHE.get(emoji), transparent: true, depthTest: false });
+  const sp = new THREE.Sprite(mat);
+  sp.scale.set(0.46, 0.46, 1);
+  return sp;
+}
+
 function buildAnimalMesh(animalId, isAdult) {
   const cfg = ANIMALS[animalId] || ANIMALS.chicken;
   const g = new THREE.Group();
@@ -345,6 +379,9 @@ function buildAnimalMesh(animalId, isAdult) {
   const accM = stdMat(cfg.accentColor, 0.65, 0.05);
   const eyeM = stdMat(0x1b1e28, 0.2);
 
+  let headGroup = null;
+  let tailRef = null;
+
   if (isBird) {
     const body = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28, 0), bodyM);
     body.scale.set(0.95, 0.88, 1.2);
@@ -352,7 +389,6 @@ function buildAnimalMesh(animalId, isAdult) {
     body.castShadow = true;
     g.add(body);
 
-    // 雙側多層次翅膀與尾羽
     for (const s of [-1, 1]) {
       const wing = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.18, 0.34), bodyM);
       wing.position.set(s * 0.24, 0.3, -0.02);
@@ -369,29 +405,34 @@ function buildAnimalMesh(animalId, isAdult) {
     tail.position.set(0, 0.37, -0.3);
     tail.rotation.x = -0.65;
     g.add(tail);
+    tailRef = tail;
+
+    headGroup = new THREE.Group();
+    headGroup.position.set(0, 0.44, 0.14);
+    g.add(headGroup);
 
     const head = new THREE.Mesh(new THREE.DodecahedronGeometry(0.18, 0), bodyM);
-    head.position.set(0, 0.52, 0.17);
+    head.position.set(0, 0.08, 0.03);
     head.castShadow = true;
-    g.add(head);
+    headGroup.add(head);
 
     if (animalId === "chicken") {
       const comb = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.1, 0.14), stdMat(0xdc2626, 0.6));
-      comb.position.set(0, 0.68, 0.17);
-      g.add(comb);
+      comb.position.set(0, 0.24, 0.03);
+      headGroup.add(comb);
     }
 
     const beak = new THREE.Mesh(
       animalId === "duck" ? new THREE.BoxGeometry(0.14, 0.05, 0.16) : new THREE.ConeGeometry(0.05, 0.12, 5),
       accM
     );
-    beak.position.set(0, 0.5, 0.35);
+    beak.position.set(0, 0.06, 0.21);
     if (animalId === "chicken") beak.rotation.x = Math.PI / 2;
-    g.add(beak);
+    headGroup.add(beak);
     for (const s of [-1, 1]) {
       const eye = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.036, 0.036), eyeM);
-      eye.position.set(s * 0.1, 0.55, 0.3);
-      g.add(eye);
+      eye.position.set(s * 0.1, 0.11, 0.16);
+      headGroup.add(eye);
     }
   } else {
     const body = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.36, 0.68), bodyM);
@@ -407,31 +448,35 @@ function buildAnimalMesh(animalId, isAdult) {
         g.add(puff);
       });
     }
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.32, 0.34), animalId === "sheep" ? stdMat(0x334155, 0.8) : bodyM);
-    head.position.set(0, 0.5, 0.42);
-    head.castShadow = true;
-    g.add(head);
-    const snout = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.11), accM);
-    snout.position.set(0, 0.44, 0.6);
-    g.add(snout);
 
-    // 耳朵、尾巴（與牛角）
+    headGroup = new THREE.Group();
+    headGroup.position.set(0, 0.46, 0.28);
+    g.add(headGroup);
+
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.32, 0.34), animalId === "sheep" ? stdMat(0x334155, 0.8) : bodyM);
+    head.position.set(0, 0.04, 0.14);
+    head.castShadow = true;
+    headGroup.add(head);
+    const snout = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.11), accM);
+    snout.position.set(0, -0.02, 0.32);
+    headGroup.add(snout);
+
     for (const s of [-1, 1]) {
       const ear = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.1), bodyM);
-      ear.position.set(s * 0.21, 0.6, 0.38);
+      ear.position.set(s * 0.21, 0.14, 0.1);
       ear.rotation.z = s * -0.35;
-      g.add(ear);
+      headGroup.add(ear);
 
       if (animalId === "cow") {
         const horn = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.14, 5), stdMat(0xfef3c7, 0.5));
-        horn.position.set(s * 0.13, 0.71, 0.42);
+        horn.position.set(s * 0.13, 0.25, 0.14);
         horn.rotation.z = s * -0.35;
-        g.add(horn);
+        headGroup.add(horn);
       }
 
       const eye = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.04), eyeM);
-      eye.position.set(s * 0.1, 0.54, 0.59);
-      g.add(eye);
+      eye.position.set(s * 0.1, 0.08, 0.31);
+      headGroup.add(eye);
       for (const lz of [-0.2, 0.2]) {
         const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.046, 0.22, 6), bodyM);
         leg.position.set(s * 0.15, 0.11, lz);
@@ -445,8 +490,10 @@ function buildAnimalMesh(animalId, isAdult) {
     tail.position.set(0, 0.4, -0.38);
     tail.rotation.x = 0.55;
     g.add(tail);
+    tailRef = tail;
   }
 
+  g.userData = { animalId, headGroup, tail: tailRef };
   g.scale.setScalar(cfg.scale * (isAdult ? 0.92 : 0.56));
   return g;
 }
@@ -1835,6 +1882,65 @@ export class CampWorld {
     nest.position.set(-1.05, 0.18, -0.85);
     g.add(nest);
 
+    // 基礎牧場：小乾草堆
+    const hayMat = stdMat(0xeab308, 0.92, 0.02);
+    const hayStarter = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.24, 8), hayMat);
+    hayStarter.position.set(1.48, 0.2, -1.25);
+    hayStarter.castShadow = true;
+    g.add(hayStarter);
+
+    // 升級牧場設施（解鎖 pen_6 後顯示：遮陽木棚、大乾草捆、飲水槽與保溫孵蛋燈）
+    this.pastureUpgradeGroup = new THREE.Group();
+    const shelterM = stdMat(0x8d5b32, 0.88, 0.04, { map: TEX.wood });
+    const roofM = stdMat(0xc27b48, 0.85, 0.04, { map: TEX.wood });
+    [[-1.85, -1.55], [-0.4, -1.55], [-1.85, -0.25], [-0.4, -0.25]].forEach(([px, pz]) => {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.35, 0.1), shelterM);
+      post.position.set(px + 2.85, 0.72, pz + 0.15);
+      post.castShadow = true;
+      this.pastureUpgradeGroup.add(post);
+    });
+    const shelterRoof = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.1, 1.55), roofM);
+    shelterRoof.position.set(1.72, 1.42, -0.75);
+    shelterRoof.rotation.z = -0.14;
+    shelterRoof.castShadow = true;
+    this.pastureUpgradeGroup.add(shelterRoof);
+
+    // 大乾草捆
+    [
+      [1.35, 0.26, -1.2, 0],
+      [1.75, 0.26, -1.22, 0.3],
+      [1.54, 0.56, -1.21, -0.2]
+    ].forEach(([hx, hy, hz, ry]) => {
+      const bale = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.38, 10), hayMat);
+      bale.rotation.z = Math.PI / 2;
+      bale.rotation.y = ry;
+      bale.position.set(hx, hy, hz);
+      bale.castShadow = true;
+      this.pastureUpgradeGroup.add(bale);
+    });
+
+    // 飲水木槽
+    const trough = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.22, 0.38), shelterM);
+    trough.position.set(1.45, 0.19, 1.25);
+    trough.castShadow = true;
+    const troughWater = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.06, 0.28), new THREE.MeshBasicMaterial({ color: 0x54ccf6 }));
+    troughWater.position.set(1.45, 0.28, 1.25);
+    this.pastureUpgradeGroup.add(trough, troughWater);
+
+    // 保溫孵蛋燈架
+    const lampArm = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 1.15, 6), shelterM);
+    lampArm.position.set(-1.68, 0.65, -1.35);
+    const lampCross = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.05, 0.05), shelterM);
+    lampCross.position.set(-1.35, 1.2, -1.1);
+    lampCross.rotation.y = -0.4;
+    const lampShade = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.18, 8), stdMat(0xd97706, 0.4, 0.4));
+    lampShade.position.set(-1.05, 1.1, -0.85);
+    const lampBulb = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), stdMat(0xfde047, 0.2, 0.1, { emissive: 0xfbbf24, emissiveIntensity: 1.6 }));
+    lampBulb.position.set(-1.05, 1.0, -0.85);
+    this.pastureUpgradeGroup.add(lampArm, lampCross, lampShade, lampBulb);
+    this.pastureUpgradeGroup.visible = false;
+    g.add(this.pastureUpgradeGroup);
+
     this.eggsGroup = new THREE.Group();
     this.eggsGroup.position.set(-1.05, 0.2, -0.85);
     g.add(this.eggsGroup);
@@ -2120,6 +2226,8 @@ export class CampWorld {
       this.eggsGroup.add(mesh);
     });
 
+    if (this.pastureUpgradeGroup) this.pastureUpgradeGroup.visible = Boolean(camp.upgrades.pen_6);
+
     while (this.animalsGroup.children.length) this.animalsGroup.remove(this.animalsGroup.children[0]);
     this.animalActors = [];
     const spawnSlots = [
@@ -2128,18 +2236,29 @@ export class CampWorld {
     camp.animals.forEach((ani, i) => {
       const aCfg = ANIMALS[ani.animalId];
       const prog = this.store.getAnimalProgress(ani, now);
+      const prod = this.store.getByproductProgress(ani, now);
       const mesh = buildAnimalMesh(ani.animalId, prog.ready);
       const [sx, sz] = spawnSlots[i % spawnSlots.length];
       mesh.position.set(sx, 0.08, sz);
-      if (prog.ready) {
-        const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.13), stdMat(0xfbbf24, 0.2, 0.2, { emissive: 0xfbbf24, emissiveIntensity: 1.2 }));
-        star.position.y = 1.05;
-        mesh.add(star);
+
+      let badgeEmoji = null;
+      if (prod?.ready) badgeEmoji = prod.byproduct.icon;
+      else if (prog.ready) badgeEmoji = "✨";
+      else if (ani.fedFav) badgeEmoji = "💖";
+      else if (ani.fedCount === 0) badgeEmoji = "🥕";
+
+      if (badgeEmoji) {
+        const sp = makeStatusSprite(badgeEmoji);
+        sp.position.set(0, 1.15, 0);
+        mesh.add(sp);
+        mesh.userData.statusSprite = sp;
       }
+
       this.animalsGroup.add(mesh);
       const radius = Math.max(0.32, Math.min(0.62, (aCfg?.scale || 0.85) * (prog.ready ? 0.52 : 0.36)));
       this.animalActors.push({
         mesh,
+        animalId: ani.animalId,
         radius,
         target: new THREE.Vector3(sx, 0.08, sz),
         wait: 0.6 + i * 0.55 + Math.random() * 1.2
@@ -2264,13 +2383,40 @@ export class CampWorld {
       }
       const dx = act.target.x - act.mesh.position.x, dz = act.target.z - act.mesh.position.z;
       const d = Math.hypot(dx, dz);
+      const { headGroup, tail, statusSprite } = act.mesh.userData;
       if (d > 0.12) {
         act.mesh.position.x += (dx / d) * dt * 0.78;
         act.mesh.position.z += (dz / d) * dt * 0.78;
         act.mesh.rotation.y = Math.atan2(dx, dz);
         act.mesh.position.y = 0.08 + Math.abs(Math.sin(this.elapsed * 7 + idx)) * 0.06;
+        if (headGroup) {
+          headGroup.rotation.x = Math.sin(this.elapsed * 7 + idx) * 0.08;
+          headGroup.rotation.y = 0;
+        }
       } else {
         act.mesh.position.y = 0.08;
+        const phase = this.elapsed * 2.4 + idx * 1.7;
+        if (headGroup) {
+          if (act.animalId === "chicken" || act.animalId === "duck") {
+            const peck = Math.max(0, Math.sin(phase * 2.2));
+            headGroup.rotation.x = peck > 0.55 ? (peck - 0.55) * 1.35 : 0;
+            headGroup.rotation.y = Math.sin(phase * 0.7) * 0.18;
+          } else if (act.animalId === "pig") {
+            headGroup.rotation.x = 0.25 + Math.max(0, Math.sin(phase * 1.8)) * 0.3;
+            headGroup.rotation.y = Math.sin(phase * 3.1) * 0.16;
+          } else {
+            headGroup.rotation.x = Math.max(0, Math.sin(phase * 0.9)) * 0.42;
+            headGroup.rotation.y = Math.sin(phase * 0.5) * 0.12;
+          }
+        }
+      }
+      if (tail) {
+        if (act.animalId === "cow" || act.animalId === "sheep" || act.animalId === "pig") {
+          tail.rotation.z = Math.sin(this.elapsed * 5.2 + idx * 2.1) * 0.32;
+        }
+      }
+      if (statusSprite) {
+        statusSprite.position.y = 1.15 + Math.sin(this.elapsed * 3.4 + idx) * 0.06;
       }
     });
 
