@@ -109,7 +109,7 @@ let selectedSeedCropId = "sweet_potato";
 function openFarmModal() {
   const title = () =>
     store.hasSecondFarm()
-      ? "🌿 雙區溫室農田（24 格 · 加速 35%）"
+      ? `${store.hasGreenhouse() && store.hasGreenhouse2() ? "🌿 雙區溫室農田" : "🌾 雙區農田"}（共 ${store.getUnlockedPlotCount()} 格）`
       : store.hasGreenhouse()
         ? "🌿 溫室農田（加速 35% · 離線照常成長）"
         : "🌱 戶外農地（離線照常成長）";

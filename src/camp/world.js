@@ -2583,9 +2583,13 @@ export class CampWorld {
     const readyAnimals = camp.animals.filter((a) => this.store.getAnimalProgress(a, now).ready).length;
     const readyByproducts = camp.animals.filter((a) => this.store.getByproductProgress(a, now)?.ready).length;
 
-    const farmName = this.store.hasSecondFarm() ? "🌿 雙區溫室農田" : this.store.hasGreenhouse() ? "🌿 溫室農田" : "🌱 戶外農地";
+    const farmName = this.store.hasSecondFarm()
+      ? (this.store.hasGreenhouse() && this.store.hasGreenhouse2() ? "🌿 雙區溫室農田" : "🌾 雙區農田")
+      : (this.store.hasGreenhouse() ? "🌿 溫室農田" : "🌱 戶外農地");
     if (this.zoneLabels.farm) this.zoneLabels.farm.textContent = readyCrops > 0 ? `${farmName} (✨${readyCrops}可收)` : farmName;
-    const ranchName = this.store.hasSecondPen() ? "🌟 雙區恆溫牧場" : this.store.hasNursery() ? "🌟 恆溫牧場" : "🥚 孵蛋與牧場";
+    const ranchName = this.store.hasSecondPen()
+      ? (this.store.hasNursery() && this.store.hasNursery2() ? "🌟 雙區恆溫牧場" : "🏡 雙區牧場")
+      : (this.store.hasNursery() ? "🌟 恆溫牧場" : "🥚 孵蛋與牧場");
     if (this.zoneLabels.animals) {
       const totalReady = readyEggs + readyAnimals + readyByproducts;
       this.zoneLabels.animals.textContent = totalReady > 0 ? `${ranchName} (✨${totalReady}就緒)` : ranchName;
