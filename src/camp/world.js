@@ -266,19 +266,25 @@ const TEX = (() => {
   }, 1, 1);
 
   const water = makeProcTex(128, (ctx, s) => {
-    const g = ctx.createLinearGradient(0, 0, 0, s);
-    g.addColorStop(0, "#67e8f9");
-    g.addColorStop(0.5, "#38bdf8");
-    g.addColorStop(1, "#bae6fd");
-    ctx.fillStyle = g;
+    ctx.fillStyle = "#54ccf6";
     ctx.fillRect(0, 0, s, s);
-    for (let i = 0; i < 18; i++) {
-      ctx.fillStyle = i % 2 === 0 ? "rgba(255,255,255,0.42)" : "rgba(224,242,254,0.28)";
-      ctx.fillRect((i * 19) % (s - 10), (i * 23) % s, 6, 26);
+    for (let i = 0; i < 16; i++) {
+      ctx.fillStyle = i % 2 === 0 ? "rgba(255,255,255,0.34)" : "rgba(224,242,254,0.22)";
+      ctx.fillRect((i * 19) % (s - 8), (i * 23) % s, 5, 24);
     }
   }, 1, 2);
 
-  return { grass, rock, wood, awning, soil, tent, feather, fur, cowSpots, flame, bark, foliage, metalBrushed, enamelCoat, bambooTop, castIron, water };
+  const poolWater = makeProcTex(128, (ctx, s) => {
+    ctx.fillStyle = "#54ccf6";
+    ctx.fillRect(0, 0, s, s);
+    for (let i = 0; i < 24; i++) {
+      const x = ((Math.sin(i * 17.1) * 19283.7) % 1 + 1) % 1 * s;
+      const y = ((Math.sin(i * 43.3) * 43758.5) % 1 + 1) % 1 * s;
+      softBlob(ctx, x, y, 12 + (i % 8), "rgba(255,255,255,0.16)", "rgba(255,255,255,0)");
+    }
+  }, 1, 1);
+
+  return { grass, rock, wood, awning, soil, tent, feather, fur, cowSpots, flame, bark, foliage, metalBrushed, enamelCoat, bambooTop, castIron, water, poolWater };
 })();
 
 const TOON_GRADIENT = (() => {
@@ -1008,11 +1014,11 @@ export class CampWorld {
     pondGroup.add(pondDeep);
 
     const pondWater = new THREE.Mesh(
-      new THREE.CircleGeometry(0.88, 20),
-      stdMat(0x5eead4, 0.14, 0.08, { transparent: true, opacity: 0.78, emissive: 0x0ea5e9, emissiveIntensity: 0.25 })
+      new THREE.CircleGeometry(0.88, 22),
+      new THREE.MeshBasicMaterial({ map: TEX.poolWater, transparent: true, opacity: 0.92 })
     );
     pondWater.rotation.x = -Math.PI / 2;
-    pondWater.position.y = 0.035;
+    pondWater.position.y = 0.036;
     pondGroup.add(pondWater);
 
     const rimRockMat = stdMat(0x94a3b8, 0.9, 0.04, { map: TEX.rock });
@@ -1030,10 +1036,10 @@ export class CampWorld {
       pondGroup.add(chStone);
     });
 
-    // 一體成型圓弧瀑布帶（從池內平滑流出並彎過崖緣，無折角接縫）
+    // 一體成型圓弧瀑布帶（與水池同材質同色系，從池口平滑流出並彎過崖緣）
     const fallProfile = [
-      [0.48, 0.038, 0.62],
-      [0.92, 0.038, 0.66],
+      [0.74, 0.037, 0.64],
+      [0.98, 0.037, 0.66],
       [1.26, 0.032, 0.7],
       [1.48, -0.01, 0.72],
       [1.62, -0.14, 0.74],
@@ -1065,18 +1071,11 @@ export class CampWorld {
     fallGeo.setIndex(fIdx);
     fallGeo.computeVertexNormals();
 
-    const fallMat = new THREE.MeshBasicMaterial({ map: TEX.water, transparent: true, opacity: 0.9, side: THREE.DoubleSide });
+    const fallMat = new THREE.MeshBasicMaterial({ map: TEX.water, transparent: true, opacity: 0.92, side: THREE.DoubleSide });
     const waterfall = new THREE.Mesh(fallGeo, fallMat);
     pondGroup.add(waterfall);
 
     const foamMat = stdMat(0xf0f9ff, 0.9, 0, { transparent: true, opacity: 0.85 });
-    // 崖口白沫與底部浪花
-    [-0.18, 0, 0.18].forEach((fx, idx) => {
-      const lipFoam = new THREE.Mesh(new THREE.DodecahedronGeometry(0.11 + (idx % 2) * 0.03, 1), foamMat);
-      lipFoam.position.set(fx, 0.02, 1.5);
-      lipFoam.scale.set(1.2, 0.55, 1.0);
-      pondGroup.add(lipFoam);
-    });
     for (let i = 0; i < 4; i++) {
       const foam = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28 + (i % 2) * 0.1, 1), foamMat);
       foam.position.set((i - 1.5) * 0.24, -5.0, 2.04 + (i % 2) * 0.12);
