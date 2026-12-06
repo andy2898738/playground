@@ -1084,40 +1084,14 @@ export class CampWorld {
     }
     this.islandGroup.add(pondGroup);
 
-    // 岩壁發光水藍色水晶簇（六角稜柱＋尖頂結晶）
-    const cliffCrystalMat = new THREE.MeshStandardMaterial({
-      color: 0x67e8f9,
-      emissive: 0x22d3ee,
-      emissiveIntensity: 0.65,
-      roughness: 0.18,
-      metalness: 0.15,
-      flatShading: true,
-      transparent: true,
-      opacity: 0.92,
-    });
-    const makeCrystalShard = (r, shaftH, tipH) => {
-      const shard = new THREE.Group();
-      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.85, r, shaftH, 6, 1), cliffCrystalMat);
-      shaft.position.y = shaftH * 0.5;
-      const tip = new THREE.Mesh(new THREE.ConeGeometry(r * 0.85, tipH, 6, 1), cliffCrystalMat);
-      tip.position.y = shaftH + tipH * 0.5;
-      shard.add(shaft, tip);
-      return shard;
-    };
+    // 岩壁發光青色魔晶（統一採用與岩體相同的八面體水晶樣式）
     [[-3.8, -1.75, 6.9, -0.35], [2.4, -1.9, 6.8, 0.3], [3.6, -2.15, 6.0, 0.55]].forEach(([rx, ry, rz, rotY], idx) => {
-      const cluster = new THREE.Group();
-      const mainShard = makeCrystalShard(0.16, 0.44, 0.24);
-      mainShard.rotation.set(0.28, 0.2 * idx, -0.08);
-      const sideA = makeCrystalShard(0.11, 0.28, 0.16);
-      sideA.position.set(-0.14, -0.04, 0.06);
-      sideA.rotation.set(0.36, 0.5, 0.34);
-      const sideB = makeCrystalShard(0.09, 0.22, 0.14);
-      sideB.position.set(0.13, -0.06, 0.05);
-      sideB.rotation.set(0.24, -0.4, -0.38);
-      cluster.add(mainShard, sideA, sideB);
-      cluster.position.set(rx, ry - 0.18, rz);
-      cluster.rotation.y = rotY;
-      this.islandGroup.add(cluster);
+      const cry = new THREE.Mesh(new THREE.OctahedronGeometry(0.46, 0), crystalMat);
+      cry.scale.set(0.62, 1.7, 0.62);
+      cry.position.set(rx, ry, rz);
+      cry.rotation.set(0.35, rotY, (idx % 2 === 0 ? 1 : -1) * 0.25);
+      this.islandGroup.add(cry);
+      this.crystals.push(cry);
     });
 
     // 蓬鬆立體雲海（奶油受光白＋淡藍陰影，環繞空島下方與遠景）
