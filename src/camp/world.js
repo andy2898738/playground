@@ -2109,18 +2109,28 @@ export class CampWorld {
 
     while (this.animalsGroup.children.length) this.animalsGroup.remove(this.animalsGroup.children[0]);
     this.animalActors = [];
+    const spawnSlots = [
+      [0.85, -0.75], [-0.15, 0.75], [1.15, 0.65], [-1.15, 0.65], [0.25, -0.15], [1.2, -0.1]
+    ];
     camp.animals.forEach((ani, i) => {
+      const aCfg = ANIMALS[ani.animalId];
       const prog = this.store.getAnimalProgress(ani, now);
       const mesh = buildAnimalMesh(ani.animalId, prog.ready);
-      const angle = (i / Math.max(1, camp.animals.length)) * Math.PI * 2;
-      mesh.position.set(Math.cos(angle) * 0.9 + 0.25, 0.08, Math.sin(angle) * 0.8 + 0.25);
+      const [sx, sz] = spawnSlots[i % spawnSlots.length];
+      mesh.position.set(sx, 0.08, sz);
       if (prog.ready) {
         const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.13), stdMat(0xfbbf24, 0.2, 0.2, { emissive: 0xfbbf24, emissiveIntensity: 1.2 }));
         star.position.y = 1.05;
         mesh.add(star);
       }
       this.animalsGroup.add(mesh);
-      this.animalActors.push({ mesh, target: new THREE.Vector3(0.25, 0.08, 0.25), wait: Math.random() * 2 });
+      const radius = Math.max(0.32, Math.min(0.62, (aCfg?.scale || 0.85) * (prog.ready ? 0.52 : 0.36)));
+      this.animalActors.push({
+        mesh,
+        radius,
+        target: new THREE.Vector3(sx, 0.08, sz),
+        wait: 0.6 + i * 0.55 + Math.random() * 1.2
+      });
     });
 
     const readyCrops = camp.plots.slice(0, unlocked).filter((p) => p.cropId && this.store.getPlotProgress(p, now).state === "ready").length;
@@ -2209,19 +2219,78 @@ export class CampWorld {
       c.position.z = Math.sin(c.userData.angle) * c.userData.dist;
     });
     this.eggsGroup.children.forEach((e, i) => { e.rotation.z = Math.sin(this.elapsed * (e.userData.wobble || 1.5) + i) * 0.16; });
-    this.animalActors.forEach((act) => {
+    this.animalActors.forEach((act, idx) => {
       act.wait -= dt;
       if (act.wait <= 0) {
-        act.target.set((Math.random() - 0.5) * 2.6 + 0.25, 0.08, (Math.random() - 0.5) * 2.2 + 0.25);
-        act.wait = 2.5 + Math.random() * 3.5;
+        let bestX = act.mesh.position.x;
+        let bestZ = act.mesh.position.z;
+        for (let tries = 0; tries < 14; tries++) {
+          const cx = (Math.random() - 0.5) * 3.0;
+          const cz = (Math.random() - 0.5) * 2.5;
+          if (Math.hypot(cx - (-1.05), cz - (-0.85)) < 0.85 + act.radius) continue;
+          let clear = true;
+          for (let j = 0; j < this.animalActors.length; j++) {
+            if (j === idx) continue;
+            const other = this.animalActors[j];
+            const minSep = act.radius + other.radius + 0.22;
+            if (Math.hypot(cx - other.mesh.position.x, cz - other.mesh.position.z) < minSep ||
+                Math.hypot(cx - other.target.x, cz - other.target.z) < minSep) {
+              clear = false;
+              break;
+            }
+          }
+          if (clear) {
+            bestX = cx;
+            bestZ = cz;
+            break;
+          }
+        }
+        act.target.set(bestX, 0.08, bestZ);
+        act.wait = 2.4 + Math.random() * 3.2;
       }
       const dx = act.target.x - act.mesh.position.x, dz = act.target.z - act.mesh.position.z;
       const d = Math.hypot(dx, dz);
       if (d > 0.12) {
-        act.mesh.position.x += (dx / d) * dt * 0.8;
-        act.mesh.position.z += (dz / d) * dt * 0.8;
+        act.mesh.position.x += (dx / d) * dt * 0.78;
+        act.mesh.position.z += (dz / d) * dt * 0.78;
         act.mesh.rotation.y = Math.atan2(dx, dz);
-        act.mesh.position.y = 0.08 + Math.abs(Math.sin(this.elapsed * 7)) * 0.06;
+        act.mesh.position.y = 0.08 + Math.abs(Math.sin(this.elapsed * 7 + idx)) * 0.06;
+      } else {
+        act.mesh.position.y = 0.08;
+      }
+    });
+
+    // 動物彼此防重疊分離推力 + 圍欄／孵蛋巢邊界約束
+    for (let i = 0; i < this.animalActors.length; i++) {
+      for (let j = i + 1; j < this.animalActors.length; j++) {
+        const a = this.animalActors[i];
+        const b = this.animalActors[j];
+        let dx = b.mesh.position.x - a.mesh.position.x;
+        let dz = b.mesh.position.z - a.mesh.position.z;
+        let dist = Math.hypot(dx, dz);
+        const minSep = a.radius + b.radius + 0.16;
+        if (dist < minSep) {
+          if (dist < 0.001) { dx = 1; dz = 0; dist = 1; }
+          const push = (minSep - dist) * 0.5;
+          const nx = dx / dist;
+          const nz = dz / dist;
+          a.mesh.position.x -= nx * push;
+          a.mesh.position.z -= nz * push;
+          b.mesh.position.x += nx * push;
+          b.mesh.position.z += nz * push;
+        }
+      }
+    }
+    this.animalActors.forEach((act) => {
+      act.mesh.position.x = THREE.MathUtils.clamp(act.mesh.position.x, -1.62, 1.62);
+      act.mesh.position.z = THREE.MathUtils.clamp(act.mesh.position.z, -1.36, 1.36);
+      const ndx = act.mesh.position.x - (-1.05);
+      const ndz = act.mesh.position.z - (-0.85);
+      const nd = Math.hypot(ndx, ndz);
+      const nestMin = 0.8 + act.radius;
+      if (nd < nestMin && nd > 0.001) {
+        act.mesh.position.x = -1.05 + (ndx / nd) * nestMin;
+        act.mesh.position.z = -0.85 + (ndz / nd) * nestMin;
       }
     });
   }
