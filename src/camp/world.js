@@ -689,7 +689,7 @@ export class CampWorld {
     const flatPads = [
       { x: -4.8, z: -4.4, rx: 2.3, rz: 2.3 },   // 帳篷
       { x: 2.7, z: -2.9, rx: 2.9, rz: 2.4 },    // 第一農地／溫室
-      { x: 3.0, z: -8.4, rx: 3.0, rz: 2.5 },    // 第二農地／溫室
+      { x: 3.38, z: -6.64, rx: 2.9, rz: 2.4 },  // 第二農地／溫室（緊鄰第一農地延伸）
       { x: 0.35, z: 2.25, rx: 2.1, rz: 1.5 },   // 營火＋行動廚房
       { x: -6.3, z: 4.1, rx: 4.8, rz: 4.0 },    // 第一牧場（支援擴充至大型牧場）
       { x: 3.2, z: 9.5, rx: 4.8, rz: 4.0 },     // 第二牧場（支援擴充至大型牧場）
@@ -921,9 +921,6 @@ export class CampWorld {
       [-2.3, 2.6], [-3.2, 3.0],
       [2.1, 2.7], [3.5, 3.2]
     ];
-    const secondFarmPathPts = [
-      [2.85, -5.25], [2.95, -6.1]
-    ];
     const secondPasturePathPts = [
       [1.3, 4.1], [2.0, 4.9], [2.45, 5.8], [2.85, 6.7]
     ];
@@ -968,13 +965,6 @@ export class CampWorld {
       if (idx === 6 || idx === 7) this.pasturePathStones.push(stone);
     });
 
-    this.secondFarmPathGroup = new THREE.Group();
-    secondFarmPathPts.forEach(([x, z], idx) => {
-      this.secondFarmPathGroup.add(makeSteppingStone(x, z, 20 + idx));
-    });
-    this.secondFarmPathGroup.visible = false;
-    this.islandGroup.add(this.secondFarmPathGroup);
-
     this.secondPasturePathGroup = new THREE.Group();
     secondPasturePathPts.forEach(([x, z], idx) => {
       const stone = makeSteppingStone(x, z, 30 + idx);
@@ -992,7 +982,7 @@ export class CampWorld {
     const flowerColors = [0xfef08a, 0xfda4af, 0xf8fafc, 0xd8b4fe];
     const flowerMats = flowerColors.map((col) => stdMat(col, 0.68, 0.02));
     const placedFlora = [];
-    const allPathPts = [...pathPts, ...secondFarmPathPts, ...secondPasturePathPts];
+    const allPathPts = [...pathPts, ...secondPasturePathPts];
 
     const isClearForFlora = (x, z) => {
       const ang = Math.atan2(z, x);
@@ -1644,9 +1634,9 @@ export class CampWorld {
 
     this.islandGroup.add(g);
 
-    // 第二農田（解鎖 farm2_unlock 後顯示：12 格溫室農田，索引 12~23）
+    // 第二農田（解鎖 farm2_unlock 後顯示：緊鄰第一農田直接往北延伸，索引 12~23）
     this.secondFarmGroup = new THREE.Group();
-    this.secondFarmGroup.position.set(3.0, 0, -8.4);
+    this.secondFarmGroup.position.set(3.38, 0, -6.64);
     this.secondFarmGroup.rotation.y = -0.18;
 
     const border2 = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.14, 3.8), stdMat(0x9a6b42, 0.9, 0.04, { map: TEX.wood }));
@@ -2442,7 +2432,6 @@ export class CampWorld {
     if (this.greenhouseGroup) this.greenhouseGroup.visible = this.store.hasGreenhouse();
     if (this.secondFarmGroup) this.secondFarmGroup.visible = this.store.hasSecondFarm();
     if (this.secondGreenhouseGroup) this.secondGreenhouseGroup.visible = this.store.hasGreenhouse2();
-    if (this.secondFarmPathGroup) this.secondFarmPathGroup.visible = this.store.hasSecondFarm();
 
     Object.entries(this.tentFurnMeshes).forEach(([id, mesh]) => {
       if (mesh) mesh.visible = camp.placedFurniture.includes(id);
