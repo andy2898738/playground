@@ -5,6 +5,7 @@ import {
   RECIPES,
   ITEMS,
   UPGRADES,
+  UPGRADE_GROUPS,
   formatDuration
 } from "./data.js";
 import { CampStore } from "./state.js";
@@ -513,14 +514,28 @@ function openMerchantModal() {
     } else {
       contentHtml = `
         <div class="card-list">
-          ${UPGRADES.map((u) => {
-            const done = store.hasUpgrade(u.id);
-            const locked = u.requires && !store.hasUpgrade(u.requires);
+          ${UPGRADE_GROUPS.map((g) => {
+            const steps = g.steps.map((id) => UPGRADES.find((u) => u.id === id)).filter(Boolean);
+            const doneCount = steps.filter((u) => store.hasUpgrade(u.id)).length;
+            const totalSteps = steps.length;
+            const nextUp = steps.find((u) => !store.hasUpgrade(u.id)) || null;
+            const lastDone = doneCount > 0 ? steps[doneCount - 1] : null;
+            const isMulti = totalSteps > 1;
+            const target = nextUp || lastDone;
+            const locked = nextUp && nextUp.requires && !store.hasUpgrade(nextUp.requires);
+            const pct = Math.round((doneCount / Math.max(1, totalSteps)) * 100);
             return `
               <div class="item-row">
-                <div><b>${u.icon} ${u.name}</b><small>${u.desc}</small></div>
-                <button type="button" class="${done ? "btn-secondary" : "btn-gold"} btn-sm" data-up="${u.id}" ${done || locked ? "disabled" : ""}>
-                  ${done ? "✅ 已完成" : locked ? "🔒 需前置" : `💰 ${u.price}`}
+                <div style="flex:1;min-width:0;">
+                  <b>${target ? target.icon : g.icon} ${isMulti ? g.name : target.name}</b>
+                  ${isMulti ? `<span class="tag-boost">Lv.${doneCount}/${totalSteps}</span>` : ""}
+                  ${isMulti && nextUp ? `<div class="recipe-desc">下一階：<b>${nextUp.name}</b></div>` : ""}
+                  ${isMulti && !nextUp && lastDone ? `<div class="recipe-desc">已達成最高階：<b>${lastDone.name}</b></div>` : ""}
+                  <small>${target ? target.desc : ""}</small>
+                  ${isMulti ? `<div class="mini-bar" style="margin-top:5px;"><span style="width:${pct}%"></span></div>` : ""}
+                </div>
+                <button type="button" class="${!nextUp ? "btn-secondary" : "btn-gold"} btn-sm" ${nextUp ? `data-up="${nextUp.id}"` : ""} ${!nextUp || locked ? "disabled" : ""}>
+                  ${!nextUp ? (isMulti ? "✅ 已滿級" : "✅ 已完成") : locked ? "🔒 需前置" : `💰 ${nextUp.price}`}
                 </button>
               </div>
             `;

@@ -110,6 +110,13 @@ export const UPGRADES = [
   { id: "chest_40", name: "升級帳篷儲物箱（20 → 40 格）", icon: "📦", price: 80, desc: "擴充帳篷內的儲物箱容量，囤積更多珍貴食材與料理。" }
 ];
 
+export const UPGRADE_GROUPS = [
+  { id: "kitchen_group", name: "料理台與鑄鐵鍋", icon: "🍲", steps: ["kitchen"] },
+  { id: "farm_group", name: "農地擴充與溫室", icon: "🌾", steps: ["farm_9", "farm_12", "farm_greenhouse"] },
+  { id: "pen_group", name: "牧場擴建與恆溫育幼", icon: "🏡", steps: ["pen_6", "pen_9", "pen_nursery"] },
+  { id: "chest_group", name: "帳篷儲物箱擴容", icon: "📦", steps: ["chest_40"] }
+];
+
 export function formatDuration(sec) {
   const s = Math.max(0, Math.ceil(sec));
   if (s <= 0) return "已完成";
