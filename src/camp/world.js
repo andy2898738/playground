@@ -37,25 +37,69 @@ const TEX = (() => {
     ctx.fill();
   };
 
-  const grass = makeProcTex(256, (ctx, s) => {
+  const wrapBlob = (ctx, s, x, y, r, colorInner, colorOuter) => {
+    const oxs = [0];
+    const oys = [0];
+    if (x - r < 0) oxs.push(s);
+    if (x + r > s) oxs.push(-s);
+    if (y - r < 0) oys.push(s);
+    if (y + r > s) oys.push(-s);
+    for (const ox of oxs) {
+      for (const oy of oys) {
+        softBlob(ctx, x + ox, y + oy, r, colorInner, colorOuter);
+      }
+    }
+  };
+
+  const grass = makeProcTex(1024, (ctx, s) => {
     ctx.fillStyle = "#3f8258";
     ctx.fillRect(0, 0, s, s);
-    for (let i = 0; i < 65; i++) {
+    for (let i = 0; i < 140; i++) {
       const x = ((Math.sin(i * 12.9898) * 43758.5453) % 1 + 1) % 1 * s;
       const y = ((Math.sin(i * 78.233) * 19283.13) % 1 + 1) % 1 * s;
-      const r = 18 + (i % 26);
-      softBlob(
-        ctx, x, y, r,
-        i % 2 === 0 ? "rgba(92,168,112,0.22)" : "rgba(38,88,56,0.2)",
+      const r = 48 + (i % 64);
+      wrapBlob(
+        ctx, s, x, y, r,
+        i % 2 === 0 ? "rgba(92,168,112,0.18)" : "rgba(38,88,56,0.16)",
         "rgba(63,130,88,0)"
       );
     }
-    for (let i = 0; i < 160; i++) {
+    for (let i = 0; i < 520; i++) {
       const x = ((Math.sin(i * 45.1) * 9182.3) % 1 + 1) % 1 * s;
       const y = ((Math.sin(i * 91.7) * 3719.7) % 1 + 1) % 1 * s;
-      softBlob(ctx, x, y, 3 + (i % 4), "rgba(167,243,208,0.14)", "rgba(167,243,208,0)");
+      const r = 6 + (i % 10);
+      wrapBlob(
+        ctx, s, x, y, r,
+        i % 3 === 0 ? "rgba(167,243,208,0.14)" : "rgba(74,158,104,0.16)",
+        "rgba(63,130,88,0)"
+      );
     }
-  }, 3, 3);
+    ctx.lineCap = "round";
+    for (let i = 0; i < 900; i++) {
+      const x = ((Math.sin(i * 27.3 + 0.7) * 51823.7) % 1 + 1) % 1 * s;
+      const y = ((Math.sin(i * 63.9 + 1.9) * 29173.3) % 1 + 1) % 1 * s;
+      const len = 7 + (i % 9);
+      const tilt = (((Math.sin(i * 11.1) + 1) * 0.5) - 0.5) * 6;
+      const strokeCol = i % 3 === 0 ? "rgba(134,239,172,0.22)" : i % 2 === 0 ? "rgba(52,120,76,0.25)" : "rgba(92,175,118,0.22)";
+      const oxs = [0];
+      const oys = [0];
+      if (x - len < 0) oxs.push(s);
+      if (x + len > s) oxs.push(-s);
+      if (y - len < 0) oys.push(s);
+      if (y + len > s) oys.push(-s);
+      ctx.strokeStyle = strokeCol;
+      ctx.lineWidth = 1.6 + (i % 2) * 0.8;
+      for (const ox of oxs) {
+        for (const oy of oys) {
+          ctx.beginPath();
+          ctx.moveTo(x + ox, y + oy);
+          ctx.lineTo(x + ox + tilt, y + oy - len);
+          ctx.stroke();
+        }
+      }
+    }
+  }, 4, 4);
+  grass.anisotropy = 4;
 
   const rock = makeProcTex(256, (ctx, s) => {
     ctx.fillStyle = "#cfd8e3";
