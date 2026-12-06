@@ -570,7 +570,7 @@ export class CampWorld {
     this.sunLight.shadow.mapSize.set(1024, 1024);
     this.sunLight.shadow.camera.near = 2;
     this.sunLight.shadow.camera.far = 65;
-    const d = 18;
+    const d = 21;
     this.sunLight.shadow.camera.left = -d;
     this.sunLight.shadow.camera.right = d;
     this.sunLight.shadow.camera.top = d;
@@ -642,19 +642,19 @@ export class CampWorld {
 
     if (aspect < 1) {
       // 直式手機：依水平可視角精確拉遠 2.5D 鏡頭，壓低俯角以完整呈現整座浮空島與下方椎狀石體
-      const distScale = Math.min(3.9, Math.max(1.25, 1.56 / aspect));
-      this.camera.position.set(0, 6.8 * distScale, 22.8 * distScale);
+      const distScale = Math.min(4.2, Math.max(1.25, 1.56 / aspect));
+      this.camera.position.set(0, 7.6 * distScale, 25.5 * distScale);
       if (this.controls) {
         this.camera.lookAt(0, -2.8, 0.2);
         this.controls.target.set(0, -2.8, 0.2);
         this.controls.minDistance = 14;
-        this.controls.maxDistance = 120;
+        this.controls.maxDistance = 135;
         this.controls.update();
       } else {
         this.camera.lookAt(0, -2.8, 0.2);
       }
     } else {
-      this.camera.position.set(0, 8.4, 29.5);
+      this.camera.position.set(0, 9.6, 33.5);
       if (this.controls) {
         this.controls.target.set(0, -2.8, 0.2);
         this.controls.minDistance = 12;
@@ -678,7 +678,7 @@ export class CampWorld {
       0.08 * Math.cos(ang * 3.0 - 0.9) +
       0.05 * Math.sin(ang * 5.0 + 1.2);
 
-    const ISLAND_R = 13.8;
+    const ISLAND_R = 16.5;
     const pondAng = Math.atan2(7.35, -1.5);
     const pondEdgeR = ISLAND_R * islandScale(pondAng);
     const pondCenterR = pondEdgeR - 1.35;
@@ -689,17 +689,17 @@ export class CampWorld {
     const flatPads = [
       { x: -4.8, z: -4.4, rx: 2.3, rz: 2.3 },   // 帳篷
       { x: 2.7, z: -2.9, rx: 2.9, rz: 2.4 },    // 第一農地／溫室
-      { x: 2.8, z: -7.6, rx: 2.9, rz: 2.4 },    // 第二農地／溫室
+      { x: 3.0, z: -8.4, rx: 3.0, rz: 2.5 },    // 第二農地／溫室
       { x: 0.35, z: 2.25, rx: 2.1, rz: 1.5 },   // 營火＋行動廚房
       { x: -6.3, z: 4.1, rx: 4.8, rz: 4.0 },    // 第一牧場（支援擴充至大型牧場）
-      { x: 0.5, z: 8.2, rx: 3.3, rz: 2.8 },     // 第二牧場
+      { x: 3.2, z: 9.5, rx: 4.8, rz: 4.0 },     // 第二牧場（支援擴充至大型牧場）
       { x: 5.4, z: 3.8, rx: 2.1, rz: 1.9 },     // 碼頭商店
-      { x: pondCX, z: pondCZ, rx: 1.5, rz: 1.5 }, // 水池
-      { x: -10.8, z: -0.6, rx: 1.1, rz: 1.1 },  // 松樹 1
-      { x: -2.2, z: -8.2, rx: 1.1, rz: 1.1 },   // 松樹 2
-      { x: 6.6, z: -0.2, rx: 1.1, rz: 1.1 },    // 松樹 3
-      { x: 7.2, z: 1.1, rx: 1.0, rz: 1.0 },     // 松樹 4
-      { x: 5.2, z: 8.8, rx: 1.1, rz: 1.1 }      // 松樹 5
+      { x: pondCX, z: pondCZ, rx: 1.6, rz: 1.6 }, // 水池
+      { x: -11.8, z: -0.6, rx: 1.1, rz: 1.1 },  // 松樹 1
+      { x: -2.6, z: -8.8, rx: 1.1, rz: 1.1 },   // 松樹 2
+      { x: 8.2, z: -1.2, rx: 1.1, rz: 1.1 },    // 松樹 3
+      { x: 9.0, z: 1.4, rx: 1.0, rz: 1.0 },     // 松樹 4
+      { x: 8.8, z: 8.2, rx: 1.1, rz: 1.1 }      // 松樹 5
     ];
     const smoothMask = (x, z, rNorm) => {
       let m = rNorm > 0.86 ? THREE.MathUtils.clamp((1.0 - rNorm) / 0.14, 0, 1) : 1.0;
@@ -730,7 +730,7 @@ export class CampWorld {
 
     const addVert = (x, y, z, rCol) => {
       positions.push(x, y, z);
-      uvs.push(x / 22 + 0.5, z / 22 + 0.5);
+      uvs.push(x / 32 + 0.5, z / 32 + 0.5);
       colors.push(rCol.r, rCol.g, rCol.b);
       return positions.length / 3 - 1;
     };
@@ -828,7 +828,7 @@ export class CampWorld {
 
     // 一體成型平滑雕塑椎狀岩體：上緣與草皮垂緣 1:1 貼合，苔綠平滑過渡至 sunlit 岩灰
     const rockColors = [0xaab6c6, 0x9aa8ba, 0xc0cbd8];
-    const rockH = 12.0;
+    const rockH = 14.0;
     const rockGeo = new THREE.ConeGeometry(ISLAND_R + 0.1, rockH, 48, 12);
     const rPos = rockGeo.attributes.position;
     const rColors = new Float32Array(rPos.count * 3);
@@ -876,7 +876,7 @@ export class CampWorld {
       stdMat(0xffffff, 0.92, 0.04, { map: TEX.rock, vertexColors: true, emissive: 0x3b4a5e, emissiveIntensity: 0.28 })
     );
     rockBottom.rotation.x = Math.PI;
-    rockBottom.position.y = -6.18;
+    rockBottom.position.y = -7.18;
     rockBottom.castShadow = true;
     rockBottom.receiveShadow = false;
     this.islandGroup.add(rockBottom);
@@ -884,19 +884,19 @@ export class CampWorld {
     // 底部柔和懸垂岩尖與漂浮碎石
     for (let i = 0; i < 3; i++) {
       const a = (i / 3) * Math.PI * 2 + 0.5;
-      const spikeGeo = new THREE.ConeGeometry(1.15, 3.2, 12, 4);
+      const spikeGeo = new THREE.ConeGeometry(1.25, 3.6, 12, 4);
       const spike = new THREE.Mesh(spikeGeo, stdMat(rockColors[(i + 1) % 3], 0.92, 0.04, { map: TEX.rock }));
       spike.rotation.x = Math.PI + (i % 2 === 0 ? 0.08 : -0.08);
       spike.rotation.z = (i % 2 === 0 ? -0.08 : 0.08);
-      spike.position.set(Math.cos(a) * 1.65, -10.8 - (i % 2) * 0.35, Math.sin(a) * 1.65);
+      spike.position.set(Math.cos(a) * 1.95, -12.6 - (i % 2) * 0.35, Math.sin(a) * 1.95);
       this.islandGroup.add(spike);
 
       const pebble = new THREE.Mesh(
-        new THREE.IcosahedronGeometry(0.42 + (i % 2) * 0.14, 1),
+        new THREE.IcosahedronGeometry(0.46 + (i % 2) * 0.16, 1),
         stdMat(rockColors[i % 3], 0.9, 0.04, { map: TEX.rock })
       );
       pebble.scale.set(1.15, 0.85, 1.0);
-      pebble.position.set(Math.cos(a + 0.6) * (4.2 + (i % 2) * 1.3), -11.0 - (i % 3) * 0.5, Math.sin(a + 0.6) * (4.2 + (i % 2) * 1.3));
+      pebble.position.set(Math.cos(a + 0.6) * (4.8 + (i % 2) * 1.4), -12.8 - (i % 3) * 0.5, Math.sin(a + 0.6) * (4.8 + (i % 2) * 1.4));
       this.islandGroup.add(pebble);
     }
 
@@ -904,10 +904,10 @@ export class CampWorld {
     const crystalMat = stdMat(0x2dd4bf, 0.22, 0.3, { emissive: 0x2dd4bf, emissiveIntensity: 0.85 });
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2 + 0.35;
-      const cry = new THREE.Mesh(new THREE.OctahedronGeometry(0.82, 0), crystalMat);
+      const cry = new THREE.Mesh(new THREE.OctahedronGeometry(0.9, 0), crystalMat);
       cry.scale.set(0.62, 1.7, 0.62);
-      const r = i % 2 === 0 ? 8.85 : 6.2;
-      const y = i % 2 === 0 ? -3.8 : -6.6;
+      const r = i % 2 === 0 ? 10.6 : 7.4;
+      const y = i % 2 === 0 ? -4.4 : -7.6;
       cry.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
       cry.rotation.set(Math.sin(a) * 0.45, a, Math.cos(a) * 0.45);
       this.islandGroup.add(cry);
@@ -968,7 +968,7 @@ export class CampWorld {
     const isClearForFlora = (x, z) => {
       const ang = Math.atan2(z, x);
       const r = Math.hypot(x, z);
-      if (r < 0.8 || r > 12.5 * islandScale(ang)) return false;
+      if (r < 0.8 || r > 15.0 * islandScale(ang)) return false;
       for (const p of flatPads) {
         if (Math.hypot((x - p.x) / (p.rx + 0.42), (z - p.z) / (p.rz + 0.42)) < 1.0) return false;
       }
@@ -986,11 +986,11 @@ export class CampWorld {
     const cushionGeo = new THREE.DodecahedronGeometry(0.15, 0);
     const blossomGeo = new THREE.DodecahedronGeometry(0.062, 0);
 
-    for (let i = 0; i < 650 && placedFlora.length < 84; i++) {
+    for (let i = 0; i < 750 && placedFlora.length < 96; i++) {
       const rx = (Math.sin(i * 12.9898 + 1.7) * 43758.5453) % 1;
       const rz = (Math.sin(i * 78.233 + 3.1) * 19283.13) % 1;
-      const fx = ((rx + 1) % 1 - 0.5) * 26.5;
-      const fz = ((rz + 1) % 1 - 0.5) * 26.5;
+      const fx = ((rx + 1) % 1 - 0.5) * 32.0;
+      const fz = ((rz + 1) % 1 - 0.5) * 32.0;
       if (!isClearForFlora(fx, fz)) continue;
 
       placedFlora.push([fx, fz]);
@@ -1056,7 +1056,7 @@ export class CampWorld {
 
     // 裝飾低模松樹（非對稱自然樹叢，全部穩固落在島內草地上）
     const treeCoords = [
-      [-10.8, -0.6, 0.95], [-2.2, -8.2, 1.02], [6.6, -0.2, 0.88], [7.2, 1.1, 0.72], [5.2, 8.8, 0.84]
+      [-11.8, -0.6, 0.95], [-2.6, -8.8, 1.02], [8.2, -1.2, 0.88], [9.0, 1.4, 0.72], [8.8, 8.2, 0.84]
     ];
     treeCoords.forEach(([x, z, s]) => {
       const t = this._makePineTree();
@@ -1615,9 +1615,9 @@ export class CampWorld {
 
     this.islandGroup.add(g);
 
-    // 第二農田（解鎖 farm_second 後顯示：12 格溫室農田，索引 12~23）
+    // 第二農田（解鎖 farm2_unlock 後顯示：12 格溫室農田，索引 12~23）
     this.secondFarmGroup = new THREE.Group();
-    this.secondFarmGroup.position.set(2.8, 0, -7.6);
+    this.secondFarmGroup.position.set(3.0, 0, -8.4);
     this.secondFarmGroup.rotation.y = -0.18;
 
     const border2 = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.14, 3.8), stdMat(0x9a6b42, 0.9, 0.04, { map: TEX.wood }));
@@ -2032,66 +2032,91 @@ export class CampWorld {
     this._registerHit(pasture, "animals");
     this.islandGroup.add(g);
 
-    // 第二牧場（解鎖 pen_second 後顯示：位於空島南側草地）
+    // 第二牧場（解鎖 pen2_unlock 後顯示：位於空島南側草地，可依 pen2_6 / pen2_9 擴建至 8.0x6.6）
     this.secondPastureGroup = new THREE.Group();
-    this.secondPastureGroup.position.set(0.5, 0, 8.2);
+    this.secondPastureGroup.position.set(3.2, 0, 9.5);
     this.secondPastureGroup.rotation.y = -0.08;
 
-    const spW = 5.8;
-    const spD = 4.8;
-    const spHW = spW * 0.5;
-    const spHD = spD * 0.5;
-    const secondPasture = new THREE.Mesh(new THREE.BoxGeometry(spW, 0.08, spD), stdMat(0xb8f3c6, 0.9, 0.03, { map: TEX.grass }));
+    const secondPasture = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.08, 4.2), stdMat(0xb8f3c6, 0.9, 0.03, { map: TEX.grass }));
     secondPasture.position.y = 0.04;
     secondPasture.receiveShadow = true;
     this.secondPastureGroup.add(secondPasture);
+    this.secondPastureMesh = secondPasture;
+
+    this.secondPastureFenceGroup = new THREE.Group();
+    this.secondPastureGroup.add(this.secondPastureFenceGroup);
 
     const spFenceM = stdMat(0xb88655, 0.88, 0.04, { map: TEX.wood });
-    const addSpRail = (w, h, d, x, y, z) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), spFenceM);
-      m.position.set(x, y, z);
-      m.castShadow = true;
-      this.secondPastureGroup.add(m);
-    };
-    const spGateW = Math.max(0.8, (spW - 1.2) * 0.5);
-    addSpRail(spGateW, 0.11, 0.1, -(spHW - spGateW * 0.5), 0.48, -spHD);
-    addSpRail(spGateW, 0.11, 0.1, spHW - spGateW * 0.5, 0.48, -spHD);
-    addSpRail(spW, 0.11, 0.1, 0, 0.48, spHD);
-    addSpRail(0.1, 0.11, spD, -spHW, 0.48, 0);
-    addSpRail(0.1, 0.11, spD, spHW, 0.48, 0);
-    for (let i = 0; i < 6; i++) {
-      const px = -spHW + (i / 5) * spW;
-      addSpRail(0.14, 0.72, 0.14, px, 0.36, -spHD);
-      addSpRail(0.14, 0.72, 0.14, px, 0.36, spHD);
-    }
-
-    const spShelter = this.pastureShelterGroup.clone();
-    spShelter.position.set(spHW - 0.95, 0, -(spHD - 0.92));
-    this.secondPastureGroup.add(spShelter);
-
-    const spTrough = this.pastureTroughGroup.clone();
-    spTrough.position.set(-(spHW - 0.65), 0, spHD - 0.5);
-    this.secondPastureGroup.add(spTrough);
+    this.secondPastureUpgradeGroup = new THREE.Group();
+    this.spShelter = this.pastureShelterGroup.clone();
+    this.spTrough = this.pastureTroughGroup.clone();
+    this.secondPastureUpgradeGroup.add(this.spShelter, this.spTrough);
+    this.secondPastureUpgradeGroup.visible = false;
+    this.secondPastureGroup.add(this.secondPastureUpgradeGroup);
 
     this.secondPastureNurseryGroup = new THREE.Group();
     const spCrystal = new THREE.Mesh(
       new THREE.OctahedronGeometry(0.15, 0),
       stdMat(0xf59e0b, 0.2, 0.3, { emissive: 0xfbbf24, emissiveIntensity: 1.4 })
     );
-    spCrystal.position.set(-(spHW - 0.65), 1.35, -(spHD - 0.65));
     const spCrystalPost = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.2, 0.1), spFenceM);
-    spCrystalPost.position.set(-(spHW - 0.65), 0.6, -(spHD - 0.65));
+    this.spCrystal = spCrystal;
+    this.spCrystalPost = spCrystalPost;
     this.secondPastureNurseryGroup.add(spCrystalPost, spCrystal);
     this.secondPastureNurseryGroup.visible = false;
     this.secondPastureGroup.add(this.secondPastureNurseryGroup);
 
     this.secondPastureAnimalsGroup = new THREE.Group();
     this.secondPastureGroup.add(this.secondPastureAnimalsGroup);
-    this.secondPastureBounds = { minX: -(spHW - 0.38), maxX: spHW - 0.38, minZ: -(spHD - 0.38), maxZ: spHD - 0.38 };
+    this._secondPastureTier = -1;
+    this._applySecondPastureTier(0);
 
     this._registerHit(secondPasture, "animals");
     this.secondPastureGroup.visible = false;
     this.islandGroup.add(this.secondPastureGroup);
+  }
+
+  _applySecondPastureTier(tier) {
+    if (this._secondPastureTier === tier) return;
+    this._secondPastureTier = tier;
+    const dims = [
+      { w: 4.8, d: 4.2 },
+      { w: 6.4, d: 5.4 },
+      { w: 8.0, d: 6.6 }
+    ][tier] || { w: 4.8, d: 4.2 };
+    const hw = dims.w * 0.5;
+    const hd = dims.d * 0.5;
+
+    this.secondPastureMesh.scale.set(dims.w / 4.8, 1, dims.d / 4.2);
+    this.secondPastureBounds = { minX: -(hw - 0.38), maxX: hw - 0.38, minZ: -(hd - 0.38), maxZ: hd - 0.38 };
+
+    while (this.secondPastureFenceGroup.children.length) {
+      this.secondPastureFenceGroup.remove(this.secondPastureFenceGroup.children[0]);
+    }
+    const fenceM = stdMat(0xb88655, 0.88, 0.04, { map: TEX.wood });
+    const addSpRail = (w, h, d, x, y, z) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), fenceM);
+      m.position.set(x, y, z);
+      m.castShadow = true;
+      this.secondPastureFenceGroup.add(m);
+    };
+    const gateW = Math.max(0.8, (dims.w - 1.2) * 0.5);
+    addSpRail(gateW, 0.11, 0.1, -(hw - gateW * 0.5), 0.48, -hd);
+    addSpRail(gateW, 0.11, 0.1, hw - gateW * 0.5, 0.48, -hd);
+    addSpRail(dims.w, 0.11, 0.1, 0, 0.48, hd);
+    addSpRail(0.1, 0.11, dims.d, -hw, 0.48, 0);
+    addSpRail(0.1, 0.11, dims.d, hw, 0.48, 0);
+    const postCols = tier === 2 ? 8 : tier === 1 ? 7 : 5;
+    for (let i = 0; i < postCols; i++) {
+      const px = -hw + (i / (postCols - 1)) * dims.w;
+      addSpRail(0.14, 0.72, 0.14, px, 0.36, -hd);
+      addSpRail(0.14, 0.72, 0.14, px, 0.36, hd);
+    }
+
+    this.spShelter.position.set(hw - 0.95, 0, -(hd - 0.92));
+    this.spTrough.position.set(-(hw - 0.65), 0, hd - 0.5);
+    this.spCrystal.position.set(-(hw - 0.65), 1.35, -(hd - 0.65));
+    this.spCrystalPost.position.set(-(hw - 0.65), 0.6, -(hd - 0.65));
   }
 
   _applyPastureTier(tier) {
@@ -2439,7 +2464,10 @@ export class CampWorld {
     if (this.pastureUpgradeGroup) this.pastureUpgradeGroup.visible = pastureTier >= 1;
     if (this.pastureNurseryGroup) this.pastureNurseryGroup.visible = this.store.hasNursery();
     const hasSecondPen = this.store.hasSecondPen();
+    const secondPastureTier = this.store.hasUpgrade("pen2_9") ? 2 : this.store.hasUpgrade("pen2_6") ? 1 : 0;
+    this._applySecondPastureTier(secondPastureTier);
     if (this.secondPastureGroup) this.secondPastureGroup.visible = hasSecondPen;
+    if (this.secondPastureUpgradeGroup) this.secondPastureUpgradeGroup.visible = secondPastureTier >= 1;
     if (this.secondPastureNurseryGroup) this.secondPastureNurseryGroup.visible = this.store.hasNursery2();
 
     while (this.animalsGroup.children.length) this.animalsGroup.remove(this.animalsGroup.children[0]);
