@@ -664,6 +664,15 @@ export class CampWorld {
       return positions.length / 3 - 1;
     };
 
+    const getGrassHeight = (x, z, rNorm = Math.hypot(x, z) / 9.2) => {
+      const m = smoothMask(x, z, rNorm);
+      return (
+        (0.24 * Math.sin(x * 0.48 + 0.5) * Math.cos(z * 0.45 - 0.3) +
+          0.14 * Math.sin((x + z) * 0.65) +
+          0.08 * Math.cos((x - z) * 0.9)) * m
+      );
+    };
+
     const centerIdx = addVert(0, 0, 0, topC);
     const ringStart = [];
     for (let ri = 1; ri <= rings; ri++) {
@@ -674,11 +683,7 @@ export class CampWorld {
         const r = 9.2 * rNorm * islandScale(ang);
         const x = Math.cos(ang) * r;
         const z = Math.sin(ang) * r;
-        const m = smoothMask(x, z, rNorm);
-        let y =
-          (0.24 * Math.sin(x * 0.48 + 0.5) * Math.cos(z * 0.45 - 0.3) +
-            0.14 * Math.sin((x + z) * 0.65) +
-            0.08 * Math.cos((x - z) * 0.9)) * m;
+        let y = getGrassHeight(x, z, rNorm);
 
         let basinFactor = 0;
         const distPond = Math.hypot(x - pondCX, z - pondCZ);
@@ -837,19 +842,41 @@ export class CampWorld {
       this.crystals.push(cry);
     }
 
-    // 石板步道自然蜿蜒連接各設備
+    // 石板步道：自然微凸、倒角圓潤的踏腳石，底座嵌入草皮使邊緣平順過渡
     const pathPts = [
       [-3.3, -2.4], [-2.1, -0.6], [-1.2, 1.0], [-0.4, 2.3],
       [0.9, 0.4], [1.7, -0.8],
       [-2.3, 2.6], [-3.2, 3.0],
       [2.1, 2.7], [3.5, 3.2]
     ];
+    const stepStoneMat = stdMat(0xbac6d4, 0.88, 0.04, { map: TEX.rock });
     pathPts.forEach(([x, z], idx) => {
-      const stone = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.45 + (idx % 2) * 0.1, 0.52, 0.07, 7),
-        stdMat(0x94a3b8, 0.9)
-      );
-      stone.position.set(x, 0.02, z);
+      const rTop = 0.4 + (idx % 2) * 0.07;
+      const rBot = 0.56 + (idx % 2) * 0.08;
+      const sGeo = new THREE.CylinderGeometry(rTop, rBot, 0.18, 9, 2);
+      const sp = sGeo.attributes.position;
+      const sv = new THREE.Vector3();
+      for (let i = 0; i < sp.count; i++) {
+        sv.fromBufferAttribute(sp, i);
+        const rad = Math.hypot(sv.x, sv.z);
+        if (rad > 0.05) {
+          const ang = Math.atan2(sv.z, sv.x);
+          const wobble = 1.0 + 0.08 * Math.sin(ang * 3.0 + idx * 1.3) + 0.05 * Math.cos(ang * 5.0 - idx);
+          sv.x *= wobble;
+          sv.z *= wobble;
+        }
+        if (sv.y > 0.05) {
+          const rNorm = Math.min(1, rad / rTop);
+          sv.y += 0.035 * (1.0 - rNorm * rNorm);
+        }
+        sp.setXYZ(i, sv.x, sv.y, sv.z);
+      }
+      sGeo.computeVertexNormals();
+      const stone = new THREE.Mesh(sGeo, stepStoneMat);
+      const baseY = getGrassHeight(x, z);
+      stone.position.set(x, baseY + 0.03, z);
+      stone.rotation.y = idx * 0.85;
+      stone.castShadow = true;
       stone.receiveShadow = true;
       this.islandGroup.add(stone);
     });
