@@ -7,7 +7,7 @@ export const ZONES = [
   { id: "tent", label: "⛺ 帳篷儲物箱", pos: new THREE.Vector3(-4.8, 0, -4.4), labelY: 2.8 },
   { id: "farm", label: "🌱 戶外農地", pos: new THREE.Vector3(2.7, 0, -2.9), labelY: 3.3 },
   { id: "campfire", label: "🔥 營火＆料理", pos: new THREE.Vector3(-0.4, 0, 2.3), labelY: 2.2 },
-  { id: "animals", label: "🥚 孵蛋與牧場", pos: new THREE.Vector3(-5.6, 0, 3.8), labelY: 0.7 },
+  { id: "animals", label: "🥚 孵蛋與牧場", pos: new THREE.Vector3(-6.3, 0, 4.1), labelY: 0.7 },
   { id: "merchant", label: "⚓ 碼頭商店", pos: new THREE.Vector3(5.4, 0, 3.8), labelY: 0.8 }
 ];
 
@@ -570,7 +570,7 @@ export class CampWorld {
     this.sunLight.shadow.mapSize.set(1024, 1024);
     this.sunLight.shadow.camera.near = 2;
     this.sunLight.shadow.camera.far = 65;
-    const d = 15;
+    const d = 18;
     this.sunLight.shadow.camera.left = -d;
     this.sunLight.shadow.camera.right = d;
     this.sunLight.shadow.camera.top = d;
@@ -642,18 +642,19 @@ export class CampWorld {
 
     if (aspect < 1) {
       // 直式手機：依水平可視角精確拉遠 2.5D 鏡頭，壓低俯角以完整呈現整座浮空島與下方椎狀石體
-      const distScale = Math.min(3.8, Math.max(1.25, 1.56 / aspect));
-      this.camera.position.set(0, 6.2 * distScale, 20.5 * distScale);
+      const distScale = Math.min(3.9, Math.max(1.25, 1.56 / aspect));
+      this.camera.position.set(0, 6.8 * distScale, 22.8 * distScale);
       if (this.controls) {
+        this.camera.lookAt(0, -2.8, 0.2);
         this.controls.target.set(0, -2.8, 0.2);
         this.controls.minDistance = 14;
-        this.controls.maxDistance = 110;
+        this.controls.maxDistance = 120;
         this.controls.update();
       } else {
         this.camera.lookAt(0, -2.8, 0.2);
       }
     } else {
-      this.camera.position.set(0, 7.6, 26.5);
+      this.camera.position.set(0, 8.4, 29.5);
       if (this.controls) {
         this.controls.target.set(0, -2.8, 0.2);
         this.controls.minDistance = 12;
@@ -677,7 +678,7 @@ export class CampWorld {
       0.08 * Math.cos(ang * 3.0 - 0.9) +
       0.05 * Math.sin(ang * 5.0 + 1.2);
 
-    const ISLAND_R = 11.6;
+    const ISLAND_R = 13.8;
     const pondAng = Math.atan2(7.35, -1.5);
     const pondEdgeR = ISLAND_R * islandScale(pondAng);
     const pondCenterR = pondEdgeR - 1.35;
@@ -689,10 +690,10 @@ export class CampWorld {
       { x: -4.8, z: -4.4, rx: 2.3, rz: 2.3 },   // 帳篷
       { x: 2.7, z: -2.9, rx: 2.9, rz: 2.4 },    // 農地／溫室
       { x: 0.35, z: 2.25, rx: 2.1, rz: 1.5 },   // 營火＋行動廚房
-      { x: -5.6, z: 3.8, rx: 3.8, rz: 3.2 },    // 牧場（支援擴充至大型牧場）
+      { x: -6.3, z: 4.1, rx: 4.8, rz: 4.0 },    // 牧場（支援擴充至大型牧場）
       { x: 5.4, z: 3.8, rx: 2.1, rz: 1.9 },     // 碼頭商店
       { x: pondCX, z: pondCZ, rx: 1.5, rz: 1.5 }, // 水池
-      { x: -9.2, z: -0.4, rx: 1.1, rz: 1.1 },   // 松樹 1
+      { x: -10.8, z: -0.6, rx: 1.1, rz: 1.1 },  // 松樹 1
       { x: -1.0, z: -6.5, rx: 1.1, rz: 1.1 },   // 松樹 2
       { x: 6.6, z: -0.2, rx: 1.1, rz: 1.1 },    // 松樹 3
       { x: 7.2, z: 1.1, rx: 1.0, rz: 1.0 },     // 松樹 4
@@ -825,7 +826,7 @@ export class CampWorld {
 
     // 一體成型平滑雕塑椎狀岩體：上緣與草皮垂緣 1:1 貼合，苔綠平滑過渡至 sunlit 岩灰
     const rockColors = [0xaab6c6, 0x9aa8ba, 0xc0cbd8];
-    const rockH = 10.6;
+    const rockH = 12.0;
     const rockGeo = new THREE.ConeGeometry(ISLAND_R + 0.1, rockH, 48, 12);
     const rPos = rockGeo.attributes.position;
     const rColors = new Float32Array(rPos.count * 3);
@@ -873,7 +874,7 @@ export class CampWorld {
       stdMat(0xffffff, 0.92, 0.04, { map: TEX.rock, vertexColors: true, emissive: 0x3b4a5e, emissiveIntensity: 0.28 })
     );
     rockBottom.rotation.x = Math.PI;
-    rockBottom.position.y = -5.48;
+    rockBottom.position.y = -6.18;
     rockBottom.castShadow = true;
     rockBottom.receiveShadow = false;
     this.islandGroup.add(rockBottom);
@@ -881,19 +882,19 @@ export class CampWorld {
     // 底部柔和懸垂岩尖與漂浮碎石
     for (let i = 0; i < 3; i++) {
       const a = (i / 3) * Math.PI * 2 + 0.5;
-      const spikeGeo = new THREE.ConeGeometry(1.05, 3.0, 12, 4);
+      const spikeGeo = new THREE.ConeGeometry(1.15, 3.2, 12, 4);
       const spike = new THREE.Mesh(spikeGeo, stdMat(rockColors[(i + 1) % 3], 0.92, 0.04, { map: TEX.rock }));
       spike.rotation.x = Math.PI + (i % 2 === 0 ? 0.08 : -0.08);
       spike.rotation.z = (i % 2 === 0 ? -0.08 : 0.08);
-      spike.position.set(Math.cos(a) * 1.45, -9.4 - (i % 2) * 0.35, Math.sin(a) * 1.45);
+      spike.position.set(Math.cos(a) * 1.65, -10.8 - (i % 2) * 0.35, Math.sin(a) * 1.65);
       this.islandGroup.add(spike);
 
       const pebble = new THREE.Mesh(
-        new THREE.IcosahedronGeometry(0.38 + (i % 2) * 0.14, 1),
+        new THREE.IcosahedronGeometry(0.42 + (i % 2) * 0.14, 1),
         stdMat(rockColors[i % 3], 0.9, 0.04, { map: TEX.rock })
       );
       pebble.scale.set(1.15, 0.85, 1.0);
-      pebble.position.set(Math.cos(a + 0.6) * (3.6 + (i % 2) * 1.2), -9.6 - (i % 3) * 0.5, Math.sin(a + 0.6) * (3.6 + (i % 2) * 1.2));
+      pebble.position.set(Math.cos(a + 0.6) * (4.2 + (i % 2) * 1.3), -11.0 - (i % 3) * 0.5, Math.sin(a + 0.6) * (4.2 + (i % 2) * 1.3));
       this.islandGroup.add(pebble);
     }
 
@@ -901,10 +902,10 @@ export class CampWorld {
     const crystalMat = stdMat(0x2dd4bf, 0.22, 0.3, { emissive: 0x2dd4bf, emissiveIntensity: 0.85 });
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2 + 0.35;
-      const cry = new THREE.Mesh(new THREE.OctahedronGeometry(0.75, 0), crystalMat);
+      const cry = new THREE.Mesh(new THREE.OctahedronGeometry(0.82, 0), crystalMat);
       cry.scale.set(0.62, 1.7, 0.62);
-      const r = i % 2 === 0 ? 7.45 : 5.2;
-      const y = i % 2 === 0 ? -3.4 : -5.9;
+      const r = i % 2 === 0 ? 8.85 : 6.2;
+      const y = i % 2 === 0 ? -3.8 : -6.6;
       cry.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
       cry.rotation.set(Math.sin(a) * 0.45, a, Math.cos(a) * 0.45);
       this.islandGroup.add(cry);
@@ -965,7 +966,7 @@ export class CampWorld {
     const isClearForFlora = (x, z) => {
       const ang = Math.atan2(z, x);
       const r = Math.hypot(x, z);
-      if (r < 0.8 || r > 10.35 * islandScale(ang)) return false;
+      if (r < 0.8 || r > 12.5 * islandScale(ang)) return false;
       for (const p of flatPads) {
         if (Math.hypot((x - p.x) / (p.rx + 0.42), (z - p.z) / (p.rz + 0.42)) < 1.0) return false;
       }
@@ -983,11 +984,11 @@ export class CampWorld {
     const cushionGeo = new THREE.DodecahedronGeometry(0.15, 0);
     const blossomGeo = new THREE.DodecahedronGeometry(0.062, 0);
 
-    for (let i = 0; i < 650 && placedFlora.length < 72; i++) {
+    for (let i = 0; i < 650 && placedFlora.length < 84; i++) {
       const rx = (Math.sin(i * 12.9898 + 1.7) * 43758.5453) % 1;
       const rz = (Math.sin(i * 78.233 + 3.1) * 19283.13) % 1;
-      const fx = ((rx + 1) % 1 - 0.5) * 22.0;
-      const fz = ((rz + 1) % 1 - 0.5) * 22.0;
+      const fx = ((rx + 1) % 1 - 0.5) * 26.5;
+      const fz = ((rz + 1) % 1 - 0.5) * 26.5;
       if (!isClearForFlora(fx, fz)) continue;
 
       placedFlora.push([fx, fz]);
@@ -1053,7 +1054,7 @@ export class CampWorld {
 
     // 裝飾低模松樹（非對稱自然樹叢，全部穩固落在島內草地上）
     const treeCoords = [
-      [-9.2, -0.4, 0.95], [-1.0, -6.5, 1.02], [6.6, -0.2, 0.88], [7.2, 1.1, 0.72], [1.6, 6.8, 0.84]
+      [-10.8, -0.6, 0.95], [-1.0, -6.5, 1.02], [6.6, -0.2, 0.88], [7.2, 1.1, 0.72], [1.6, 6.8, 0.84]
     ];
     treeCoords.forEach(([x, z, s]) => {
       const t = this._makePineTree();
@@ -1855,7 +1856,7 @@ export class CampWorld {
 
   _buildAnimalZone() {
     const g = new THREE.Group();
-    g.position.set(-5.6, 0, 3.8);
+    g.position.set(-6.3, 0, 4.1);
     g.rotation.y = 0.16;
 
     const pasture = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.08, 3.5), stdMat(0xb8f3c6, 0.9, 0.03, { map: TEX.grass }));
@@ -1996,10 +1997,10 @@ export class CampWorld {
     if (this._pastureTier === tier) return;
     this._pastureTier = tier;
     const dims = [
-      { w: 4.0, d: 3.5 },
-      { w: 5.2, d: 4.4 },
-      { w: 6.4, d: 5.2 }
-    ][tier] || { w: 4.0, d: 3.5 };
+      { w: 4.8, d: 4.2 },
+      { w: 6.4, d: 5.4 },
+      { w: 8.0, d: 6.6 }
+    ][tier] || { w: 4.8, d: 4.2 };
     const hw = dims.w * 0.5;
     const hd = dims.d * 0.5;
 
@@ -2023,7 +2024,7 @@ export class CampWorld {
     addRail(0.1, 0.11, gateSeg, hw, 0.48, -(hd - gateSeg * 0.5));
     addRail(0.1, 0.11, gateSeg, hw, 0.48, hd - gateSeg * 0.5);
 
-    const postCols = tier === 2 ? 7 : tier === 1 ? 6 : 5;
+    const postCols = tier === 2 ? 8 : tier === 1 ? 7 : 5;
     for (let i = 0; i < postCols; i++) {
       const px = -hw + (i / (postCols - 1)) * dims.w;
       addRail(0.14, 0.72, 0.14, px, 0.36, -hd);
@@ -2040,10 +2041,10 @@ export class CampWorld {
     if (this.pasturePathStones && this.pasturePathStones.length >= 2) {
       const cosR = Math.cos(0.16);
       const sinR = Math.sin(0.16);
-      const gateX = -5.6 + (hw + 0.56) * cosR;
-      const gateZ = 3.8 - (hw + 0.56) * sinR;
-      const farX = -5.6 + (hw + 1.38) * cosR;
-      const farZ = 3.8 - (hw + 1.38) * sinR - 0.28;
+      const gateX = -6.3 + (hw + 0.56) * cosR;
+      const gateZ = 4.1 - (hw + 0.56) * sinR;
+      const farX = -6.3 + (hw + 1.38) * cosR;
+      const farZ = 4.1 - (hw + 1.38) * sinR - 0.28;
       const pts = [
         [farX, farZ],
         [gateX, gateZ]
