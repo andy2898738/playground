@@ -605,7 +605,8 @@ function openBagModal() {
 // 7. 區域互動與啟動
 // ==========================================
 function handleZoneInteract(zoneId) {
-  if (zoneId === "farm") openFarmModal();
+  if (zoneId === "tent") openChestModal();
+  else if (zoneId === "farm") openFarmModal();
   else if (zoneId === "campfire") openCampfireModal();
   else if (zoneId === "animals") openAnimalsModal();
   else if (zoneId === "merchant") openMerchantModal();

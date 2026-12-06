@@ -2,8 +2,9 @@ import * as THREE from "three";
 import { OrbitControls } from "../../vendor/OrbitControls.js";
 import { CROPS, ANIMALS } from "./data.js";
 
-// 4 大可互動設備座標（帳篷保留純景觀圖案）
+// 5 大可互動設備座標
 export const ZONES = [
+  { id: "tent", label: "⛺ 帳篷儲物箱", pos: new THREE.Vector3(-4.8, 0, -4.4), labelY: 2.8 },
   { id: "farm", label: "🌱 戶外農地", pos: new THREE.Vector3(2.7, 0, -2.9), labelY: 3.3 },
   { id: "campfire", label: "🔥 營火＆料理", pos: new THREE.Vector3(-0.4, 0, 2.3), labelY: 2.2 },
   { id: "animals", label: "🥚 孵蛋與牧場", pos: new THREE.Vector3(-5.6, 0, 3.8), labelY: 0.7 },
@@ -1492,11 +1493,8 @@ export class CampWorld {
       g.add(flap);
     }
 
-    const crate = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), stdMat(0xd4a373, 0.84, 0.05, { map: TEX.wood }));
-    crate.position.set(1.25, 0.45, -0.8);
-    crate.castShadow = true;
-    g.add(crate);
-
+    this._registerHit(tent, "tent");
+    this._registerHit(deck, "tent");
     this.islandGroup.add(g);
   }
 
