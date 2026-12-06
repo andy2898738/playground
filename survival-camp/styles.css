@@ -229,6 +229,10 @@ button:not(:disabled):active { transform: scale(0.96); }
 }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+.feed-prompt-backdrop { z-index: 50; }
+.feed-prompt-sheet { width: min(460px, 100%); }
+.feed-prompt-actions { display: flex; justify-content: flex-end; margin-top: 2px; }
+
 @media (max-width: 640px) {
   .avatar-editor { grid-template-columns: 1fr; }
   .avatar-preview-wrap { height: 210px; }

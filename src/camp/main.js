@@ -37,7 +37,15 @@ function updateTopHud() {
   $("hudBagCount").textContent = String(bagCount);
 }
 
+function closeFeedPrompt() {
+  const backdrop = $("feedPromptBackdrop");
+  const body = $("feedPromptBody");
+  if (backdrop) backdrop.classList.remove("active");
+  if (body) body.innerHTML = "";
+}
+
 function closeModal() {
+  closeFeedPrompt();
   activeModal = null;
   $("modalBackdrop").classList.remove("active");
   $("modalBody").innerHTML = "";
@@ -95,8 +103,12 @@ function openDecorateModal() {
 let selectedSeedCropId = "sweet_potato";
 
 function openFarmModal() {
-  openModal("farm", "🌱 戶外農地（離線照常成長）", () => {
+  const title = store.hasGreenhouse()
+    ? "🌿 溫室農田（加速 35% · 離線照常成長）"
+    : "🌱 戶外農地（離線照常成長）";
+  openModal("farm", title, () => {
     const unlocked = store.getUnlockedPlotCount();
+    const hasGreenhouse = store.hasGreenhouse();
     const now = Date.now();
     const body = $("modalBody");
 
@@ -104,10 +116,11 @@ function openFarmModal() {
       .map((c) => {
         const have = store.camp.bag[`seed_${c.id}`] || 0;
         const priceLabel = c.seedPrice === 0 ? "免費無限" : have > 0 ? `庫存 ${have}` : `💰${c.seedPrice}`;
+        const displayGrowSec = hasGreenhouse ? c.growSec * 0.65 : c.growSec;
         return `
           <button type="button" class="seed-pill ${selectedSeedCropId === c.id ? "active" : ""}" data-crop="${c.id}">
             <span>${c.icon} ${c.name}</span>
-            <small>${formatDuration(c.growSec)} · ${priceLabel}</small>
+            <small>${formatDuration(displayGrowSec)} · ${priceLabel}</small>
           </button>
         `;
       })
@@ -320,10 +333,12 @@ function openAnimalsModal() {
                 .map((ani) => {
                   const a = ANIMALS[ani.animalId];
                   const prog = store.getAnimalProgress(ani, now);
+                  const boostPct = Math.round((prog.boost || 0) * 100);
+                  const fedCrop = ani.fedCropId ? CROPS[ani.fedCropId] : null;
                   return `
                     <div class="item-row">
                       <div>
-                        <b>${a.animalIcon} ${a.name}</b> ${ani.fedCount > 0 ? `<span class="tag-boost">🥕加速中</span>` : ""}
+                        <b>${a.animalIcon} ${a.name}</b> ${ani.fedCount > 0 ? `<span class="tag-boost">${fedCrop ? fedCrop.icon : "🥕"}加速 ${boostPct}%</span>` : ""}
                         <div class="mini-bar"><span data-ani-bar="${ani.uid}" style="width:${Math.round(prog.pct * 100)}%"></span></div>
                         <small data-ani-rem="${ani.uid}">${prog.ready ? `✨ 已長大！可加工為 ${a.meatIcon}${a.meatName}（直賣 ${a.meatSellPrice} 幣）` : `成長剩餘 ${formatDuration(prog.remSec)}`}</small>
                       </div>
@@ -341,9 +356,66 @@ function openAnimalsModal() {
 
     body.querySelectorAll("[data-incubate]").forEach((b) => { b.onclick = () => store.startIncubate(b.dataset.incubate); });
     body.querySelectorAll("[data-hatch]").forEach((b) => { b.onclick = () => store.hatchEgg(b.dataset.hatch); });
-    body.querySelectorAll("[data-feed]").forEach((b) => { b.onclick = () => store.feedAnimal(b.dataset.feed); });
+    body.querySelectorAll("[data-feed]").forEach((b) => { b.onclick = () => openFeedPrompt(b.dataset.feed); });
     body.querySelectorAll("[data-meat]").forEach((b) => { b.onclick = () => store.processAnimalToMeat(b.dataset.meat); });
   });
+}
+
+function openFeedPrompt(uid) {
+  const ani = store.camp.animals.find((x) => x.uid === uid);
+  if (!ani || ani.fedCount > 0) return;
+  const now = Date.now();
+  const prog = store.getAnimalProgress(ani, now);
+  if (prog.ready) return;
+
+  const availableCrops = Object.values(CROPS).filter((c) => (store.camp.bag[`crop_${c.id}`] || 0) > 0);
+  if (availableCrops.length === 0) {
+    store.toast("🌱 背包沒有農作物可以餵食，先收成一些作物吧！");
+    return;
+  }
+
+  const a = ANIMALS[ani.animalId];
+  const elapsedSec = Math.max(0, (now - ani.bornAt) / 1000);
+  $("feedPromptTitle").textContent = `🥕 餵食 ${a.animalIcon} ${a.name}`;
+  const body = $("feedPromptBody");
+  body.innerHTML = `
+    <div class="panel-tip">
+      請選擇要餵食的農作物！作物價值越高，動物成長速度提升越多（目前剩餘 <b>${formatDuration(prog.remSec)}</b>）。
+    </div>
+    <div class="card-list">
+      ${availableCrops
+        .map((c) => {
+          const qty = store.camp.bag[`crop_${c.id}`] || 0;
+          const boostPct = Math.round((c.feedBoost || 0) * 100);
+          const newTotalSec = a.growSec * Math.max(0.1, 1 - (c.feedBoost || 0));
+          const afterRemSec = Math.max(0, newTotalSec - elapsedSec);
+          const afterLabel = afterRemSec <= 0 ? "✨ 立即長大！" : `剩餘 ${formatDuration(afterRemSec)}`;
+          return `
+            <div class="item-row">
+              <div>
+                <b>${c.icon} ${c.name}</b> <span class="muted">庫存 x${qty} · 價值 💰${c.sellPrice}</span>
+                <div class="recipe-desc"><span class="tag-boost">⚡ 成長加速 ${boostPct}%</span> · 餵食後 ${afterLabel}</div>
+              </div>
+              <button type="button" class="btn-gold btn-sm" data-feed-crop="${c.id}">餵食 ${c.icon}</button>
+            </div>
+          `;
+        })
+        .join("")}
+    </div>
+    <div class="feed-prompt-actions">
+      <button type="button" id="feedPromptCancel" class="btn-secondary btn-sm">取消</button>
+    </div>
+  `;
+
+  body.querySelectorAll("[data-feed-crop]").forEach((btn) => {
+    btn.onclick = () => {
+      store.feedAnimal(uid, btn.dataset.feedCrop);
+      closeFeedPrompt();
+    };
+  });
+  const cancelBtn = $("feedPromptCancel");
+  if (cancelBtn) cancelBtn.onclick = closeFeedPrompt;
+  $("feedPromptBackdrop").classList.add("active");
 }
 
 // ==========================================
@@ -535,6 +607,8 @@ window.addEventListener("DOMContentLoaded", () => {
   $("btnOpenBag").onclick = () => openBagModal();
   $("modalClose").onclick = closeModal;
   $("modalBackdrop").addEventListener("click", (e) => { if (e.target === $("modalBackdrop")) closeModal(); });
+  $("feedPromptClose").onclick = closeFeedPrompt;
+  $("feedPromptBackdrop").addEventListener("click", (e) => { if (e.target === $("feedPromptBackdrop")) closeFeedPrompt(); });
 
   store.onChange(() => {
     updateTopHud();

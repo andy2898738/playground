@@ -77,7 +77,7 @@ export class CampStore {
     this.nickname = "求生冒險者";
     this.coins = 100;
     this.logs = [];
-    this.skyMode = "night";
+    this.skyMode = "day";
     this.camp = createDefaultCampState();
     this.listeners = new Set();
     this.toastListeners = new Set();
@@ -288,11 +288,16 @@ export class CampStore {
     return true;
   }
 
+  hasGreenhouse() { return this.hasUpgrade("farm_greenhouse"); }
+
   // ---- 農地操作 ----
   getPlotProgress(plot, now = Date.now()) {
     if (!plot || !plot.cropId) return { state: "empty", pct: 0, remSec: 0 };
     const crop = CROPS[plot.cropId];
-    const effectiveGrowSec = plot.watered ? crop.growSec * 0.8 : crop.growSec;
+    let factor = 1;
+    if (this.hasGreenhouse()) factor *= 0.65;
+    if (plot.watered) factor *= 0.8;
+    const effectiveGrowSec = crop.growSec * factor;
     const elapsedSec = Math.max(0, (now - plot.plantedAt) / 1000);
     const pct = Math.min(1, elapsedSec / effectiveGrowSec);
     return { state: pct >= 1 ? "ready" : "growing", pct, remSec: Math.max(0, effectiveGrowSec - elapsedSec) };
@@ -443,24 +448,38 @@ export class CampStore {
 
   getAnimalProgress(ani, now = Date.now()) {
     const a = ANIMALS[ani.animalId];
-    const effectiveGrowSec = ani.fedCount > 0 ? a.growSec * 0.5 : a.growSec;
+    const boost = typeof ani.fedBoost === "number" ? ani.fedBoost : (ani.fedCount > 0 ? 0.5 : 0);
+    const effectiveGrowSec = boost > 0 ? a.growSec * Math.max(0.1, 1 - boost) : a.growSec;
     const elapsed = Math.max(0, (now - ani.bornAt) / 1000);
     const pct = Math.min(1, elapsed / effectiveGrowSec);
-    return { ready: pct >= 1, pct, remSec: Math.max(0, effectiveGrowSec - elapsed) };
+    return { ready: pct >= 1, pct, remSec: Math.max(0, effectiveGrowSec - elapsed), boost };
   }
 
-  feedAnimal(uid) {
+  feedAnimal(uid, cropId = null) {
     const ani = this.camp.animals.find((x) => x.uid === uid);
-    if (!ani || ani.fedCount > 0) return false;
-    const cropItemId = Object.keys(this.camp.bag).find((k) => k.startsWith("crop_") && this.camp.bag[k] > 0);
+    if (!ani || ani.fedCount > 0 || this.getAnimalProgress(ani).ready) return false;
+    let cropItemId = null;
+    if (cropId) {
+      const candidate = cropId.startsWith("crop_") ? cropId : `crop_${cropId}`;
+      if ((this.camp.bag[candidate] || 0) > 0 && ITEMS[candidate]?.category === "crop") {
+        cropItemId = candidate;
+      }
+    } else {
+      cropItemId = Object.keys(this.camp.bag).find((k) => k.startsWith("crop_") && this.camp.bag[k] > 0 && ITEMS[k]?.category === "crop");
+    }
     if (!cropItemId) {
       this.toast("🌱 背包沒有農作物可以餵食，先收成一些作物吧！");
       return false;
     }
+    const crop = CROPS[ITEMS[cropItemId].cropId];
+    const boost = crop?.feedBoost ?? 0.5;
+    const boostPct = Math.round(boost * 100);
     this.addItem("bag", cropItemId, -1);
     ani.fedCount = 1;
-    this.persist("餵食動物");
-    this.toast(`🥕 餵食 ${ITEMS[cropItemId].name} 成功！動物成長加速 50%！`);
+    ani.fedCropId = crop?.id || null;
+    ani.fedBoost = boost;
+    this.persist(`餵食動物：${crop ? crop.name : ITEMS[cropItemId].name}`);
+    this.toast(`${crop ? crop.icon : "🥕"} 餵食 ${ITEMS[cropItemId].name}（價值 ${crop?.sellPrice ?? 0} 幣）成功！動物成長加速 ${boostPct}%！`);
     return true;
   }
 

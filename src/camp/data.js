@@ -10,11 +10,11 @@ export const FURNITURE = [
 ];
 
 export const CROPS = {
-  sweet_potato: { id: "sweet_potato", name: "地瓜", seedName: "地瓜苗", icon: "🍠", seedPrice: 0, growSec: 10 * 60, sellPrice: 12, color: "#a84a7a", leafColor: "#579c68" },
-  corn: { id: "corn", name: "玉米", seedName: "玉米種子", icon: "🌽", seedPrice: 10, growSec: 25 * 60, sellPrice: 24, color: "#fbbf24", leafColor: "#579c68" },
-  tomato: { id: "tomato", name: "番茄", seedName: "番茄種子", icon: "🍅", seedPrice: 20, growSec: 60 * 60, sellPrice: 45, color: "#ef4444", leafColor: "#3d7c54" },
-  strawberry: { id: "strawberry", name: "海島草莓", seedName: "草莓種子", icon: "🍓", seedPrice: 35, growSec: 2 * 60 * 60, sellPrice: 75, color: "#f43f5e", leafColor: "#4da365" },
-  pumpkin: { id: "pumpkin", name: "黃金南瓜", seedName: "南瓜種子", icon: "🎃", seedPrice: 60, growSec: 4 * 60 * 60, sellPrice: 130, color: "#f97316", leafColor: "#3d7c54" }
+  sweet_potato: { id: "sweet_potato", name: "地瓜", seedName: "地瓜苗", icon: "🍠", seedPrice: 0, growSec: 10 * 60, sellPrice: 12, feedBoost: 0.2, color: "#a84a7a", leafColor: "#579c68" },
+  corn: { id: "corn", name: "玉米", seedName: "玉米種子", icon: "🌽", seedPrice: 10, growSec: 25 * 60, sellPrice: 24, feedBoost: 0.35, color: "#fbbf24", leafColor: "#579c68" },
+  tomato: { id: "tomato", name: "番茄", seedName: "番茄種子", icon: "🍅", seedPrice: 20, growSec: 60 * 60, sellPrice: 45, feedBoost: 0.5, color: "#ef4444", leafColor: "#3d7c54" },
+  strawberry: { id: "strawberry", name: "海島草莓", seedName: "草莓種子", icon: "🍓", seedPrice: 35, growSec: 2 * 60 * 60, sellPrice: 75, feedBoost: 0.65, color: "#f43f5e", leafColor: "#4da365" },
+  pumpkin: { id: "pumpkin", name: "黃金南瓜", seedName: "南瓜種子", icon: "🎃", seedPrice: 60, growSec: 4 * 60 * 60, sellPrice: 130, feedBoost: 0.8, color: "#f97316", leafColor: "#3d7c54" }
 };
 
 export const ANIMALS = {
@@ -43,7 +43,7 @@ export const ITEMS = {};
 
 Object.values(CROPS).forEach((c) => {
   ITEMS[`seed_${c.id}`] = { id: `seed_${c.id}`, name: c.seedName, icon: `${c.icon}🌱`, category: "seed", cropId: c.id, buyPrice: c.seedPrice, sellPrice: 0 };
-  ITEMS[`crop_${c.id}`] = { id: `crop_${c.id}`, name: c.name, icon: c.icon, category: "crop", cropId: c.id, sellPrice: c.sellPrice };
+  ITEMS[`crop_${c.id}`] = { id: `crop_${c.id}`, name: c.name, icon: c.icon, category: "crop", cropId: c.id, sellPrice: c.sellPrice, feedBoost: c.feedBoost };
 });
 
 Object.values(ANIMALS).forEach((a) => {
@@ -59,6 +59,7 @@ export const UPGRADES = [
   { id: "kitchen", name: "解鎖料理台與鑄鐵鍋", icon: "🍲", price: 100, desc: "在營火旁架設料理台，解鎖高價湯品、烤鴨、牛排與複合豪華料理！" },
   { id: "farm_9", name: "擴充農地（6 → 9 格）", icon: "🌾", price: 120, desc: "開墾更多肥沃土地，一次種植 9 格作物。" },
   { id: "farm_12", name: "擴充農地（9 → 12 格）", icon: "🌻", price: 250, requires: "farm_9", desc: "解鎖全部 12 格黃金農地，打造高效農場。" },
+  { id: "farm_greenhouse", name: "晉級溫室農田（全作物加速 35%）", icon: "🌿", price: 420, requires: "farm_12", desc: "為 12 格農地搭設恆溫玻璃溫室，所有作物成長加速 35%（可與澆水疊加）！" },
   { id: "pen_6", name: "擴充動物圍欄（3 → 6 隻）", icon: "🏡", price: 180, desc: "擴大牧場空間，同時孵化與飼養最多 6 隻動物。" },
   { id: "chest_40", name: "升級帳篷儲物箱（20 → 40 格）", icon: "📦", price: 80, desc: "擴充帳篷內的儲物箱容量，囤積更多珍貴食材與料理。" }
 ];

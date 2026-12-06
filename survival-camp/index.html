@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>求生營地碼頭｜《鬼島求生》2.5D 營地</title>
-  <link rel="stylesheet" href="styles.css?v=4" />
+  <link rel="stylesheet" href="styles.css?v=5" />
 </head>
 <body>
   <canvas id="campCanvas"></canvas>
@@ -35,8 +35,18 @@
     </div>
   </div>
 
+  <div id="feedPromptBackdrop" class="modal-backdrop feed-prompt-backdrop">
+    <div class="modal-sheet feed-prompt-sheet">
+      <div class="modal-header">
+        <h2 id="feedPromptTitle">🥕 選擇餵食農作物</h2>
+        <button type="button" id="feedPromptClose" class="modal-close" aria-label="關閉">✕</button>
+      </div>
+      <div id="feedPromptBody" class="modal-body"></div>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
-  <script src="camp.bundle.js?v=14" defer></script>
+  <script src="camp.bundle.js?v=32" defer></script>
 </body>
 </html>
