@@ -879,8 +879,8 @@ export class CampWorld {
     pondGroup.add(pondDeep);
 
     const pondWater = new THREE.Mesh(
-      new THREE.CircleGeometry(0.88, 18),
-      stdMat(0x67e8f9, 0.15, 0.1, { map: TEX.water, transparent: true, opacity: 0.85, emissive: 0x0ea5e9, emissiveIntensity: 0.25 })
+      new THREE.CircleGeometry(0.88, 20),
+      stdMat(0x5eead4, 0.14, 0.08, { transparent: true, opacity: 0.78, emissive: 0x0ea5e9, emissiveIntensity: 0.25 })
     );
     pondWater.rotation.x = -Math.PI / 2;
     pondWater.position.y = 0.035;
@@ -893,29 +893,61 @@ export class CampWorld {
       rStone.position.set(Math.cos(a) * 0.95, 0.08, Math.sin(a) * 0.95);
       pondGroup.add(rStone);
     }
-    // 出水口兩側導流石（延伸至崖邊，夾住 0.72 寬度水流）
-    [-0.48, 0.48].forEach((sx) => {
+    // 出水口兩側導流石（延伸至崖邊，夾住水流）
+    [-0.46, 0.46].forEach((sx) => {
       const chStone = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22, 0), rimRockMat);
       chStone.scale.set(0.95, 0.78, 1.8);
       chStone.position.set(sx, 0.05, 1.12);
       pondGroup.add(chStone);
     });
 
-    const streamW = 0.72;
-    const fallMat = new THREE.MeshBasicMaterial({ map: TEX.water, transparent: true, opacity: 0.92, side: THREE.DoubleSide });
-    // 出水口水平水道（全程高於草皮 y=0，從池內 z=0.56 延伸至崖緣 z=1.52，絕無草地露出）
-    const spillway = new THREE.Mesh(new THREE.PlaneGeometry(streamW, 0.96), fallMat);
-    spillway.position.set(0, 0.026, 1.04);
-    spillway.rotation.x = -Math.PI / 2 + 0.022;
-    pondGroup.add(spillway);
+    // 一體成型圓弧瀑布帶（從池內平滑流出並彎過崖緣，無折角接縫）
+    const fallProfile = [
+      [0.48, 0.038, 0.62],
+      [0.92, 0.038, 0.66],
+      [1.26, 0.032, 0.7],
+      [1.48, -0.01, 0.72],
+      [1.62, -0.14, 0.74],
+      [1.72, -0.36, 0.74],
+      [1.8, -0.8, 0.75],
+      [2.02, -5.0, 0.78]
+    ];
+    const fPos = [];
+    const fUv = [];
+    const fIdx = [];
+    let arcLen = 0;
+    for (let i = 0; i < fallProfile.length; i++) {
+      const [pz, py, pw] = fallProfile[i];
+      if (i > 0) {
+        const [pz0, py0] = fallProfile[i - 1];
+        arcLen += Math.hypot(pz - pz0, py - py0);
+      }
+      const vCoord = 1.0 - arcLen * 0.18;
+      fPos.push(-pw * 0.5, py, pz, pw * 0.5, py, pz);
+      fUv.push(0, vCoord, 1, vCoord);
+      if (i < fallProfile.length - 1) {
+        const base = i * 2;
+        fIdx.push(base, base + 2, base + 1, base + 1, base + 2, base + 3);
+      }
+    }
+    const fallGeo = new THREE.BufferGeometry();
+    fallGeo.setAttribute("position", new THREE.Float32BufferAttribute(fPos, 3));
+    fallGeo.setAttribute("uv", new THREE.Float32BufferAttribute(fUv, 2));
+    fallGeo.setIndex(fIdx);
+    fallGeo.computeVertexNormals();
 
-    // 垂直瀑布（同寬 0.72，自崖緣 z=1.52, y=0.015 順勢流向 z=2.02, y=-5.0）
-    const waterfall = new THREE.Mesh(new THREE.PlaneGeometry(streamW, 5.04), fallMat);
-    waterfall.position.set(0, -2.492, 1.77);
-    waterfall.rotation.x = -0.1;
+    const fallMat = new THREE.MeshBasicMaterial({ map: TEX.water, transparent: true, opacity: 0.9, side: THREE.DoubleSide });
+    const waterfall = new THREE.Mesh(fallGeo, fallMat);
     pondGroup.add(waterfall);
 
     const foamMat = stdMat(0xf0f9ff, 0.9, 0, { transparent: true, opacity: 0.85 });
+    // 崖口白沫與底部浪花
+    [-0.18, 0, 0.18].forEach((fx, idx) => {
+      const lipFoam = new THREE.Mesh(new THREE.DodecahedronGeometry(0.11 + (idx % 2) * 0.03, 1), foamMat);
+      lipFoam.position.set(fx, 0.02, 1.5);
+      lipFoam.scale.set(1.2, 0.55, 1.0);
+      pondGroup.add(lipFoam);
+    });
     for (let i = 0; i < 4; i++) {
       const foam = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28 + (i % 2) * 0.1, 1), foamMat);
       foam.position.set((i - 1.5) * 0.24, -5.0, 2.04 + (i % 2) * 0.12);
@@ -2027,7 +2059,7 @@ export class CampWorld {
         sp.scale.setScalar(s);
       });
     }
-    if (TEX.water) TEX.water.offset.y -= dt * 0.85;
+    if (TEX.water) TEX.water.offset.y += dt * 0.85;
     if (this.distantIslands) {
       this.distantIslands.forEach((isl) => {
         isl.position.y = isl.userData.baseY + Math.sin(this.elapsed * 0.75 + isl.userData.phase) * 0.35;
