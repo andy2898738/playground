@@ -917,6 +917,8 @@ export class CampWorld {
       [-2.3, 2.6], [-3.2, 3.0],
       [2.1, 2.7], [3.5, 3.2]
     ];
+    this.getGrassHeight = getGrassHeight;
+    this.pasturePathStones = [];
     const stepStoneMat = stdMat(0xbac6d4, 0.88, 0.04, { map: TEX.rock });
     pathPts.forEach(([x, z], idx) => {
       const rTop = 0.4 + (idx % 2) * 0.07;
@@ -947,6 +949,7 @@ export class CampWorld {
       stone.castShadow = true;
       stone.receiveShadow = true;
       this.islandGroup.add(stone);
+      if (idx === 6 || idx === 7) this.pasturePathStones.push(stone);
     });
 
     // 自然雜草堆與野生花叢（多層寬葉扇形叢生＋葉墊底座＋多朵高低錯落花簇）
@@ -1988,6 +1991,24 @@ export class CampWorld {
     this.hayStarter.position.set(hw - 0.52, 0.2, -(hd - 0.5));
     this.pastureShelterGroup.position.set(hw - 0.95, 0, -(hd - 0.92));
     this.pastureTroughGroup.position.set(hw - 0.55, 0, hd - 0.5);
+
+    if (this.pasturePathStones && this.pasturePathStones.length >= 2) {
+      const cosR = Math.cos(0.16);
+      const sinR = Math.sin(0.16);
+      const gateX = -5.6 + (hw + 0.56) * cosR;
+      const gateZ = 3.8 - (hw + 0.56) * sinR;
+      const farX = -5.6 + (hw + 1.38) * cosR;
+      const farZ = 3.8 - (hw + 1.38) * sinR - 0.28;
+      const pts = [
+        [farX, farZ],
+        [gateX, gateZ]
+      ];
+      pts.forEach(([sx, sz], i) => {
+        const st = this.pasturePathStones[i];
+        const sy = this.getGrassHeight ? this.getGrassHeight(sx, sz) : 0;
+        st.position.set(sx, sy + 0.03, sz);
+      });
+    }
   }
 
   _buildMerchantZone() {
