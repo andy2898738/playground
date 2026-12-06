@@ -470,7 +470,7 @@ export class CampWorld {
   _initRenderer() {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x0b192c);
-    this.scene.fog = new THREE.FogExp2(0x102338, 0.014);
+    this.scene.fog = new THREE.Fog(0xc7e8fb, 36, 98);
 
     this.camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.2, 220);
     this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: "high-performance" });
@@ -525,11 +525,18 @@ export class CampWorld {
     this.scene.add(this.stars);
   }
 
+  _updateFogRange() {
+    if (!this.scene.fog || !this.camera) return;
+    const camDist = this.camera.position.length();
+    this.scene.fog.near = camDist + 11;
+    this.scene.fog.far = camDist + 68;
+  }
+
   applySkyMode(mode) {
     const isDay = mode === "day";
     this.scene.background.setHex(isDay ? 0x84cbf5 : 0x1a2a4a);
     this.scene.fog.color.setHex(isDay ? 0xc7e8fb : 0x24385c);
-    this.scene.fog.density = isDay ? 0.011 : 0.013;
+    this._updateFogRange();
     this.hemiLight.color.setHex(isDay ? 0xfffbeb : 0x7aa6f5);
     this.hemiLight.groundColor.setHex(isDay ? 0x7ab09a : 0x172540);
     this.hemiLight.intensity = isDay ? 1.12 : 0.85;
@@ -578,7 +585,6 @@ export class CampWorld {
       } else {
         this.camera.lookAt(0, -2.8, 0.2);
       }
-      if (this.scene.fog) this.scene.fog.density = 0.0022 / distScale;
     } else {
       this.camera.position.set(0, 7.6, 26.5);
       if (this.controls) {
@@ -589,8 +595,8 @@ export class CampWorld {
       } else {
         this.camera.lookAt(0, -2.8, 0.2);
       }
-      if (this.scene.fog) this.scene.fog.density = 0.0032;
     }
+    this._updateFogRange();
   }
 
   _buildIslandScene() {
@@ -708,17 +714,17 @@ export class CampWorld {
     for (let ki = 0; ki <= skirtSteps; ki++) {
       skirtStart.push(positions.length / 3);
       const t = ki / skirtSteps;
-      const tuck = THREE.MathUtils.lerp(1.0, 0.965, t);
+      const tuck = THREE.MathUtils.lerp(1.0, 0.92, t);
       for (let si = 0; si < segs; si++) {
         const ang = (si / segs) * Math.PI * 2;
         const r = 9.2 * islandScale(ang) * tuck;
         const x = Math.cos(ang) * r;
         const z = Math.sin(ang) * r;
         const wave =
-          0.22 * Math.sin(ang * 5.0 + 0.7) +
-          0.14 * Math.cos(ang * 9.0 - 0.4) +
-          0.08 * Math.sin(ang * 13.0 + 1.1);
-        const y = -0.72 * t + wave * t;
+          0.16 * Math.sin(ang * 5.0 + 0.7) +
+          0.1 * Math.cos(ang * 9.0 - 0.4) +
+          0.06 * Math.sin(ang * 13.0 + 1.1);
+        const y = -0.82 * t + wave * t;
         tmpC.copy(topC).lerp(skirtC, t);
         addVert(x, y, z, tmpC);
       }
@@ -793,7 +799,7 @@ export class CampWorld {
       stdMat(0xffffff, 0.92, 0.04, { map: TEX.rock, vertexColors: true, emissive: 0x3b4a5e, emissiveIntensity: 0.28 })
     );
     rockBottom.rotation.x = Math.PI;
-    rockBottom.position.y = -5.12;
+    rockBottom.position.y = -4.88;
     rockBottom.castShadow = true;
     rockBottom.receiveShadow = false;
     this.islandGroup.add(rockBottom);
