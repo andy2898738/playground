@@ -106,6 +106,7 @@ export const UPGRADES = [
   { id: "farm_greenhouse", name: "晉級溫室農田（全作物加速 35%）", icon: "🌿", price: 420, requires: "farm_12", desc: "為 12 格農地搭設恆溫玻璃溫室，所有作物成長加速 35%（可與澆水疊加）！" },
   { id: "pen_6", name: "擴充動物圍欄（3 → 6 隻）", icon: "🏡", price: 180, desc: "擴大牧場圍欄與設施，同時孵化與飼養最多 6 隻動物。" },
   { id: "pen_9", name: "晉級大型牧場（6 → 9 隻）", icon: "🌾🏡", price: 360, requires: "pen_6", desc: "大幅擴建牧場草地與圍欄空間，最多同時飼養 9 隻動物！" },
+  { id: "pen_nursery", name: "晉級恆溫生態牧場（孵化・成長加速 35%）", icon: "🌟", price: 480, requires: "pen_9", desc: "搭設恆溫孵蛋育幼棚與自動營養飼槽，所有動物孵化與成長速度提升 35%（可與餵食作物疊加）！" },
   { id: "chest_40", name: "升級帳篷儲物箱（20 → 40 格）", icon: "📦", price: 80, desc: "擴充帳篷內的儲物箱容量，囤積更多珍貴食材與料理。" }
 ];
 

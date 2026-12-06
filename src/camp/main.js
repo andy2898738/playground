@@ -289,13 +289,18 @@ function openCampfireModal() {
 // 4. 動物系統
 // ==========================================
 function openAnimalsModal() {
-  openModal("animals", "🥚 孵蛋巢與動物牧場", () => {
+  const hasNursery = store.hasNursery();
+  const title = hasNursery
+    ? "🌟 恆溫生態牧場（孵化・成長加速 35%）"
+    : "🥚 孵蛋巢與動物牧場";
+  openModal("animals", title, () => {
     const body = $("modalBody");
     const now = Date.now();
+    const nurseryActive = store.hasNursery();
     const eggsInBag = Object.values(ANIMALS).map((a) => ({ a, count: store.getTotalItemCount(`egg_${a.id}`) })).filter((x) => x.count > 0);
 
     body.innerHTML = `
-      <div class="panel-tip">牧場空間：<b>${store.getCurrentAnimalSlotsUsed()} / ${store.getPenCapacity()}</b>。餵食農作物可加速成長（<b>最愛飼料享 1.5 倍加成</b>）；雞、鴨、羊、牛長大後可持續產出副產物！</div>
+      <div class="panel-tip">${nurseryActive ? "🌟 <b>恆溫生態牧場啟用中</b>（孵化與成長加速 35%）｜" : ""}牧場空間：<b>${store.getCurrentAnimalSlotsUsed()} / ${store.getPenCapacity()}</b>。餵食農作物可加速成長（<b>最愛飼料享 1.5 倍加成</b>）；雞、鴨、羊、牛長大後可持續產出副產物！</div>
       <div class="section-head">🪺 放入動物蛋孵化</div>
       <div class="chip-row wrap">
         ${
@@ -405,7 +410,8 @@ function openFeedPrompt(uid) {
           const isFav = a.favCrop === c.id;
           const effBoost = isFav ? Math.min(0.9, (c.feedBoost || 0) * 1.5) : (c.feedBoost || 0);
           const boostPct = Math.round(effBoost * 100);
-          const newTotalSec = a.growSec * Math.max(0.1, 1 - effBoost);
+          const ranchFactor = store.hasNursery() ? 0.65 : 1;
+          const newTotalSec = a.growSec * ranchFactor * Math.max(0.1, 1 - effBoost);
           const afterRemSec = Math.max(0, newTotalSec - elapsedSec);
           const afterLabel = afterRemSec <= 0 ? "✨ 立即長大！" : `剩餘 ${formatDuration(afterRemSec)}`;
           return `
@@ -475,6 +481,7 @@ function openMerchantModal() {
         </div>
       `;
     } else if (activeMerchantTab === "eggs") {
+      const ranchFactor = store.hasNursery() ? 0.65 : 1;
       contentHtml = `
         <div class="section-head">🥚 購買動物蛋</div>
         <div class="card-list">
@@ -482,7 +489,7 @@ function openMerchantModal() {
             .map(
               (a) => `
             <div class="item-row">
-              <div><b>${a.icon} ${a.eggName}</b> <span class="price-tag">💰${a.eggPrice}</span><small>孵 ${formatDuration(a.hatchSec)} ＋ 養 ${formatDuration(a.growSec)} → ${a.meatName}(${a.meatSellPrice}幣)</small></div>
+              <div><b>${a.icon} ${a.eggName}</b> <span class="price-tag">💰${a.eggPrice}</span><small>孵 ${formatDuration(a.hatchSec * ranchFactor)} ＋ 養 ${formatDuration(a.growSec * ranchFactor)} → ${a.meatName}(${a.meatSellPrice}幣)</small></div>
               <button type="button" class="btn-primary btn-sm" data-buy="egg_${a.id}">購買</button>
             </div>
           `

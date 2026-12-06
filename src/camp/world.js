@@ -1934,6 +1934,50 @@ export class CampWorld {
     this.pastureUpgradeGroup.visible = false;
     g.add(this.pastureUpgradeGroup);
 
+    // 恆溫生態牧場設施（解鎖 pen_nursery 後顯示：恆溫玻璃育幼棚＋暖光魔晶＋營養飼料槽）
+    this.pastureNurseryGroup = new THREE.Group();
+    const nurseryFrameM = stdMat(0xd97706, 0.65, 0.2);
+    const nurseryGlassM = new THREE.MeshPhysicalMaterial({
+      color: 0xfef3c7,
+      transparent: true,
+      opacity: 0.34,
+      roughness: 0.15,
+      metalness: 0.05
+    });
+    const canopyCenter = [-1.05, -0.85];
+    [[-0.68, -0.68], [0.68, -0.68], [-0.68, 0.68], [0.68, 0.68]].forEach(([ox, oz]) => {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.38, 0.07), nurseryFrameM);
+      post.position.set(canopyCenter[0] + ox, 0.72, canopyCenter[1] + oz);
+      post.castShadow = true;
+      this.pastureNurseryGroup.add(post);
+    });
+    const canopyRoof = new THREE.Mesh(new THREE.ConeGeometry(1.08, 0.48, 4), nurseryGlassM);
+    canopyRoof.position.set(canopyCenter[0], 1.62, canopyCenter[1]);
+    canopyRoof.rotation.y = Math.PI / 4;
+    this.pastureNurseryGroup.add(canopyRoof);
+    const canopyCrystal = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.14, 0),
+      stdMat(0xf59e0b, 0.2, 0.3, { emissive: 0xfbbf24, emissiveIntensity: 1.4 })
+    );
+    canopyCrystal.position.set(canopyCenter[0], 1.88, canopyCenter[1]);
+    this.pastureNurseryGroup.add(canopyCrystal);
+
+    // 自動營養飼料槽（置於牧場左下角）
+    this.pastureFeederGroup = new THREE.Group();
+    const feederBase = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.24, 0.42), shelterM);
+    feederBase.position.set(0, 0.16, 0);
+    feederBase.castShadow = true;
+    const feederGrain = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.08, 0.3), stdMat(0xfacc15, 0.85));
+    feederGrain.position.set(0, 0.28, 0);
+    const feederHopper = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.46, 8), stdMat(0xd97706, 0.7, 0.15));
+    feederHopper.position.set(-0.22, 0.48, 0);
+    feederHopper.castShadow = true;
+    this.pastureFeederGroup.add(feederBase, feederGrain, feederHopper);
+    this.pastureNurseryGroup.add(this.pastureFeederGroup);
+
+    this.pastureNurseryGroup.visible = false;
+    g.add(this.pastureNurseryGroup);
+
     this.eggsGroup = new THREE.Group();
     this.eggsGroup.position.set(-1.05, 0.2, -0.85);
     g.add(this.eggsGroup);
@@ -1989,6 +2033,9 @@ export class CampWorld {
     this.hayStarter.position.set(hw - 0.52, 0.2, -(hd - 0.5));
     this.pastureShelterGroup.position.set(hw - 0.95, 0, -(hd - 0.92));
     this.pastureTroughGroup.position.set(hw - 0.55, 0, hd - 0.5);
+    if (this.pastureFeederGroup) {
+      this.pastureFeederGroup.position.set(-(hw - 0.78), 0, hd - 0.54);
+    }
 
     if (this.pasturePathStones && this.pasturePathStones.length >= 2) {
       const cosR = Math.cos(0.16);
@@ -2286,6 +2333,7 @@ export class CampWorld {
     const pastureTier = this.store.hasUpgrade("pen_9") ? 2 : this.store.hasUpgrade("pen_6") ? 1 : 0;
     this._applyPastureTier(pastureTier);
     if (this.pastureUpgradeGroup) this.pastureUpgradeGroup.visible = pastureTier >= 1;
+    if (this.pastureNurseryGroup) this.pastureNurseryGroup.visible = this.store.hasNursery();
 
     while (this.animalsGroup.children.length) this.animalsGroup.remove(this.animalsGroup.children[0]);
     this.animalActors = [];
@@ -2334,9 +2382,10 @@ export class CampWorld {
 
     const farmName = this.store.hasGreenhouse() ? "🌿 溫室農田" : "🌱 戶外農地";
     if (this.zoneLabels.farm) this.zoneLabels.farm.textContent = readyCrops > 0 ? `${farmName} (✨${readyCrops}可收)` : farmName;
+    const ranchName = this.store.hasNursery() ? "🌟 恆溫牧場" : "🥚 孵蛋與牧場";
     if (this.zoneLabels.animals) {
       const totalReady = readyEggs + readyAnimals + readyByproducts;
-      this.zoneLabels.animals.textContent = totalReady > 0 ? `🥚 牧場 (✨${totalReady}就緒)` : "🥚 孵蛋與牧場";
+      this.zoneLabels.animals.textContent = totalReady > 0 ? `${ranchName} (✨${totalReady}就緒)` : ranchName;
     }
   }
 

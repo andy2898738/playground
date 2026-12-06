@@ -307,6 +307,7 @@ export class CampStore {
   }
 
   hasGreenhouse() { return this.hasUpgrade("farm_greenhouse"); }
+  hasNursery() { return this.hasUpgrade("pen_nursery"); }
 
   // ---- 農地操作 ----
   getPlotProgress(plot, now = Date.now()) {
@@ -446,9 +447,11 @@ export class CampStore {
 
   getEggProgress(egg, now = Date.now()) {
     const a = ANIMALS[egg.animalId];
+    const factor = this.hasNursery() ? 0.65 : 1;
+    const effectiveHatchSec = a.hatchSec * factor;
     const elapsed = Math.max(0, (now - egg.startAt) / 1000);
-    const pct = Math.min(1, elapsed / a.hatchSec);
-    return { ready: pct >= 1, pct, remSec: Math.max(0, a.hatchSec - elapsed) };
+    const pct = Math.min(1, elapsed / effectiveHatchSec);
+    return { ready: pct >= 1, pct, remSec: Math.max(0, effectiveHatchSec - elapsed) };
   }
 
   hatchEgg(uid) {
@@ -467,10 +470,12 @@ export class CampStore {
   getAnimalProgress(ani, now = Date.now()) {
     const a = ANIMALS[ani.animalId];
     const boost = typeof ani.fedBoost === "number" ? ani.fedBoost : (ani.fedCount > 0 ? 0.5 : 0);
-    const effectiveGrowSec = boost > 0 ? a.growSec * Math.max(0.1, 1 - boost) : a.growSec;
+    const ranchFactor = this.hasNursery() ? 0.65 : 1;
+    const feedFactor = boost > 0 ? Math.max(0.1, 1 - boost) : 1;
+    const effectiveGrowSec = a.growSec * ranchFactor * feedFactor;
     const elapsed = Math.max(0, (now - ani.bornAt) / 1000);
     const pct = Math.min(1, elapsed / effectiveGrowSec);
-    return { ready: pct >= 1, pct, remSec: Math.max(0, effectiveGrowSec - elapsed), boost };
+    return { ready: pct >= 1, pct, remSec: Math.max(0, effectiveGrowSec - elapsed), boost, effectiveGrowSec };
   }
 
   feedAnimal(uid, cropId = null) {
@@ -514,8 +519,7 @@ export class CampStore {
     if (!a?.byproduct) return null;
     const growProg = this.getAnimalProgress(ani, now);
     if (!growProg.ready) return null;
-    const effectiveGrowSec = growProg.boost > 0 ? a.growSec * Math.max(0.1, 1 - growProg.boost) : a.growSec;
-    const baseAt = typeof ani.lastProdAt === "number" ? ani.lastProdAt : (ani.bornAt + effectiveGrowSec * 1000);
+    const baseAt = typeof ani.lastProdAt === "number" ? ani.lastProdAt : (ani.bornAt + growProg.effectiveGrowSec * 1000);
     const elapsed = Math.max(0, (now - baseAt) / 1000);
     const pct = Math.min(1, elapsed / a.byproduct.intervalSec);
     return {
