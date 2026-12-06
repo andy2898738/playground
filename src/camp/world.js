@@ -128,13 +128,17 @@ const TEX = (() => {
 
   const tent = makeProcTex(256, (ctx, s) => {
     const g = ctx.createLinearGradient(0, 0, 0, s);
-    g.addColorStop(0, "#e58947");
-    g.addColorStop(0.55, "#d97736");
-    g.addColorStop(1, "#b45920");
+    g.addColorStop(0, "#ede0cf");
+    g.addColorStop(0.55, "#dcc6aa");
+    g.addColorStop(1, "#bfa07e");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, s, s);
+    for (let x = 0; x < s; x += 32) {
+      ctx.fillStyle = "rgba(120,88,56,0.1)";
+      ctx.fillRect(x, 0, 2, s);
+    }
     for (let i = 0; i < 45; i++) {
-      softBlob(ctx, (i * 41) % s, (i * 67) % s, 18, "rgba(255,237,213,0.09)", "rgba(255,237,213,0)");
+      softBlob(ctx, (i * 41) % s, (i * 67) % s, 18, "rgba(255,248,238,0.12)", "rgba(255,248,238,0)");
     }
   }, 1, 1);
 
@@ -1393,39 +1397,68 @@ export class CampWorld {
     deck.receiveShadow = true;
     g.add(deck);
 
-    const tentGeo = new THREE.ConeGeometry(1.75, 2.2, 4);
-    tentGeo.rotateY(Math.PI / 4);
-    const tent = new THREE.Mesh(tentGeo, stdMat(0xffffff, 0.82, 0.04, { map: TEX.tent }));
-    tent.position.y = 1.28;
+    const tentMat = stdMat(0xffffff, 0.84, 0.03, { map: TEX.tent });
+    const trimMat = stdMat(0x8c6d4e, 0.88, 0.03);
+
+    // 露營神殿帳：下緣防泥圍邊 + 圓筒帳壁 + 奶茶色圓錐頂篷
+    const wallSkirt = new THREE.Mesh(new THREE.CylinderGeometry(1.66, 1.7, 0.14, 8), trimMat);
+    wallSkirt.position.y = 0.25;
+    wallSkirt.castShadow = true;
+    g.add(wallSkirt);
+
+    const tentWall = new THREE.Mesh(new THREE.CylinderGeometry(1.56, 1.66, 0.56, 8), tentMat);
+    tentWall.position.y = 0.58;
+    tentWall.castShadow = true;
+    addToonOutline(tentWall, 1.024, 0x3b2c1e);
+    g.add(tentWall);
+
+    const tentGeo = new THREE.ConeGeometry(1.74, 1.72, 8);
+    const tent = new THREE.Mesh(tentGeo, tentMat);
+    tent.position.y = 1.68;
     tent.castShadow = true;
-    addToonOutline(tent, 1.028, 0x3b1e0e);
+    addToonOutline(tent, 1.026, 0x3b2c1e);
     g.add(tent);
 
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.8, 6), stdMat(0x78350f));
-    pole.position.y = 1.55;
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 2.75, 6), stdMat(0x78350f));
+    pole.position.y = 1.52;
     g.add(pole);
 
     const flag = new THREE.Mesh(
-      new THREE.BoxGeometry(0.8, 0.4, 0.05),
-      stdMat(0xfbbf24, 0.4, 0.2, { emissive: 0xd97706, emissiveIntensity: 0.3 })
+      new THREE.BoxGeometry(0.76, 0.36, 0.05),
+      stdMat(0xd97706, 0.5, 0.1)
     );
-    flag.position.set(0.42, 2.7, 0);
+    flag.position.set(0.4, 2.66, 0);
     g.add(flag);
 
-    const slope = Math.atan2(1.75 * Math.SQRT1_2, 2.2);
-    const door = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.96, 0.04), stdMat(0x2b1b12, 0.92));
-    door.position.set(0, 0.66, 0.98);
-    door.rotation.x = -slope;
+    // 露營帳篷前庭門簾與小露營燈
+    const door = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.86, 0.06), stdMat(0x2b1b12, 0.92));
+    door.position.set(0, 0.62, 1.48);
     g.add(door);
 
-    const flapMat = stdMat(0xffffff, 0.82, 0.04, { map: TEX.tent });
+    const awningRoof = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.06, 0.58), trimMat);
+    awningRoof.position.set(0, 1.08, 1.66);
+    awningRoof.rotation.x = 0.26;
+    awningRoof.castShadow = true;
+    g.add(awningRoof);
+
+    const flapMat = stdMat(0xc5a888, 0.84, 0.03);
     for (const s of [-1, 1]) {
-      const flap = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.07, 0.96, 6), flapMat);
-      flap.position.set(s * 0.35, 0.66, 0.99);
-      flap.rotation.x = -slope;
-      flap.rotation.z = s * 0.12;
+      const flap = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.07, 0.88, 6), flapMat);
+      flap.position.set(s * 0.38, 0.62, 1.52);
+      flap.rotation.z = s * 0.08;
       g.add(flap);
+
+      const entryPole = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.9, 6), stdMat(0x5c3a21));
+      entryPole.position.set(s * 0.44, 0.6, 1.88);
+      g.add(entryPole);
     }
+
+    const tentLantern = new THREE.Mesh(
+      new THREE.SphereGeometry(0.09, 8, 8),
+      stdMat(0xfef08a, 0.2, 0.1, { emissive: 0xfbbf24, emissiveIntensity: 1.3 })
+    );
+    tentLantern.position.set(0.38, 0.96, 1.82);
+    g.add(tentLantern);
 
     const crate = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), stdMat(0xd4a373, 0.84, 0.05, { map: TEX.wood }));
     crate.position.set(1.25, 0.45, -0.8);
