@@ -881,35 +881,37 @@ export class CampWorld {
       this.islandGroup.add(stone);
     });
 
-    // 隨機花草叢（避開所有設施、水池、步道與樹木，依地形高度種植並隨風輕拂）
+    // 自然雜草堆與野生花叢（多層寬葉扇形叢生＋葉墊底座＋多朵高低錯落花簇）
     this.swayingFlora = [];
-    const grassBladeMatA = stdMat(0x55a668, 0.85, 0.02);
-    const grassBladeMatB = stdMat(0x6ec47e, 0.85, 0.02);
+    const grassBladeMatA = stdMat(0x4c9e5f, 0.86, 0.02);
+    const grassBladeMatB = stdMat(0x64ba74, 0.86, 0.02);
+    const grassCushionMat = stdMat(0x3f8a52, 0.9, 0.02);
     const flowerColors = [0xfef08a, 0xfda4af, 0xf8fafc, 0xd8b4fe];
-    const flowerMats = flowerColors.map((col) => stdMat(col, 0.7, 0.02));
+    const flowerMats = flowerColors.map((col) => stdMat(col, 0.68, 0.02));
     const placedFlora = [];
 
     const isClearForFlora = (x, z) => {
       const ang = Math.atan2(z, x);
       const r = Math.hypot(x, z);
-      if (r < 0.8 || r > 8.25 * islandScale(ang)) return false;
+      if (r < 0.8 || r > 8.15 * islandScale(ang)) return false;
       for (const p of flatPads) {
-        if (Math.hypot((x - p.x) / (p.rx + 0.35), (z - p.z) / (p.rz + 0.35)) < 1.0) return false;
+        if (Math.hypot((x - p.x) / (p.rx + 0.42), (z - p.z) / (p.rz + 0.42)) < 1.0) return false;
       }
       for (const [sx, sz] of pathPts) {
-        if (Math.hypot(x - sx, z - sz) < 0.92) return false;
+        if (Math.hypot(x - sx, z - sz) < 0.98) return false;
       }
       for (const [fx, fz] of placedFlora) {
-        if (Math.hypot(x - fx, z - fz) < 0.52) return false;
+        if (Math.hypot(x - fx, z - fz) < 0.68) return false;
       }
       return true;
     };
 
-    const bladeGeo = new THREE.ConeGeometry(0.045, 0.32, 4);
-    bladeGeo.translate(0, 0.15, 0);
-    const blossomGeo = new THREE.DodecahedronGeometry(0.065, 0);
+    const bladeGeo = new THREE.ConeGeometry(0.068, 0.34, 4);
+    bladeGeo.translate(0, 0.16, 0);
+    const cushionGeo = new THREE.DodecahedronGeometry(0.15, 0);
+    const blossomGeo = new THREE.DodecahedronGeometry(0.062, 0);
 
-    for (let i = 0; i < 420 && placedFlora.length < 72; i++) {
+    for (let i = 0; i < 480 && placedFlora.length < 52; i++) {
       const rx = (Math.sin(i * 12.9898 + 1.7) * 43758.5453) % 1;
       const rz = (Math.sin(i * 78.233 + 3.1) * 19283.13) % 1;
       const fx = ((rx + 1) % 1 - 0.5) * 17.6;
@@ -919,30 +921,52 @@ export class CampWorld {
       placedFlora.push([fx, fz]);
       const fg = new THREE.Group();
       const baseY = getGrassHeight(fx, fz);
-      fg.position.set(fx, baseY - 0.02, fz);
+      fg.position.set(fx, baseY - 0.025, fz);
+      const clumpScale = 0.88 + (i % 4) * 0.16;
+      fg.scale.setScalar(clumpScale);
 
-      const blades = 4 + (i % 3);
+      // 1. 低矮葉墊底座（讓雜草堆有紮實根部與份量感）
+      const cushion = new THREE.Mesh(cushionGeo, grassCushionMat);
+      cushion.scale.set(1.45, 0.34, 1.35);
+      cushion.position.y = 0.02;
+      fg.add(cushion);
+
+      // 2. 多層扇形雜草葉（外層低伏展開 + 內層挺立交錯，共 10~13 葉）
+      const blades = 10 + (i % 4);
       for (let b = 0; b < blades; b++) {
-        const ba = (b / blades) * Math.PI * 2 + i * 0.4;
-        const blade = new THREE.Mesh(bladeGeo, b % 2 === 0 ? grassBladeMatA : grassBladeMatB);
-        blade.position.set(Math.cos(ba) * 0.06, 0, Math.sin(ba) * 0.06);
-        blade.rotation.z = Math.cos(ba) * 0.26;
-        blade.rotation.x = Math.sin(ba) * 0.26;
-        blade.scale.set(1, 0.8 + ((i + b) % 3) * 0.24, 1);
+        const ba = (b / blades) * Math.PI * 2 + (i * 0.37) + (b % 2) * 0.2;
+        const isOuter = b % 2 === 0;
+        const blade = new THREE.Mesh(bladeGeo, b % 3 === 0 ? grassBladeMatB : grassBladeMatA);
+        const radOff = isOuter ? 0.09 : 0.035;
+        const tilt = isOuter ? 0.52 + (b % 3) * 0.08 : 0.18 + (b % 3) * 0.06;
+        blade.position.set(Math.cos(ba) * radOff, 0, Math.sin(ba) * radOff);
+        blade.rotation.order = "YXZ";
+        blade.rotation.y = -ba;
+        blade.rotation.x = tilt;
+        const hScale = isOuter ? 0.68 + (b % 3) * 0.14 : 0.92 + (b % 3) * 0.18;
+        blade.scale.set(1.0 + (b % 2) * 0.25, hScale, 0.72);
         fg.add(blade);
       }
 
+      // 3. 自然花叢（多朵高低錯落花朵簇擁在草堆中，而非單根花枝）
       if (i % 3 === 0) {
-        const stems = i % 6 === 0 ? 2 : 1;
-        for (let s = 0; s < stems; s++) {
-          const sa = s * 2.2 + i;
+        const fMat = flowerMats[i % flowerMats.length];
+        const fMatAlt = flowerMats[(i + 2) % flowerMats.length];
+        const flowerCount = 4 + (i % 3);
+        for (let s = 0; s < flowerCount; s++) {
+          const fa = (s / flowerCount) * Math.PI * 2 + i * 0.7;
+          const fr = 0.06 + (s % 2) * 0.08;
+          const fh = 0.17 + (s % 3) * 0.065;
           const stem = new THREE.Mesh(bladeGeo, grassBladeMatA);
-          stem.scale.set(0.65, 1.08, 0.65);
-          stem.position.set(Math.cos(sa) * 0.06, 0, Math.sin(sa) * 0.06);
-          stem.rotation.z = Math.cos(sa) * 0.14;
-          const bloom = new THREE.Mesh(blossomGeo, flowerMats[(i + s) % flowerMats.length]);
-          bloom.scale.set(1.1, 0.65, 1.1);
-          bloom.position.set(Math.cos(sa) * 0.03, 0.32, Math.sin(sa) * 0.06);
+          stem.scale.set(0.42, fh / 0.32, 0.42);
+          stem.position.set(Math.cos(fa) * fr, 0, Math.sin(fa) * fr);
+          stem.rotation.z = Math.cos(fa) * 0.12;
+          stem.rotation.x = Math.sin(fa) * 0.12;
+
+          const bloom = new THREE.Mesh(blossomGeo, s % 3 === 0 ? fMatAlt : fMat);
+          const bSize = 0.75 + (s % 3) * 0.22;
+          bloom.scale.set(bSize * 1.15, bSize * 0.62, bSize * 1.15);
+          bloom.position.set(Math.cos(fa) * (fr + 0.015), fh, Math.sin(fa) * (fr + 0.015));
           fg.add(stem, bloom);
         }
       }
@@ -951,7 +975,7 @@ export class CampWorld {
       this.swayingFlora.push({
         group: fg,
         phase: fx * 0.45 + fz * 0.35 + i * 0.2,
-        amp: 0.09 + (i % 3) * 0.025
+        amp: 0.075 + (i % 3) * 0.02
       });
     }
 
