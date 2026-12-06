@@ -226,7 +226,13 @@ export class CampStore {
     if (this.hasUpgrade("pen_6")) return 6;
     return 3;
   }
-  getChestCapacity() { return this.hasUpgrade("chest_40") ? 40 : 20; }
+  getChestCapacity() {
+    if (this.hasUpgrade("chest_100")) return 100;
+    if (this.hasUpgrade("chest_80")) return 80;
+    if (this.hasUpgrade("chest_60")) return 60;
+    if (this.hasUpgrade("chest_40")) return 40;
+    return 20;
+  }
   getTotalChestCount() { return Object.values(this.camp.chest).reduce((a, b) => a + (Number(b) || 0), 0); }
 
   getTotalItemCount(itemId) {

@@ -107,14 +107,17 @@ export const UPGRADES = [
   { id: "pen_6", name: "擴充動物圍欄（3 → 6 隻）", icon: "🏡", price: 180, desc: "擴大牧場圍欄與設施，同時孵化與飼養最多 6 隻動物。" },
   { id: "pen_9", name: "晉級大型牧場（6 → 9 隻）", icon: "🌾🏡", price: 360, requires: "pen_6", desc: "大幅擴建牧場草地與圍欄空間，最多同時飼養 9 隻動物！" },
   { id: "pen_nursery", name: "晉級恆溫生態牧場（孵化・成長加速 35%）", icon: "🌟", price: 480, requires: "pen_9", desc: "搭設恆溫孵蛋育幼棚與自動營養飼槽，所有動物孵化與成長速度提升 35%（可與餵食作物疊加）！" },
-  { id: "chest_40", name: "升級帳篷儲物箱（20 → 40 格）", icon: "📦", price: 80, desc: "擴充帳篷內的儲物箱容量，囤積更多珍貴食材與料理。" }
+  { id: "chest_40", name: "升級帳篷儲物箱（20 → 40 格）", icon: "📦", price: 80, desc: "擴充帳篷內的儲物箱容量，囤積更多珍貴食材與料理。" },
+  { id: "chest_60", name: "擴建大型儲物箱（40 → 60 格）", icon: "📦", price: 160, requires: "chest_40", desc: "加裝雙層實木儲物櫃，容量提升至 60 格。" },
+  { id: "chest_80", name: "升級豪華儲物庫（60 → 80 格）", icon: "🗄️", price: 280, requires: "chest_60", desc: "打造分類保鮮儲物庫，輕鬆存放 80 件物資。" },
+  { id: "chest_100", name: "晉級終極魔晶倉庫（80 → 100 格）", icon: "💎📦", price: 420, requires: "chest_80", desc: "注入魔晶保鮮技術的頂級倉庫，最大容量擴充至 100 格！" }
 ];
 
 export const UPGRADE_GROUPS = [
   { id: "kitchen_group", name: "料理台與鑄鐵鍋", icon: "🍲", steps: ["kitchen"] },
   { id: "farm_group", name: "農地擴充與溫室", icon: "🌾", steps: ["farm_9", "farm_12", "farm_greenhouse"] },
   { id: "pen_group", name: "牧場擴建與恆溫育幼", icon: "🏡", steps: ["pen_6", "pen_9", "pen_nursery"] },
-  { id: "chest_group", name: "帳篷儲物箱擴容", icon: "📦", steps: ["chest_40"] }
+  { id: "chest_group", name: "帳篷儲物箱擴容", icon: "📦", steps: ["chest_40", "chest_60", "chest_80", "chest_100"] }
 ];
 
 export function formatDuration(sec) {
