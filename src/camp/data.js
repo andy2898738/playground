@@ -104,7 +104,8 @@ export const UPGRADES = [
   { id: "farm_9", name: "擴充農地（6 → 9 格）", icon: "🌾", price: 120, desc: "開墾更多肥沃土地，一次種植 9 格作物。" },
   { id: "farm_12", name: "擴充農地（9 → 12 格）", icon: "🌻", price: 250, requires: "farm_9", desc: "解鎖全部 12 格黃金農地，打造高效農場。" },
   { id: "farm_greenhouse", name: "晉級溫室農田（全作物加速 35%）", icon: "🌿", price: 420, requires: "farm_12", desc: "為 12 格農地搭設恆溫玻璃溫室，所有作物成長加速 35%（可與澆水疊加）！" },
-  { id: "pen_6", name: "擴充動物圍欄（3 → 6 隻）", icon: "🏡", price: 180, desc: "擴大牧場空間，同時孵化與飼養最多 6 隻動物。" },
+  { id: "pen_6", name: "擴充動物圍欄（3 → 6 隻）", icon: "🏡", price: 180, desc: "擴大牧場圍欄與設施，同時孵化與飼養最多 6 隻動物。" },
+  { id: "pen_9", name: "晉級大型牧場（6 → 9 隻）", icon: "🌾🏡", price: 360, requires: "pen_6", desc: "大幅擴建牧場草地與圍欄空間，最多同時飼養 9 隻動物！" },
   { id: "chest_40", name: "升級帳篷儲物箱（20 → 40 格）", icon: "📦", price: 80, desc: "擴充帳篷內的儲物箱容量，囤積更多珍貴食材與料理。" }
 ];
 

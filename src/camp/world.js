@@ -6,7 +6,7 @@ import { CROPS, ANIMALS } from "./data.js";
 export const ZONES = [
   { id: "farm", label: "🌱 戶外農地", pos: new THREE.Vector3(2.7, 0, -2.9), labelY: 3.3 },
   { id: "campfire", label: "🔥 營火＆料理", pos: new THREE.Vector3(-0.4, 0, 2.3), labelY: 2.2 },
-  { id: "animals", label: "🥚 孵蛋與牧場", pos: new THREE.Vector3(-5.2, 0, 3.4), labelY: 0.7 },
+  { id: "animals", label: "🥚 孵蛋與牧場", pos: new THREE.Vector3(-5.6, 0, 3.8), labelY: 0.7 },
   { id: "merchant", label: "⚓ 碼頭商店", pos: new THREE.Vector3(5.4, 0, 3.8), labelY: 0.8 }
 ];
 
@@ -676,8 +676,9 @@ export class CampWorld {
       0.08 * Math.cos(ang * 3.0 - 0.9) +
       0.05 * Math.sin(ang * 5.0 + 1.2);
 
+    const ISLAND_R = 11.6;
     const pondAng = Math.atan2(7.35, -1.5);
-    const pondEdgeR = 9.2 * islandScale(pondAng);
+    const pondEdgeR = ISLAND_R * islandScale(pondAng);
     const pondCenterR = pondEdgeR - 1.35;
     const pondCX = Math.cos(pondAng) * pondCenterR;
     const pondCZ = Math.sin(pondAng) * pondCenterR;
@@ -687,10 +688,10 @@ export class CampWorld {
       { x: -4.8, z: -4.4, rx: 2.3, rz: 2.3 },   // 帳篷
       { x: 2.7, z: -2.9, rx: 2.9, rz: 2.4 },    // 農地／溫室
       { x: 0.35, z: 2.25, rx: 2.1, rz: 1.5 },   // 營火＋行動廚房
-      { x: -5.2, z: 3.4, rx: 2.5, rz: 2.2 },    // 牧場
+      { x: -5.6, z: 3.8, rx: 3.8, rz: 3.2 },    // 牧場（支援擴充至大型牧場）
       { x: 5.4, z: 3.8, rx: 2.1, rz: 1.9 },     // 碼頭商店
       { x: pondCX, z: pondCZ, rx: 1.5, rz: 1.5 }, // 水池
-      { x: -7.4, z: -0.3, rx: 1.1, rz: 1.1 },   // 松樹 1
+      { x: -9.2, z: -0.4, rx: 1.1, rz: 1.1 },   // 松樹 1
       { x: -1.0, z: -6.5, rx: 1.1, rz: 1.1 },   // 松樹 2
       { x: 6.6, z: -0.2, rx: 1.1, rz: 1.1 },    // 松樹 3
       { x: 7.2, z: 1.1, rx: 1.0, rz: 1.0 },     // 松樹 4
@@ -725,12 +726,12 @@ export class CampWorld {
 
     const addVert = (x, y, z, rCol) => {
       positions.push(x, y, z);
-      uvs.push(x / 18 + 0.5, z / 18 + 0.5);
+      uvs.push(x / 22 + 0.5, z / 22 + 0.5);
       colors.push(rCol.r, rCol.g, rCol.b);
       return positions.length / 3 - 1;
     };
 
-    const getGrassHeight = (x, z, rNorm = Math.hypot(x, z) / 9.2) => {
+    const getGrassHeight = (x, z, rNorm = Math.hypot(x, z) / ISLAND_R) => {
       const m = smoothMask(x, z, rNorm);
       return (
         (0.24 * Math.sin(x * 0.48 + 0.5) * Math.cos(z * 0.45 - 0.3) +
@@ -746,7 +747,7 @@ export class CampWorld {
       const rNorm = ri / rings;
       for (let si = 0; si < segs; si++) {
         const ang = (si / segs) * Math.PI * 2;
-        const r = 9.2 * rNorm * islandScale(ang);
+        const r = ISLAND_R * rNorm * islandScale(ang);
         const x = Math.cos(ang) * r;
         const z = Math.sin(ang) * r;
         let y = getGrassHeight(x, z, rNorm);
@@ -788,7 +789,7 @@ export class CampWorld {
       const tuck = THREE.MathUtils.lerp(1.0, 0.92, t);
       for (let si = 0; si < segs; si++) {
         const ang = (si / segs) * Math.PI * 2;
-        const r = 9.2 * islandScale(ang) * tuck;
+        const r = ISLAND_R * islandScale(ang) * tuck;
         const x = Math.cos(ang) * r;
         const z = Math.sin(ang) * r;
         const wave =
@@ -823,7 +824,8 @@ export class CampWorld {
 
     // 一體成型平滑雕塑椎狀岩體：上緣與草皮垂緣 1:1 貼合，苔綠平滑過渡至 sunlit 岩灰
     const rockColors = [0xaab6c6, 0x9aa8ba, 0xc0cbd8];
-    const rockGeo = new THREE.ConeGeometry(9.3, 9.4, 48, 12);
+    const rockH = 10.6;
+    const rockGeo = new THREE.ConeGeometry(ISLAND_R + 0.1, rockH, 48, 12);
     const rPos = rockGeo.attributes.position;
     const rColors = new Float32Array(rPos.count * 3);
     const rv = new THREE.Vector3();
@@ -836,8 +838,8 @@ export class CampWorld {
     for (let i = 0; i < rPos.count; i++) {
       rv.fromBufferAttribute(rPos, i);
       const radial = Math.hypot(rv.x, rv.z);
-      // 因 rockBottom.rotation.x = Math.PI，rv.y = -4.7 才是翻轉後的頂部（貼合草皮處）
-      const baseWeight = 1.0 - THREE.MathUtils.clamp((rv.y + 4.7) / 9.4, 0, 1);
+      // 因 rockBottom.rotation.x = Math.PI，rv.y = -rockH/2 才是翻轉後的頂部（貼合草皮處）
+      const baseWeight = 1.0 - THREE.MathUtils.clamp((rv.y + rockH * 0.5) / rockH, 0, 1);
       if (radial > 0.15) {
         const topAng = Math.atan2(-rv.z, rv.x);
         const contour = 1.0 + (islandScale(topAng) - 1.0) * (0.25 + 0.75 * baseWeight);
@@ -870,7 +872,7 @@ export class CampWorld {
       stdMat(0xffffff, 0.92, 0.04, { map: TEX.rock, vertexColors: true, emissive: 0x3b4a5e, emissiveIntensity: 0.28 })
     );
     rockBottom.rotation.x = Math.PI;
-    rockBottom.position.y = -4.88;
+    rockBottom.position.y = -5.48;
     rockBottom.castShadow = true;
     rockBottom.receiveShadow = false;
     this.islandGroup.add(rockBottom);
@@ -878,19 +880,19 @@ export class CampWorld {
     // 底部柔和懸垂岩尖與漂浮碎石
     for (let i = 0; i < 3; i++) {
       const a = (i / 3) * Math.PI * 2 + 0.5;
-      const spikeGeo = new THREE.ConeGeometry(0.9, 2.8, 12, 4);
+      const spikeGeo = new THREE.ConeGeometry(1.05, 3.0, 12, 4);
       const spike = new THREE.Mesh(spikeGeo, stdMat(rockColors[(i + 1) % 3], 0.92, 0.04, { map: TEX.rock }));
       spike.rotation.x = Math.PI + (i % 2 === 0 ? 0.08 : -0.08);
       spike.rotation.z = (i % 2 === 0 ? -0.08 : 0.08);
-      spike.position.set(Math.cos(a) * 1.25, -8.3 - (i % 2) * 0.35, Math.sin(a) * 1.25);
+      spike.position.set(Math.cos(a) * 1.45, -9.4 - (i % 2) * 0.35, Math.sin(a) * 1.45);
       this.islandGroup.add(spike);
 
       const pebble = new THREE.Mesh(
-        new THREE.IcosahedronGeometry(0.34 + (i % 2) * 0.12, 1),
+        new THREE.IcosahedronGeometry(0.38 + (i % 2) * 0.14, 1),
         stdMat(rockColors[i % 3], 0.9, 0.04, { map: TEX.rock })
       );
       pebble.scale.set(1.15, 0.85, 1.0);
-      pebble.position.set(Math.cos(a + 0.6) * (3.0 + (i % 2) * 1.1), -8.6 - (i % 3) * 0.5, Math.sin(a + 0.6) * (3.0 + (i % 2) * 1.1));
+      pebble.position.set(Math.cos(a + 0.6) * (3.6 + (i % 2) * 1.2), -9.6 - (i % 3) * 0.5, Math.sin(a + 0.6) * (3.6 + (i % 2) * 1.2));
       this.islandGroup.add(pebble);
     }
 
@@ -898,10 +900,10 @@ export class CampWorld {
     const crystalMat = stdMat(0x2dd4bf, 0.22, 0.3, { emissive: 0x2dd4bf, emissiveIntensity: 0.85 });
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2 + 0.35;
-      const cry = new THREE.Mesh(new THREE.OctahedronGeometry(0.68, 0), crystalMat);
+      const cry = new THREE.Mesh(new THREE.OctahedronGeometry(0.75, 0), crystalMat);
       cry.scale.set(0.62, 1.7, 0.62);
-      const r = i % 2 === 0 ? 5.9 : 4.1;
-      const y = i % 2 === 0 ? -3.1 : -5.3;
+      const r = i % 2 === 0 ? 7.45 : 5.2;
+      const y = i % 2 === 0 ? -3.4 : -5.9;
       cry.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
       cry.rotation.set(Math.sin(a) * 0.45, a, Math.cos(a) * 0.45);
       this.islandGroup.add(cry);
@@ -959,7 +961,7 @@ export class CampWorld {
     const isClearForFlora = (x, z) => {
       const ang = Math.atan2(z, x);
       const r = Math.hypot(x, z);
-      if (r < 0.8 || r > 8.15 * islandScale(ang)) return false;
+      if (r < 0.8 || r > 10.35 * islandScale(ang)) return false;
       for (const p of flatPads) {
         if (Math.hypot((x - p.x) / (p.rx + 0.42), (z - p.z) / (p.rz + 0.42)) < 1.0) return false;
       }
@@ -977,11 +979,11 @@ export class CampWorld {
     const cushionGeo = new THREE.DodecahedronGeometry(0.15, 0);
     const blossomGeo = new THREE.DodecahedronGeometry(0.062, 0);
 
-    for (let i = 0; i < 480 && placedFlora.length < 52; i++) {
+    for (let i = 0; i < 650 && placedFlora.length < 72; i++) {
       const rx = (Math.sin(i * 12.9898 + 1.7) * 43758.5453) % 1;
       const rz = (Math.sin(i * 78.233 + 3.1) * 19283.13) % 1;
-      const fx = ((rx + 1) % 1 - 0.5) * 17.6;
-      const fz = ((rz + 1) % 1 - 0.5) * 17.6;
+      const fx = ((rx + 1) % 1 - 0.5) * 22.0;
+      const fz = ((rz + 1) % 1 - 0.5) * 22.0;
       if (!isClearForFlora(fx, fz)) continue;
 
       placedFlora.push([fx, fz]);
@@ -1047,7 +1049,7 @@ export class CampWorld {
 
     // 裝飾低模松樹（非對稱自然樹叢，全部穩固落在島內草地上）
     const treeCoords = [
-      [-7.4, -0.3, 0.95], [-1.0, -6.5, 1.02], [6.6, -0.2, 0.88], [7.2, 1.1, 0.72], [1.6, 6.8, 0.84]
+      [-9.2, -0.4, 0.95], [-1.0, -6.5, 1.02], [6.6, -0.2, 0.88], [7.2, 1.1, 0.72], [1.6, 6.8, 0.84]
     ];
     treeCoords.forEach(([x, z, s]) => {
       const t = this._makePineTree();
@@ -1141,8 +1143,8 @@ export class CampWorld {
     this.islandGroup.add(pondGroup);
 
     // 岩壁發光青色魔晶（統一採用與岩體相同的八面體水晶樣式）
-    [[-3.8, -1.75, 6.9, -0.35], [2.4, -1.9, 6.8, 0.3], [3.6, -2.15, 6.0, 0.55]].forEach(([rx, ry, rz, rotY], idx) => {
-      const cry = new THREE.Mesh(new THREE.OctahedronGeometry(0.46, 0), crystalMat);
+    [[-4.8, -1.9, 8.7, -0.35], [3.0, -2.05, 8.6, 0.3], [4.5, -2.35, 7.6, 0.55]].forEach(([rx, ry, rz, rotY], idx) => {
+      const cry = new THREE.Mesh(new THREE.OctahedronGeometry(0.52, 0), crystalMat);
       cry.scale.set(0.62, 1.7, 0.62);
       cry.position.set(rx, ry, rz);
       cry.rotation.set(0.35, rotY, (idx % 2 === 0 ? 1 : -1) * 0.25);
@@ -1166,7 +1168,7 @@ export class CampWorld {
         cloud.add(puff);
       }
       const angle = (i / 22) * Math.PI * 2;
-      const dist = 12.5 + (i % 4) * 4.8;
+      const dist = 15.2 + (i % 4) * 5.2;
       cloud.position.set(Math.cos(angle) * dist, -3.2 - (i % 3) * 1.35, Math.sin(angle) * dist);
       cloud.userData = { angle, dist, speed: 0.015 + (i % 3) * 0.008 };
       this.scene.add(cloud);
@@ -1852,30 +1854,17 @@ export class CampWorld {
 
   _buildAnimalZone() {
     const g = new THREE.Group();
-    g.position.set(-5.2, 0, 3.4);
+    g.position.set(-5.6, 0, 3.8);
     g.rotation.y = 0.16;
 
     const pasture = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.08, 3.5), stdMat(0xb8f3c6, 0.9, 0.03, { map: TEX.grass }));
     pasture.position.y = 0.04;
     pasture.receiveShadow = true;
     g.add(pasture);
+    this.pastureMesh = pasture;
 
-    const fenceM = stdMat(0xb88655, 0.88, 0.04, { map: TEX.wood });
-    const addRail = (w, h, d, x, y, z) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), fenceM);
-      m.position.set(x, y, z);
-      m.castShadow = true;
-      g.add(m);
-    };
-    addRail(4.0, 0.11, 0.1, 0, 0.48, -1.75);
-    addRail(4.0, 0.11, 0.1, 0, 0.48, 1.75);
-    addRail(0.1, 0.11, 3.5, -2.0, 0.48, 0);
-    addRail(0.1, 0.11, 1.2, 2.0, 0.48, -1.15);
-    addRail(0.1, 0.11, 1.2, 2.0, 0.48, 1.15);
-    for (const px of [-2.0, -1.0, 0, 1.0, 2.0]) {
-      addRail(0.14, 0.72, 0.14, px, 0.36, -1.75);
-      addRail(0.14, 0.72, 0.14, px, 0.36, 1.75);
-    }
+    this.pastureFenceGroup = new THREE.Group();
+    g.add(this.pastureFenceGroup);
 
     const nest = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.16, 6, 12), stdMat(0xdcb45c, 0.92));
     nest.rotation.x = Math.PI / 2;
@@ -1884,48 +1873,51 @@ export class CampWorld {
 
     // 基礎牧場：小乾草堆
     const hayMat = stdMat(0xeab308, 0.92, 0.02);
-    const hayStarter = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.24, 8), hayMat);
-    hayStarter.position.set(1.48, 0.2, -1.25);
-    hayStarter.castShadow = true;
-    g.add(hayStarter);
+    this.hayStarter = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.24, 8), hayMat);
+    this.hayStarter.position.set(1.48, 0.2, -1.25);
+    this.hayStarter.castShadow = true;
+    g.add(this.hayStarter);
 
-    // 升級牧場設施（解鎖 pen_6 後顯示：遮陽木棚、大乾草捆、飲水槽與保溫孵蛋燈）
+    // 升級牧場設施（解鎖 pen_6 / pen_9 後顯示：遮陽木棚、大乾草捆、飲水槽與保溫孵蛋燈）
     this.pastureUpgradeGroup = new THREE.Group();
     const shelterM = stdMat(0x8d5b32, 0.88, 0.04, { map: TEX.wood });
     const roofM = stdMat(0xc27b48, 0.85, 0.04, { map: TEX.wood });
-    [[-1.85, -1.55], [-0.4, -1.55], [-1.85, -0.25], [-0.4, -0.25]].forEach(([px, pz]) => {
+
+    this.pastureShelterGroup = new THREE.Group();
+    [[-0.72, -0.62], [0.72, -0.62], [-0.72, 0.62], [0.72, 0.62]].forEach(([px, pz]) => {
       const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.35, 0.1), shelterM);
-      post.position.set(px + 2.85, 0.72, pz + 0.15);
+      post.position.set(px, 0.72, pz);
       post.castShadow = true;
-      this.pastureUpgradeGroup.add(post);
+      this.pastureShelterGroup.add(post);
     });
     const shelterRoof = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.1, 1.55), roofM);
-    shelterRoof.position.set(1.72, 1.42, -0.75);
+    shelterRoof.position.set(0, 1.42, 0);
     shelterRoof.rotation.z = -0.14;
     shelterRoof.castShadow = true;
-    this.pastureUpgradeGroup.add(shelterRoof);
-
-    // 大乾草捆
+    this.pastureShelterGroup.add(shelterRoof);
     [
-      [1.35, 0.26, -1.2, 0],
-      [1.75, 0.26, -1.22, 0.3],
-      [1.54, 0.56, -1.21, -0.2]
+      [-0.22, 0.26, -0.05, 0],
+      [0.2, 0.26, -0.07, 0.3],
+      [-0.01, 0.56, -0.06, -0.2]
     ].forEach(([hx, hy, hz, ry]) => {
       const bale = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.38, 10), hayMat);
       bale.rotation.z = Math.PI / 2;
       bale.rotation.y = ry;
       bale.position.set(hx, hy, hz);
       bale.castShadow = true;
-      this.pastureUpgradeGroup.add(bale);
+      this.pastureShelterGroup.add(bale);
     });
+    this.pastureUpgradeGroup.add(this.pastureShelterGroup);
 
     // 飲水木槽
+    this.pastureTroughGroup = new THREE.Group();
     const trough = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.22, 0.38), shelterM);
-    trough.position.set(1.45, 0.19, 1.25);
+    trough.position.set(0, 0.19, 0);
     trough.castShadow = true;
     const troughWater = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.06, 0.28), new THREE.MeshBasicMaterial({ color: 0x54ccf6 }));
-    troughWater.position.set(1.45, 0.28, 1.25);
-    this.pastureUpgradeGroup.add(trough, troughWater);
+    troughWater.position.set(0, 0.28, 0);
+    this.pastureTroughGroup.add(trough, troughWater);
+    this.pastureUpgradeGroup.add(this.pastureTroughGroup);
 
     // 保溫孵蛋燈架
     const lampArm = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 1.15, 6), shelterM);
@@ -1948,8 +1940,54 @@ export class CampWorld {
     this.animalsGroup = new THREE.Group();
     g.add(this.animalsGroup);
 
+    this._pastureTier = -1;
+    this._applyPastureTier(0);
+
     this._registerHit(pasture, "animals");
     this.islandGroup.add(g);
+  }
+
+  _applyPastureTier(tier) {
+    if (this._pastureTier === tier) return;
+    this._pastureTier = tier;
+    const dims = [
+      { w: 4.0, d: 3.5 },
+      { w: 5.2, d: 4.4 },
+      { w: 6.4, d: 5.2 }
+    ][tier] || { w: 4.0, d: 3.5 };
+    const hw = dims.w * 0.5;
+    const hd = dims.d * 0.5;
+
+    this.pastureMesh.scale.set(dims.w / 4.0, 1, dims.d / 3.5);
+    this.pastureBounds = { minX: -(hw - 0.38), maxX: hw - 0.38, minZ: -(hd - 0.38), maxZ: hd - 0.38 };
+
+    while (this.pastureFenceGroup.children.length) {
+      this.pastureFenceGroup.remove(this.pastureFenceGroup.children[0]);
+    }
+    const fenceM = stdMat(0xb88655, 0.88, 0.04, { map: TEX.wood });
+    const addRail = (w, h, d, x, y, z) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), fenceM);
+      m.position.set(x, y, z);
+      m.castShadow = true;
+      this.pastureFenceGroup.add(m);
+    };
+    addRail(dims.w, 0.11, 0.1, 0, 0.48, -hd);
+    addRail(dims.w, 0.11, 0.1, 0, 0.48, hd);
+    addRail(0.1, 0.11, dims.d, -hw, 0.48, 0);
+    const gateSeg = Math.max(0.6, (dims.d - 1.1) * 0.5);
+    addRail(0.1, 0.11, gateSeg, hw, 0.48, -(hd - gateSeg * 0.5));
+    addRail(0.1, 0.11, gateSeg, hw, 0.48, hd - gateSeg * 0.5);
+
+    const postCols = tier === 2 ? 7 : tier === 1 ? 6 : 5;
+    for (let i = 0; i < postCols; i++) {
+      const px = -hw + (i / (postCols - 1)) * dims.w;
+      addRail(0.14, 0.72, 0.14, px, 0.36, -hd);
+      addRail(0.14, 0.72, 0.14, px, 0.36, hd);
+    }
+
+    this.hayStarter.position.set(hw - 0.52, 0.2, -(hd - 0.5));
+    this.pastureShelterGroup.position.set(hw - 0.95, 0, -(hd - 0.92));
+    this.pastureTroughGroup.position.set(hw - 0.55, 0, hd - 0.5);
   }
 
   _buildMerchantZone() {
@@ -2226,12 +2264,17 @@ export class CampWorld {
       this.eggsGroup.add(mesh);
     });
 
-    if (this.pastureUpgradeGroup) this.pastureUpgradeGroup.visible = Boolean(camp.upgrades.pen_6);
+    const pastureTier = this.store.hasUpgrade("pen_9") ? 2 : this.store.hasUpgrade("pen_6") ? 1 : 0;
+    this._applyPastureTier(pastureTier);
+    if (this.pastureUpgradeGroup) this.pastureUpgradeGroup.visible = pastureTier >= 1;
 
     while (this.animalsGroup.children.length) this.animalsGroup.remove(this.animalsGroup.children[0]);
     this.animalActors = [];
+    const pb = this.pastureBounds;
     const spawnSlots = [
-      [0.85, -0.75], [-0.15, 0.75], [1.15, 0.65], [-1.15, 0.65], [0.25, -0.15], [1.2, -0.1]
+      [0.85, -0.75], [-0.15, 0.75], [1.15, 0.65],
+      [-1.15, 0.65], [0.25, -0.15], [pb.maxX * 0.72, -0.1],
+      [pb.minX * 0.65, pb.maxZ * 0.68], [0.1, pb.maxZ * 0.72], [pb.maxX * 0.68, pb.maxZ * 0.66]
     ];
     camp.animals.forEach((ani, i) => {
       const aCfg = ANIMALS[ani.animalId];
@@ -2352,14 +2395,17 @@ export class CampWorld {
       c.position.z = Math.sin(c.userData.angle) * c.userData.dist;
     });
     this.eggsGroup.children.forEach((e, i) => { e.rotation.z = Math.sin(this.elapsed * (e.userData.wobble || 1.5) + i) * 0.16; });
+    const pb = this.pastureBounds || { minX: -1.62, maxX: 1.62, minZ: -1.36, maxZ: 1.36 };
+    const spanX = pb.maxX - pb.minX;
+    const spanZ = pb.maxZ - pb.minZ;
     this.animalActors.forEach((act, idx) => {
       act.wait -= dt;
       if (act.wait <= 0) {
         let bestX = act.mesh.position.x;
         let bestZ = act.mesh.position.z;
         for (let tries = 0; tries < 14; tries++) {
-          const cx = (Math.random() - 0.5) * 3.0;
-          const cz = (Math.random() - 0.5) * 2.5;
+          const cx = pb.minX + Math.random() * spanX;
+          const cz = pb.minZ + Math.random() * spanZ;
           if (Math.hypot(cx - (-1.05), cz - (-0.85)) < 0.85 + act.radius) continue;
           let clear = true;
           for (let j = 0; j < this.animalActors.length; j++) {
@@ -2442,8 +2488,8 @@ export class CampWorld {
       }
     }
     this.animalActors.forEach((act) => {
-      act.mesh.position.x = THREE.MathUtils.clamp(act.mesh.position.x, -1.62, 1.62);
-      act.mesh.position.z = THREE.MathUtils.clamp(act.mesh.position.z, -1.36, 1.36);
+      act.mesh.position.x = THREE.MathUtils.clamp(act.mesh.position.x, pb.minX, pb.maxX);
+      act.mesh.position.z = THREE.MathUtils.clamp(act.mesh.position.z, pb.minZ, pb.maxZ);
       const ndx = act.mesh.position.x - (-1.05);
       const ndz = act.mesh.position.z - (-0.85);
       const nd = Math.hypot(ndx, ndz);

@@ -221,7 +221,11 @@ export class CampStore {
 
   hasUpgrade(id) { return this.camp.upgrades.includes(id); }
   getUnlockedPlotCount() { return this.hasUpgrade("farm_12") ? 12 : this.hasUpgrade("farm_9") ? 9 : 6; }
-  getPenCapacity() { return this.hasUpgrade("pen_6") ? 6 : 3; }
+  getPenCapacity() {
+    if (this.hasUpgrade("pen_9")) return 9;
+    if (this.hasUpgrade("pen_6")) return 6;
+    return 3;
+  }
   getChestCapacity() { return this.hasUpgrade("chest_40") ? 40 : 20; }
   getTotalChestCount() { return Object.values(this.camp.chest).reduce((a, b) => a + (Number(b) || 0), 0); }
 
