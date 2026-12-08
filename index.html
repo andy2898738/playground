@@ -3248,11 +3248,11 @@
       if (!ok) return;
       showTowerToast("🎁 已領取每日簽到 +100 幣！");
 
-      if (!isAuthenticated || !db || !fsApi || isOfflineMode) {
-        playerData.lastClaimDate = today;
-        saveLocalFallback();
-        renderAll();
-      } else {
+      playerData.lastClaimDate = today;
+      saveLocalFallback();
+      renderAll();
+
+      if (isAuthenticated && db && fsApi && !isOfflineMode) {
         await fsApi.updateDoc(fsApi.doc(db, "players", playerId), { lastClaimDate: today });
       }
     };
@@ -3596,6 +3596,21 @@
       renderInspector();
       renderShop();
       renderWallet();
+
+      try {
+        const frame = document.getElementById("gameShellFrame");
+        if (isEmbeddedGameOpen && frame && frame.contentWindow) {
+          frame.contentWindow.postMessage({
+            type: "TOWER_SESSION_SNAPSHOT",
+            isAuthenticated,
+            playerId,
+            guestId,
+            isOfflineMode,
+            skyMode: document.body.classList.contains("day-mode") ? "day" : "night",
+            playerData
+          }, "*");
+        }
+      } catch (e) {}
     }
 
     function syncPlayerModalSections() {
@@ -4512,6 +4527,10 @@
         else if (m === "friends") window.openFriendsModal();
         else if (m === "radar") window.openOnlineRadarModal();
         else if (m === "shop") window.openShopModal();
+      } else if (data.type === "TOWER_CLAIM_DAILY") {
+        window.claimDailyBonus();
+      } else if (data.type === "TOWER_CLAIM_RELIEF") {
+        window.claimReliefCoins();
       } else if (data.type === "TOWER_REQUEST_SESSION") {
         try {
           if (ev.source && typeof ev.source.postMessage === "function") {

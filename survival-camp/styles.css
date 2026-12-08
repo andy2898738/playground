@@ -56,10 +56,38 @@ html, body {
   position: fixed;
   top: max(10px, env(safe-area-inset-top));
   left: 10px; right: 10px;
-  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
   z-index: 20; pointer-events: none;
 }
-.hud-left, .hud-right { display: flex; align-items: center; gap: 6px; pointer-events: auto; flex-wrap: wrap; }
+.hud-left { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; pointer-events: auto; }
+.hud-right { display: flex; align-items: center; gap: 6px; pointer-events: auto; flex-wrap: wrap; }
+.hud-quick-row { display: flex; align-items: center; gap: 5px; }
+.hud-mini-btn {
+  border: 1px solid var(--border);
+  background: var(--bg-glass);
+  backdrop-filter: blur(10px);
+  color: var(--text);
+  font-size: 11px; font-weight: 700;
+  padding: 4px 8px; border-radius: 9px;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+}
+.hud-mini-btn:active { transform: scale(0.95); }
+.hud-mini-btn.ready {
+  border-color: rgba(251, 191, 36, 0.65);
+  background: rgba(245, 158, 11, 0.24);
+  color: #fde68a;
+}
+.hud-mini-btn.relief-ready {
+  border-color: rgba(52, 211, 153, 0.7);
+  background: rgba(16, 185, 129, 0.28);
+  color: #a7f3d0;
+}
+.hud-mini-btn.done {
+  opacity: 0.72;
+  color: #cbd5e1;
+}
 .hud-btn {
   border: 1px solid var(--border);
   background: var(--bg-glass);
@@ -95,7 +123,7 @@ html, body {
 
 .control-hint {
   position: fixed;
-  top: calc(max(10px, env(safe-area-inset-top)) + 48px);
+  top: calc(max(10px, env(safe-area-inset-top)) + 74px);
   left: 50%; transform: translateX(-50%);
   background: rgba(11, 25, 44, 0.62);
   color: rgba(255, 255, 255, 0.9);

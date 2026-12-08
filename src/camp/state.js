@@ -131,6 +131,7 @@ export class CampStore {
         const pd = data.playerData || {};
         if (Number.isFinite(Number(pd.coins))) this.coins = Math.max(0, Math.round(Number(pd.coins)));
         if (pd.nickname) this.nickname = String(pd.nickname);
+        if (typeof pd.lastClaimDate === "string") this.lastClaimDate = pd.lastClaimDate;
         if (Array.isArray(pd.logs)) this.logs = pd.logs.slice(0, 30);
 
         if (pd.camp) this.camp = mergeCampState(pd.camp);
@@ -160,6 +161,26 @@ export class CampStore {
       } catch (e) {}
     }
     window.location.href = "../index.html";
+  }
+
+  claimDaily() {
+    if (this.isEmbedded) {
+      try {
+        window.parent.postMessage({ type: "TOWER_CLAIM_DAILY" }, "*");
+        return;
+      } catch (e) {}
+    }
+    this.toast("請從主頁開啟以領取每日簽到！");
+  }
+
+  claimRelief() {
+    if (this.isEmbedded) {
+      try {
+        window.parent.postMessage({ type: "TOWER_CLAIM_RELIEF" }, "*");
+        return;
+      } catch (e) {}
+    }
+    this.toast("請從主頁開啟以領取破產救濟金！");
   }
 
   onChange(fn) {

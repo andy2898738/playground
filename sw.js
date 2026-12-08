@@ -1,4 +1,4 @@
-const CACHE_NAME = "game-world-tower-v119";
+const CACHE_NAME = "game-world-tower-v120";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
@@ -12,8 +12,8 @@ const PRECACHE_URLS = [
   "./dragon-gate/game.js?v=5",
   "./survival-camp/",
   "./survival-camp/index.html",
-  "./survival-camp/styles.css?v=6",
-  "./survival-camp/camp.bundle.js?v=77",
+  "./survival-camp/styles.css?v=7",
+  "./survival-camp/camp.bundle.js?v=78",
   "./sudoku/",
   "./sudoku/index.html",
   "./sudoku/styles.css?v=8",

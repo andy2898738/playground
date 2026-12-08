@@ -47,6 +47,20 @@ function updateTopHud() {
     const oc = Number(store.onlineCount || 0);
     rCount.textContent = oc > 0 ? `${oc}人` : "在線";
   }
+  const d = new Date();
+  const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const dailyBtn = $("btnDailyClaim");
+  if (dailyBtn) {
+    const claimed = store.lastClaimDate === today;
+    dailyBtn.textContent = claimed ? "✅ 已簽到" : "🪂 簽到 +100";
+    dailyBtn.className = `hud-mini-btn ${claimed ? "done" : "ready"}`;
+  }
+  const reliefBtn = $("btnReliefClaim");
+  if (reliefBtn) {
+    const eligible = store.coins < 50;
+    reliefBtn.textContent = eligible ? "🛟 領救濟 +100" : "🛟 救濟金";
+    reliefBtn.className = `hud-mini-btn ${eligible ? "relief-ready" : "done"}`;
+  }
 }
 
 function closeFeedPrompt() {
@@ -727,6 +741,8 @@ window.addEventListener("DOMContentLoaded", () => {
   updateTopHud();
 
   $("btnOpenAccount").onclick = () => store.openHubModal("player");
+  $("btnDailyClaim").onclick = () => store.claimDaily();
+  $("btnReliefClaim").onclick = () => store.claimRelief();
   $("btnOpenFriends").onclick = () => store.openHubModal("friends");
   $("btnOpenRadar").onclick = () => store.openHubModal("radar");
   $("btnOpenBag").onclick = () => openBagModal();

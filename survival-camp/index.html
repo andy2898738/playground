@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>求生營地碼頭｜《鬼島求生》2.5D 營地</title>
-  <link rel="stylesheet" href="styles.css?v=6" />
+  <link rel="stylesheet" href="styles.css?v=7" />
 </head>
 <body>
   <canvas id="campCanvas"></canvas>
@@ -12,10 +12,14 @@
 
   <header class="top-hud">
     <div class="hud-left">
-      <button type="button" id="btnOpenAccount" class="player-pill" title="帳號登入・金幣錢包・每日簽到">
+      <button type="button" id="btnOpenAccount" class="player-pill" title="帳號登入・金幣錢包・名牌商城">
         <span id="hudName">求生冒險者</span>
         <span class="coin-chip">💰 <b id="hudCoins">100</b></span>
       </button>
+      <div class="hud-quick-row">
+        <button type="button" id="btnDailyClaim" class="hud-mini-btn ready" title="每日空投簽到 +100 幣">🪂 簽到 +100</button>
+        <button type="button" id="btnReliefClaim" class="hud-mini-btn done" title="金幣低於 50 幣時可領取 +100 救濟金">🛟 救濟金</button>
+      </div>
     </div>
     <div class="hud-right">
       <button type="button" id="btnOpenFriends" class="hud-btn" title="好友名單與私訊">👥 <span class="hud-btn-label">好友</span><span id="hudFriendBadge" class="badge badge-alert" style="display:none;">0</span></button>
@@ -48,6 +52,6 @@
 
   <div id="toast" class="toast"></div>
 
-  <script src="camp.bundle.js?v=77" defer></script>
+  <script src="camp.bundle.js?v=78" defer></script>
 </body>
 </html>
