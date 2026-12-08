@@ -1205,6 +1205,22 @@
       } catch (e) {}
       showToast('送出邀請失敗，請確認雲端防盜規則已更新');
     },
+    flyToFloor(targetFloor) {
+      this.closeModal('travelModal');
+      stopTimer();
+      if (state.mode === 'pvp' || state.view === 'room') {
+        const myId = profile.towerPlayerId || profile.id;
+        if (!net.isHost) net.sendToHost({ type: 'LEAVE_ROOM', playerId: myId });
+        net.cleanup();
+      }
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'TOWER_SWITCH_FLOOR', targetFloor }, '*');
+          return;
+        }
+      } catch (e) {}
+      window.location.href = targetFloor === 'OVERVIEW' ? '../index.html' : `../index.html?floor=${encodeURIComponent(targetFloor)}`;
+    },
     exitToHub() {
       stopTimer();
       if (state.mode === 'pvp' || state.view === 'room') {

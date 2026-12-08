@@ -1,4 +1,4 @@
-const CACHE_NAME = "game-world-tower-v103";
+const CACHE_NAME = "game-world-tower-v105";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
@@ -10,15 +10,15 @@ const PRECACHE_URLS = [
   "./dragon-gate/",
   "./dragon-gate/index.html",
   "./dragon-gate/styles.css?v=3",
-  "./dragon-gate/game.js?v=4",
+  "./dragon-gate/game.js?v=5",
   "./survival-camp/",
   "./survival-camp/index.html",
   "./survival-camp/styles.css?v=2",
-  "./survival-camp/camp.bundle.js?v=4",
+  "./survival-camp/camp.bundle.js?v=67",
   "./sudoku/",
   "./sudoku/index.html",
   "./sudoku/styles.css?v=8",
-  "./sudoku/game.js?v=6"
+  "./sudoku/game.js?v=7"
 ];
 
 self.addEventListener("install", (event) => {

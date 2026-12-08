@@ -191,11 +191,20 @@ export class CampStore {
   }
 
   exitToLobby() {
-    this.persist("離開求生營地");
+    this.persist("前往空島大廳總覽");
     if (this.isEmbedded) {
-      window.parent.postMessage({ type: "TOWER_EXIT_GAME", targetFloor: "1F" }, "*");
+      window.parent.postMessage({ type: "TOWER_EXIT_GAME", targetFloor: "OVERVIEW" }, "*");
     } else {
       window.location.href = "../index.html";
+    }
+  }
+
+  flyToFloor(targetFloor) {
+    this.persist(`搭乘飛艇前往 ${targetFloor}`);
+    if (this.isEmbedded) {
+      window.parent.postMessage({ type: "TOWER_SWITCH_FLOOR", targetFloor }, "*");
+    } else {
+      window.location.href = `../index.html?floor=${encodeURIComponent(targetFloor)}`;
     }
   }
 

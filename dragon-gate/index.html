@@ -25,6 +25,9 @@
         <button id="btnExitToHub" type="button" class="btn-back-hub" onclick="DGApp.handleBackAction()">
           🎈 空島大廳
         </button>
+        <button id="btnTravelIsland" type="button" class="btn-back-hub" onclick="DGApp.openModal('travelModal')">
+          ✈️ 飛往他島
+        </button>
         <div class="brand-pill">
           <span class="brand-floor">3F</span>
           <span class="brand-title">射龍門</span>
@@ -366,6 +369,34 @@
     </div>
   </div>
 
-  <script src="./game.js?v=4"></script>
+  <!-- Direct Flight Travel Modal -->
+  <div id="travelModal" class="modal-backdrop" onclick="if(event.target===this) DGApp.closeModal('travelModal')">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>✈️ 搭乘飛艇前往其他島嶼</h3>
+        <button type="button" class="icon-btn" onclick="DGApp.closeModal('travelModal')">✕</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <div class="friend-invite-row">
+          <div><div style="font-weight:800;font-size:0.88rem;">🏕️ 1F 求生營地</div><div style="font-size:0.74rem;color:var(--text-secondary);">種植料理、養殖動物、飛艇碼頭</div></div>
+          <button type="button" class="btn-cta btn-gold btn-sm" onclick="DGApp.flyToFloor('1F')">飛往 1F</button>
+        </div>
+        <div class="friend-invite-row">
+          <div><div style="font-weight:800;font-size:0.88rem;">🧩 2F 線上拉密</div><div style="font-size:0.74rem;color:var(--text-secondary);">2～4 人即時拉密牌局</div></div>
+          <button type="button" class="btn-cta btn-gold btn-sm" onclick="DGApp.flyToFloor('2F')">飛往 2F</button>
+        </div>
+        <div class="friend-invite-row">
+          <div><div style="font-weight:800;font-size:0.88rem;">🔢 4F 九宮數獨</div><div style="font-size:0.74rem;color:var(--text-secondary);">單機速解賺幣 · 連線賭金全拿</div></div>
+          <button type="button" class="btn-cta btn-gold btn-sm" onclick="DGApp.flyToFloor('4F')">飛往 4F</button>
+        </div>
+        <div class="friend-invite-row">
+          <div><div style="font-weight:800;font-size:0.88rem;">🗺️ 群島總覽</div><div style="font-size:0.74rem;color:var(--text-secondary);">3D 浮空群島全景、好友與商城</div></div>
+          <button type="button" class="btn-cta btn-ghost btn-sm" onclick="DGApp.flyToFloor('OVERVIEW')">前往總覽</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./game.js?v=5"></script>
 </body>
 </html>

@@ -24,6 +24,7 @@
       <div class="topbar-nav">
         <div class="topbar-left">
           <button id="btnExitToHub" type="button" class="btn-back-hub" onclick="SDApp.exitToHub()">🎈 空島大廳</button>
+          <button id="btnTravelIsland" type="button" class="btn-back-hub" onclick="SDApp.openModal('travelModal')">✈️ 飛往他島</button>
           <div class="brand-pill">
             <span class="brand-floor">4F</span>
             <span class="brand-title">數獨</span>
@@ -340,6 +341,34 @@
     </div>
   </div>
 
-  <script src="./game.js?v=6"></script>
+  <!-- Direct Flight Travel Modal -->
+  <div id="travelModal" class="modal-backdrop hidden" onclick="if(event.target===this)SDApp.closeModal('travelModal')">
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <h2>✈️ 搭乘飛艇前往其他島嶼</h2>
+        <button type="button" class="btn-close" onclick="SDApp.closeModal('travelModal')">✕</button>
+      </div>
+      <div class="invite-friends-list">
+        <div class="invite-friend-row">
+          <div class="invite-friend-info"><div class="invite-friend-name">🏕️ 1F 求生營地</div><div class="invite-friend-status">種植料理、養殖動物、飛艇碼頭</div></div>
+          <button type="button" class="btn-mini invite-trigger" onclick="SDApp.flyToFloor('1F')">飛往 1F</button>
+        </div>
+        <div class="invite-friend-row">
+          <div class="invite-friend-info"><div class="invite-friend-name">🧩 2F 線上拉密</div><div class="invite-friend-status">2～4 人即時拉密牌局</div></div>
+          <button type="button" class="btn-mini invite-trigger" onclick="SDApp.flyToFloor('2F')">飛往 2F</button>
+        </div>
+        <div class="invite-friend-row">
+          <div class="invite-friend-info"><div class="invite-friend-name">🐉 3F 射龍門</div><div class="invite-friend-status">2～8 人派對彩池對決</div></div>
+          <button type="button" class="btn-mini invite-trigger" onclick="SDApp.flyToFloor('3F')">飛往 3F</button>
+        </div>
+        <div class="invite-friend-row">
+          <div class="invite-friend-info"><div class="invite-friend-name">🗺️ 群島總覽</div><div class="invite-friend-status">3D 浮空群島全景、好友與商城</div></div>
+          <button type="button" class="btn-mini" onclick="SDApp.flyToFloor('OVERVIEW')">前往總覽</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./game.js?v=7"></script>
 </body>
 </html>

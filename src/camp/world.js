@@ -8,7 +8,8 @@ export const ZONES = [
   { id: "farm", label: "🌱 戶外農地", pos: new THREE.Vector3(2.7, 0, -2.9), labelY: 3.3 },
   { id: "campfire", label: "🔥 營火＆料理", pos: new THREE.Vector3(-0.4, 0, 2.3), labelY: 2.2 },
   { id: "animals", label: "🥚 孵蛋與牧場", pos: new THREE.Vector3(-6.3, 0, 4.1), labelY: 0.7 },
-  { id: "merchant", label: "⚓ 碼頭商店", pos: new THREE.Vector3(5.4, 0, 3.8), labelY: 0.8 }
+  { id: "merchant", label: "⚓ 碼頭商店", pos: new THREE.Vector3(5.4, 0, 3.8), labelY: 0.8 },
+  { id: "airship", label: "🎈 飛艇碼頭", pos: new THREE.Vector3(7.5, 0.2, -1.6), labelY: 2.9 }
 ];
 
 function makeProcTex(size, drawFn, repeatX = 1, repeatY = 1) {
@@ -1251,6 +1252,7 @@ export class CampWorld {
     this._buildCampfireZone();
     this._buildAnimalZone();
     this._buildMerchantZone();
+    this._buildAirshipDockZone();
     this._buildDistantIslands();
   }
 
@@ -2354,6 +2356,113 @@ export class CampWorld {
     this.islandGroup.add(g);
   }
 
+  _buildAirshipDockZone() {
+    const g = new THREE.Group();
+    g.position.set(7.5, 0, -1.6);
+    g.rotation.y = 0.24;
+
+    const woodMat = stdMat(0xd6a472, 0.86, 0.05, { map: TEX.wood });
+    const darkWoodMat = stdMat(0x8d5b32, 0.88, 0.05, { map: TEX.wood });
+
+    // 延伸出島嶼邊緣的木頭登艇碼頭
+    const pier = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.22, 1.8), woodMat);
+    pier.position.set(0, 0.12, 0);
+    pier.receiveShadow = true;
+    pier.castShadow = true;
+    g.add(pier);
+
+    for (const [px, pz] of [[-1.05, -0.75], [1.05, -0.75], [-1.05, 0.75], [1.05, 0.75]]) {
+      const piling = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.68, 7), darkWoodMat);
+      piling.position.set(px, 0.34, pz);
+      piling.castShadow = true;
+      g.add(piling);
+    }
+
+    // 碼頭繫留柱與暖色導引燈
+    const bollard = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.55, 8), darkWoodMat);
+    bollard.position.set(1.05, 0.48, 0.55);
+    g.add(bollard);
+
+    const lampPost = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.45, 6), darkWoodMat);
+    lampPost.position.set(-0.95, 0.84, -0.62);
+    g.add(lampPost);
+
+    const lantern = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.17, 0),
+      stdMat(0x38bdf8, 0.2, 0.1, { emissive: 0x0ea5e9, emissiveIntensity: 1.5 })
+    );
+    lantern.position.set(-0.95, 1.62, -0.62);
+    g.add(lantern);
+
+    // 停泊在碼頭旁的 3D 飛艇
+    const airship = new THREE.Group();
+    airship.position.set(1.35, 1.85, -0.15);
+    airship.rotation.y = -0.35;
+
+    const envelope = new THREE.Mesh(
+      new THREE.SphereGeometry(1.0, 14, 10),
+      stdMat(0xf8fafc, 0.55, 0.08)
+    );
+    envelope.scale.set(1.55, 0.86, 0.86);
+    envelope.castShadow = true;
+    airship.add(envelope);
+
+    // 飛艇青藍彩帶環
+    const stripe = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.87, 0.87, 0.36, 14),
+      stdMat(0x0ea5e9, 0.45, 0.1)
+    );
+    stripe.rotation.z = Math.PI / 2;
+    stripe.position.x = 0.05;
+    airship.add(stripe);
+
+    // 金色尾翼
+    const finMat = stdMat(0xf59e0b, 0.45, 0.15);
+    const topFin = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.45, 0.06), finMat);
+    topFin.position.set(-1.18, 0.55, 0);
+    topFin.rotation.z = 0.32;
+    airship.add(topFin);
+
+    const sideFinL = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.42), finMat);
+    sideFinL.position.set(-1.18, 0, 0.58);
+    airship.add(sideFinL);
+
+    const sideFinR = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.42), finMat);
+    sideFinR.position.set(-1.18, 0, -0.58);
+    airship.add(sideFinR);
+
+    // 吊籃船艙
+    const gondola = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.44, 0.54), darkWoodMat);
+    gondola.position.set(0.05, -1.12, 0);
+    gondola.castShadow = true;
+    airship.add(gondola);
+
+    for (const [sx, sz] of [[-0.38, -0.2], [0.42, -0.2], [-0.38, 0.2], [0.42, 0.2]]) {
+      const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.55, 5), darkWoodMat);
+      strut.position.set(sx, -0.78, sz);
+      airship.add(strut);
+    }
+
+    // 船尾螺旋槳
+    const propGroup = new THREE.Group();
+    propGroup.position.set(-0.62, -1.1, 0);
+    const bladeA = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.46, 0.08), finMat);
+    const bladeB = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.08, 0.46), finMat);
+    propGroup.add(bladeA, bladeB);
+    airship.add(propGroup);
+
+    g.add(airship);
+    this.airshipMesh = airship;
+    this.airshipProp = propGroup;
+
+    this._registerHit(pier, "airship");
+    this._registerHit(bollard, "airship");
+    this._registerHit(envelope, "airship");
+    this._registerHit(stripe, "airship");
+    this._registerHit(gondola, "airship");
+    this.islandGroup.add(g);
+  }
+
   _buildTentInteriorScene() {
     this.tentGroup = new THREE.Group();
     this.tentGroup.visible = false;
@@ -2705,6 +2814,14 @@ export class CampWorld {
       this.distantSpinners.forEach((sp) => {
         sp.mesh.rotation.y += dt * sp.speed;
       });
+    }
+    if (this.airshipMesh) {
+      this.airshipMesh.position.y = 1.85 + Math.sin(this.elapsed * 1.45) * 0.16;
+      this.airshipMesh.rotation.z = Math.sin(this.elapsed * 0.9) * 0.04;
+      this.airshipMesh.rotation.x = Math.cos(this.elapsed * 1.1) * 0.025;
+    }
+    if (this.airshipProp) {
+      this.airshipProp.rotation.x += dt * 11;
     }
     this.fireLight.intensity = 2.3 + Math.sin(this.elapsed * 11) * 0.45;
     this.crystals.forEach((c, i) => { c.rotation.y += dt * (0.4 + (i % 2) * 0.2); });

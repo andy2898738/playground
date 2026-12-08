@@ -2278,6 +2278,20 @@
       }
     },
 
+    flyToFloor(targetFloor) {
+      this.closeModal('travelModal');
+      if (tableState.phase !== 'lobby') {
+        notifyLeaveBeforeTeardown();
+      }
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'TOWER_SWITCH_FLOOR', targetFloor }, '*');
+          return;
+        }
+      } catch (e) {}
+      window.location.href = targetFloor === 'OVERVIEW' ? '../index.html' : `../index.html?floor=${encodeURIComponent(targetFloor)}`;
+    },
+
     handleBackAction() {
       if (tableState.phase === 'playing') {
         this.leaveTable();

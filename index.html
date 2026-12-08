@@ -2740,7 +2740,8 @@
 
       const banner = document.getElementById("globalInviteBanner");
       const dmBanner = document.getElementById("globalDmBanner");
-      const showInvite = Boolean(banner && isAuthenticated && !isEmbeddedGameOpen && freshInvites.length > 0);
+      const allowOverlayBanner = !isEmbeddedGameOpen || embeddedFloorId === "1F";
+      const showInvite = Boolean(banner && isAuthenticated && allowOverlayBanner && freshInvites.length > 0);
       if (banner) {
         if (!showInvite) {
           activeBannerInvite = null;
@@ -2760,7 +2761,7 @@
       }
 
       if (dmBanner) {
-        const showDm = Boolean(!showInvite && isAuthenticated && !isEmbeddedGameOpen && freshDms.length > 0 && !document.getElementById("friendDmModal")?.classList.contains("open"));
+        const showDm = Boolean(!showInvite && isAuthenticated && allowOverlayBanner && freshDms.length > 0 && !document.getElementById("friendDmModal")?.classList.contains("open"));
         if (!showDm) {
           activeBannerDm = null;
           dmBanner.classList.remove("show");
@@ -4219,7 +4220,18 @@
       const data = ev && ev.data;
       if (!data || typeof data !== "object") return;
       if (data.type === "TOWER_EXIT_GAME") {
-        window.exitEmbeddedGame(data.targetFloor || "2F");
+        if (data.targetFloor === "OVERVIEW" || embeddedFloorId === "1F") {
+          window.exitEmbeddedGame("1F");
+        } else {
+          window.enterFloor("1F");
+        }
+      } else if (data.type === "TOWER_SWITCH_FLOOR") {
+        const tf = String(data.targetFloor || "").toUpperCase();
+        if (tf === "OVERVIEW") {
+          window.exitEmbeddedGame("1F");
+        } else if (["1F", "2F", "3F", "4F"].includes(tf)) {
+          window.enterFloor(tf, data.joinRoomCode || "");
+        }
       } else if (data.type === "TOWER_OPEN_AUTH") {
         window.exitEmbeddedGame("1F");
         window.openPlayerModal();
@@ -4719,6 +4731,16 @@
 
     loadLocalFallback();
     initCloudConnection();
+    try {
+      const bootParams = new URLSearchParams(window.location.search);
+      const bootFloor = (bootParams.get("floor") || "").toUpperCase();
+      const bootJoin = (bootParams.get("join") || "").trim();
+      if (!bootFloor && !bootJoin) {
+        window.enterFloor("1F");
+      } else if (["1F", "2F", "3F", "4F"].includes(bootFloor)) {
+        window.enterFloor(bootFloor, bootJoin);
+      }
+    } catch (e) {}
   </script>
   <script src="island-world.bundle.js?v=3" defer></script>
 </body>
