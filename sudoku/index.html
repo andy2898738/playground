@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;800;900&display=swap" rel="stylesheet" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <link rel="stylesheet" href="./styles.css?v=6" />
+  <link rel="stylesheet" href="./styles.css?v=7" />
 </head>
 <body>
   <div id="sdToast" class="toast-banner" role="status" aria-live="polite"></div>
@@ -157,7 +157,7 @@
               </div>
               <div class="room-code-row">
                 <button type="button" class="btn-mini" onclick="SDApp.copyRoomCode()">📋 複製</button>
-                <button type="button" class="btn-mini invite-trigger" onclick="SDApp.openInviteModal()">📨 邀請</button>
+                <button type="button" class="btn-mini invite-trigger" onclick="SDApp.openInviteModal()">🎈 邀請島友</button>
               </div>
             </div>
             <div class="pot-banner">
@@ -312,23 +312,31 @@
   <div id="inviteModal" class="modal-backdrop hidden" onclick="if(event.target===this)SDApp.closeModal('inviteModal')">
     <div class="modal-card modal-wide">
       <div class="modal-head">
-        <h2>📨 邀請島友對戰</h2>
+        <h2>🎈 召喚空島好友登島同桌</h2>
         <button type="button" class="btn-close" onclick="SDApp.closeModal('inviteModal')">✕</button>
       </div>
       <div class="invite-room-bar">
-        <span>房號：<strong id="inviteModalRoomCode">------</strong></span>
-        <button type="button" class="btn-mini" onclick="SDApp.copyRoomCode()">📋 複製</button>
+        <div>
+          <div style="font-size:11px;color:var(--text-muted);">目前浮空島房號</div>
+          <strong id="inviteModalRoomCode">------</strong>
+        </div>
+        <button type="button" class="btn-mini" onclick="SDApp.copyRoomCode()">📋 複製房號</button>
       </div>
       <div id="inviteGuestBox" class="invite-guest-box hidden">
-        <p>登入「空島通行證」即可直接邀請線上好友秒進房！</p>
-        <button type="button" class="btn-primary btn-block" onclick="SDApp.openHubAuth()">🔐 登入空島通行證</button>
+        <p>🔒 登入「空島通行證」後，即可直接向線上島友發送「🎈 秒登島」即時對戰邀請！（旅人訪客仍可複製上方 6 碼房號傳給朋友）</p>
+        <button type="button" class="btn-primary btn-block" onclick="SDApp.openHubAuth()">🏝️ 前往登入空島通行證</button>
       </div>
       <div id="inviteAuthedBox">
+        <div class="invite-authed-bar">
+          <span>點擊「🎈 邀請登島」，對方畫面將立即飄出秒登島通知</span>
+          <button type="button" class="btn-link-refresh" onclick="SDApp.refreshInviteFriendsList()">🔄 重新整理</button>
+        </div>
         <div id="inviteFriendsList" class="invite-friends-list"></div>
       </div>
+      <button type="button" class="btn-ghost btn-block" style="margin-top:10px;" onclick="SDApp.closeModal('inviteModal')">完成</button>
     </div>
   </div>
 
-  <script src="./game.js?v=4"></script>
+  <script src="./game.js?v=5"></script>
 </body>
 </html>

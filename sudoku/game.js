@@ -1147,6 +1147,19 @@
       } catch (e) {}
       showToast('請從大廳登入空島通行證');
     },
+    refreshInviteFriendsList() {
+      if (!profile.isAuthenticated) return;
+      inviteState.loading = true;
+      renderInviteFriendsList();
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'TOWER_REQUEST_FRIENDS_STATUS' }, '*');
+          return;
+        }
+      } catch (e) {}
+      inviteState.loading = false;
+      renderInviteFriendsList();
+    },
     openInviteModal() {
       if (!net.code) return;
       document.getElementById('inviteModalRoomCode').textContent = net.code;
@@ -1158,30 +1171,19 @@
       } else {
         guestBox.classList.add('hidden');
         authBox.classList.remove('hidden');
-        inviteState.loading = true;
-        renderInviteFriendsList();
-        try {
-          if (window.parent && window.parent !== window) {
-            window.parent.postMessage({ type: 'TOWER_REQUEST_FRIENDS_STATUS' }, '*');
-          } else {
-            inviteState.loading = false;
-            renderInviteFriendsList();
-          }
-        } catch (e) {
-          inviteState.loading = false;
-          renderInviteFriendsList();
-        }
+        this.refreshInviteFriendsList();
       }
       this.openModal('inviteModal');
     },
     inviteFriend(fid, nick) {
       const now = Date.now();
-      const last = inviteState.lastSentAt.get(fid) || 0;
-      if (now - last < 10000) {
-        showToast('請稍候再邀請同一位好友');
+      const inviteKey = `${net.code}_${fid}`;
+      const last = Number(inviteState.lastSentAt.get(inviteKey) || 0);
+      const hasInvitedBefore = last > 0;
+      if (last > 0 && now - last < 8000) {
         return;
       }
-      inviteState.lastSentAt.set(fid, now);
+      inviteState.lastSentAt.set(inviteKey, now);
       renderInviteFriendsList();
       try {
         if (window.parent && window.parent !== window) {
@@ -1193,12 +1195,15 @@
             roomCode: net.code,
             entryFee: net.room ? net.room.bet : 0
           }, '*');
-          showToast(`📨 已邀請「${nick}」來 4F 數獨對戰！`);
-          setTimeout(() => renderInviteFriendsList(), 10200);
+          showToast(
+            hasInvitedBefore
+              ? `🔁 已再次召喚「${nick}」降落房號 ${net.code}！`
+              : `🎈 已召喚「${nick}」降落房號 ${net.code}！`
+          );
           return;
         }
       } catch (e) {}
-      showToast('⚠️ 無法傳送邀請，請複製房號分享');
+      showToast('送出邀請失敗，請確認雲端防盜規則已更新');
     },
     exitToHub() {
       stopTimer();
@@ -1228,37 +1233,79 @@
     }
   };
 
+  let sdInviteCooldownTimer = null;
   function renderInviteFriendsList() {
     const box = document.getElementById('inviteFriendsList');
     if (!box) return;
     if (inviteState.loading) {
-      box.innerHTML = '<div style="color:var(--text-muted);font-size:12.5px;text-align:center;padding:14px;">載入島友狀態中...</div>';
+      box.innerHTML = '<div style="color:var(--text-muted);font-size:12.5px;text-align:center;padding:14px;">載入空島好友中...</div>';
       return;
     }
     if (!inviteState.friends.length) {
-      box.innerHTML = '<div style="color:var(--text-muted);font-size:12.5px;text-align:center;padding:14px;">目前尚無好友，可先到大廳加好友或直接複製房號分享！</div>';
+      box.innerHTML = '<div style="color:var(--text-muted);font-size:12.5px;text-align:center;padding:14px;">目前尚無空島好友！可回「🎈 空島大廳 → 👥 好友」新增。</div>';
       return;
     }
     const now = Date.now();
-    box.innerHTML = inviteState.friends.map((f) => {
+    const sorted = inviteState.friends.slice().sort((a, b) => {
+      const aOn = a.presence && a.presence.status !== 'offline' && (now - Number(a.presence.updatedAt || 0) < 75000);
+      const bOn = b.presence && b.presence.status !== 'offline' && (now - Number(b.presence.updatedAt || 0) < 75000);
+      return (bOn ? 1 : 0) - (aOn ? 1 : 0);
+    });
+
+    let needTick = false;
+    box.innerHTML = sorted.map((f) => {
       const fid = String(f.accountId || '');
       const nick = String(f.nickname || fid).replace(/[<>&"']/g, '');
       const pres = f.presence || {};
-      const online = pres.online && (now - Number(pres.updatedAt || 0) < 120000);
-      const statusText = online ? `🟢 在線${pres.floor ? `·${pres.floor}` : ''}` : '⚪ 離線';
-      const cooled = (now - (inviteState.lastSentAt.get(fid) || 0)) < 10000;
+      const online = Boolean(pres && pres.status !== 'offline' && pres.updatedAt && (now - Number(pres.updatedAt) < 75000));
+      const inSameRoom = online && pres.status === 'waiting' && String(pres.roomCode || '') === String(net.code || '');
+      const zoneLabel = pres.floor === '4F' ? '數獨古島' : pres.floor === '3F' ? '龍門空島' : pres.floor === '2F' ? '拉密浮空島' : pres.floor === '1F' ? '求生營地' : '空島廣場';
+      const statusText = !online
+        ? '⚫ 離線（仍可捎出邀請）'
+        : inSameRoom
+          ? `🟢 已在本島牌桌 (${net.code})`
+          : pres.status === 'playing'
+            ? `🎮 ${zoneLabel} 對戰進行中`
+            : pres.status === 'waiting' && pres.roomCode
+              ? `🟢 ${zoneLabel} 等待室 (房號 ${pres.roomCode})`
+              : `🟢 漫遊於 ${pres.gameName === '遊戲世界大樓' ? '空島廣場' : (pres.gameName || zoneLabel)}`;
+
+      const inviteKey = `${net.code}_${fid}`;
+      const lastSentAt = Number(inviteState.lastSentAt.get(inviteKey) || 0);
+      const remainMs = lastSentAt > 0 ? (8000 - (now - lastSentAt)) : 0;
+      const inCooldown = remainMs > 0;
+      const hasInvitedBefore = lastSentAt > 0;
+      if (inCooldown) needTick = true;
+
+      let btnHtml = '';
+      if (inSameRoom) {
+        btnHtml = `<button type="button" class="btn-mini" disabled>🏝️ 同島中</button>`;
+      } else if (inCooldown) {
+        btnHtml = `<button type="button" class="btn-mini invite-cooldown" disabled>✅ 已送出 (${Math.ceil(remainMs / 1000)}s)</button>`;
+      } else if (hasInvitedBefore) {
+        btnHtml = `<button type="button" class="btn-mini invite-resend" onclick="SDApp.inviteFriend('${fid}','${nick}')">🔁 再次召喚</button>`;
+      } else {
+        btnHtml = `<button type="button" class="btn-mini invite-trigger" onclick="SDApp.inviteFriend('${fid}','${nick}')">🎈 邀請登島</button>`;
+      }
+
       return `
         <div class="invite-friend-row">
           <div class="invite-friend-info">
-            <div class="invite-friend-name">${nick}</div>
+            <div class="invite-friend-name">${nick} <span style="color:var(--text-muted);font-weight:400;font-size:11px;">(${fid})</span></div>
             <div class="invite-friend-status ${online ? 'online' : ''}">${statusText}</div>
           </div>
-          <button type="button" class="btn-mini invite-trigger" ${cooled ? 'disabled' : ''} onclick="SDApp.inviteFriend('${fid}','${nick}')">
-            ${cooled ? '✓ 已邀請' : '📨 邀請'}
-          </button>
+          ${btnHtml}
         </div>
       `;
     }).join('');
+
+    if (needTick && !sdInviteCooldownTimer) {
+      sdInviteCooldownTimer = setTimeout(() => {
+        sdInviteCooldownTimer = null;
+        const modal = document.getElementById('inviteModal');
+        if (modal && !modal.classList.contains('hidden')) renderInviteFriendsList();
+      }, 1000);
+    }
   }
 
   /* ======================== Keyboard Support ======================== */

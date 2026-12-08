@@ -2159,43 +2159,123 @@
 
     async openInviteModal() {
       const box = document.getElementById('inviteFriendsContainer');
+      const codeEl = document.getElementById('dgInviteModalRoomCode');
+      if (codeEl) codeEl.textContent = net.roomCode || '------';
       this.openModal('inviteModal');
       if (!box) return;
 
       if (!profile.isAuthenticated) {
-        box.innerHTML = `<div style="font-size:0.84rem;color:var(--text-secondary);padding:8px 0;">🔒 在遊戲大廳登入帳號後，即可一鍵發送跨樓層入房通知給好友！<br/><br/>（訪客也可直接複製上方 <strong>6 碼房號 ${escapeHtml(net.roomCode)}</strong> 傳給朋友進房）</div>`;
+        box.innerHTML = `
+          <div style="font-size:0.82rem;color:#fde68a;background:rgba(245,158,11,0.14);border:1px solid rgba(251,191,36,0.4);border-radius:12px;padding:12px;line-height:1.55;">
+            <p style="margin:0 0 10px;">🔒 登入「空島通行證」後，即可直接向線上島友發送「🎈 秒登島」即時對戰邀請！（旅人訪客仍可複製上方 6 碼房號傳給朋友）</p>
+            <button type="button" class="btn-cta btn-gold" style="padding:7px 14px;font-size:0.8rem;" onclick="DGApp.closeModal('inviteModal');DGApp.openHubAuth();">🏝️ 前往登入空島通行證</button>
+          </div>`;
         return;
       }
-      box.innerHTML = `<div style="font-size:0.82rem;color:var(--text-muted);">正在讀取群島好友狀態...</div>`;
+      box.innerHTML = `<div style="font-size:0.82rem;color:var(--text-muted);text-align:center;padding:12px;">載入空島好友中...</div>`;
       const list = await CloudBridge.fetchFriends();
+      this._dgInviteFriendsCache = list;
+      this.renderDgInviteFriendsList();
+    },
+
+    renderDgInviteFriendsList() {
+      const box = document.getElementById('inviteFriendsContainer');
+      if (!box || !profile.isAuthenticated) return;
+      const list = Array.isArray(this._dgInviteFriendsCache) ? this._dgInviteFriendsCache : [];
       if (!list.length) {
-        box.innerHTML = `<div style="font-size:0.84rem;color:var(--text-secondary);">目前還沒有群島好友，可先複製房號 <strong>${escapeHtml(net.roomCode)}</strong> 分享，或回大廳新增好友！</div>`;
+        box.innerHTML = `<div style="font-size:0.82rem;color:var(--text-secondary);text-align:center;padding:12px;">目前尚無空島好友！可回「🎈 空島大廳 → 👥 好友」新增。</div>`;
         return;
       }
+      if (!this._dgInvitedLastAt) this._dgInvitedLastAt = new Map();
       const now = Date.now();
-      box.innerHTML = list.map((f) => {
+      const sorted = list.slice().sort((a, b) => {
+        const aOn = a.presence && a.presence.status !== 'offline' && (now - Number(a.presence.updatedAt || 0) < 75000);
+        const bOn = b.presence && b.presence.status !== 'offline' && (now - Number(b.presence.updatedAt || 0) < 75000);
+        return (bOn ? 1 : 0) - (aOn ? 1 : 0);
+      });
+
+      let needTick = false;
+      const headerHtml = `
+        <div style="display:flex;align-items:center;justify-content:space-between;font-size:0.72rem;color:var(--text-muted);padding:0 2px;">
+          <span>點擊「🎈 邀請登島」，對方畫面將立即飄出秒登島通知</span>
+          <button type="button" style="border:none;background:transparent;color:var(--emerald-bright);font-weight:800;font-size:0.74rem;cursor:pointer;" onclick="DGApp.openInviteModal()">🔄 重新整理</button>
+        </div>`;
+
+      const rowsHtml = sorted.map((f) => {
         const fid = CloudBridge.normalizeId(f.accountId);
         const nick = f.nickname || fid;
-        const online = f.presence && f.presence.status !== 'offline' && (now - Number(f.presence.updatedAt || 0) < 75000);
-        const statusTxt = online ? `🟢 在線 (${f.presence.floor || '1F'})` : '⚫ 離線';
+        const pres = f.presence || {};
+        const online = Boolean(pres && pres.status !== 'offline' && pres.updatedAt && (now - Number(pres.updatedAt) < 75000));
+        const inSameRoom = online && pres.status === 'waiting' && String(pres.roomCode || '') === String(net.roomCode || '');
+        const zoneLabel = pres.floor === '4F' ? '數獨古島' : pres.floor === '3F' ? '龍門空島' : pres.floor === '2F' ? '拉密浮空島' : pres.floor === '1F' ? '求生營地' : '空島廣場';
+        const statusTxt = !online
+          ? '⚫ 離線（仍可捎出邀請）'
+          : inSameRoom
+            ? `🟢 已在本島牌桌 (${net.roomCode})`
+            : pres.status === 'playing'
+              ? `🎮 ${zoneLabel} 對戰進行中`
+              : pres.status === 'waiting' && pres.roomCode
+                ? `🟢 ${zoneLabel} 等待室 (房號 ${pres.roomCode})`
+                : `🟢 漫遊於 ${pres.gameName === '遊戲世界大樓' ? '空島廣場' : (pres.gameName || zoneLabel)}`;
+
+        const inviteKey = `${net.roomCode}_${fid}`;
+        const lastSentAt = Number(this._dgInvitedLastAt.get(inviteKey) || 0);
+        const remainMs = lastSentAt > 0 ? (8000 - (now - lastSentAt)) : 0;
+        const inCooldown = remainMs > 0;
+        const hasInvitedBefore = lastSentAt > 0;
+        if (inCooldown) needTick = true;
+
+        let btnHtml = '';
+        if (inSameRoom) {
+          btnHtml = `<button type="button" class="btn-cta btn-ghost btn-sm" disabled>🏝️ 同島中</button>`;
+        } else if (inCooldown) {
+          btnHtml = `<button type="button" class="btn-cta btn-ghost btn-sm" style="color:#34d399;border-color:rgba(52,211,153,0.45);" disabled>✅ 已送出 (${Math.ceil(remainMs / 1000)}s)</button>`;
+        } else if (hasInvitedBefore) {
+          btnHtml = `<button type="button" class="btn-cta btn-gold btn-sm" onclick="DGApp.inviteFriend('${escapeHtml(fid)}', '${escapeHtml(nick)}')">🔁 再次召喚</button>`;
+        } else {
+          btnHtml = `<button type="button" class="btn-cta btn-sm" style="background:linear-gradient(135deg,#0ea5e9,#06b6d4);color:#fff;" onclick="DGApp.inviteFriend('${escapeHtml(fid)}', '${escapeHtml(nick)}')">🎈 邀請登島</button>`;
+        }
+
         return `
           <div class="friend-invite-row">
-            <div>
-              <div style="font-weight:800;font-size:0.88rem;">${escapeHtml(nick)} <small style="color:var(--text-muted);">(${escapeHtml(fid)})</small></div>
-              <div style="font-size:0.74rem;color:var(--text-secondary);">${escapeHtml(statusTxt)}</div>
+            <div style="min-width:0;">
+              <div style="font-weight:800;font-size:0.86rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(nick)} <small style="color:var(--text-muted);">(${escapeHtml(fid)})</small></div>
+              <div style="font-size:0.74rem;color:${online ? '#6ee7b7' : 'var(--text-secondary)'};">${escapeHtml(statusTxt)}</div>
             </div>
-            <button type="button" class="btn-cta btn-gold" style="padding:6px 12px;font-size:0.78rem;" onclick="DGApp.inviteFriend('${escapeHtml(fid)}', '${escapeHtml(nick)}')">
-              📨 邀請
-            </button>
+            ${btnHtml}
           </div>
         `;
       }).join('');
+
+      box.innerHTML = headerHtml + rowsHtml;
+      if (needTick && !this._dgInviteCooldownTimer) {
+        this._dgInviteCooldownTimer = setTimeout(() => {
+          this._dgInviteCooldownTimer = null;
+          const modal = document.getElementById('inviteModal');
+          if (modal && modal.classList.contains('open')) this.renderDgInviteFriendsList();
+        }, 1000);
+      }
     },
 
     async inviteFriend(fid, nick) {
+      if (!this._dgInvitedLastAt) this._dgInvitedLastAt = new Map();
+      const inviteKey = `${net.roomCode}_${fid}`;
+      const last = Number(this._dgInvitedLastAt.get(inviteKey) || 0);
+      const hasInvitedBefore = last > 0;
+      if (last > 0 && Date.now() - last < 8000) return;
+
       const ok = await CloudBridge.sendRoomInvite(fid);
-      if (ok) showToast(`📨 已邀請「${nick}」前來 3F 射龍門 #${net.roomCode}！`);
-      else showToast('⚠️ 傳送邀請失敗');
+      if (ok) {
+        this._dgInvitedLastAt.set(inviteKey, Date.now());
+        this.renderDgInviteFriendsList();
+        showToast(
+          hasInvitedBefore
+            ? `🔁 已再次召喚「${nick}」降落房號 ${net.roomCode}！`
+            : `🎈 已召喚「${nick}」降落房號 ${net.roomCode}！`
+        );
+      } else {
+        showToast('送出邀請失敗，請確認雲端防盜規則已更新');
+      }
     },
 
     handleBackAction() {
