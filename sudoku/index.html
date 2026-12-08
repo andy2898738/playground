@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;800;900&display=swap" rel="stylesheet" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <link rel="stylesheet" href="./styles.css?v=7" />
+  <link rel="stylesheet" href="./styles.css?v=8" />
 </head>
 <body>
   <div id="sdToast" class="toast-banner" role="status" aria-live="polite"></div>
@@ -21,24 +21,27 @@
   <div class="app-shell">
     <!-- Top Navigation Bar -->
     <header class="topbar">
-      <div class="topbar-left">
-        <button id="btnExitToHub" type="button" class="btn-back-hub" onclick="SDApp.exitToHub()">🎈 空島大廳</button>
-        <div class="brand-pill">
-          <span class="brand-floor">4F</span>
-          <span class="brand-title">數獨</span>
+      <div class="topbar-nav">
+        <div class="topbar-left">
+          <button id="btnExitToHub" type="button" class="btn-back-hub" onclick="SDApp.exitToHub()">🎈 空島大廳</button>
+          <div class="brand-pill">
+            <span class="brand-floor">4F</span>
+            <span class="brand-title">數獨</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button id="btnToggleSound" type="button" class="icon-btn" onclick="SDApp.toggleMute()" title="音效">🔊</button>
+          <button id="btnOpenRules" type="button" class="icon-btn" onclick="SDApp.openModal('rulesModal')" title="規則">📖</button>
         </div>
       </div>
 
-      <div class="topbar-right">
-        <button id="accountPillBtn" type="button" class="player-pill" onclick="SDApp.openModal('accountModal')" title="空島金幣紀錄">
+      <button id="accountPillBtn" type="button" class="player-pill" onclick="SDApp.openModal('accountModal')" title="空島金幣紀錄">
+        <span class="player-pill-left">
           <span id="topAuthIcon">👤</span>
-          <span id="topPlayerName">旅人</span>
-          <span class="pill-sep">·</span>
-          <span class="pill-coins">🪙 <span id="topCoinValue">500</span></span>
-        </button>
-        <button id="btnToggleSound" type="button" class="icon-btn" onclick="SDApp.toggleMute()" title="音效">🔊</button>
-        <button id="btnOpenRules" type="button" class="icon-btn" onclick="SDApp.openModal('rulesModal')" title="規則">📖</button>
-      </div>
+          <span id="topPlayerName">旅人訪客</span>
+        </span>
+        <span class="pill-coins">🪙 <span id="topCoinValue">500</span></span>
+      </button>
     </header>
 
     <!-- VIEW 1: Lobby -->
