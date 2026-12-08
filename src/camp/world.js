@@ -2434,184 +2434,116 @@ export class CampWorld {
       g.add(rope);
     }
 
-    // 停泊在空島旁、與碼頭緊密銜接的寫實飛艇（流線氣囊＋鼻錐＋十字尾翼＋懸吊鋼索＋雙層木質座艙＋雙側螺旋槳引擎）
+    // 停泊在空島旁、與碼頭緊密銜接的巨型 3D 飛艇（與群島大廳同款，放大 4.7 倍並強化細節）
     const airship = new THREE.Group();
     airship.position.set(7.6, 5.1, 0);
     airship.rotation.y = Math.PI / 2 - 0.18;
     airship.scale.setScalar(4.7);
 
-    // 流線型氣囊（前端飽滿、尾端收尖）
     const envelopeGeo = new THREE.SphereGeometry(0.92, 24, 16);
-    envelopeGeo.scale(1.68, 0.80, 0.90);
-    const ep = envelopeGeo.attributes.position;
-    for (let i = 0; i < ep.count; i++) {
-      const vx = ep.getX(i);
-      const vy = ep.getY(i);
-      const vz = ep.getZ(i);
-      const nx = vx / 1.545; // 約 -1..+1
-      const taper = nx < 0 ? (1.0 - 0.34 * nx * nx) : (1.0 + 0.06 * Math.sin(nx * Math.PI));
-      ep.setXYZ(i, vx, vy * taper, vz * taper);
-    }
-    envelopeGeo.computeVertexNormals();
+    envelopeGeo.scale(1.65, 0.78, 0.92);
     const envelope = new THREE.Mesh(
       envelopeGeo,
-      stdMat(0xfef3c7, 0.58, 0.08)
+      stdMat(0xfef3c7, 0.60, 0.06)
     );
     envelope.castShadow = true;
     airship.add(envelope);
 
-    // 氣囊鼻錐金屬帽（船首繫泊錐）
-    const metalMat = stdMat(0x94a3b8, 0.35, 0.65);
-    const brassMat = stdMat(0xd97706, 0.35, 0.6);
-    const noseCone = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.32, 12), metalMat);
-    noseCone.rotation.z = -Math.PI / 2;
-    noseCone.position.set(1.52, 0, 0);
-    airship.add(noseCone);
+    // 氣囊前後黃銅端帽
+    const bandMat = stdMat(0xd97706, 0.42, 0.42);
+    const noseCap = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), bandMat);
+    noseCap.scale.set(0.7, 1, 1);
+    noseCap.position.set(1.48, 0, 0);
+    airship.add(noseCap);
 
-    // 三道結構環帶（隨氣囊斷面貼合）
-    [
-      { x: -0.68, r: 0.63 },
-      { x: 0.0, r: 0.74 },
-      { x: 0.68, r: 0.67 }
-    ].forEach(({ x, r }) => {
-      const band = new THREE.Mesh(new THREE.TorusGeometry(r, 0.038, 6, 20), brassMat);
+    // 兩圈橘金環帶（高細分平滑圓環）
+    [-0.52, 0.52].forEach((bx) => {
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.06, 10, 24), bandMat);
       band.rotation.y = Math.PI / 2;
-      band.scale.set(0.90, 0.80, 1);
-      band.position.set(x, 0, 0);
+      band.scale.set(0.92, 0.78, 1);
+      band.position.set(bx, 0, 0);
       airship.add(band);
     });
 
-    // 氣囊底部龍骨條
-    const keel = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.06, 0.14), stdMat(0x78350f, 0.8, 0.1));
-    keel.position.set(0.05, -0.71, 0);
-    airship.add(keel);
-
-    // 十字尾翼安定面（上垂直尾翼、下腹鰭、左右水平尾翼）
-    const finMat = stdMat(0x0d9488, 0.55, 0.15);
-    const finTrimMat = stdMat(0xf59e0b, 0.4, 0.4);
+    // 青綠側翼（附金色前緣飾條）
+    const finMat = stdMat(0x0d9488, 0.56, 0.12);
     [-1, 1].forEach((side) => {
-      const hFin = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.045, 0.58), finMat);
-      hFin.position.set(-1.02, 0.0, side * 0.68);
-      hFin.rotation.y = side * 0.24;
-      airship.add(hFin);
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.08, 0.64), finMat);
+      fin.position.set(-0.7, 0, side * 0.88);
+      fin.rotation.x = side * 0.18;
+      airship.add(fin);
 
-      const hTrim = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.052, 0.56), finTrimMat);
-      hTrim.position.set(-1.26, 0.0, side * 0.62);
-      hTrim.rotation.y = side * 0.24;
-      airship.add(hTrim);
+      const finTrim = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.09, 0.65), bandMat);
+      finTrim.position.set(-0.38, 0, side * 0.88);
+      finTrim.rotation.x = side * 0.18;
+      airship.add(finTrim);
     });
-    const topFin = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.54, 0.045), finMat);
-    topFin.position.set(-1.02, 0.62, 0);
-    topFin.rotation.z = 0.24;
-    airship.add(topFin);
-    const botFin = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.36, 0.045), finMat);
-    botFin.position.set(-1.02, -0.52, 0);
-    botFin.rotation.z = -0.22;
-    airship.add(botFin);
 
-    // 木質船艙（流線船首＋發光觀景窗＋頂棚）
-    const cabinWoodMat = stdMat(0x78350f, 0.80, 0.08);
-    const cabinRoofMat = stdMat(0x92400e, 0.72, 0.12);
-    const gondola = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.40, 0.66), cabinWoodMat);
-    gondola.position.set(0.02, -1.02, 0);
+    // 深木船艙（高度與碼頭登艇棧橋對齊，加入艙頂、舷牆與發光舷窗）
+    const woodHullMat = stdMat(0x78350f, 0.80, 0.06);
+    const woodTrimMat = stdMat(0x92400e, 0.72, 0.10);
+    const gondola = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.44, 0.7), woodHullMat);
+    gondola.position.set(0, -1.0, 0);
     gondola.castShadow = true;
     airship.add(gondola);
 
-    const cabinRoof = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.07, 0.72), cabinRoofMat);
-    cabinRoof.position.set(0.02, -0.80, 0);
-    airship.add(cabinRoof);
+    const gondolaRoof = new THREE.Mesh(new THREE.BoxGeometry(1.50, 0.07, 0.76), woodTrimMat);
+    gondolaRoof.position.set(0, -0.77, 0);
+    airship.add(gondolaRoof);
 
-    // 駕駛艙船首斜角
-    const cockpitNose = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 0.38, 8), cabinWoodMat);
-    cockpitNose.rotation.z = Math.PI / 2;
-    cockpitNose.scale.set(0.95, 1, 1.0);
-    cockpitNose.position.set(0.76, -1.02, 0);
-    airship.add(cockpitNose);
+    const gondolaKeel = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.07, 0.58), woodTrimMat);
+    gondolaKeel.position.set(0, -1.23, 0);
+    airship.add(gondolaKeel);
 
-    // 發光舷窗與駕駛艙玻璃
-    const glassMat = stdMat(0xfef08a, 0.18, 0.25, { emissive: 0xfbbf24, emissiveIntensity: 0.95 });
-    const cockpitGlass = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 0.44), glassMat);
-    cockpitGlass.position.set(0.84, -0.96, 0);
-    airship.add(cockpitGlass);
-    [-0.42, -0.14, 0.14, 0.42].forEach((wx) => {
+    const glassMat = stdMat(0xfef08a, 0.2, 0.2, { emissive: 0xfbbf24, emissiveIntensity: 0.9 });
+    const frontWin = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.16, 0.44), glassMat);
+    frontWin.position.set(0.73, -0.95, 0);
+    airship.add(frontWin);
+    [-0.42, 0, 0.42].forEach((wx) => {
       [-1, 1].forEach((side) => {
-        const win = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.13, 0.03), glassMat);
-        win.position.set(wx, -0.97, side * 0.335);
+        const win = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.14, 0.03), glassMat);
+        win.position.set(wx, -0.96, side * 0.355);
         airship.add(win);
       });
     });
 
-    // 懸吊鋼索（船艙連結至氣囊腹側）
-    const cableMat = stdMat(0xcbd5e1, 0.45, 0.35);
-    [
-      [-0.55, -0.26, -0.62, -0.44], [0.0, -0.26, 0.0, -0.52], [0.55, -0.26, 0.62, -0.44],
-      [-0.55, 0.26, -0.62, 0.44], [0.0, 0.26, 0.0, 0.52], [0.55, 0.26, 0.62, 0.44]
-    ].forEach(([gx, gz, ex, ez]) => {
-      const p1 = new THREE.Vector3(gx, -0.82, gz);
-      const p2 = new THREE.Vector3(ex, -0.48, ez);
-      const len = p1.distanceTo(p2);
-      const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, len, 5), cableMat);
-      cable.position.copy(p1).add(p2).multiplyScalar(0.5);
-      cable.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), p2.clone().sub(p1).normalize());
-      airship.add(cable);
+    const strutMat = stdMat(0xcbd5e1, 0.45, 0.2);
+    [[-0.44, -0.28], [0.44, -0.28], [-0.44, 0.28], [0.44, 0.28]].forEach(([sx, sz]) => {
+      const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.84, 8), strutMat);
+      strut.position.set(sx, -0.54, sz);
+      airship.add(strut);
     });
 
-    // 船首探照燈
+    // 船首探照燈（黃銅燈罩＋發光燈芯）
+    const lampHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.12, 10), bandMat);
+    lampHousing.rotation.z = Math.PI / 2;
+    lampHousing.position.set(0.76, -0.92, 0);
+    airship.add(lampHousing);
+
     const bowLamp = new THREE.Mesh(
-      new THREE.SphereGeometry(0.10, 8, 8),
-      stdMat(0xfef9c3, 0.2, 0.1, { emissive: 0xfbbf24, emissiveIntensity: 2.2 })
+      new THREE.SphereGeometry(0.12, 10, 10),
+      stdMat(0xfef9c3, 0.2, 0.1, { emissive: 0xfbbf24, emissiveIntensity: 2.0 })
     );
-    bowLamp.position.set(0.95, -1.03, 0);
+    bowLamp.position.set(0.84, -0.92, 0);
     airship.add(bowLamp);
 
-    // 雙側螺旋槳引擎吊艙 + 船尾主螺旋槳
-    const airshipProps = [];
+    // 船尾金色螺旋槳（附中心軸帽）
+    const propGroup = new THREE.Group();
+    propGroup.position.set(-0.82, -0.96, 0);
     const bladeMat = stdMat(0xfbbf24, 0.3, 0.6);
-    const makeProp = (size) => {
-      const pg = new THREE.Group();
-      pg.add(
-        new THREE.Mesh(new THREE.BoxGeometry(0.035, size, 0.07), bladeMat),
-        new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.07, size), bladeMat)
-      );
-      return pg;
-    };
-
-    [-1, 1].forEach((side) => {
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 0.34), metalMat);
-      arm.position.set(0.02, -0.96, side * 0.44);
-      airship.add(arm);
-
-      const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.44, 10), metalMat);
-      pod.rotation.z = Math.PI / 2;
-      pod.position.set(0.02, -0.96, side * 0.60);
-      airship.add(pod);
-
-      const navLight = new THREE.Mesh(
-        new THREE.SphereGeometry(0.045, 6, 6),
-        stdMat(side < 0 ? 0xef4444 : 0x22c55e, 0.2, 0.1, {
-          emissive: side < 0 ? 0xef4444 : 0x22c55e,
-          emissiveIntensity: 2.0
-        })
-      );
-      navLight.position.set(0.18, -0.84, side * 0.60);
-      airship.add(navLight);
-
-      const sideProp = makeProp(0.46);
-      sideProp.position.set(-0.22, -0.96, side * 0.60);
-      airship.add(sideProp);
-      airshipProps.push(sideProp);
-    });
-
-    const propGroup = makeProp(0.64);
-    propGroup.position.set(-0.72, -1.00, 0);
+    const propHub = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), bandMat);
+    propGroup.add(
+      propHub,
+      new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.74, 0.11), bladeMat),
+      new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.11, 0.74), bladeMat)
+    );
     airship.add(propGroup);
-    airshipProps.push(propGroup);
 
     g.add(airship);
     this.airshipMesh = airship;
     this.airshipBaseY = 5.1;
     this.airshipProp = propGroup;
-    this.airshipProps = airshipProps;
+    this.airshipProps = null;
 
     this._registerHit(pier, "airship");
     this._registerHit(gangway, "airship");
