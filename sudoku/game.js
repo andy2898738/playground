@@ -2,10 +2,10 @@
   'use strict';
 
   const DIFF_CONFIG = {
-    easy: { key: 'easy', label: '入門', clues: 44, baseCoins: 15, maxBonus: 25, parSec: 90, maxSec: 360 },
-    medium: { key: 'medium', label: '標準', clues: 35, baseCoins: 30, maxBonus: 45, parSec: 180, maxSec: 600 },
-    hard: { key: 'hard', label: '困難', clues: 28, baseCoins: 55, maxBonus: 75, parSec: 300, maxSec: 900 },
-    expert: { key: 'expert', label: '大師', clues: 24, baseCoins: 90, maxBonus: 110, parSec: 480, maxSec: 1200 }
+    easy: { key: 'easy', label: '入門', clues: 44, baseCoins: 50, maxBonus: 70, parSec: 180, maxSec: 600 },
+    medium: { key: 'medium', label: '標準', clues: 35, baseCoins: 100, maxBonus: 140, parSec: 300, maxSec: 900 },
+    hard: { key: 'hard', label: '困難', clues: 28, baseCoins: 180, maxBonus: 220, parSec: 480, maxSec: 1200 },
+    expert: { key: 'expert', label: '大師', clues: 24, baseCoins: 300, maxBonus: 350, parSec: 600, maxSec: 1500 }
   };
 
   function safeGet(k, fb = '') {

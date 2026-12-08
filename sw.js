@@ -1,4 +1,4 @@
-const CACHE_NAME = "game-world-tower-v102";
+const CACHE_NAME = "game-world-tower-v103";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
@@ -18,7 +18,7 @@ const PRECACHE_URLS = [
   "./sudoku/",
   "./sudoku/index.html",
   "./sudoku/styles.css?v=8",
-  "./sudoku/game.js?v=5"
+  "./sudoku/game.js?v=6"
 ];
 
 self.addEventListener("install", (event) => {
