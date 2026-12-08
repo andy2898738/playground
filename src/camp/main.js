@@ -78,7 +78,10 @@ function closeModal() {
   stopCookTiming();
 }
 
+let modalOpenedAt = 0;
+
 function openModal(type, title, renderFn) {
+  modalOpenedAt = Date.now();
   activeModal = { type, title, renderFn };
   $("modalTitle").textContent = typeof title === "function" ? title() : title;
   $("modalBackdrop").classList.add("active");
@@ -747,9 +750,19 @@ window.addEventListener("DOMContentLoaded", () => {
   $("btnOpenRadar").onclick = () => store.openHubModal("radar");
   $("btnOpenBag").onclick = () => openBagModal();
   $("modalClose").onclick = closeModal;
-  $("modalBackdrop").addEventListener("click", (e) => { if (e.target === $("modalBackdrop")) closeModal(); });
+  let modalBackdropDown = false;
+  $("modalBackdrop").addEventListener("pointerdown", (e) => { modalBackdropDown = (e.target === $("modalBackdrop")); });
+  $("modalBackdrop").addEventListener("click", (e) => {
+    if (modalBackdropDown && e.target === $("modalBackdrop") && Date.now() - modalOpenedAt > 250) closeModal();
+    modalBackdropDown = false;
+  });
   $("feedPromptClose").onclick = closeFeedPrompt;
-  $("feedPromptBackdrop").addEventListener("click", (e) => { if (e.target === $("feedPromptBackdrop")) closeFeedPrompt(); });
+  let feedBackdropDown = false;
+  $("feedPromptBackdrop").addEventListener("pointerdown", (e) => { feedBackdropDown = (e.target === $("feedPromptBackdrop")); });
+  $("feedPromptBackdrop").addEventListener("click", (e) => {
+    if (feedBackdropDown && e.target === $("feedPromptBackdrop")) closeFeedPrompt();
+    feedBackdropDown = false;
+  });
 
   store.onChange(() => {
     updateTopHud();

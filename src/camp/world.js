@@ -2544,10 +2544,9 @@ export class CampWorld {
     this.airshipProp = propGroup;
     this.airshipProps = null;
 
-    this._registerHit(pier, "airship");
-    this._registerHit(gangway, "airship");
-    this._registerHit(envelope, "airship");
-    this._registerHit(gondola, "airship");
+    g.traverse((obj) => {
+      if (obj.isMesh) this._registerHit(obj, "airship");
+    });
     this.islandGroup.add(g);
   }
 
