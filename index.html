@@ -2811,88 +2811,10 @@
     };
 
     let initialBootRouteDone = false;
-    function showRecoveryPromptIfRequested() {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get("restore") !== "1") return false;
-      const box = document.createElement("div");
-      box.id = "towerRecoveryOverlay";
-      box.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(2,6,23,0.88);backdrop-filter:blur(8px);display:grid;place-items:center;padding:20px;";
-      box.innerHTML = `
-        <div style="max-width:380px;width:100%;background:#0f172a;border:1.5px solid #38bdf8;border-radius:18px;padding:20px;color:#f8fafc;text-align:center;font-family:sans-serif;">
-          <div style="font-size:32px;margin-bottom:8px;">🛠️</div>
-          <h3 style="margin:0 0 8px;font-size:18px;">雲端資料恢復</h3>
-          <p style="margin:0 0 14px;font-size:13px;color:#cbd5e1;line-height:1.5;">
-            目前登入帳號：<strong style="color:#38bdf8;">${isAuthenticated ? escapeHtmlText(playerId) : "尚未登入（請先登入）"}</strong><br/>
-            點擊下方按鈕將補回 <strong>3,000 🪙 空島金幣</strong> 並解鎖 <strong>1F 營地全數設施與家具</strong>。
-          </p>
-          <button id="btnConfirmRestore" type="button" style="width:100%;padding:11px;border:none;border-radius:12px;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;font-weight:800;font-size:14px;cursor:pointer;margin-bottom:8px;">
-            ✅ 立即恢復 3000 幣 ＋ 營地全解鎖
-          </button>
-          <button id="btnCancelRestore" type="button" style="width:100%;padding:9px;border:1px solid #475569;border-radius:12px;background:transparent;color:#cbd5e1;font-weight:700;font-size:13px;cursor:pointer;">
-            取消
-          </button>
-        </div>
-      `;
-      document.body.appendChild(box);
-      document.getElementById("btnCancelRestore").onclick = () => {
-        box.remove();
-        window.location.href = window.location.pathname;
-      };
-      document.getElementById("btnConfirmRestore").onclick = async () => {
-        if (!isAuthenticated || !playerId) {
-          box.remove();
-          window.openPlayerModal();
-          return;
-        }
-        const btn = document.getElementById("btnConfirmRestore");
-        btn.disabled = true;
-        btn.textContent = "恢復中...";
-        const fullUpgrades = [
-          "kitchen",
-          "farm_9", "farm_12", "farm_greenhouse",
-          "farm2_unlock", "farm2_9", "farm2_12", "farm2_greenhouse",
-          "pen_6", "pen_9", "pen_nursery",
-          "pen2_unlock", "pen2_6", "pen2_9", "pen2_nursery",
-          "chest_40", "chest_60", "chest_80", "chest_100"
-        ];
-        const fullFurniture = ["furn_bed", "furn_rug", "furn_lantern", "furn_table", "furn_plant", "furn_trophy"];
-        const existingCamp = (playerData && playerData.camp && typeof playerData.camp === "object") ? playerData.camp : {};
-        const restoredCamp = {
-          version: 3,
-          ownedFurniture: fullFurniture,
-          placedFurniture: fullFurniture,
-          upgrades: fullUpgrades,
-          plots: Array.isArray(existingCamp.plots) && existingCamp.plots.length === 24
-            ? existingCamp.plots
-            : Array.from({ length: 24 }, (_, i) => ({ index: i, cropId: null, plantedAt: 0, watered: false })),
-          incubators: Array.isArray(existingCamp.incubators) ? existingCamp.incubators : [],
-          animals: Array.isArray(existingCamp.animals) ? existingCamp.animals : [],
-          bag: existingCamp.bag || { seed_sweet_potato: 3, egg_chicken: 1 },
-          chest: existingCamp.chest || {},
-          stats: existingCamp.stats || { totalEarned: 0, harvestedCrops: 0, cookedDishes: 0, raisedAnimals: 0 }
-        };
-        const nextLogs = [{ floor: "1F", reason: "資料恢復與營地全解鎖", delta: 3000, time: nowTime() }, ...(Array.isArray(playerData.logs) ? playerData.logs : [])].slice(0, 30);
-        playerData.coins = 3000;
-        playerData.camp = restoredCamp;
-        playerData.logs = nextLogs;
-        saveLocalFallback();
-        if (db && fsApi && !isOfflineMode) {
-          await fsApi.updateDoc(fsApi.doc(db, "players", playerId), {
-            coins: 3000,
-            camp: restoredCamp,
-            logs: nextLogs
-          }).catch(() => {});
-        }
-        window.location.href = window.location.pathname;
-      };
-      return true;
-    }
-
     function runInitialBootRouteOnce() {
       if (initialBootRouteDone) return;
       initialBootRouteDone = true;
       try {
-        if (showRecoveryPromptIfRequested()) return;
         const bootParams = new URLSearchParams(window.location.search);
         const bootFloor = (bootParams.get("floor") || "").toUpperCase();
         const bootJoin = (bootParams.get("join") || "").trim();
