@@ -2868,6 +2868,23 @@
       }
     }
 
+    function pushSessionSnapshotToEmbeddedFrame() {
+      try {
+        const frame = document.getElementById("gameShellFrame");
+        if (isEmbeddedGameOpen && frame && frame.contentWindow) {
+          frame.contentWindow.postMessage({
+            type: "TOWER_SESSION_SNAPSHOT",
+            isAuthenticated,
+            playerId,
+            guestId,
+            isOfflineMode,
+            skyMode: document.body.classList.contains("day-mode") ? "day" : "night",
+            playerData
+          }, "*");
+        }
+      } catch (e) {}
+    }
+
     function subscribePlayer() {
       if (unsubscribeDoc) {
         try { unsubscribeDoc(); } catch (e) {}
@@ -2875,6 +2892,7 @@
       }
       if (!isAuthenticated || !db || !fsApi || isOfflineMode) {
         loadLocalFallback();
+        pushSessionSnapshotToEmbeddedFrame();
         return;
       }
 
@@ -2910,6 +2928,7 @@
           saveLocalFallback();
           renderAll();
           syncPublicPresence(true);
+          pushSessionSnapshotToEmbeddedFrame();
           if (playerData.coins !== prevCoins) {
             bumpCoins();
           }
