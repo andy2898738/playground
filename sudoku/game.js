@@ -1318,6 +1318,15 @@
     }
   });
 
+  function syncTouchPortraitClass() {
+    const isTouch = (navigator.maxTouchPoints > 0) || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    const isPortrait = window.innerHeight > window.innerWidth;
+    document.documentElement.classList.toggle('sd-touch-portrait', Boolean(isTouch && isPortrait));
+  }
+  syncTouchPortraitClass();
+  window.addEventListener('resize', syncTouchPortraitClass);
+  window.addEventListener('orientationchange', () => setTimeout(syncTouchPortraitClass, 60));
+
   loadLocalMirror();
   loadBestTimes();
   try {

@@ -1,4 +1,11 @@
 :root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --cutout-floor-top: 0px;
+  --cutout-floor-bottom: 0px;
+  --effective-safe-top: max(6px, var(--cutout-floor-top), calc(var(--safe-top) + 6px));
+  --effective-safe-bottom: max(6px, var(--cutout-floor-bottom), calc(var(--safe-bottom) + 6px));
+
   --bg-deep: #f1f5f9;
   --bg-grad-1: rgba(56, 189, 248, 0.16);
   --bg-grad-2: rgba(251, 191, 36, 0.12);
@@ -22,6 +29,18 @@
   --cell-err-bg: #ffe4e6;
   --grid-line: #cbd5e1;
   --grid-box-line: #0f172a;
+}
+
+@media (pointer: coarse) and (orientation: portrait), (max-width: 480px) and (orientation: portrait) {
+  :root {
+    --cutout-floor-top: 52px;
+    --cutout-floor-bottom: 14px;
+  }
+}
+
+html.sd-touch-portrait {
+  --cutout-floor-top: 52px;
+  --cutout-floor-bottom: 14px;
 }
 
 body.night-mode {
@@ -63,7 +82,7 @@ html, body {
   height: 100dvh;
   margin: 0 auto;
   overflow: hidden;
-  padding: env(safe-area-inset-top, 0px) 8px env(safe-area-inset-bottom, 6px);
+  padding: var(--effective-safe-top) 8px var(--effective-safe-bottom);
 }
 
 @media (min-width: 1120px) {
@@ -1097,7 +1116,7 @@ html, body {
 
 .toast-banner {
   position: fixed;
-  top: 14px;
+  top: calc(var(--effective-safe-top) + 6px);
   left: 50%;
   transform: translateX(-50%) translateY(-80px);
   max-width: calc(100vw - 24px);
