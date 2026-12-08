@@ -12,6 +12,34 @@ export const ZONES = [
   { id: "airship", label: "🎈 飛艇碼頭", pos: new THREE.Vector3(7.5, 0.2, -1.6), labelY: 2.9 }
 ];
 
+function disposeObjectSubtree(obj) {
+  if (!obj) return;
+  obj.traverse((node) => {
+    if (node.geometry && typeof node.geometry.dispose === "function") {
+      node.geometry.dispose();
+    }
+    if (node.material) {
+      const mats = Array.isArray(node.material) ? node.material : [node.material];
+      mats.forEach((m) => {
+        if (!m) return;
+        if (node.isSprite && m.map && typeof m.map.dispose === "function") {
+          m.map.dispose();
+        }
+        if (typeof m.dispose === "function") m.dispose();
+      });
+    }
+  });
+}
+
+function clearGroupWithDispose(group) {
+  if (!group) return;
+  while (group.children.length) {
+    const child = group.children[0];
+    group.remove(child);
+    disposeObjectSubtree(child);
+  }
+}
+
 function makeProcTex(size, drawFn, repeatX = 1, repeatY = 1) {
   const c = document.createElement("canvas");
   c.width = size;
@@ -586,12 +614,26 @@ export class CampWorld {
 
     this.camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.2, 220);
     this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: "high-performance" });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const isTouch = ("ontouchstart" in window) || (navigator.maxTouchPoints > 0);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isTouch ? 1.5 : 2));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.08;
+
+    this._contextLost = false;
+    this.canvas.addEventListener("webglcontextlost", (e) => {
+      e.preventDefault();
+      this._contextLost = true;
+    }, false);
+    this.canvas.addEventListener("webglcontextrestored", () => {
+      this._contextLost = false;
+      this.applySkyMode(this.store.skyMode);
+      this.syncFromState();
+      this._updateCameraPose();
+      this.renderer.render(this.scene, this.camera);
+    }, false);
 
     this.controls = new OrbitControls(this.camera, this.canvas);
     this.controls.enableDamping = true;
@@ -2687,7 +2729,7 @@ export class CampWorld {
       const plot = camp.plots[pm.index];
       pm.soil.material.color.setHex(!isUnlocked ? 0x4b5563 : plot.watered ? 0x4b2f1c : 0x6b4428);
 
-      while (pm.cropHolder.children.length) pm.cropHolder.remove(pm.cropHolder.children[0]);
+      clearGroupWithDispose(pm.cropHolder);
 
       if (!isUnlocked) {
         const stake = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.34, 0.1), stdMat(0x64748b));
@@ -2753,10 +2795,8 @@ export class CampWorld {
     if (this.secondPastureUpgradeGroup) this.secondPastureUpgradeGroup.visible = secondPastureTier >= 1;
     if (this.secondPastureNurseryGroup) this.secondPastureNurseryGroup.visible = this.store.hasNursery2();
 
-    while (this.eggsGroup.children.length) this.eggsGroup.remove(this.eggsGroup.children[0]);
-    if (this.secondPastureEggsGroup) {
-      while (this.secondPastureEggsGroup.children.length) this.secondPastureEggsGroup.remove(this.secondPastureEggsGroup.children[0]);
-    }
+    clearGroupWithDispose(this.eggsGroup);
+    if (this.secondPastureEggsGroup) clearGroupWithDispose(this.secondPastureEggsGroup);
     const eggsPen1 = [];
     const eggsPen2 = [];
     camp.incubators.forEach((egg) => {
@@ -2798,10 +2838,8 @@ export class CampWorld {
     renderEggGroup(eggsPen1, this.eggsGroup);
     if (this.secondPastureEggsGroup) renderEggGroup(eggsPen2, this.secondPastureEggsGroup);
 
-    while (this.animalsGroup.children.length) this.animalsGroup.remove(this.animalsGroup.children[0]);
-    if (this.secondPastureAnimalsGroup) {
-      while (this.secondPastureAnimalsGroup.children.length) this.secondPastureAnimalsGroup.remove(this.secondPastureAnimalsGroup.children[0]);
-    }
+    clearGroupWithDispose(this.animalsGroup);
+    if (this.secondPastureAnimalsGroup) clearGroupWithDispose(this.secondPastureAnimalsGroup);
     this.animalActors = [];
     const pb = this.pastureBounds;
     const spb = this.secondPastureBounds || pb;
@@ -3113,6 +3151,7 @@ export class CampWorld {
   _animate() {
     requestAnimationFrame(() => this._animate());
     const dt = Math.min(0.05, this.clock.getDelta());
+    if (this._contextLost || document.visibilityState === "hidden") return;
     this.elapsed += dt;
     this._updateAnimations(dt);
     if (this.controls) this.controls.update();
