@@ -147,7 +147,7 @@
     deviceId: '',
     towerPlayerId: '',
     isAuthenticated: false,
-    nickname: '訪客玩家',
+    nickname: '旅人訪客',
     coins: 500,
     equippedFrame: 'frame_default',
     ownedItems: ['frame_default'],
@@ -219,7 +219,7 @@
 
       const fallbackNick = profile.isAuthenticated
         ? (profile.towerPlayerId || '玩家')
-        : '訪客玩家';
+        : '旅人訪客';
 
       if (saved && typeof saved === 'object') {
         profile.coins = Number.isFinite(Number(saved.coins)) ? Math.max(0, Math.round(Number(saved.coins))) : 500;
@@ -281,7 +281,7 @@
           profile.coins = Math.max(0, Math.round(Number(pd.coins)));
         }
         if (pd.nickname && typeof pd.nickname === 'string') {
-          profile.nickname = pd.nickname.trim().slice(0, 12) || (pid || '訪客玩家');
+          profile.nickname = pd.nickname.trim().slice(0, 12) || (pid || '旅人訪客');
         }
         profile.equippedFrame = pd.equippedFrame || 'frame_default';
         profile.ownedItems = Array.isArray(pd.ownedItems) ? pd.ownedItems : ['frame_default'];
@@ -645,9 +645,9 @@
     });
     const backBtn = document.getElementById('btnExitToHub');
     if (backBtn) {
-      if (viewId === 'view-waiting') backBtn.textContent = '🚪 離開雲端艙房';
+      if (viewId === 'view-waiting') backBtn.textContent = '🚪 離開房間';
       else if (viewId === 'view-table') backBtn.textContent = '🚪 離島結算';
-      else backBtn.textContent = '⛵ 回群島';
+      else backBtn.textContent = '🎈 空島大廳';
     }
   }
 
@@ -660,7 +660,7 @@
 
     if (coinEl) coinEl.textContent = String(profile.coins);
     if (modalCoinEl) modalCoinEl.textContent = String(profile.coins);
-    if (nameEl) nameEl.textContent = profile.nickname || '訪客玩家';
+    if (nameEl) nameEl.textContent = profile.nickname || '旅人訪客';
     if (iconEl) iconEl.textContent = profile.isAuthenticated ? '🔐' : '👤';
 
     if (pillEl) {

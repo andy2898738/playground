@@ -23,7 +23,7 @@
     <header class="topbar">
       <div class="topbar-left">
         <button id="btnExitToHub" type="button" class="btn-back-hub" onclick="DGApp.handleBackAction()">
-          ⛵ 回群島
+          🎈 空島大廳
         </button>
         <div class="brand-pill">
           <span class="brand-floor">3F</span>
@@ -32,9 +32,9 @@
       </div>
 
       <div class="topbar-right">
-        <button id="accountPillBtn" type="button" class="player-pill" onclick="DGApp.openAccountModal()" title="查看同步金幣、收支與暱稱">
+        <button id="accountPillBtn" type="button" class="player-pill" onclick="DGApp.openAccountModal()" title="查看空島金幣、收支與暱稱">
           <span id="topAuthIcon">👤</span>
-          <span id="topPlayerName">訪客玩家</span>
+          <span id="topPlayerName">旅人訪客</span>
           <span class="pill-sep">·</span>
           <span class="pill-coins">🪙 <span id="topCoinValue">500</span></span>
         </button>
@@ -53,10 +53,10 @@
         <section class="hero-banner">
           <div class="hero-copy">
             <h1>龍門競技島 · 多人射龍門</h1>
-            <p>統一雲端艙房制（2～8 人）：開房可邀群島好友連線，也能隨時補 AI 賭客直接開打！</p>
+            <p>統一浮空島房間制（2～8 人）：開房可邀空島好友連線，也能隨時補 AI 賭客直接開打！</p>
             <div class="hero-badges">
               <span class="meta-tag">👥 2–8 人同桌</span>
-              <span class="meta-tag">🪙 方案 A 自由雲幣彩池</span>
+              <span class="meta-tag">🪙 自由空島金幣彩池</span>
               <span class="meta-tag">🏳️ Pass 扣 1 底 · 連號免扣</span>
               <span class="meta-tag">💥 撞柱 2x · 鐵支 3x</span>
             </div>
@@ -72,13 +72,13 @@
         <section class="unified-room-card">
           <div class="mode-card-header">
             <div>
-              <div class="mode-card-title">🏮 雲端艙房中心（好友連線 ＆ AI 湊桌合一）</div>
-              <div class="mode-card-sub">開房取得 6 碼房號可邀好友；單人想馬上玩，進雲端艙房點「補滿 AI」即可秒開桌！</div>
+              <div class="mode-card-title">🎈 浮空島對戰室（好友連線 ＆ AI 湊桌合一）</div>
+              <div class="mode-card-sub">開房取得 6 碼房號可邀好友；單人想馬上玩，進房間點「補滿 AI」即可秒開桌！</div>
             </div>
           </div>
 
           <div class="selector-group">
-            <span class="selector-label">選擇每輪底注（開局與雲幣彩池見底投入 1 底 · Pass 扣 1 底）</span>
+            <span class="selector-label">選擇每輪底注（開局與空島金幣彩池見底投入 1 底 · Pass 扣 1 底）</span>
             <div class="segmented-row" id="roomAnteGroup">
               <button type="button" id="btnRoomAnte10" class="seg-btn active" onclick="DGApp.setSelectedAnte(10)">
                 🪙 10 幣<span class="seg-sub">建議 ≥30</span>
@@ -93,17 +93,17 @@
           </div>
 
           <button id="btnCreateRoom" type="button" class="btn-cta btn-gold" onclick="DGApp.createOnlineRoom()">
-            🏮 開啟艙房（可邀好友或補 AI 開打）
+            🎈 建立浮空島房間（可邀好友或補 AI 開打）
           </button>
 
           <div class="lobby-divider">
-            <span>或輸入好友的 6 碼房號登入艙房</span>
+            <span>或輸入好友的 6 碼房號加入房間</span>
           </div>
 
           <div class="join-row">
             <input id="joinRoomCodeInput" class="code-input" type="text" inputmode="numeric" maxlength="6" placeholder="輸入 6 碼房號" />
             <button id="btnJoinRoom" type="button" class="btn-cta btn-emerald" onclick="DGApp.joinOnlineRoomFromInput()">
-              🚀 登入艙房
+              🚀 加入房間
             </button>
           </div>
         </section>
@@ -114,7 +114,7 @@
     <section id="view-waiting" class="view-panel" aria-label="牌局候島區">
       <div class="waiting-header-card">
         <div class="room-code-box">
-          <span class="room-code-caption">艙房房號</span>
+          <span class="room-code-caption">浮空島房號</span>
           <span id="waitingRoomCode" class="room-code-digits">------</span>
           <button id="btnCopyRoomCode" type="button" class="btn-cta btn-ghost btn-sm" onclick="DGApp.copyRoomCode()">
             📋 複製房號

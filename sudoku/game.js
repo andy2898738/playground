@@ -159,7 +159,7 @@
     id: safeGet('tower_guest_id', '') || `sd_${Math.random().toString(36).slice(2, 9)}`,
     towerPlayerId: safeGet('tower_active_auth_id', ''),
     isAuthenticated: false,
-    nickname: '訪客玩家',
+    nickname: '旅人訪客',
     coins: 500,
     friends: [],
     logs: []
