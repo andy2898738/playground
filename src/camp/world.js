@@ -8,7 +8,7 @@ export const ZONES = [
   { id: "farm", label: "🌱 戶外農地", pos: new THREE.Vector3(2.7, 0, -2.9), labelY: 3.3 },
   { id: "campfire", label: "🔥 營火＆料理", pos: new THREE.Vector3(-0.4, 0, 2.3), labelY: 2.2 },
   { id: "animals", label: "🥚 孵蛋與牧場", pos: new THREE.Vector3(-6.3, 0, 4.1), labelY: 0.7 },
-  { id: "merchant", label: "⚓ 碼頭商店", pos: new THREE.Vector3(5.4, 0, 3.8), labelY: 0.8 },
+  { id: "merchant", label: "⚓ 碼頭商店", pos: new THREE.Vector3(-3.2, 0, -14.9), labelY: 2.3 },
   { id: "airship", label: "🎈 飛艇碼頭", pos: new THREE.Vector3(7.5, 0.2, -1.6), labelY: 2.9 }
 ];
 
@@ -749,7 +749,7 @@ export class CampWorld {
       { x: 0.35, z: 2.25, rx: 2.1, rz: 1.5 },   // 營火＋行動廚房
       { x: -6.3, z: 4.1, rx: 4.8, rz: 4.0 },    // 第一牧場（支援擴充至大型牧場）
       { x: 3.2, z: 9.5, rx: 4.8, rz: 4.0 },     // 第二牧場（支援擴充至大型牧場）
-      { x: 5.4, z: 3.8, rx: 2.1, rz: 1.9 },     // 碼頭商店
+      { x: -3.2, z: -14.9, rx: 2.1, rz: 1.9 },   // 碼頭商店（緊鄰飛艇碼頭）
       { x: dockCX, z: dockCZ, rx: 2.6, rz: 2.2 }, // 飛艇碼頭邊緣
       { x: pondCX, z: pondCZ, rx: 1.6, rz: 1.6 }, // 水池
       { x: -11.8, z: -0.6, rx: 1.1, rz: 1.1 },  // 松樹 1
@@ -976,7 +976,6 @@ export class CampWorld {
       [-3.3, -2.4], [-2.1, -0.6], [-1.2, 1.0], [-0.4, 2.3],
       [0.9, 0.4], [1.7, -0.8],
       [-2.3, 2.6], [-3.2, 3.0],
-      [2.1, 2.7], [3.5, 3.2],
       [-6.0, -7.2], [-6.8, -9.2], [-7.6, -11.4], [-8.4, -13.6]
     ];
     const secondPasturePathPts = [
@@ -2294,8 +2293,8 @@ export class CampWorld {
 
   _buildMerchantZone() {
     const g = new THREE.Group();
-    g.position.set(5.4, 0, 3.8);
-    g.rotation.y = -0.42;
+    g.position.set(-3.2, 0, -14.9);
+    g.rotation.y = -0.22;
 
     const woodMat = stdMat(0xd6a472, 0.86, 0.05, { map: TEX.wood });
     const darkWoodMat = stdMat(0x8d5b32, 0.88, 0.05, { map: TEX.wood });
