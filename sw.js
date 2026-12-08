@@ -1,9 +1,9 @@
-const CACHE_NAME = "game-world-tower-v91";
+const CACHE_NAME = "game-world-tower-v98";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
   "./manifest.json?v=2",
-  "./island-world.bundle.js?v=1",
+  "./island-world.bundle.js?v=3",
   "./icons/icon-192.png?v=2",
   "./icons/icon-512.png?v=2",
   "./icons/favicon-64.png?v=2",
@@ -14,7 +14,11 @@ const PRECACHE_URLS = [
   "./survival-camp/",
   "./survival-camp/index.html",
   "./survival-camp/styles.css?v=2",
-  "./survival-camp/camp.bundle.js?v=4"
+  "./survival-camp/camp.bundle.js?v=4",
+  "./sudoku/",
+  "./sudoku/index.html",
+  "./sudoku/styles.css?v=5",
+  "./sudoku/game.js?v=3"
 ];
 
 self.addEventListener("install", (event) => {

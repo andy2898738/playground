@@ -56,18 +56,18 @@ const ISLANDS = [
   {
     id: "4F",
     zone: "高空 · 4F",
-    shortName: "迷霧鬼島",
-    icon: "👻",
-    name: "迷霧幽靈古島",
+    shortName: "九宮數獨",
+    icon: "🧩",
+    name: "迷霧數獨古島《九宮試煉》",
     altitude: "海拔 2,150m",
-    onlineCount: 0,
-    open: false,
-    url: null,
+    onlineCount: 1,
+    open: true,
+    url: "./sudoku/",
     pos: new THREE.Vector3(2.15, 1.95, -3.15),
     dockOffset: new THREE.Vector3(-1.35, 0.72, 0.95),
-    tags: ["#迷霧封印", "#未知遺跡", "#籌備中"],
-    desc: "被遠古雲霧與封印石環籠罩的高空斷崖遺跡，隱約傳來神祕氣息……下一場鬼島求生試煉正在此島祕密籌備中！",
-    economyHtml: "此浮島目前仍被濃霧封印中，未來新增求生小遊戲時將開放飛空艇停靠。"
+    tags: ["#唯一解數獨", "#速解賺金幣", "#連線賭金全拿"],
+    desc: "迷霧散去後現身的遠古九宮石陣！支援單機速解依時間賺取空島共用金幣，也可開房與好友真人連線對戰，賭金贏家全拿！",
+    economyHtml: "<strong>單機試煉：</strong>免入場費 · 入門～大師四種難度，依通關速度領取最高 200 幣！<br/><strong>真人對戰：</strong>2～4 人同題競速 · 自由設定 10～250 幣賭注，先解完者全拿彩池！"
   }
 ];
 

@@ -1865,14 +1865,15 @@
       },
       {
         id: "4F",
-        name: "迷霧鬼島",
-        island: "迷霧幽靈古島",
-        url: null,
-        open: false,
+        name: "九宮數獨",
+        island: "迷霧數獨古島《九宮試煉》",
+        url: "./sudoku/",
+        open: true,
         entryFee: 0,
-        rewardHint: "尚未開張",
-        tags: ["#迷霧封印", "#未知遺跡", "#籌備中"],
-        desc: "被遠古雲霧與封印石環籠罩的高空斷崖遺跡，隱約傳來神祕氣息……下一場鬼島求生試煉正在此島祕密籌備中！"
+        feeLabel: "單機免費賺幣 · 對戰賭金 10~250 幣",
+        rewardHint: "單機速解最高 +200 幣 · 連線贏家全拿",
+        tags: ["#唯一解數獨", "#速解賺金幣", "#連線賭金全拿"],
+        desc: "迷霧散去後現身的遠古九宮石陣！支援單機速解依時間賺取空島共用金幣，也可開房與好友真人連線對戰，賭金贏家全拿！"
       }
     ];
 
@@ -4259,6 +4260,68 @@
         if (data.persistCloud && isAuthenticated && db && fsApi && !isOfflineMode && playerId && Object.keys(cloudPatch).length > 0) {
           fsApi.updateDoc(fsApi.doc(db, "players", playerId), cloudPatch).catch(() => {});
         }
+      } else if (data.type === "TOWER_REQUEST_FRIENDS_STATUS") {
+        (async () => {
+          const friends = Array.isArray(playerData.friends) ? playerData.friends : [];
+          let list = [];
+          if (isAuthenticated && friends.length > 0) {
+            if (isOfflineMode || !db || !fsApi) {
+              const profs = getMockProfiles();
+              list = friends.map((fid) => {
+                const p = profs[fid] || {};
+                return { accountId: fid, nickname: p.nickname || fid, presence: p.presence || null };
+              });
+            } else {
+              list = await Promise.all(friends.map(async (fid) => {
+                try {
+                  const snap = await fsApi.getDoc(fsApi.doc(db, "publicProfiles", fid));
+                  return snap.exists() ? { accountId: fid, ...(snap.data() || {}) } : { accountId: fid, nickname: fid, presence: null };
+                } catch (e) {
+                  return { accountId: fid, nickname: fid, presence: null };
+                }
+              }));
+            }
+          }
+          try {
+            if (ev.source && typeof ev.source.postMessage === "function") {
+              ev.source.postMessage({ type: "TOWER_FRIENDS_STATUS", friends: list }, "*");
+            }
+          } catch (e) {}
+        })();
+      } else if (data.type === "TOWER_SEND_ROOM_INVITE") {
+        (async () => {
+          const cleanFid = normalizeAccountId(data.targetId || "");
+          let ok = false;
+          if (isAuthenticated && playerId && cleanFid && data.roomCode) {
+            const payload = {
+              type: "game_invite",
+              fromId: playerId,
+              fromNick: playerData.nickname || playerId,
+              floor: String(data.floor || "4F"),
+              gameName: String(data.gameName || "九宮數獨"),
+              roomCode: String(data.roomCode),
+              entryFee: Number(data.entryFee) || 0,
+              createdAt: Date.now()
+            };
+            try {
+              if (isOfflineMode || !db || !fsApi) {
+                const all = getMockInboxMap();
+                if (!all[cleanFid]) all[cleanFid] = {};
+                all[cleanFid][`inv_${playerId}`] = payload;
+                saveMockInboxMap(all);
+                ok = true;
+              } else {
+                await fsApi.setDoc(fsApi.doc(db, "socialInbox", cleanFid, "items", `inv_${playerId}`), payload);
+                ok = true;
+              }
+            } catch (e) {}
+          }
+          try {
+            if (ev.source && typeof ev.source.postMessage === "function") {
+              ev.source.postMessage({ type: "TOWER_INVITE_SENT", targetId: cleanFid, ok }, "*");
+            }
+          } catch (e) {}
+        })();
       }
     });
 
@@ -4657,6 +4720,6 @@
     loadLocalFallback();
     initCloudConnection();
   </script>
-  <script src="island-world.bundle.js?v=2" defer></script>
+  <script src="island-world.bundle.js?v=3" defer></script>
 </body>
 </html>
