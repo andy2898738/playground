@@ -7,7 +7,7 @@ import { OrbitControls } from "../vendor/OrbitControls.js";
 const ISLANDS = [
   {
     id: "1F",
-    zone: "主島 · 1F",
+    zone: "主島",
     shortName: "求生營地",
     icon: "⛺",
     name: "求生營地碼頭",
@@ -23,7 +23,7 @@ const ISLANDS = [
   },
   {
     id: "2F",
-    zone: "西島 · 2F",
+    zone: "西島",
     shortName: "拉密石陣",
     icon: "🔮",
     name: "符文桌遊島《拉密》",
@@ -39,7 +39,7 @@ const ISLANDS = [
   },
   {
     id: "3F",
-    zone: "東島 · 3F",
+    zone: "東島",
     shortName: "龍門競技",
     icon: "🐉",
     name: "龍門競技島《射龍門》",
@@ -55,7 +55,7 @@ const ISLANDS = [
   },
   {
     id: "4F",
-    zone: "高空 · 4F",
+    zone: "高空",
     shortName: "九宮數獨",
     icon: "🧩",
     name: "迷霧數獨古島《九宮試煉》",
@@ -969,7 +969,7 @@ function renderHudAndInspector() {
     mEl.innerHTML = `
       ${onlineHtml}
       <div class="island-marker-card">
-        <span class="marker-zone">${item.id}</span>
+        <span class="marker-zone">${item.zone}</span>
         <span>${item.icon} ${item.shortName}</span>
       </div>
       ${hintHtml}

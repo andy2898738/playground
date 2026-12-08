@@ -694,8 +694,10 @@
             const d = Number(item.delta) || 0;
             const dStr = d > 0 ? `+${d}` : String(d);
             const col = d > 0 ? '#6ee7b7' : (d < 0 ? '#fda4af' : '#cbd5e1');
+            const flMap = { '1F': '求生營地', '2F': '拉密島', '3F': '射龍門', '4F': '數獨古島' };
+            const flLabel = flMap[item.floor] || '射龍門';
             return `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:5px 7px;border-radius:7px;background:rgba(0,0,0,0.24);">
-              <span style="word-break:break-word;line-height:1.35;">[${escapeHtml(item.floor || '3F')}] ${escapeHtml(item.reason || '')}</span>
+              <span style="word-break:break-word;line-height:1.35;">[${escapeHtml(flLabel)}] ${escapeHtml(item.reason || '')}</span>
               <strong style="color:${col};flex-shrink:0;">${escapeHtml(dStr)} 幣</strong>
             </div>`;
           }).join('')
@@ -1120,7 +1122,7 @@
     const me = tableState.players.find((p) => p.deviceId === profile.deviceId);
     if (me) me.coins = profile.coins;
     if (me && me.coins < tableState.ante * 2) {
-      showToast(`🪙 金幣不足 ${tableState.ante * 2} 幣，請調低底注或回 1F 領救濟金！`);
+      showToast(`🪙 金幣不足 ${tableState.ante * 2} 幣，請調低底注或回求生營地領救濟金！`);
       return;
     }
 
@@ -1832,7 +1834,7 @@
     createOnlineRoom() {
       const minNeed = lobbyConfig.ante * 3;
       if (profile.coins < minNeed) {
-        showToast(`⚠️ 開設 ${lobbyConfig.ante} 幣雲端艙房建議至少持有 ${minNeed} 幣！可點右上角金幣回 1F 領救濟金`);
+        showToast(`⚠️ 開設 ${lobbyConfig.ante} 幣雲端艙房建議至少持有 ${minNeed} 幣！可點右上角金幣回求生營地領救濟金`);
         return;
       }
       teardownNetwork();

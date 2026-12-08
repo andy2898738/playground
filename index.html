@@ -1648,7 +1648,7 @@
           <div id="bootProgressFill" class="boot-progress-fill"></div>
         </div>
       </div>
-      <div class="boot-tip">💡 提示：點擊 1F 飛艇碼頭可隨時飛往拉密、射龍門與數獨島</div>
+      <div class="boot-tip">💡 提示：點擊營地飛艇碼頭可隨時飛往拉密、射龍門與數獨島</div>
     </div>
   </div>
 
@@ -1675,7 +1675,7 @@
   <div id="globalInviteBanner" class="invite-banner">
     <div style="min-width: 0; flex: 1;">
       <div id="inviteBannerTitle" style="font-size: 0.86rem; font-weight: 800; color: #38bdf8;">🔔 好友對戰邀請</div>
-      <div id="inviteBannerDesc" style="font-size: 0.76rem; color: #cbd5e1; margin-top: 2px;">邀請你前往 2F《拉密》對戰</div>
+      <div id="inviteBannerDesc" style="font-size: 0.76rem; color: #cbd5e1; margin-top: 2px;">邀請你前往《拉密》對戰</div>
     </div>
     <div style="display: flex; gap: 6px; flex-shrink: 0;">
       <button type="button" class="btn-primary" onclick="acceptIncomingGameInvite()">🚀 秒進房</button>
@@ -1733,7 +1733,7 @@
     <aside class="inspector">
       <div class="inspector-top">
         <div class="inspector-head">
-          <span id="detailFloor" style="font-weight: 900; color: var(--tower-accent); font-size: 0.95rem;">2F</span>
+          <span id="detailFloor" style="font-weight: 900; color: var(--tower-accent); font-size: 0.95rem;">西島</span>
           <h2 id="detailTitle" style="font-size: clamp(1.1rem, 1.5vw, 1.4rem);">拉密</h2>
         </div>
 
@@ -1747,7 +1747,7 @@
   </main>
 
   <div id="elevatorOverlay" class="elevator-transition">
-    <div>⛵ 飛空艇前往 <span id="targetFloorLabel">2F</span> 中...</div>
+    <div>⛵ 飛空艇前往 <span id="targetFloorLabel">拉密島</span> 中...</div>
     <div style="font-size: 0.9rem; color: #94a3b8;">正在穿越雲海、準備登島</div>
   </div>
 
@@ -1952,7 +1952,7 @@
             <span class="radar-led" aria-hidden="true"></span>
             <span>鬼島即時在線雷達</span>
           </h3>
-          <div style="font-size: 0.74rem; color: #94a3b8; margin-top: 2px;">統計已登入鬼島帳號之在線玩家（含 1F 大廳與各樓層遊戲中）</div>
+          <div style="font-size: 0.74rem; color: #94a3b8; margin-top: 2px;">統計已登入鬼島帳號之在線玩家（含各島嶼大廳與遊戲中）</div>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
           <button type="button" id="radarRefreshBtn" class="btn-secondary" style="padding:5px 9px;font-size:0.74rem;" onclick="refreshOnlineRadarCount(true)">🔄 刷新</button>
@@ -1994,6 +1994,7 @@
     const FLOORS = [
       {
         id: "1F",
+        zone: "主島",
         name: "求生營地",
         island: "求生營地碼頭",
         url: "./survival-camp/?v=16",
@@ -2005,6 +2006,7 @@
       },
       {
         id: "2F",
+        zone: "西島",
         name: "拉密",
         island: "符文桌遊島《拉密》",
         url: "https://andy2898738.github.io/Rummikub/",
@@ -2018,6 +2020,7 @@
       },
       {
         id: "3F",
+        zone: "東島",
         name: "射龍門",
         island: "龍門競技島《射龍門》",
         url: "./dragon-gate/",
@@ -2031,6 +2034,7 @@
       },
       {
         id: "4F",
+        zone: "高空",
         name: "九宮數獨",
         island: "迷霧數獨古島《九宮試煉》",
         url: "./sudoku/",
@@ -2043,10 +2047,15 @@
       }
     ];
 
+    function getIslandDisplayName(fid) {
+      const f = FLOORS.find((x) => x.id === String(fid || "").toUpperCase());
+      return f ? f.name : "群島大廳";
+    }
+
     const SHOP_ITEMS = [
       { id: "frame_gold", name: "金色榮耀名牌框", price: 150, type: "frame", cssClass: "frame-gold", desc: "讓你的頂部玩家名牌閃耀金光。" },
       { id: "frame_neon", name: "霓虹電玩名牌框", price: 250, type: "frame", cssClass: "frame-neon", desc: "充滿電玩城氛圍的紫粉霓虹邊框。" },
-      { id: "floor2_gold", name: "2F 黃金符文島碑", price: 200, type: "floor2", desc: "讓符文桌遊島的石碑化為閃耀黃金。" },
+      { id: "floor2_gold", name: "黃金符文島碑", price: 200, type: "floor2", desc: "讓符文桌遊島的石碑化為閃耀黃金。" },
       { id: "festive_tower", name: "漫天祈福天燈特效", price: 300, type: "tower", desc: "讓群島上空飄起漫天祈福天燈。" }
     ];
 
@@ -2536,16 +2545,16 @@
             <div style="font-size:0.72rem;color:#a7f3d0;font-weight:700;">🏢 全島總計</div>
             <div style="font-size:1.15rem;font-weight:900;color:#34d399;margin-top:2px;">${total} <small style="font-size:0.75rem;">人</small></div>
           </div>
-          <div class="radar-floor-card clickable" onclick="closeModal('onlineRadarModal'); selectFloor('1F');" title="切換查看 1F 大廳接待處">
-            <div style="font-size:0.72rem;color:#cbd5e1;font-weight:700;">🛎️ 1F 大廳</div>
+          <div class="radar-floor-card clickable" onclick="closeModal('onlineRadarModal'); selectFloor('1F');" title="切換查看求生營地">
+            <div style="font-size:0.72rem;color:#cbd5e1;font-weight:700;">🏕️ 求生營地</div>
             <div style="font-size:1.15rem;font-weight:900;color:#38bdf8;margin-top:2px;">${floorCounts["1F"] || 0} <small style="font-size:0.75rem;">人</small></div>
           </div>
-          <div class="radar-floor-card clickable" onclick="closeModal('onlineRadarModal'); selectFloor('2F');" title="切換查看 2F 線上拉密">
-            <div style="font-size:0.72rem;color:#cbd5e1;font-weight:700;">🀄 2F 拉密</div>
+          <div class="radar-floor-card clickable" onclick="closeModal('onlineRadarModal'); selectFloor('2F');" title="切換查看線上拉密">
+            <div style="font-size:0.72rem;color:#cbd5e1;font-weight:700;">🀄 拉密</div>
             <div style="font-size:1.15rem;font-weight:900;color:#fbbf24;margin-top:2px;">${floorCounts["2F"] || 0} <small style="font-size:0.75rem;">人</small></div>
           </div>
-          <div class="radar-floor-card clickable" onclick="closeModal('onlineRadarModal'); selectFloor('3F');" title="切換查看 3F 射龍門">
-            <div style="font-size:0.72rem;color:#cbd5e1;font-weight:700;">🐉 3F 射龍門</div>
+          <div class="radar-floor-card clickable" onclick="closeModal('onlineRadarModal'); selectFloor('3F');" title="切換查看射龍門">
+            <div style="font-size:0.72rem;color:#cbd5e1;font-weight:700;">🐉 射龍門</div>
             <div style="font-size:1.15rem;font-weight:900;color:#f43f5e;margin-top:2px;">${floorCounts["3F"] || 0} <small style="font-size:0.75rem;">人</small></div>
           </div>
         `;
@@ -2576,15 +2585,16 @@
         const canFollow = !isMe && pres.status === "waiting" && /^\d{6}$/.test(String(pres.roomCode || ""));
 
         let locHtml = "";
+        const effIslandName = getIslandDisplayName(effFloor);
         if (effFloor === "1F") {
-          locHtml = `<span style="color:#38bdf8;">🟢 1F 大廳接待處</span>`;
+          locHtml = `<span style="color:#38bdf8;">🟢 求生營地</span>`;
         } else if (pres.status === "waiting" && pres.roomCode) {
           const feeTxt = pres.entryFee ? ` · 底注 ${pres.entryFee} 幣` : "";
-          locHtml = `<span style="color:#34d399;font-weight:700;">🟢 ${escapeHtmlText(effFloor)}《${escapeHtmlText(pres.gameName || "線上拉密")}》等待室 #${escapeHtmlText(pres.roomCode)}${escapeHtmlText(feeTxt)}</span>`;
+          locHtml = `<span style="color:#34d399;font-weight:700;">🟢 ${escapeHtmlText(effIslandName)}《${escapeHtmlText(pres.gameName || "線上拉密")}》等待室 #${escapeHtmlText(pres.roomCode)}${escapeHtmlText(feeTxt)}</span>`;
         } else if (pres.status === "playing") {
-          locHtml = `<span style="color:#fbbf24;">🎮 ${escapeHtmlText(effFloor)}《${escapeHtmlText(pres.gameName || "線上拉密")}》對戰中</span>`;
+          locHtml = `<span style="color:#fbbf24;">🎮 ${escapeHtmlText(effIslandName)}《${escapeHtmlText(pres.gameName || "線上拉密")}》對戰中</span>`;
         } else {
-          locHtml = `<span style="color:#7dd3fc;">🟢 ${escapeHtmlText(effFloor)}《${escapeHtmlText(pres.gameName || "線上拉密")}》大廳</span>`;
+          locHtml = `<span style="color:#7dd3fc;">🟢 ${escapeHtmlText(effIslandName)}《${escapeHtmlText(pres.gameName || "線上拉密")}》大廳</span>`;
         }
 
         const roleBadge = isMe
@@ -2920,7 +2930,7 @@
           if (titleEl) titleEl.textContent = `🔔 ${top.fromNick || top.fromId} 邀請你組隊對戰！`;
           if (descEl) {
             const feeText = top.entryFee ? ` · 底注 ${top.entryFee} 幣` : "";
-            descEl.textContent = `${top.floor || "2F"}《${top.gameName || "線上拉密"}》· 房號 ${top.roomCode}${feeText}`;
+            descEl.textContent = `《${top.gameName || getIslandDisplayName(top.floor || "2F")}》· 房號 ${top.roomCode}${feeText}`;
           }
           banner.classList.add("show");
         }
@@ -3017,7 +3027,7 @@
     function runInitialBootRouteOnce() {
       if (initialBootRouteDone) return;
       initialBootRouteDone = true;
-      setBootProgress(72, "🏕️ 載入 1F 求生營地與飛艇碼頭…");
+      setBootProgress(72, "🏕️ 載入求生營地與飛艇碼頭…");
       try {
         const bootParams = new URLSearchParams(window.location.search);
         const bootFloor = (bootParams.get("floor") || "").toUpperCase();
@@ -3025,7 +3035,7 @@
         if (!bootFloor && !bootJoin) {
           window.enterFloor("1F");
         } else if (["1F", "2F", "3F", "4F"].includes(bootFloor)) {
-          if (bootFloor !== "1F") setBootProgress(72, `🎈 飛艇正前往 ${bootFloor}…`);
+          if (bootFloor !== "1F") setBootProgress(72, `🎈 飛艇正前往${getIslandDisplayName(bootFloor)}…`);
           window.enterFloor(bootFloor, bootJoin);
         } else {
           finishBootLoader();
@@ -3189,7 +3199,7 @@
     async function mutateCoins(delta, floorId, reason) {
       const baseCoins = Math.max(0, Math.round(Number(playerData.coins) || 0));
       if (baseCoins + delta < 0) {
-        showTowerToast("🪙 金幣不足！請先至 1F 領取每日簽到或破產救濟金。");
+        showTowerToast("🪙 金幣不足！請先至求生營地領取每日簽到或破產救濟金。");
         return false;
       }
       const nextCoins = Math.max(0, Math.round(baseCoins + delta));
@@ -3248,7 +3258,7 @@
       if (!floor || !floor.open || !floor.url) return;
 
       if (floor.minBalance && playerData.coins < floor.minBalance) {
-        showTowerToast(`⚠️ 目前僅剩 ${playerData.coins} 幣（不足最低底注 ${floor.minBalance} 幣），已切換至 1F 領取救濟金！`);
+        showTowerToast(`⚠️ 目前僅剩 ${playerData.coins} 幣（不足最低底注 ${floor.minBalance} 幣），已切換至求生營地領取救濟金！`);
         currentFloorId = "1F";
         renderTower();
         renderInspector();
@@ -3267,7 +3277,7 @@
       renderInspector();
 
       const overlay = document.getElementById("elevatorOverlay");
-      document.getElementById("targetFloorLabel").textContent = floor.id;
+      document.getElementById("targetFloorLabel").textContent = floor.island || floor.name;
       overlay.classList.add("active");
 
       const targetUrl = new URL(floor.url, window.location.href);
@@ -3439,7 +3449,7 @@
 
     function renderInspector() {
       const floor = FLOORS.find((f) => f.id === currentFloorId) || FLOORS[1];
-      document.getElementById("detailFloor").textContent = floor.id;
+      document.getElementById("detailFloor").textContent = floor.zone || floor.name;
       document.getElementById("detailTitle").textContent = floor.island || floor.name;
       document.getElementById("detailDesc").textContent = floor.desc;
 
@@ -3852,11 +3862,11 @@
         if (isOnline) {
           if (canFollow) {
             const feeTxt = pres.entryFee ? ` · 底注 ${pres.entryFee} 幣` : "";
-            statusHtml = `<span style="color:#34d399;font-weight:700;">🟢 ${escapeHtmlText(pres.floor || "2F")}《${escapeHtmlText(pres.gameName || "拉密")}》等待室 (房號 ${escapeHtmlText(pres.roomCode)}${escapeHtmlText(feeTxt)})</span>`;
+            statusHtml = `<span style="color:#34d399;font-weight:700;">🟢 ${escapeHtmlText(getIslandDisplayName(pres.floor || "2F"))}《${escapeHtmlText(pres.gameName || "拉密")}》等待室 (房號 ${escapeHtmlText(pres.roomCode)}${escapeHtmlText(feeTxt)})</span>`;
           } else if (pres.status === "playing") {
-            statusHtml = `<span style="color:#fbbf24;">🎮 ${escapeHtmlText(pres.floor || "2F")}《${escapeHtmlText(pres.gameName || "拉密")}》對戰進行中</span>`;
+            statusHtml = `<span style="color:#fbbf24;">🎮 ${escapeHtmlText(getIslandDisplayName(pres.floor || "2F"))}《${escapeHtmlText(pres.gameName || "拉密")}》對戰進行中</span>`;
           } else {
-            statusHtml = `<span style="color:#38bdf8;">🟢 位於 ${escapeHtmlText(pres.floor || "1F")} ${escapeHtmlText(pres.gameName || "鬼島求生")}</span>`;
+            statusHtml = `<span style="color:#38bdf8;">🟢 位於 ${escapeHtmlText(getIslandDisplayName(pres.floor || "1F"))}</span>`;
           }
         }
 
@@ -4165,7 +4175,7 @@
           participants: ["andy", "kevin"],
           updatedAt: now - 30000,
           messages: [
-            { id: "seed_1", fromId: "kevin", fromNick: "凱文哥", text: "哈囉！我在 2F 拉密開好房了，要不要一起玩？", roomCode: "668899", floor: "2F", entryFee: 100, ts: now - 30000 }
+            { id: "seed_1", fromId: "kevin", fromNick: "凱文哥", text: "哈囉！我在拉密開好房了，要不要一起玩？", roomCode: "668899", floor: "2F", entryFee: 100, ts: now - 30000 }
           ]
         }
       };
@@ -4201,7 +4211,7 @@
         const d = new Date(Number(m.ts || Date.now()));
         const hhmm = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
         const roomFloor = m.floor || "2F";
-        const roomLabel = roomFloor === "3F" ? "🐉 3F 射龍門等待房" : `🀄 ${escapeHtmlText(roomFloor)} 拉密等待房`;
+        const roomLabel = roomFloor === "3F" ? "🐉 射龍門等待房" : (roomFloor === "4F" ? "🔢 數獨對戰房" : "🀄 拉密等待房");
         const roomHtml = (m.roomCode && /^\d{6}$/.test(String(m.roomCode))) ? `
           <div class="dm-room-card">
             <div style="font-size:0.75rem;line-height:1.3;">
@@ -4987,6 +4997,6 @@
     loadLocalFallback();
     initCloudConnection();
   </script>
-  <script src="island-world.bundle.js?v=3" defer></script>
+  <script src="island-world.bundle.js?v=4" defer></script>
 </body>
 </html>

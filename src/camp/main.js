@@ -668,9 +668,9 @@ function openAirshipModal() {
   openModal("airship", "🎈 飛艇碼頭・選擇旅行島嶼", () => {
     const body = $("modalBody");
     const routes = [
-      { floor: "2F", icon: "🧩", name: "2F 浮空拉密島《線上拉密》", desc: "2～4 人即時拉密牌局 · 好友連線對戰" },
-      { floor: "3F", icon: "🐉", name: "3F 龍門競技島《射龍門》", desc: "2～8 人派對彩池 · 撞柱翻倍刺激對決" },
-      { floor: "4F", icon: "🔢", name: "4F 迷霧數獨古島《九宮數獨》", desc: "單機速解最高 650 🪙 · 真人連線賭金全拿" },
+      { floor: "2F", icon: "🧩", name: "浮空拉密島《線上拉密》", desc: "2～4 人即時拉密牌局 · 好友連線對戰" },
+      { floor: "3F", icon: "🐉", name: "龍門競技島《射龍門》", desc: "2～8 人派對彩池 · 撞柱翻倍刺激對決" },
+      { floor: "4F", icon: "🔢", name: "迷霧數獨古島《九宮數獨》", desc: "單機速解最高 650 🪙 · 真人連線賭金全拿" },
       { floor: "OVERVIEW", icon: "🗺️", name: "空島群島總覽（大廳廣場）", desc: "登入空島通行證、每日簽到、好友名單與商城" }
     ];
     body.innerHTML = `
@@ -682,7 +682,7 @@ function openAirshipModal() {
               <div style="font-weight:800;font-size:14px;">${r.icon} ${r.name}</div>
               <div class="muted" style="font-size:12px;">${r.desc}</div>
             </div>
-            <button type="button" class="btn-primary" data-fly="${r.floor}" style="white-space:nowrap;flex-shrink:0;">${r.floor === "OVERVIEW" ? "前往總覽" : `飛往 ${r.floor}`}</button>
+            <button type="button" class="btn-primary" data-fly="${r.floor}" style="white-space:nowrap;flex-shrink:0;">${r.floor === "OVERVIEW" ? "前往總覽" : "搭乘飛艇"}</button>
           </div>
         `).join("")}
       </div>

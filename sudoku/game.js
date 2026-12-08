@@ -624,7 +624,7 @@
     if (!net.room) return;
     if (!net.betCharged) {
       net.betCharged = true;
-      addCoinDelta(-net.room.bet, `4F 數獨對戰押注（房號 ${net.code}）`);
+      addCoinDelta(-net.room.bet, `數獨對戰押注（房號 ${net.code}）`);
     }
     startBoard({
       mode: 'pvp',
@@ -753,7 +753,7 @@
       const reward = calcSoloReward();
       const isNewRecord = saveBestTime(state.diff, state.elapsedSec);
       const cfg = DIFF_CONFIG[state.diff];
-      addCoinDelta(reward.total, `4F 數獨單機過關（${cfg.label} ${fmtTime(state.elapsedSec)}）`);
+      addCoinDelta(reward.total, `數獨單機過關（${cfg.label} ${fmtTime(state.elapsedSec)}）`);
 
       document.getElementById('resultEmoji').textContent = isNewRecord ? '👑' : '🏆';
       document.getElementById('resultTitle').textContent = isNewRecord ? '新紀錄！試煉過關！' : '試煉過關！';
@@ -780,7 +780,7 @@
     const iWon = winnerId === myId;
     if (iWon) {
       SoundFX.win();
-      addCoinDelta(pot, `4F 數獨對戰勝利全拿（房號 ${net.code}）`);
+      addCoinDelta(pot, `數獨對戰勝利全拿（房號 ${net.code}）`);
     }
     net.betCharged = false;
 
@@ -820,13 +820,17 @@
     document.getElementById('accModalCoins').textContent = String(profile.coins);
     const logsEl = document.getElementById('accLogsList');
     if (logsEl) {
+      const floorNameMap = { '1F': '求生營地', '2F': '拉密島', '3F': '射龍門', '4F': '數獨古島' };
       logsEl.innerHTML = profile.logs.length
-        ? profile.logs.map((l) => `
+        ? profile.logs.map((l) => {
+          const flLabel = floorNameMap[l.floor] || '數獨古島';
+          return `
           <div class="log-item">
-            <span>[${l.floor || '4F'}] ${l.reason} <small style="color:var(--text-muted)">(${l.time || ''})</small></span>
+            <span>[${flLabel}] ${l.reason} <small style="color:var(--text-muted)">(${l.time || ''})</small></span>
             <strong style="color:${l.delta >= 0 ? 'var(--success)' : 'var(--danger)'}">${l.delta >= 0 ? '+' : ''}${l.delta} 🪙</strong>
           </div>
-        `).join('')
+        `;
+        }).join('')
         : '<div style="color:var(--text-muted);font-size:12px;">尚無金幣異動紀錄</div>';
     }
   }
