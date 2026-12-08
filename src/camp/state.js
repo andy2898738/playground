@@ -125,6 +125,7 @@ export class CampStore {
       if (data.type === "TOWER_SESSION_SNAPSHOT") {
         this.isAuthenticated = Boolean(data.isAuthenticated);
         this.playerId = data.playerId || "";
+        this._hasAuthSnapshot = Boolean(data.isAuthenticated && data.playerId);
         this.guestId = data.guestId || "guest";
         if (data.skyMode === "day" || data.skyMode === "night") this.skyMode = data.skyMode;
         const pd = data.playerData || {};
@@ -180,7 +181,9 @@ export class CampStore {
               nickname: this.nickname,
               logs: this.logs.slice(0, 30),
               camp: this.camp,
-              persistCloud: true,
+              fromAuth: Boolean(this._hasAuthSnapshot),
+              expectedPlayerId: this.playerId || "",
+              persistCloud: Boolean(this._hasAuthSnapshot),
               reason
             },
             "*"
@@ -191,7 +194,7 @@ export class CampStore {
   }
 
   exitToLobby() {
-    this.persist("前往空島大廳總覽");
+    if (this._hasAuthSnapshot || !this.isEmbedded) this.persist("前往空島大廳總覽");
     if (this.isEmbedded) {
       window.parent.postMessage({ type: "TOWER_EXIT_GAME", targetFloor: "OVERVIEW" }, "*");
     } else {
@@ -200,7 +203,7 @@ export class CampStore {
   }
 
   flyToFloor(targetFloor) {
-    this.persist(`搭乘飛艇前往 ${targetFloor}`);
+    if (this._hasAuthSnapshot || !this.isEmbedded) this.persist(`搭乘飛艇前往 ${targetFloor}`);
     if (this.isEmbedded) {
       window.parent.postMessage({ type: "TOWER_SWITCH_FLOOR", targetFloor }, "*");
     } else {

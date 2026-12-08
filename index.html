@@ -2810,6 +2810,22 @@
       updateSocialBadgesAndBanner();
     };
 
+    let initialBootRouteDone = false;
+    function runInitialBootRouteOnce() {
+      if (initialBootRouteDone) return;
+      initialBootRouteDone = true;
+      try {
+        const bootParams = new URLSearchParams(window.location.search);
+        const bootFloor = (bootParams.get("floor") || "").toUpperCase();
+        const bootJoin = (bootParams.get("join") || "").trim();
+        if (!bootFloor && !bootJoin) {
+          window.enterFloor("1F");
+        } else if (["1F", "2F", "3F", "4F"].includes(bootFloor)) {
+          window.enterFloor(bootFloor, bootJoin);
+        }
+      } catch (e) {}
+    }
+
     async function initCloudConnection() {
       if (window.__disableTowerCloudSync) {
         isOfflineMode = true;
@@ -2827,8 +2843,10 @@
           stopSocialListeners();
           loadLocalFallback();
         }
+        runInitialBootRouteOnce();
         return;
       }
+      setTimeout(runInitialBootRouteOnce, 2500);
       try {
         const [appMod, authMod, fsMod] = await Promise.all([
           import("https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js"),
@@ -2857,6 +2875,7 @@
             playerId = guestId;
             stopSocialListeners();
             loadLocalFallback();
+            runInitialBootRouteOnce();
           }
         });
       } catch (err) {
@@ -2865,6 +2884,7 @@
         playerId = guestId;
         stopSocialListeners();
         loadLocalFallback();
+        runInitialBootRouteOnce();
       }
     }
 
@@ -2893,6 +2913,7 @@
       if (!isAuthenticated || !db || !fsApi || isOfflineMode) {
         loadLocalFallback();
         pushSessionSnapshotToEmbeddedFrame();
+        runInitialBootRouteOnce();
         return;
       }
 
@@ -2929,6 +2950,7 @@
           renderAll();
           syncPublicPresence(true);
           pushSessionSnapshotToEmbeddedFrame();
+          runInitialBootRouteOnce();
           if (playerData.coins !== prevCoins) {
             bumpCoins();
           }
@@ -4269,6 +4291,9 @@
           }
         } catch (e) {}
       } else if (data.type === "TOWER_CHILD_PROFILE_SYNC") {
+        if (isAuthenticated && (data.fromAuth === false || (data.expectedPlayerId && data.expectedPlayerId !== playerId))) {
+          return;
+        }
         const cloudPatch = {};
         if (Number.isFinite(Number(data.coins))) {
           playerData.coins = Math.max(0, Math.round(Number(data.coins)));
@@ -4750,16 +4775,6 @@
 
     loadLocalFallback();
     initCloudConnection();
-    try {
-      const bootParams = new URLSearchParams(window.location.search);
-      const bootFloor = (bootParams.get("floor") || "").toUpperCase();
-      const bootJoin = (bootParams.get("join") || "").trim();
-      if (!bootFloor && !bootJoin) {
-        window.enterFloor("1F");
-      } else if (["1F", "2F", "3F", "4F"].includes(bootFloor)) {
-        window.enterFloor(bootFloor, bootJoin);
-      }
-    } catch (e) {}
   </script>
   <script src="island-world.bundle.js?v=3" defer></script>
 </body>
