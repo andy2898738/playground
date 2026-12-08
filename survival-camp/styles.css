@@ -76,12 +76,22 @@ html, body {
   background: var(--bg-glass);
   backdrop-filter: blur(10px);
   border: 1px solid var(--border);
+  color: var(--text);
   padding: 6px 12px; border-radius: 12px;
   display: inline-flex; align-items: center; gap: 8px;
   font-size: 13px; font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
 }
+.player-pill:active { transform: scale(0.96); }
 .coin-chip { color: var(--gold); background: rgba(251, 191, 36, 0.14); padding: 2px 8px; border-radius: 999px; }
 .badge { background: var(--accent); color: #fff; font-size: 11px; padding: 1px 6px; border-radius: 999px; }
+.badge-alert { background: #ef4444; }
+@media (max-width: 600px) {
+  .hud-btn { padding: 6px 9px; font-size: 12px; gap: 4px; }
+  .player-pill { padding: 5px 9px; font-size: 12px; gap: 6px; }
+  .hud-btn-label { display: none; }
+}
 
 .control-hint {
   position: fixed;

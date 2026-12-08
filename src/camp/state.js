@@ -138,6 +138,10 @@ export class CampStore {
 
         this._saveLocal();
         this.emit();
+      } else if (data.type === "TOWER_HUB_BADGES") {
+        if (Number.isFinite(Number(data.unreadSocial))) this.unreadSocial = Math.max(0, Number(data.unreadSocial));
+        if (Number.isFinite(Number(data.onlineCount))) this.onlineCount = Math.max(0, Number(data.onlineCount));
+        this.emit();
       }
     });
 
@@ -146,6 +150,16 @@ export class CampStore {
         window.parent.postMessage({ type: "TOWER_REQUEST_SESSION" }, "*");
       } catch (e) {}
     }
+  }
+
+  openHubModal(modal) {
+    if (this.isEmbedded) {
+      try {
+        window.parent.postMessage({ type: "TOWER_OPEN_MODAL", modal }, "*");
+        return;
+      } catch (e) {}
+    }
+    window.location.href = "../index.html";
   }
 
   onChange(fn) {

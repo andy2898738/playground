@@ -36,6 +36,17 @@ function updateTopHud() {
   $("hudName").textContent = store.nickname || "求生冒險者";
   const bagCount = Object.values(store.camp.bag).reduce((a, b) => a + (Number(b) || 0), 0);
   $("hudBagCount").textContent = String(bagCount);
+  const fBadge = $("hudFriendBadge");
+  if (fBadge) {
+    const u = Number(store.unreadSocial || 0);
+    fBadge.textContent = u > 9 ? "9+" : String(u);
+    fBadge.style.display = u > 0 ? "inline-block" : "none";
+  }
+  const rCount = $("hudRadarCount");
+  if (rCount) {
+    const oc = Number(store.onlineCount || 0);
+    rCount.textContent = oc > 0 ? `${oc}人` : "在線";
+  }
 }
 
 function closeFeedPrompt() {
@@ -670,8 +681,7 @@ function openAirshipModal() {
     const routes = [
       { floor: "2F", icon: "🧩", name: "浮空拉密島《線上拉密》", desc: "2～4 人即時拉密牌局 · 好友連線對戰" },
       { floor: "3F", icon: "🐉", name: "龍門競技島《射龍門》", desc: "2～8 人派對彩池 · 撞柱翻倍刺激對決" },
-      { floor: "4F", icon: "🔢", name: "迷霧數獨古島《九宮數獨》", desc: "單機速解最高 650 🪙 · 真人連線賭金全拿" },
-      { floor: "OVERVIEW", icon: "🗺️", name: "空島群島總覽（大廳廣場）", desc: "登入空島通行證、每日簽到、好友名單與商城" }
+      { floor: "4F", icon: "🔢", name: "迷霧數獨古島《九宮數獨》", desc: "單機速解最高 650 🪙 · 真人連線賭金全拿" }
     ];
     body.innerHTML = `
       <div class="panel-tip">選擇搭乘飛艇前往的浮空島嶼：</div>
@@ -682,7 +692,7 @@ function openAirshipModal() {
               <div style="font-weight:800;font-size:14px;">${r.icon} ${r.name}</div>
               <div class="muted" style="font-size:12px;">${r.desc}</div>
             </div>
-            <button type="button" class="btn-primary" data-fly="${r.floor}" style="white-space:nowrap;flex-shrink:0;">${r.floor === "OVERVIEW" ? "前往總覽" : "搭乘飛艇"}</button>
+            <button type="button" class="btn-primary" data-fly="${r.floor}" style="white-space:nowrap;flex-shrink:0;">搭乘飛艇</button>
           </div>
         `).join("")}
       </div>
@@ -691,8 +701,7 @@ function openAirshipModal() {
       btn.onclick = () => {
         const target = btn.getAttribute("data-fly");
         closeModal();
-        if (target === "OVERVIEW") store.exitToLobby();
-        else store.flyToFloor(target);
+        store.flyToFloor(target);
       };
     });
   });
@@ -717,7 +726,9 @@ window.addEventListener("DOMContentLoaded", () => {
 
   updateTopHud();
 
-  $("btnBackLobby").onclick = () => store.exitToLobby();
+  $("btnOpenAccount").onclick = () => store.openHubModal("player");
+  $("btnOpenFriends").onclick = () => store.openHubModal("friends");
+  $("btnOpenRadar").onclick = () => store.openHubModal("radar");
   $("btnOpenBag").onclick = () => openBagModal();
   $("modalClose").onclick = closeModal;
   $("modalBackdrop").addEventListener("click", (e) => { if (e.target === $("modalBackdrop")) closeModal(); });

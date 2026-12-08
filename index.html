@@ -1063,7 +1063,7 @@
       align-items: center;
       justify-content: center;
       padding: 14px;
-      z-index: 90;
+      z-index: 240;
     }
 
     .modal-backdrop.open {
@@ -1813,6 +1813,11 @@
           <button type="button" class="btn-danger" onclick="logoutAccount()">🚪 登出帳號</button>
         </div>
       </div>
+
+      <div style="display:flex;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid rgba(148,163,184,0.2);">
+        <button type="button" class="btn-gold" style="flex:1;" onclick="closeModal('playerModal'); openWalletModal();">🪙 錢包・簽到／救濟</button>
+        <button type="button" class="btn-secondary" style="flex:1;" onclick="closeModal('playerModal'); openShopModal();">🛍️ 名牌商城</button>
+      </div>
     </div>
   </div>
 
@@ -2054,9 +2059,7 @@
 
     const SHOP_ITEMS = [
       { id: "frame_gold", name: "金色榮耀名牌框", price: 150, type: "frame", cssClass: "frame-gold", desc: "讓你的頂部玩家名牌閃耀金光。" },
-      { id: "frame_neon", name: "霓虹電玩名牌框", price: 250, type: "frame", cssClass: "frame-neon", desc: "充滿電玩城氛圍的紫粉霓虹邊框。" },
-      { id: "floor2_gold", name: "黃金符文島碑", price: 200, type: "floor2", desc: "讓符文桌遊島的石碑化為閃耀黃金。" },
-      { id: "festive_tower", name: "漫天祈福天燈特效", price: 300, type: "tower", desc: "讓群島上空飄起漫天祈福天燈。" }
+      { id: "frame_neon", name: "霓虹電玩名牌框", price: 250, type: "frame", cssClass: "frame-neon", desc: "充滿電玩城氛圍的紫粉霓虹邊框。" }
     ];
 
     const TOWER_AUTH_DOMAIN = "tower.arcade";
@@ -2913,6 +2916,16 @@
         dot.textContent = unreadCount > 9 ? "9+" : String(unreadCount);
         dot.classList.toggle("show", isAuthenticated && unreadCount > 0);
       }
+      try {
+        const frame = document.getElementById("gameShellFrame");
+        if (isEmbeddedGameOpen && embeddedFloorId === "1F" && frame && frame.contentWindow) {
+          frame.contentWindow.postMessage({
+            type: "TOWER_HUB_BADGES",
+            unreadSocial: isAuthenticated ? unreadCount : 0,
+            onlineCount: Array.isArray(onlinePlayersCache) ? onlinePlayersCache.length : 0
+          }, "*");
+        }
+      } catch (e) {}
 
       const banner = document.getElementById("globalInviteBanner");
       const dmBanner = document.getElementById("globalDmBanner");
@@ -4482,21 +4495,23 @@
       const data = ev && ev.data;
       if (!data || typeof data !== "object") return;
       if (data.type === "TOWER_EXIT_GAME") {
-        if (data.targetFloor === "OVERVIEW" || embeddedFloorId === "1F") {
-          window.exitEmbeddedGame("1F");
-        } else {
-          window.enterFloor("1F");
-        }
+        window.enterFloor("1F");
       } else if (data.type === "TOWER_SWITCH_FLOOR") {
         const tf = String(data.targetFloor || "").toUpperCase();
         if (tf === "OVERVIEW") {
-          window.exitEmbeddedGame("1F");
+          window.enterFloor("1F");
         } else if (["1F", "2F", "3F", "4F"].includes(tf)) {
           window.enterFloor(tf, data.joinRoomCode || "");
         }
       } else if (data.type === "TOWER_OPEN_AUTH") {
-        window.exitEmbeddedGame("1F");
         window.openPlayerModal();
+      } else if (data.type === "TOWER_OPEN_MODAL") {
+        const m = String(data.modal || "");
+        if (m === "player") window.openPlayerModal();
+        else if (m === "wallet") window.openWalletModal();
+        else if (m === "friends") window.openFriendsModal();
+        else if (m === "radar") window.openOnlineRadarModal();
+        else if (m === "shop") window.openShopModal();
       } else if (data.type === "TOWER_REQUEST_SESSION") {
         try {
           if (ev.source && typeof ev.source.postMessage === "function") {
@@ -4997,6 +5012,5 @@
     loadLocalFallback();
     initCloudConnection();
   </script>
-  <script src="island-world.bundle.js?v=4" defer></script>
 </body>
 </html>
