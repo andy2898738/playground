@@ -2394,61 +2394,68 @@ export class CampWorld {
     lantern.position.set(-0.95, 1.62, -0.62);
     g.add(lantern);
 
-    // 停泊在碼頭旁的 3D 飛艇
+    // 停泊在碼頭旁的 3D 飛艇（與群島大廳同款）
     const airship = new THREE.Group();
-    airship.position.set(1.35, 1.85, -0.15);
+    airship.position.set(1.35, 1.9, -0.15);
     airship.rotation.y = -0.35;
 
+    const envelopeGeo = new THREE.SphereGeometry(0.92, 14, 10);
+    envelopeGeo.scale(1.65, 0.78, 0.92);
     const envelope = new THREE.Mesh(
-      new THREE.SphereGeometry(1.0, 14, 10),
-      stdMat(0xf8fafc, 0.55, 0.08)
+      envelopeGeo,
+      stdMat(0xfef3c7, 0.65, 0.05)
     );
-    envelope.scale.set(1.55, 0.86, 0.86);
     envelope.castShadow = true;
     airship.add(envelope);
 
-    // 飛艇青藍彩帶環
-    const stripe = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.87, 0.87, 0.36, 14),
-      stdMat(0x0ea5e9, 0.45, 0.1)
-    );
-    stripe.rotation.z = Math.PI / 2;
-    stripe.position.x = 0.05;
-    airship.add(stripe);
+    // 兩圈橘金環帶
+    const bandMat = stdMat(0xd97706, 0.45, 0.35);
+    [-0.52, 0.52].forEach((bx) => {
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.06, 6, 14), bandMat);
+      band.rotation.y = Math.PI / 2;
+      band.scale.set(0.92, 0.78, 1);
+      band.position.set(bx, 0, 0);
+      airship.add(band);
+    });
 
-    // 金色尾翼
-    const finMat = stdMat(0xf59e0b, 0.45, 0.15);
-    const topFin = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.45, 0.06), finMat);
-    topFin.position.set(-1.18, 0.55, 0);
-    topFin.rotation.z = 0.32;
-    airship.add(topFin);
+    // 青綠側翼
+    const finMat = stdMat(0x0d9488, 0.6, 0.1);
+    [-1, 1].forEach((side) => {
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.08, 0.64), finMat);
+      fin.position.set(-0.7, 0, side * 0.88);
+      fin.rotation.x = side * 0.18;
+      airship.add(fin);
+    });
 
-    const sideFinL = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.42), finMat);
-    sideFinL.position.set(-1.18, 0, 0.58);
-    airship.add(sideFinL);
-
-    const sideFinR = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.42), finMat);
-    sideFinR.position.set(-1.18, 0, -0.58);
-    airship.add(sideFinR);
-
-    // 吊籃船艙
-    const gondola = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.44, 0.54), darkWoodMat);
-    gondola.position.set(0.05, -1.12, 0);
+    // 深木船艙
+    const gondola = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.44, 0.7), stdMat(0x78350f, 0.82, 0.05));
+    gondola.position.set(0, -1.04, 0);
     gondola.castShadow = true;
     airship.add(gondola);
 
-    for (const [sx, sz] of [[-0.38, -0.2], [0.42, -0.2], [-0.38, 0.2], [0.42, 0.2]]) {
-      const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.55, 5), darkWoodMat);
-      strut.position.set(sx, -0.78, sz);
+    const strutMat = stdMat(0xcbd5e1, 0.5, 0.1);
+    [[-0.44, -0.28], [0.44, -0.28], [-0.44, 0.28], [0.44, 0.28]].forEach(([sx, sz]) => {
+      const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.84, 5), strutMat);
+      strut.position.set(sx, -0.56, sz);
       airship.add(strut);
-    }
+    });
 
-    // 船尾螺旋槳
+    // 船首探照燈
+    const bowLamp = new THREE.Mesh(
+      new THREE.SphereGeometry(0.14, 8, 8),
+      stdMat(0xfef9c3, 0.2, 0.1, { emissive: 0xfbbf24, emissiveIntensity: 2.0 })
+    );
+    bowLamp.position.set(0.82, -0.96, 0);
+    airship.add(bowLamp);
+
+    // 船尾金色螺旋槳
     const propGroup = new THREE.Group();
-    propGroup.position.set(-0.62, -1.1, 0);
-    const bladeA = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.46, 0.08), finMat);
-    const bladeB = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.08, 0.46), finMat);
-    propGroup.add(bladeA, bladeB);
+    propGroup.position.set(-0.82, -1.0, 0);
+    const bladeMat = stdMat(0xfbbf24, 0.3, 0.6);
+    propGroup.add(
+      new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.72, 0.1), bladeMat),
+      new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.1, 0.72), bladeMat)
+    );
     airship.add(propGroup);
 
     g.add(airship);
@@ -2458,7 +2465,6 @@ export class CampWorld {
     this._registerHit(pier, "airship");
     this._registerHit(bollard, "airship");
     this._registerHit(envelope, "airship");
-    this._registerHit(stripe, "airship");
     this._registerHit(gondola, "airship");
     this.islandGroup.add(g);
   }
