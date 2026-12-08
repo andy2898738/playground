@@ -1334,26 +1334,119 @@
       background: #090d16;
     }
 
-    /* 電梯前往過場 */
+    /* Low-Poly 飛艇跨島過場動畫 */
     .elevator-transition {
       position: fixed;
       inset: 0;
-      background: rgba(9, 13, 31, 0.95);
+      background: linear-gradient(170deg, #071021 0%, #0e2240 52%, #16335c 100%);
       color: #fff;
-      display: none;
+      display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 12px;
-      padding: 20px;
+      padding: 24px;
       text-align: center;
-      z-index: 190;
-      font-size: clamp(1.05rem, 2vw, 1.3rem);
-      font-weight: 700;
+      z-index: 230;
+      overflow: hidden;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.28s ease, visibility 0.28s ease;
     }
 
     .elevator-transition.active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .flight-stage {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 340px;
       display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .flight-airship-wrap {
+      position: relative;
+      width: 210px;
+      height: 120px;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .flight-wind {
+      position: absolute;
+      height: 2.5px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(56, 189, 248, 0), rgba(186, 230, 253, 0.75));
+      animation: flightWindStreak 0.9s linear infinite;
+    }
+    .flight-wind.w1 { width: 54px; top: 26px; left: 0; animation-delay: 0s; }
+    .flight-wind.w2 { width: 72px; top: 58px; left: -12px; animation-delay: -0.35s; }
+    .flight-wind.w3 { width: 46px; top: 86px; left: 8px; animation-delay: -0.65s; }
+    @keyframes flightWindStreak {
+      0% { transform: translateX(48px); opacity: 0; }
+      30% { opacity: 0.9; }
+      100% { transform: translateX(-72px); opacity: 0; }
+    }
+
+    .flight-route-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #7dd3fc;
+      font-size: 0.78rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .flight-dest-title {
+      font-size: clamp(1.2rem, 3vw, 1.5rem);
+      font-weight: 900;
+      letter-spacing: 1px;
+      background: linear-gradient(135deg, #f8fafc 25%, #38bdf8 70%, #fbbf24 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 4px;
+    }
+
+    .flight-sub {
+      font-size: 0.84rem;
+      color: #94a3b8;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+
+    .flight-progress-track {
+      width: 100%;
+      max-width: 260px;
+      height: 10px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+      overflow: hidden;
+      padding: 1.5px;
+    }
+
+    .flight-progress-fill {
+      height: 100%;
+      width: 18%;
+      background: linear-gradient(90deg, #0284c7, #38bdf8, #fbbf24);
+      background-size: 200% 100%;
+      clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%);
+      animation: bootShimmer 1.1s linear infinite;
+      transition: width 0.32s ease-out;
     }
 
     .tower-toast {
@@ -1746,9 +1839,68 @@
     </aside>
   </main>
 
-  <div id="elevatorOverlay" class="elevator-transition">
-    <div>⛵ 飛空艇前往 <span id="targetFloorLabel">拉密島</span> 中...</div>
-    <div style="font-size: 0.9rem; color: #94a3b8;">正在穿越雲海、準備登島</div>
+  <div id="elevatorOverlay" class="elevator-transition" aria-live="polite">
+    <svg class="boot-poly-cloud c1" viewBox="0 0 140 50" shape-rendering="geometricPrecision">
+      <polygon points="8,40 24,24 42,30 28,40" fill="#e2e8f0" />
+      <polygon points="24,24 48,10 62,22 42,30" fill="#f8fafc" />
+      <polygon points="48,10 78,6 88,20 62,22" fill="#ffffff" />
+      <polygon points="84,34 132,40 28,40" fill="#cbd5e1" />
+    </svg>
+    <svg class="boot-poly-cloud c2" viewBox="0 0 140 50" shape-rendering="geometricPrecision">
+      <polygon points="10,40 30,20 52,26 34,40" fill="#cbd5e1" />
+      <polygon points="30,20 62,8 78,22 52,26" fill="#f1f5f9" />
+      <polygon points="62,8 96,12 104,26 78,22" fill="#f8fafc" />
+      <polygon points="52,26 78,22 92,36 34,40" fill="#94a3b8" />
+    </svg>
+    <div class="flight-stage">
+      <div class="flight-airship-wrap">
+        <span class="flight-wind w1"></span>
+        <span class="flight-wind w2"></span>
+        <span class="flight-wind w3"></span>
+        <svg class="boot-lp-airship" style="position:relative;left:auto;top:auto;width:176px;height:114px;" viewBox="0 0 340 220" fill="none" shape-rendering="geometricPrecision">
+          <polygon points="62,74 96,44 128,36 104,64" fill="#fffbeb" />
+          <polygon points="128,36 170,28 156,56 104,64" fill="#ffffff" />
+          <polygon points="170,28 214,32 204,58 156,56" fill="#fffbeb" />
+          <polygon points="214,32 252,44 242,66 204,58" fill="#fef9c3" />
+          <polygon points="252,44 286,68 272,78 242,66" fill="#fef3c7" />
+          <polygon points="48,90 62,74 104,64 82,88" fill="#fef9c3" />
+          <polygon points="104,64 156,56 146,84 82,88" fill="#fef3c7" />
+          <polygon points="156,56 204,58 198,86 146,84" fill="#fef9c3" />
+          <polygon points="204,58 242,66 238,90 198,86" fill="#fef3c7" />
+          <polygon points="242,66 272,78 298,86 268,94 238,90" fill="#fde68a" />
+          <polygon points="48,90 82,88 94,112 64,108" fill="#fde68a" />
+          <polygon points="82,88 146,84 138,116 94,112" fill="#fef3c7" />
+          <polygon points="146,84 198,86 192,118 138,116" fill="#fde68a" />
+          <polygon points="198,86 238,90 232,114 192,118" fill="#fcd34d" />
+          <polygon points="238,90 268,94 298,86 274,108 232,114" fill="#f59e0b" opacity="0.72" />
+          <polygon points="116,38 128,36 118,64 106,64" fill="#fbbf24" />
+          <polygon points="106,64 118,64 110,92 98,90" fill="#f59e0b" />
+          <polygon points="98,90 110,92 106,118 94,115" fill="#d97706" />
+          <polygon points="222,34 234,38 228,66 216,62" fill="#f59e0b" />
+          <polygon points="216,62 228,66 222,92 210,90" fill="#d97706" />
+          <polygon points="210,90 222,92 216,116 204,114" fill="#b45309" />
+          <polygon points="74,88 108,82 122,94 90,100" fill="#2dd4bf" />
+          <polygon points="48,104 74,88 90,100 66,110" fill="#14b8a6" />
+          <polygon points="90,100 122,94 106,114 66,110" fill="#0d9488" />
+          <line x1="128" y1="126" x2="136" y2="152" stroke="#e2e8f0" stroke-width="2.6" />
+          <line x1="208" y1="126" x2="200" y2="152" stroke="#e2e8f0" stroke-width="2.6" />
+          <polygon points="122,152 172,150 224,152 232,164 116,164" fill="#b45309" />
+          <polygon points="116,164 172,162 164,178 124,176" fill="#92400e" />
+          <polygon points="172,162 232,164 216,180 164,178" fill="#78350f" />
+          <polygon points="142,157 152,157 152,165 142,165" fill="#fde047" />
+          <polygon points="168,157 178,157 178,165 168,165" fill="#fde047" />
+          <polygon points="194,157 204,157 204,165 194,165" fill="#fde047" />
+          <polygon points="230,157 244,164 230,171" fill="#fef9c3" />
+          <polygon class="boot-prop-spin" style="transform-origin:100px 165px" points="96,142 104,142 100,165 104,188 96,188 100,165" fill="#fbbf24" />
+        </svg>
+      </div>
+      <div id="flightRoutePill" class="flight-route-pill">🎈 飛艇航行中</div>
+      <div id="targetFloorLabel" class="flight-dest-title">符文桌遊島《拉密》</div>
+      <div id="flightSubLabel" class="flight-sub">正在穿越雲海、準備登島…</div>
+      <div class="flight-progress-track">
+        <div id="flightProgressFill" class="flight-progress-fill"></div>
+      </div>
+    </div>
   </div>
 
   <div id="islandConfirmModal" class="island-confirm" role="dialog" aria-modal="true">
@@ -3290,8 +3442,28 @@
       renderInspector();
 
       const overlay = document.getElementById("elevatorOverlay");
+      const routePill = document.getElementById("flightRoutePill");
+      const subLabel = document.getElementById("flightSubLabel");
+      const progFill = document.getElementById("flightProgressFill");
+      const prevName = getIslandDisplayName(embeddedFloorId || currentFloorId || "1F");
+      const nextName = floor.name;
+      if (routePill) {
+        routePill.textContent = prevName !== nextName ? `🎈 ${prevName} ➔ ${nextName}` : `🎈 航向 ${floor.zone || nextName}`;
+      }
       document.getElementById("targetFloorLabel").textContent = floor.island || floor.name;
-      overlay.classList.add("active");
+      if (subLabel) {
+        subLabel.textContent = floor.id === "1F" ? "飛艇返航營地碼頭，準備靠岸…" : "正在穿越雲海、準備登島…";
+      }
+      if (progFill) progFill.style.width = "18%";
+
+      const showFlightOverlay = bootLoaderFinished && overlay;
+      const mySeq = (window.__flightSeq = (window.__flightSeq || 0) + 1);
+      if (showFlightOverlay) {
+        overlay.classList.add("active");
+        requestAnimationFrame(() => {
+          if (window.__flightSeq === mySeq && progFill) progFill.style.width = "76%";
+        });
+      }
 
       const targetUrl = new URL(floor.url, window.location.href);
       targetUrl.searchParams.set("floor", floor.id);
@@ -3304,9 +3476,9 @@
 
       if (typeof window.__onPreviewEnterFloor === "function") {
         setTimeout(() => {
-          overlay.classList.remove("active");
+          if (overlay) overlay.classList.remove("active");
           window.__onPreviewEnterFloor(floor, targetUrl.toString(), cleanJoin);
-        }, 650);
+        }, 850);
         return;
       }
 
@@ -3317,7 +3489,34 @@
         isEmbeddedGameOpen = true;
         embeddedFloorId = floor.id;
         updateSocialBadgesAndBanner();
+
+        let minElapsed = !showFlightOverlay;
+        let frameLoaded = false;
+        const tryFinishFlight = () => {
+          if (window.__flightSeq !== mySeq) return;
+          if (!minElapsed || !frameLoaded) return;
+          if (progFill) progFill.style.width = "100%";
+          setTimeout(() => {
+            if (window.__flightSeq !== mySeq) return;
+            if (overlay) overlay.classList.remove("active");
+            try { frame.focus(); } catch (e) {}
+          }, showFlightOverlay ? 180 : 0);
+        };
+
+        if (showFlightOverlay) {
+          setTimeout(() => {
+            minElapsed = true;
+            tryFinishFlight();
+          }, 850);
+          setTimeout(() => {
+            frameLoaded = true;
+            minElapsed = true;
+            tryFinishFlight();
+          }, 5500);
+        }
+
         frame.onload = () => {
+          frameLoaded = true;
           try {
             if (isEmbeddedGameOpen && frame.contentWindow) {
               frame.contentWindow.postMessage({
@@ -3332,13 +3531,10 @@
             }
           } catch (e) {}
           finishBootLoader();
+          tryFinishFlight();
         };
         frame.src = targetUrl.toString();
         shell.classList.add("active");
-        setTimeout(() => {
-          overlay.classList.remove("active");
-          try { frame.focus(); } catch (e) {}
-        }, 650);
         return;
       }
 
