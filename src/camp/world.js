@@ -737,8 +737,8 @@ export class CampWorld {
     this.airshipDockMeta = { x: dockCX, z: dockCZ, ang: dockAng };
     const az = ZONES.find((z) => z.id === "airship");
     if (az) {
-      az.pos.set(dockCX + Math.cos(dockAng) * 2.2, 0.2, dockCZ + Math.sin(dockAng) * 2.2);
-      az.labelY = 4.5;
+      az.pos.set(dockCX + Math.cos(dockAng) * 3.5, 0.2, dockCZ + Math.sin(dockAng) * 3.5);
+      az.labelY = 8.8;
     }
 
     // 安全平坦區遮罩（確保所有互動設施、步道、水池與樹木底座維持水平 y=0，僅開闊草地柔和起伏）
@@ -2419,8 +2419,8 @@ export class CampWorld {
     g.add(lantern);
 
     // 銜接碼頭與飛艇船艙的登艇棧橋
-    const gangway = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.14, 1.15), woodMat);
-    gangway.position.set(4.15, 0.28, 0);
+    const gangway = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.16, 1.35), woodMat);
+    gangway.position.set(4.55, 0.34, 0);
     gangway.rotation.z = 0.08;
     gangway.castShadow = true;
     g.add(gangway);
@@ -2428,17 +2428,17 @@ export class CampWorld {
     // 繫留繩索（碼頭前端繫留柱 -> 飛艇船艙）
     const ropeMat = stdMat(0xe2e8f0, 0.8, 0.05);
     for (const pz of [-0.95, 0.95]) {
-      const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.8, 5), ropeMat);
+      const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 3.2, 5), ropeMat);
       rope.rotation.z = Math.PI / 2 - 0.14;
-      rope.position.set(4.3, 0.72, pz * 0.82);
+      rope.position.set(4.65, 0.82, pz * 0.86);
       g.add(rope);
     }
 
-    // 停泊在空島旁、與碼頭緊密銜接的巨型 3D 飛艇（與群島大廳同款，放大 2.4 倍）
+    // 停泊在空島旁、與碼頭緊密銜接的巨型 3D 飛艇（與群島大廳同款，放大 4.7 倍）
     const airship = new THREE.Group();
-    airship.position.set(6.4, 2.6, 0);
+    airship.position.set(7.6, 5.1, 0);
     airship.rotation.y = Math.PI / 2 - 0.18;
-    airship.scale.setScalar(2.35);
+    airship.scale.setScalar(4.7);
 
     const envelopeGeo = new THREE.SphereGeometry(0.92, 14, 10);
     envelopeGeo.scale(1.65, 0.78, 0.92);
@@ -2501,7 +2501,7 @@ export class CampWorld {
 
     g.add(airship);
     this.airshipMesh = airship;
-    this.airshipBaseY = 2.6;
+    this.airshipBaseY = 5.1;
     this.airshipProp = propGroup;
 
     this._registerHit(pier, "airship");
