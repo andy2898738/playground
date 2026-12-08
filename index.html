@@ -1483,9 +1483,175 @@
     .island-confirm-btns button { flex: 1; padding: 10px; border-radius: 12px; border: 0; font-size: 1rem; font-weight: 900; cursor: pointer; }
     .island-confirm-yes { background: #fbbf24; color: #1e1b0b; }
     .island-confirm-no { background: #334155; color: #e2e8f0; }
+
+    /* Low-Poly 開局讀取覆蓋動畫 */
+    .boot-loader {
+      position: fixed; inset: 0; z-index: 99999;
+      background: linear-gradient(170deg, #071021 0%, #0e2240 52%, #16335c 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 24px; overflow: hidden;
+      transition: opacity 0.5s ease, visibility 0.5s ease;
+    }
+    .boot-loader.done { opacity: 0; visibility: hidden; pointer-events: none; }
+    .boot-poly-sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0.45; }
+    .boot-poly-cloud { position: absolute; pointer-events: none; opacity: 0.25; animation: bootPolyDrift 9s linear infinite; }
+    .boot-poly-cloud.c1 { width: 120px; top: 18%; animation-duration: 8.5s; }
+    .boot-poly-cloud.c2 { width: 90px; top: 34%; animation-duration: 6.8s; animation-delay: -3s; }
+    .boot-poly-cloud.c3 { width: 140px; top: 68%; animation-duration: 10.5s; animation-delay: -5.5s; }
+    @keyframes bootPolyDrift { 0% { transform: translateX(110vw); } 100% { transform: translateX(-160px); } }
+    .boot-stage { position: relative; z-index: 2; width: 100%; max-width: 340px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+    .boot-scene-wrap { position: relative; width: 230px; height: 156px; margin-bottom: 10px; }
+    .boot-lp-airship { position: absolute; left: 16px; top: 4px; width: 148px; height: 100px; animation: bootAirshipBob 2.4s ease-in-out infinite; filter: drop-shadow(0 12px 14px rgba(2, 6, 23, 0.45)); }
+    .boot-lp-island { position: absolute; right: 6px; bottom: 0; width: 96px; height: 84px; animation: bootIslandBob 3.2s ease-in-out infinite; filter: drop-shadow(0 10px 14px rgba(2, 6, 23, 0.5)); }
+    @keyframes bootAirshipBob { 0%, 100% { transform: translateY(0px) rotate(-1.5deg); } 50% { transform: translateY(-9px) rotate(1.5deg); } }
+    @keyframes bootIslandBob { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-5px); } }
+    .boot-prop-spin { animation: bootPropSpin 0.2s linear infinite; }
+    @keyframes bootPropSpin { 0% { transform: scaleY(1); } 50% { transform: scaleY(0.18); } 100% { transform: scaleY(1); } }
+    .boot-title { font-size: 26px; font-weight: 900; letter-spacing: 3px; background: linear-gradient(135deg, #f8fafc 20%, #38bdf8 65%, #fbbf24 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin: 0 0 4px; }
+    .boot-sub { font-size: 12.5px; font-weight: 700; color: #94a3b8; margin: 0 0 20px; letter-spacing: 1px; }
+    .boot-progress-box { width: 100%; }
+    .boot-progress-meta { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 8px; }
+    .boot-progress-status { color: #e2e8f0; }
+    .boot-progress-pct { color: #38bdf8; font-weight: 900; font-variant-numeric: tabular-nums; }
+    .boot-progress-track { width: 100%; height: 14px; background: rgba(15, 23, 42, 0.9); border: 1.5px solid rgba(56, 189, 248, 0.45); clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); overflow: hidden; padding: 2px; }
+    .boot-progress-fill { height: 100%; width: 12%; background: linear-gradient(90deg, #0284c7, #38bdf8, #fbbf24); background-size: 200% 100%; clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); animation: bootShimmer 1.3s linear infinite; transition: width 0.2s ease-out; }
+    @keyframes bootShimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+    .boot-tip { margin-top: 16px; font-size: 11.5px; color: #64748b; font-weight: 600; }
   </style>
 </head>
 <body>
+  <!-- Low-Poly 開局飛艇讀取畫面 -->
+  <div id="towerBootLoader" class="boot-loader">
+    <svg class="boot-poly-sky" viewBox="0 0 400 800" preserveAspectRatio="none" shape-rendering="geometricPrecision">
+      <polygon points="0,0 130,0 70,120" fill="#0d2342" />
+      <polygon points="130,0 260,0 185,110" fill="#122e54" />
+      <polygon points="260,0 400,0 320,130" fill="#0f284a" />
+      <polygon points="130,0 185,110 70,120" fill="#10294c" />
+      <polygon points="260,0 320,130 185,110" fill="#153561" />
+      <polygon points="0,0 70,120 0,240" fill="#091a33" />
+      <polygon points="400,0 400,220 320,130" fill="#0c203d" />
+      <polygon points="0,560 95,620 0,720" fill="#091a33" />
+      <polygon points="95,620 210,700 110,800 0,720" fill="#0b203d" />
+      <polygon points="400,520 400,680 280,620" fill="#0e2647" />
+      <polygon points="280,620 400,680 310,800 210,700" fill="#0a1c36" />
+    </svg>
+    <svg class="boot-poly-cloud c1" viewBox="0 0 140 50" shape-rendering="geometricPrecision">
+      <polygon points="8,40 24,24 42,30 28,40" fill="#e2e8f0" />
+      <polygon points="24,24 48,10 62,22 42,30" fill="#f8fafc" />
+      <polygon points="48,10 78,6 88,20 62,22" fill="#ffffff" />
+      <polygon points="78,6 108,16 98,28 88,20" fill="#f1f5f9" />
+      <polygon points="42,30 62,22 84,34 28,40" fill="#cbd5e1" />
+      <polygon points="84,34 132,40 28,40" fill="#cbd5e1" />
+    </svg>
+    <svg class="boot-poly-cloud c2" viewBox="0 0 140 50" shape-rendering="geometricPrecision">
+      <polygon points="10,40 30,20 52,26 34,40" fill="#cbd5e1" />
+      <polygon points="30,20 62,8 78,22 52,26" fill="#f1f5f9" />
+      <polygon points="62,8 96,12 104,26 78,22" fill="#f8fafc" />
+      <polygon points="52,26 78,22 92,36 34,40" fill="#94a3b8" />
+    </svg>
+    <svg class="boot-poly-cloud c3" viewBox="0 0 140 50" shape-rendering="geometricPrecision">
+      <polygon points="8,40 24,24 42,30 28,40" fill="#e2e8f0" />
+      <polygon points="24,24 48,10 62,22 42,30" fill="#f8fafc" />
+      <polygon points="48,10 78,6 88,20 62,22" fill="#ffffff" />
+      <polygon points="84,34 132,40 28,40" fill="#cbd5e1" />
+    </svg>
+    <div class="boot-stage">
+      <div class="boot-scene-wrap">
+        <svg class="boot-lp-airship" viewBox="0 0 340 220" fill="none" shape-rendering="geometricPrecision">
+          <polygon points="16,156 26,144 38,150 32,164" fill="#f8fafc" opacity="0.5" />
+          <polygon points="44,160 56,148 68,154 60,168" fill="#ffffff" opacity="0.72" />
+          <polygon points="62,74 96,44 128,36 104,64" fill="#fffbeb" />
+          <polygon points="128,36 170,28 156,56 104,64" fill="#ffffff" />
+          <polygon points="170,28 214,32 204,58 156,56" fill="#fffbeb" />
+          <polygon points="214,32 252,44 242,66 204,58" fill="#fef9c3" />
+          <polygon points="252,44 286,68 272,78 242,66" fill="#fef3c7" />
+          <polygon points="48,90 62,74 104,64 82,88" fill="#fef9c3" />
+          <polygon points="104,64 156,56 146,84 82,88" fill="#fef3c7" />
+          <polygon points="156,56 204,58 198,86 146,84" fill="#fef9c3" />
+          <polygon points="204,58 242,66 238,90 198,86" fill="#fef3c7" />
+          <polygon points="242,66 272,78 298,86 268,94 238,90" fill="#fde68a" />
+          <polygon points="48,90 82,88 94,112 64,108" fill="#fde68a" />
+          <polygon points="82,88 146,84 138,116 94,112" fill="#fef3c7" />
+          <polygon points="146,84 198,86 192,118 138,116" fill="#fde68a" />
+          <polygon points="198,86 238,90 232,114 192,118" fill="#fcd34d" />
+          <polygon points="238,90 268,94 298,86 274,108 232,114" fill="#f59e0b" opacity="0.72" />
+          <polygon points="64,108 94,112 114,128 84,122" fill="#f59e0b" opacity="0.55" />
+          <polygon points="94,112 138,116 148,132 114,128" fill="#d97706" opacity="0.55" />
+          <polygon points="138,116 192,118 188,134 148,132" fill="#b45309" opacity="0.5" />
+          <polygon points="192,118 232,114 222,128 188,134" fill="#b45309" opacity="0.6" />
+          <polygon points="232,114 274,108 248,124 222,128" fill="#92400e" opacity="0.55" />
+          <polygon points="286,68 308,82 298,86 272,78" fill="#fbbf24" />
+          <polygon points="298,86 308,82 292,98 274,108" fill="#d97706" />
+          <polygon points="116,38 128,36 118,64 106,64" fill="#fbbf24" />
+          <polygon points="106,64 118,64 110,92 98,90" fill="#f59e0b" />
+          <polygon points="98,90 110,92 106,118 94,115" fill="#d97706" />
+          <polygon points="94,115 106,118 112,129 102,126" fill="#b45309" />
+          <polygon points="222,34 234,38 228,66 216,62" fill="#f59e0b" />
+          <polygon points="216,62 228,66 222,92 210,90" fill="#d97706" />
+          <polygon points="210,90 222,92 216,116 204,114" fill="#b45309" />
+          <polygon points="204,114 216,116 210,128 200,126" fill="#92400e" />
+          <polygon points="74,88 108,82 122,94 90,100" fill="#2dd4bf" />
+          <polygon points="48,104 74,88 90,100 66,110" fill="#14b8a6" />
+          <polygon points="90,100 122,94 106,114 66,110" fill="#0d9488" />
+          <polygon points="48,104 66,110 106,114 96,120 44,110" fill="#0f766e" />
+          <line x1="128" y1="126" x2="136" y2="152" stroke="#e2e8f0" stroke-width="2.6" />
+          <line x1="208" y1="126" x2="200" y2="152" stroke="#e2e8f0" stroke-width="2.6" />
+          <line x1="152" y1="130" x2="156" y2="152" stroke="#cbd5e1" stroke-width="2" />
+          <line x1="186" y1="130" x2="182" y2="152" stroke="#cbd5e1" stroke-width="2" />
+          <polygon points="122,152 172,150 224,152 232,164 116,164" fill="#b45309" />
+          <polygon points="116,164 172,162 164,178 124,176" fill="#92400e" />
+          <polygon points="172,162 232,164 216,180 164,178" fill="#78350f" />
+          <polygon points="124,176 164,178 216,180 198,188 138,186" fill="#451a03" />
+          <polygon points="142,157 152,157 152,165 142,165" fill="#fde047" />
+          <polygon points="168,157 178,157 178,165 168,165" fill="#fde047" />
+          <polygon points="194,157 204,157 204,165 194,165" fill="#fde047" />
+          <circle cx="236" cy="164" r="11" fill="#fbbf24" opacity="0.38" />
+          <polygon points="230,157 244,164 230,171" fill="#fef9c3" />
+          <polygon points="104,160 116,160 116,170 104,170" fill="#78350f" />
+          <polygon class="boot-prop-spin" style="transform-origin:100px 165px" points="96,142 104,142 100,165 104,188 96,188 100,165" fill="#fbbf24" />
+        </svg>
+        <svg class="boot-lp-island" viewBox="0 0 200 180" fill="none" shape-rendering="geometricPrecision">
+          <polygon points="20,68 62,50 100,44 76,70" fill="#57b370" />
+          <polygon points="100,44 146,50 180,66 132,68" fill="#4da365" />
+          <polygon points="76,70 100,44 132,68 102,78" fill="#65c47f" />
+          <polygon points="20,68 76,70 48,84" fill="#3d7c54" />
+          <polygon points="76,70 102,78 72,88 48,84" fill="#346e49" />
+          <polygon points="102,78 132,68 152,84 114,88" fill="#2f6644" />
+          <polygon points="132,68 180,66 152,84" fill="#265437" />
+          <polygon points="72,62 98,24 108,60" fill="#fb923c" />
+          <polygon points="98,24 126,58 108,60" fill="#ea580c" />
+          <polygon points="90,61 98,38 104,60" fill="#431407" />
+          <polygon points="98,24 102,14 112,20 98,22" fill="#fbbf24" />
+          <polygon points="136,58 148,30 158,56" fill="#15803d" />
+          <polygon points="148,30 162,54 158,56" fill="#166534" />
+          <polygon points="24,72 48,84 56,118 36,104" fill="#64748b" />
+          <polygon points="48,84 72,88 80,126 56,118" fill="#4b5868" />
+          <polygon points="72,88 114,88 106,138 80,126" fill="#475569" />
+          <polygon points="114,88 152,84 142,120 106,138" fill="#334155" />
+          <polygon points="152,84 176,70 162,104 142,120" fill="#1e293b" />
+          <polygon points="56,118 80,126 88,148 70,136" fill="#334155" />
+          <polygon points="80,126 106,138 100,154 88,148" fill="#1e293b" />
+          <polygon points="106,138 142,120 122,144 100,154" fill="#0f172a" />
+          <polygon points="88,148 100,144 98,176" fill="#5eead4" />
+          <polygon points="100,144 110,148 98,176" fill="#2dd4bf" />
+          <polygon points="110,148 114,154 98,176" fill="#0284c7" />
+        </svg>
+      </div>
+      <h1 class="boot-title">鬼島求生</h1>
+      <p class="boot-sub">浮空群島冒險即將啟航</p>
+      <div class="boot-progress-box">
+        <div class="boot-progress-meta">
+          <span id="bootStatusTxt" class="boot-progress-status">⚓ 檢查空島通行證…</span>
+          <span id="bootPctTxt" class="boot-progress-pct">12%</span>
+        </div>
+        <div class="boot-progress-track">
+          <div id="bootProgressFill" class="boot-progress-fill"></div>
+        </div>
+      </div>
+      <div class="boot-tip">💡 提示：點擊 1F 飛艇碼頭可隨時飛往拉密、射龍門與數獨島</div>
+    </div>
+  </div>
+
   <div class="sky-backdrop" aria-hidden="true">
     <div class="sky-stars"></div>
     <div class="sky-clouds"></div>
@@ -2810,10 +2976,48 @@
       updateSocialBadgesAndBanner();
     };
 
+    let bootPct = 12;
+    let bootTargetPct = 38;
+    let bootLoaderFinished = false;
+    function setBootProgress(pct, statusText) {
+      if (bootLoaderFinished) return;
+      bootTargetPct = Math.max(bootTargetPct, Math.min(100, pct));
+      const statusEl = document.getElementById("bootStatusTxt");
+      if (statusEl && statusText) statusEl.textContent = statusText;
+    }
+    function finishBootLoader() {
+      if (bootLoaderFinished) return;
+      bootLoaderFinished = true;
+      bootPct = 100;
+      bootTargetPct = 100;
+      const fill = document.getElementById("bootProgressFill");
+      const pctEl = document.getElementById("bootPctTxt");
+      const statusEl = document.getElementById("bootStatusTxt");
+      const loader = document.getElementById("towerBootLoader");
+      if (fill) fill.style.width = "100%";
+      if (pctEl) pctEl.textContent = "100%";
+      if (statusEl) statusEl.textContent = "🎈 飛艇即將靠岸，準備登島！";
+      if (loader) {
+        setTimeout(() => loader.classList.add("done"), 260);
+      }
+    }
+    const bootTickTimer = setInterval(() => {
+      if (bootLoaderFinished) { clearInterval(bootTickTimer); return; }
+      if (bootPct < bootTargetPct) {
+        bootPct = Math.min(bootTargetPct, bootPct + (bootTargetPct - bootPct > 15 ? 3 : 1));
+        const fill = document.getElementById("bootProgressFill");
+        const pctEl = document.getElementById("bootPctTxt");
+        if (fill) fill.style.width = bootPct + "%";
+        if (pctEl) pctEl.textContent = bootPct + "%";
+      }
+    }, 55);
+    setTimeout(finishBootLoader, 6500);
+
     let initialBootRouteDone = false;
     function runInitialBootRouteOnce() {
       if (initialBootRouteDone) return;
       initialBootRouteDone = true;
+      setBootProgress(72, "🏕️ 載入 1F 求生營地與飛艇碼頭…");
       try {
         const bootParams = new URLSearchParams(window.location.search);
         const bootFloor = (bootParams.get("floor") || "").toUpperCase();
@@ -2821,9 +3025,14 @@
         if (!bootFloor && !bootJoin) {
           window.enterFloor("1F");
         } else if (["1F", "2F", "3F", "4F"].includes(bootFloor)) {
+          if (bootFloor !== "1F") setBootProgress(72, `🎈 飛艇正前往 ${bootFloor}…`);
           window.enterFloor(bootFloor, bootJoin);
+        } else {
+          finishBootLoader();
         }
-      } catch (e) {}
+      } catch (e) {
+        finishBootLoader();
+      }
     }
 
     async function initCloudConnection() {
@@ -3094,10 +3303,12 @@
                 playerId,
                 guestId,
                 isOfflineMode,
+                skyMode: document.body.classList.contains("day-mode") ? "day" : "night",
                 playerData
               }, "*");
             }
           } catch (e) {}
+          finishBootLoader();
         };
         frame.src = targetUrl.toString();
         shell.classList.add("active");
