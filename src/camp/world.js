@@ -730,7 +730,7 @@ export class CampWorld {
     const pondCX = Math.cos(pondAng) * pondCenterR;
     const pondCZ = Math.sin(pondAng) * pondCenterR;
 
-    const dockAng = -0.18;
+    const dockAng = -2.10;
     const dockEdgeR = ISLAND_R * islandScale(dockAng);
     const dockCX = Math.cos(dockAng) * dockEdgeR;
     const dockCZ = Math.sin(dockAng) * dockEdgeR;
@@ -976,7 +976,8 @@ export class CampWorld {
       [-3.3, -2.4], [-2.1, -0.6], [-1.2, 1.0], [-0.4, 2.3],
       [0.9, 0.4], [1.7, -0.8],
       [-2.3, 2.6], [-3.2, 3.0],
-      [2.1, 2.7], [3.5, 3.2]
+      [2.1, 2.7], [3.5, 3.2],
+      [-6.0, -7.2], [-6.8, -9.2], [-7.6, -11.4], [-8.4, -13.6]
     ];
     const secondPasturePathPts = [
       [1.3, 4.1], [2.0, 4.9], [2.45, 5.8], [2.85, 6.7]
@@ -2369,7 +2370,7 @@ export class CampWorld {
   }
 
   _buildAirshipDockZone() {
-    const meta = this.airshipDockMeta || { x: 16.7, z: -3.0, ang: -0.18 };
+    const meta = this.airshipDockMeta || { x: -9.24, z: -15.81, ang: -2.10 };
     const g = new THREE.Group();
     g.position.set(meta.x, 0, meta.z);
     g.rotation.y = -meta.ang;
