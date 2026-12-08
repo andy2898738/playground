@@ -2156,6 +2156,10 @@ export class CampWorld {
     this.secondPastureNurseryGroup.visible = false;
     this.secondPastureGroup.add(this.secondPastureNurseryGroup);
 
+    this.secondPastureEggsGroup = new THREE.Group();
+    this.secondPastureEggsGroup.position.set(-1.05, 0.2, -0.85);
+    this.secondPastureGroup.add(this.secondPastureEggsGroup);
+
     this.secondPastureAnimalsGroup = new THREE.Group();
     this.secondPastureGroup.add(this.secondPastureAnimalsGroup);
     this._secondPastureTier = -1;
@@ -2737,18 +2741,6 @@ export class CampWorld {
       pm.cropHolder.add(plant);
     });
 
-    while (this.eggsGroup.children.length) this.eggsGroup.remove(this.eggsGroup.children[0]);
-    camp.incubators.forEach((egg, i) => {
-      const a = ANIMALS[egg.animalId];
-      const prog = this.store.getEggProgress(egg, now);
-      const mesh = new THREE.Mesh(new THREE.DodecahedronGeometry(0.18, 0), stdMat(prog.ready ? 0xfbbf24 : a.bodyColor, 0.5));
-      mesh.scale.set(0.85, 1.2, 0.85);
-      const ang = (i / Math.max(1, camp.incubators.length)) * Math.PI * 2;
-      mesh.position.set(Math.cos(ang) * 0.24, 0.18, Math.sin(ang) * 0.24);
-      mesh.userData.wobble = prog.ready ? 6 : 1.5;
-      this.eggsGroup.add(mesh);
-    });
-
     const pastureTier = this.store.hasUpgrade("pen_9") ? 2 : this.store.hasUpgrade("pen_6") ? 1 : 0;
     this._applyPastureTier(pastureTier);
     if (this.pastureUpgradeGroup) this.pastureUpgradeGroup.visible = pastureTier >= 1;
@@ -2760,6 +2752,51 @@ export class CampWorld {
     if (this.secondPasturePathGroup) this.secondPasturePathGroup.visible = hasSecondPen;
     if (this.secondPastureUpgradeGroup) this.secondPastureUpgradeGroup.visible = secondPastureTier >= 1;
     if (this.secondPastureNurseryGroup) this.secondPastureNurseryGroup.visible = this.store.hasNursery2();
+
+    while (this.eggsGroup.children.length) this.eggsGroup.remove(this.eggsGroup.children[0]);
+    if (this.secondPastureEggsGroup) {
+      while (this.secondPastureEggsGroup.children.length) this.secondPastureEggsGroup.remove(this.secondPastureEggsGroup.children[0]);
+    }
+    const eggsPen1 = [];
+    const eggsPen2 = [];
+    camp.incubators.forEach((egg) => {
+      if (hasSecondPen && this.secondPastureEggsGroup && egg.pen === 2) eggsPen2.push(egg);
+      else eggsPen1.push(egg);
+    });
+    const renderEggGroup = (eggs, targetGroup) => {
+      const n = eggs.length;
+      eggs.forEach((egg, i) => {
+        const a = ANIMALS[egg.animalId];
+        const prog = this.store.getEggProgress(egg, now);
+        const mesh = new THREE.Mesh(new THREE.DodecahedronGeometry(0.16, 0), stdMat(prog.ready ? 0xfbbf24 : a.bodyColor, 0.5));
+        mesh.scale.set(0.85, 1.2, 0.85);
+        let ex = 0;
+        let ez = 0;
+        if (n === 1) {
+          ex = 0; ez = 0;
+        } else if (n <= 5) {
+          const ang = (i / n) * Math.PI * 2;
+          ex = Math.cos(ang) * 0.25;
+          ez = Math.sin(ang) * 0.25;
+        } else if (i === 0) {
+          ex = 0; ez = 0;
+        } else if (i <= 4) {
+          const ang = ((i - 1) / Math.min(4, n - 1)) * Math.PI * 2;
+          ex = Math.cos(ang) * 0.24;
+          ez = Math.sin(ang) * 0.24;
+        } else {
+          const outerCount = n - 5;
+          const ang = ((i - 5) / Math.max(1, outerCount)) * Math.PI * 2 + 0.4;
+          ex = Math.cos(ang) * 0.44;
+          ez = Math.sin(ang) * 0.44;
+        }
+        mesh.position.set(ex, 0.18, ez);
+        mesh.userData.wobble = prog.ready ? 6 : 1.5;
+        targetGroup.add(mesh);
+      });
+    };
+    renderEggGroup(eggsPen1, this.eggsGroup);
+    if (this.secondPastureEggsGroup) renderEggGroup(eggsPen2, this.secondPastureEggsGroup);
 
     while (this.animalsGroup.children.length) this.animalsGroup.remove(this.animalsGroup.children[0]);
     if (this.secondPastureAnimalsGroup) {
@@ -2921,6 +2958,9 @@ export class CampWorld {
       c.position.z = Math.sin(c.userData.angle) * c.userData.dist;
     });
     this.eggsGroup.children.forEach((e, i) => { e.rotation.z = Math.sin(this.elapsed * (e.userData.wobble || 1.5) + i) * 0.16; });
+    if (this.secondPastureEggsGroup) {
+      this.secondPastureEggsGroup.children.forEach((e, i) => { e.rotation.z = Math.sin(this.elapsed * (e.userData.wobble || 1.5) + i) * 0.16; });
+    }
     const pb = this.pastureBounds || { minX: -1.62, maxX: 1.62, minZ: -1.36, maxZ: 1.36 };
     this.animalActors.forEach((act, idx) => {
       const bnd = act.bounds || pb;
