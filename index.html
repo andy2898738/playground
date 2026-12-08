@@ -2520,15 +2520,16 @@
         nickname: (playerData.nickname || "").trim() || playerId,
         equippedFrame: playerData.equippedFrame || "frame_default"
       };
-      const payload = (isEmbeddedGameOpen && !forceProfileFieldsOnly)
+      const in1FCamp = !isEmbeddedGameOpen || embeddedFloorId === "1F";
+      const payload = (!in1FCamp && !forceProfileFieldsOnly)
         ? null
-        : (isEmbeddedGameOpen
+        : (!in1FCamp
           ? baseFields
           : {
               ...baseFields,
               presence: {
                 floor: "1F",
-                gameName: "鬼島求生",
+                gameName: "求生營地",
                 status: "lobby",
                 roomCode: "",
                 entryFee: 0,
@@ -2887,7 +2888,7 @@
         }
       }, PRESENCE_HEARTBEAT_MS);
       onlineRadarPollTimer = setInterval(() => {
-        if (isAuthenticated && document.visibilityState !== "hidden" && !isEmbeddedGameOpen) {
+        if (isAuthenticated && document.visibilityState !== "hidden" && (!isEmbeddedGameOpen || embeddedFloorId === "1F")) {
           window.refreshOnlineRadarCount(false);
         }
       }, ONLINE_RADAR_POLL_MS);
@@ -3488,6 +3489,7 @@
       if (shell && frame) {
         isEmbeddedGameOpen = true;
         embeddedFloorId = floor.id;
+        if (floor.id === "1F") syncPublicPresence();
         updateSocialBadgesAndBanner();
 
         let minElapsed = !showFlightOverlay;
@@ -4060,7 +4062,9 @@
         container.innerHTML = "";
         return;
       }
-      const friendIds = Array.isArray(playerData.friends) ? [...new Set(playerData.friends)] : [];
+      const friendIds = Array.isArray(playerData.friends)
+        ? [...new Set(playerData.friends.map(normalizeAccountId).filter(Boolean))]
+        : [];
       if (friendIds.length === 0) {
         container.innerHTML = `<div style="padding: 14px; text-align: center; color: #94a3b8; font-size: 0.82rem; background: rgba(15,23,42,0.4); border-radius: 12px;">目前尚無好友，輸入朋友的鬼島帳號代號即可送出申請！</div>`;
         return;
