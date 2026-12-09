@@ -811,7 +811,7 @@ html, body {
 }
 
 .sd-cell.given {
-  background: var(--cell-given-bg);
+  background: var(--cell-bg);
   color: var(--text-main);
   font-weight: 900;
 }
