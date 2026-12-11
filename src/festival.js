@@ -45,10 +45,16 @@ function isWithinDays(today, year, month, day, windowDays = 10) {
 
 export function getActiveFestival(now = new Date()) {
   try {
-    if (typeof window !== "undefined" && window.location && window.location.search) {
-      const override = new URLSearchParams(window.location.search).get("festival");
-      if (override === "none") return null;
-      if (override && FESTIVAL_META[override]) return FESTIVAL_META[override];
+    if (typeof window !== "undefined") {
+      const searches = [];
+      try { if (window.location && window.location.search) searches.push(window.location.search); } catch {}
+      try { if (window.parent && window.parent !== window && window.parent.location && window.parent.location.search) searches.push(window.parent.location.search); } catch {}
+      try { if (window.top && window.top !== window && window.top.location && window.top.location.search) searches.push(window.top.location.search); } catch {}
+      for (const s of searches) {
+        const override = new URLSearchParams(s).get("festival");
+        if (override === "none") return null;
+        if (override && FESTIVAL_META[override]) return FESTIVAL_META[override];
+      }
     }
   } catch {}
 
