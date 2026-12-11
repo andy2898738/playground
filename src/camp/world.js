@@ -727,28 +727,38 @@ export class CampWorld {
       return;
     }
 
+    // 45 度角俯瞰營地：對準營地幾何中心 (0, -0.5, -2.5)，確保帳篷、農地、營火、牧場、碼頭商店、飛艇碼頭一覽無遺
+    const targetX = 0;
+    const targetY = -0.5;
+    const targetZ = -2.5;
+
     if (aspect < 1) {
-      // 直式手機：依水平可視角精確拉遠 2.5D 鏡頭，壓低俯角以完整呈現整座浮空島與下方椎狀石體
-      const distScale = Math.min(4.2, Math.max(1.25, 1.56 / aspect));
-      this.camera.position.set(0, 7.6 * distScale, 25.5 * distScale);
+      // 直式手機：依水平可視角精確計算距離，維持 45 度俯角完整呈現全營地設備
+      const tanHalfFov = Math.tan(THREE.MathUtils.degToRad((this.camera.fov || 40) * 0.5));
+      const horizHalfTan = Math.max(0.14, tanHalfFov * aspect);
+      const dist = Math.min(82, Math.max(36, 11.5 / horizHalfTan));
+      const offset = dist * Math.SQRT1_2;
+      this.camera.position.set(targetX, targetY + offset, targetZ + offset);
       if (this.controls) {
-        this.camera.lookAt(0, -2.8, 0.2);
-        this.controls.target.set(0, -2.8, 0.2);
+        this.camera.lookAt(targetX, targetY, targetZ);
+        this.controls.target.set(targetX, targetY, targetZ);
         this.controls.minDistance = 14;
         this.controls.maxDistance = 135;
         this.controls.update();
       } else {
-        this.camera.lookAt(0, -2.8, 0.2);
+        this.camera.lookAt(targetX, targetY, targetZ);
       }
     } else {
-      this.camera.position.set(0, 9.6, 33.5);
+      const dist = 36;
+      const offset = dist * Math.SQRT1_2;
+      this.camera.position.set(targetX, targetY + offset, targetZ + offset);
       if (this.controls) {
-        this.controls.target.set(0, -2.8, 0.2);
+        this.controls.target.set(targetX, targetY, targetZ);
         this.controls.minDistance = 12;
-        this.controls.maxDistance = 65;
+        this.controls.maxDistance = 75;
         this.controls.update();
       } else {
-        this.camera.lookAt(0, -2.8, 0.2);
+        this.camera.lookAt(targetX, targetY, targetZ);
       }
     }
     this._updateFogRange();
