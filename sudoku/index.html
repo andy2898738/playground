@@ -23,26 +23,16 @@
     <header class="topbar">
       <div class="topbar-nav">
         <div class="topbar-left">
-          <button id="btnExitToHub" type="button" class="btn-back-hub" onclick="SDApp.exitToHub()">🏕️ 回營地</button>
-          <button id="btnTravelIsland" type="button" class="btn-back-hub" onclick="SDApp.openModal('travelModal')">✈️ 飛往他島</button>
-          <div class="brand-pill">
-            <span class="brand-floor">高空</span>
-            <span class="brand-title">數獨</span>
-          </div>
+          <button id="accountPillBtn" type="button" class="player-pill" onclick="SDApp.openModal('accountModal')" title="空島金幣紀錄">
+            <span class="pill-coins">🪙 <span id="topCoinValue">500</span></span>
+          </button>
         </div>
         <div class="topbar-right">
           <button id="btnToggleSound" type="button" class="icon-btn" onclick="SDApp.toggleMute()" title="音效">🔊</button>
-          <button id="btnOpenRules" type="button" class="icon-btn" onclick="SDApp.openModal('rulesModal')" title="規則">📖</button>
+          <button id="btnTravelIsland" type="button" class="btn-back-hub" onclick="SDApp.openModal('travelModal')">✈️ 他島</button>
+          <button id="btnExitToHub" type="button" class="btn-back-hub" onclick="SDApp.exitToHub()">🏕️ 營地</button>
         </div>
       </div>
-
-      <button id="accountPillBtn" type="button" class="player-pill" onclick="SDApp.openModal('accountModal')" title="空島金幣紀錄">
-        <span class="player-pill-left">
-          <span id="topAuthIcon">👤</span>
-          <span id="topPlayerName">旅人訪客</span>
-        </span>
-        <span class="pill-coins">🪙 <span id="topCoinValue">500</span></span>
-      </button>
     </header>
 
     <!-- VIEW 1: Lobby -->
@@ -378,6 +368,6 @@
     </div>
   </div>
 
-  <script src="./game.js?v=7"></script>
+  <script src="./game.js?v=8"></script>
 </body>
 </html>

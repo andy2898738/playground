@@ -647,7 +647,7 @@
     if (backBtn) {
       if (viewId === 'view-waiting') backBtn.textContent = '🚪 離開房間';
       else if (viewId === 'view-table') backBtn.textContent = '🚪 離島結算';
-      else backBtn.textContent = '🎈 空島大廳';
+      else backBtn.textContent = '🏕️ 營地';
     }
   }
 

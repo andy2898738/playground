@@ -836,10 +836,14 @@
   }
 
   function renderTopBar() {
-    document.getElementById('topAuthIcon').textContent = profile.isAuthenticated ? '🛡️' : '👤';
-    document.getElementById('topPlayerName').textContent = profile.nickname;
-    document.getElementById('topCoinValue').textContent = String(profile.coins);
-    document.getElementById('btnToggleSound').textContent = SoundFX.muted ? '🔇' : '🔊';
+    const authIconEl = document.getElementById('topAuthIcon');
+    if (authIconEl) authIconEl.textContent = profile.isAuthenticated ? '🛡️' : '👤';
+    const playerNameEl = document.getElementById('topPlayerName');
+    if (playerNameEl) playerNameEl.textContent = profile.nickname;
+    const coinValEl = document.getElementById('topCoinValue');
+    if (coinValEl) coinValEl.textContent = String(profile.coins);
+    const soundBtnEl = document.getElementById('btnToggleSound');
+    if (soundBtnEl) soundBtnEl.textContent = SoundFX.muted ? '🔇' : '🔊';
     document.getElementById('accModalName').textContent = profile.nickname;
     document.getElementById('accModalCoins').textContent = String(profile.coins);
     const logsEl = document.getElementById('accLogsList');
