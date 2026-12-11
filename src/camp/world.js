@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "../../vendor/OrbitControls.js";
 import { CROPS, ANIMALS } from "./data.js";
+import { getActiveFestival } from "../festival.js";
 
 // 5 大可互動設備座標
 export const ZONES = [
@@ -593,6 +594,9 @@ export class CampWorld {
     this.clouds = [];
     this.zoneLabels = {};
     this.tentFurnMeshes = {};
+    this.activeFestival = getActiveFestival();
+    this.festivalSkyLanterns = [];
+    this.festivalPoints = null;
 
     this._initRenderer();
     this._initLighting();
@@ -1318,6 +1322,7 @@ export class CampWorld {
     this._buildMerchantZone();
     this._buildAirshipDockZone();
     this._buildDistantIslands();
+    this._buildFestivalScenery();
   }
 
   _buildDistantIslands() {
@@ -1530,6 +1535,7 @@ export class CampWorld {
   }
 
   _makePineTree() {
+    const festId = this.activeFestival ? this.activeFestival.id : null;
     const g = new THREE.Group();
     const trunk = new THREE.Mesh(
       new THREE.CylinderGeometry(0.13, 0.24, 0.95, 10),
@@ -1544,8 +1550,13 @@ export class CampWorld {
     const cp = canopyGeo.attributes.position;
     const cols = new Float32Array(cp.count * 3);
     const cv = new THREE.Vector3();
-    const lowC = new THREE.Color(0x245840);
-    const highC = new THREE.Color(0x4ca979);
+    const lowC = new THREE.Color(
+      festId === "halloween" ? 0x3b1d52 : festId === "christmas" ? 0x1a4d36 : 0x245840
+    );
+    const highC = new THREE.Color(
+      festId === "halloween" ? 0xc2410c : festId === "christmas" ? 0x2e7d55 : 0x4ca979
+    );
+    const snowC = new THREE.Color(0xf1f5f9);
     const tmpC = new THREE.Color();
 
     for (let i = 0; i < cp.count; i++) {
@@ -1559,6 +1570,9 @@ export class CampWorld {
       cp.setXYZ(i, cv.x, cv.y, cv.z);
 
       tmpC.copy(lowC).lerp(highC, hNorm);
+      if (festId === "christmas" && hNorm > 0.68) {
+        tmpC.lerp(snowC, (hNorm - 0.68) / 0.32 * 0.72);
+      }
       cols[i * 3] = tmpC.r;
       cols[i * 3 + 1] = tmpC.g;
       cols[i * 3 + 2] = tmpC.b;
@@ -1573,7 +1587,215 @@ export class CampWorld {
     canopy.receiveShadow = true;
     addToonOutline(canopy, 1.032, 0x1d3528);
     g.add(canopy);
+
+    if (festId === "christmas") {
+      // 樹頂發光金星
+      const starMat = new THREE.MeshStandardMaterial({
+        color: 0xfde047,
+        emissive: 0xf59e0b,
+        emissiveIntensity: 0.9,
+        roughness: 0.25,
+        metalness: 0.5
+      });
+      const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), starMat);
+      star.position.y = 2.66;
+      star.scale.set(1, 1.2, 0.5);
+      g.add(star);
+
+      // 環繞樹冠的彩色聖誕球掛飾
+      const orbColors = [0xef4444, 0xfbbf24, 0x38bdf8, 0xf472b6];
+      for (let k = 0; k < 8; k++) {
+        const hNorm = 0.22 + (k / 7) * 0.56;
+        const ang = k * 2.35;
+        const rad = (1.15 - hNorm * 0.88) * 1.02;
+        const y = (hNorm * 2 - 0.5) * 1.35 + 0.55;
+        const col = orbColors[k % orbColors.length];
+        const orb = new THREE.Mesh(
+          new THREE.SphereGeometry(0.095, 8, 8),
+          new THREE.MeshStandardMaterial({
+            color: col,
+            emissive: col,
+            emissiveIntensity: 0.55,
+            roughness: 0.22,
+            metalness: 0.35
+          })
+        );
+        orb.position.set(Math.cos(ang) * rad, y, Math.sin(ang) * rad);
+        g.add(orb);
+      }
+    } else if (festId === "lunar_new_year") {
+      // 樹上掛紅燈籠
+      const lanMat = new THREE.MeshStandardMaterial({
+        color: 0xdc2626,
+        emissive: 0xef4444,
+        emissiveIntensity: 0.7,
+        roughness: 0.35
+      });
+      for (let k = 0; k < 4; k++) {
+        const hNorm = 0.28 + (k % 2) * 0.22;
+        const ang = k * (Math.PI * 0.5) + 0.4;
+        const rad = (1.15 - hNorm * 0.88) * 1.06;
+        const y = (hNorm * 2 - 0.5) * 1.35 + 0.55;
+        const lan = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), lanMat);
+        lan.scale.set(1, 1.25, 1);
+        lan.position.set(Math.cos(ang) * rad, y, Math.sin(ang) * rad);
+        g.add(lan);
+      }
+    }
+
     return g;
+  }
+
+  _buildFestivalScenery() {
+    if (!this.activeFestival) return;
+    const festId = this.activeFestival.id;
+    const fg = new THREE.Group();
+    this.islandGroup.add(fg);
+
+    if (festId === "christmas") {
+      // 1. 飄雪粒子
+      const count = 210;
+      const pos = new Float32Array(count * 3);
+      const speeds = new Float32Array(count);
+      for (let i = 0; i < count; i++) {
+        pos[i * 3] = (Math.random() - 0.5) * 32;
+        pos[i * 3 + 1] = -2 + Math.random() * 18;
+        pos[i * 3 + 2] = -18 + Math.random() * 30;
+        speeds[i] = 1.1 + Math.random() * 1.4;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      const mat = new THREE.PointsMaterial({
+        color: 0xffffff,
+        size: 0.28,
+        transparent: true,
+        opacity: 0.88,
+        depthWrite: false
+      });
+      this.festivalPoints = new THREE.Points(geo, mat);
+      this.festivalPoints.userData = { mode: "fall", speeds, count };
+      this.scene.add(this.festivalPoints);
+
+      // 2. 營火旁小雪人
+      const sm = new THREE.Group();
+      const snowMat = stdMat(0xf8fafc, 0.85, 0.02);
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), snowMat);
+      body.position.y = 0.36;
+      body.castShadow = true;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 10), snowMat);
+      head.position.y = 0.88;
+      head.castShadow = true;
+      const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.06, 6, 12), stdMat(0xef4444, 0.7));
+      scarf.rotation.x = Math.PI * 0.5;
+      scarf.position.y = 0.66;
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.22, 6), stdMat(0xf97316, 0.6));
+      nose.rotation.x = Math.PI * 0.5;
+      nose.position.set(0, 0.88, 0.31);
+      const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.04, 12), stdMat(0x1e293b, 0.7));
+      hatBrim.position.y = 1.12;
+      const hatTop = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.26, 12), stdMat(0x1e293b, 0.7));
+      hatTop.position.y = 1.26;
+      sm.add(body, head, scarf, nose, hatBrim, hatTop);
+      sm.position.set(-2.85, 0.02, 1.45);
+      sm.rotation.y = 0.45;
+      fg.add(sm);
+
+      // 3. 帳篷／松樹旁聖誕禮物盒
+      const gifts = [
+        { x: -5.4, z: -2.2, s: 0.42, box: 0xef4444, rib: 0xfde047, r: 0.3 },
+        { x: -5.95, z: -1.75, s: 0.32, box: 0x2563eb, rib: 0xf8fafc, r: -0.4 },
+        { x: -4.85, z: -1.85, s: 0.28, box: 0x10b981, rib: 0xfef08a, r: 0.8 }
+      ];
+      gifts.forEach((gf) => {
+        const gg = new THREE.Group();
+        const box = new THREE.Mesh(new THREE.BoxGeometry(gf.s, gf.s * 0.85, gf.s), stdMat(gf.box, 0.5, 0.1));
+        box.position.y = gf.s * 0.425;
+        box.castShadow = true;
+        const r1 = new THREE.Mesh(new THREE.BoxGeometry(gf.s * 1.05, gf.s * 0.88, gf.s * 0.18), stdMat(gf.rib, 0.35, 0.25));
+        r1.position.y = gf.s * 0.425;
+        const r2 = new THREE.Mesh(new THREE.BoxGeometry(gf.s * 0.18, gf.s * 0.88, gf.s * 1.05), stdMat(gf.rib, 0.35, 0.25));
+        r2.position.y = gf.s * 0.425;
+        gg.add(box, r1, r2);
+        gg.position.set(gf.x, 0.02, gf.z);
+        gg.rotation.y = gf.r;
+        fg.add(gg);
+      });
+    } else if (festId === "lunar_new_year") {
+      // 金色喜氣星塵粒子
+      const count = 140;
+      const pos = new Float32Array(count * 3);
+      const speeds = new Float32Array(count);
+      for (let i = 0; i < count; i++) {
+        pos[i * 3] = (Math.random() - 0.5) * 30;
+        pos[i * 3 + 1] = -1 + Math.random() * 16;
+        pos[i * 3 + 2] = -17 + Math.random() * 28;
+        speeds[i] = 0.7 + Math.random() * 0.9;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      const mat = new THREE.PointsMaterial({
+        color: 0xfbbf24,
+        size: 0.25,
+        transparent: true,
+        opacity: 0.85,
+        depthWrite: false
+      });
+      this.festivalPoints = new THREE.Points(geo, mat);
+      this.festivalPoints.userData = { mode: "fall", speeds, count };
+      this.scene.add(this.festivalPoints);
+    } else if (festId === "halloween") {
+      // 紫橘幽靈螢火＋發光南瓜燈
+      const count = 110;
+      const pos = new Float32Array(count * 3);
+      const speeds = new Float32Array(count);
+      for (let i = 0; i < count; i++) {
+        pos[i * 3] = (Math.random() - 0.5) * 28;
+        pos[i * 3 + 1] = -1 + Math.random() * 14;
+        pos[i * 3 + 2] = -16 + Math.random() * 26;
+        speeds[i] = 0.6 + Math.random() * 0.8;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      const mat = new THREE.PointsMaterial({
+        color: 0xc084fc,
+        size: 0.26,
+        transparent: true,
+        opacity: 0.82,
+        depthWrite: false
+      });
+      this.festivalPoints = new THREE.Points(geo, mat);
+      this.festivalPoints.userData = { mode: "rise", speeds, count };
+      this.scene.add(this.festivalPoints);
+
+      const pumpMat = new THREE.MeshStandardMaterial({ color: 0xea580c, emissive: 0xf97316, emissiveIntensity: 0.45, roughness: 0.6 });
+      const stemMat = stdMat(0x166534, 0.85);
+      [[-2.8, 1.4], [-5.2, -2.1], [1.2, 2.2]].forEach(([px, pz]) => {
+        const pg = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), pumpMat);
+        body.scale.set(1.15, 0.82, 1.15);
+        body.position.y = 0.22;
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.14, 6), stemMat);
+        stem.position.y = 0.46;
+        pg.add(body, stem);
+        pg.position.set(px, 0.02, pz);
+        fg.add(pg);
+      });
+    } else if (festId === "mid_autumn") {
+      // 緩緩升空的天燈
+      const lanMat = new THREE.MeshStandardMaterial({
+        color: 0xfbbf24,
+        emissive: 0xf97316,
+        emissiveIntensity: 0.95,
+        roughness: 0.4
+      });
+      for (let i = 0; i < 12; i++) {
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.14, 0.34, 6), lanMat);
+        m.position.set((Math.random() - 0.5) * 24, 1 + Math.random() * 14, -14 + Math.random() * 22);
+        m.userData = { speed: 0.55 + Math.random() * 0.5, phase: Math.random() * Math.PI * 2, baseX: m.position.x };
+        this.scene.add(m);
+        this.festivalSkyLanterns.push(m);
+      }
+    }
   }
 
   _registerHit(mesh, zoneId, extra = {}) {
@@ -3024,6 +3246,32 @@ export class CampWorld {
     if (this.distantSpinners) {
       this.distantSpinners.forEach((sp) => {
         sp.mesh.rotation.y += dt * sp.speed;
+      });
+    }
+    if (this.festivalPoints && this.festivalPoints.geometry) {
+      const posAttr = this.festivalPoints.geometry.getAttribute("position");
+      const { mode, speeds, count } = this.festivalPoints.userData;
+      for (let i = 0; i < count; i++) {
+        let x = posAttr.getX(i);
+        let y = posAttr.getY(i);
+        const sp = speeds[i] || 1;
+        if (mode === "rise") {
+          y += dt * sp;
+          if (y > 14) y = -1;
+        } else {
+          y -= dt * sp;
+          if (y < -2) y = 16;
+        }
+        x += Math.sin(this.elapsed * 0.9 + i * 0.7) * dt * 0.25;
+        posAttr.setXY(i, x, y);
+      }
+      posAttr.needsUpdate = true;
+    }
+    if (this.festivalSkyLanterns && this.festivalSkyLanterns.length) {
+      this.festivalSkyLanterns.forEach((m) => {
+        m.position.y += dt * m.userData.speed;
+        m.position.x = m.userData.baseX + Math.sin(this.elapsed * 0.7 + m.userData.phase) * 0.45;
+        if (m.position.y > 16) m.position.y = 0.5;
       });
     }
     if (this.airshipMesh) {

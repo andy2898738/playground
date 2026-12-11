@@ -3,6 +3,7 @@
 // 島嶼 id 保留 "1F"~"4F"，與既有雲端資料、presence.floor、?floor= 參數及小遊戲 postMessage 協定 100% 相容。
 import * as THREE from "three";
 import { OrbitControls } from "../vendor/OrbitControls.js";
+import { getActiveFestival } from "./festival.js";
 
 const ISLANDS = [
   {
@@ -1138,6 +1139,31 @@ resetCameraView();
 flyAirshipTo(currentIslandId);
 if (typeof window.onIslandWorldReady === "function") window.onIslandWorldReady();
 
+const autoFestival = getActiveFestival();
+let autoFestivalPoints = null;
+if (autoFestival) {
+  const fCount = 160;
+  const fPos = new Float32Array(fCount * 3);
+  const fSpeeds = new Float32Array(fCount);
+  for (let i = 0; i < fCount; i++) {
+    fPos[i * 3] = (Math.random() - 0.5) * 28;
+    fPos[i * 3 + 1] = -4 + Math.random() * 14;
+    fPos[i * 3 + 2] = (Math.random() - 0.5) * 22;
+    fSpeeds[i] = 0.8 + Math.random() * 1.1;
+  }
+  const fGeo = new THREE.BufferGeometry();
+  fGeo.setAttribute("position", new THREE.BufferAttribute(fPos, 3));
+  const fColor = autoFestival.id === "christmas" ? 0xffffff : autoFestival.id === "halloween" ? 0xc084fc : 0xfbbf24;
+  const fMat = new THREE.PointsMaterial({ color: fColor, size: 0.22, transparent: true, opacity: 0.85, depthWrite: false });
+  autoFestivalPoints = new THREE.Points(fGeo, fMat);
+  autoFestivalPoints.userData = {
+    mode: (autoFestival.id === "halloween" || autoFestival.id === "mid_autumn") ? "rise" : "fall",
+    speeds: fSpeeds,
+    count: fCount
+  };
+  scene.add(autoFestivalPoints);
+}
+
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(0.05, clock.getDelta());
@@ -1167,6 +1193,26 @@ function animate() {
       l.mesh.rotation.y += dt * 0.7;
       if (l.mesh.position.y > 5.8) l.mesh.position.y = -3.0;
     });
+  }
+
+  if (autoFestivalPoints && autoFestivalPoints.geometry) {
+    const posAttr = autoFestivalPoints.geometry.getAttribute("position");
+    const { mode, speeds, count } = autoFestivalPoints.userData;
+    for (let i = 0; i < count; i++) {
+      let x = posAttr.getX(i);
+      let y = posAttr.getY(i);
+      const sp = speeds[i] || 1;
+      if (mode === "rise") {
+        y += dt * sp;
+        if (y > 9.5) y = -4;
+      } else {
+        y -= dt * sp;
+        if (y < -4) y = 9.5;
+      }
+      x += Math.sin(elapsed * 0.85 + i * 0.6) * dt * 0.22;
+      posAttr.setXY(i, x, y);
+    }
+    posAttr.needsUpdate = true;
   }
 
   if (shipPropeller) {
