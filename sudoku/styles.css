@@ -1267,4 +1267,69 @@ html, body {
   color: #047857;
 }
 
+.airship-map-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+.airship-map-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1.5px solid rgba(148, 163, 184, 0.35);
+  background: rgba(15, 23, 42, 0.92);
+  padding: 0;
+  color: #f8fafc;
+  cursor: pointer;
+  text-align: center;
+  font-family: inherit;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.airship-map-card:hover,
+.airship-map-card:active {
+  transform: translateY(-2px);
+  border-color: rgba(56, 189, 248, 0.85);
+  box-shadow: 0 8px 20px rgba(2, 6, 23, 0.35);
+}
+.airship-map-card.is-current {
+  border-color: rgba(45, 212, 191, 0.85);
+}
+.airship-map-thumb {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  position: relative;
+  background: #0f172a;
+}
+.airship-map-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.airship-current-pill {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  background: rgba(13, 148, 136, 0.9);
+  color: #ffffff;
+  border: 1px solid rgba(94, 234, 212, 0.6);
+  backdrop-filter: blur(6px);
+}
+.airship-map-title {
+  padding: 8px 6px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #f8fafc;
+  line-height: 1.35;
+  word-break: keep-all;
+}
+
 

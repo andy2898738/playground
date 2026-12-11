@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;800;900&display=swap" rel="stylesheet" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <link rel="stylesheet" href="./styles.css?v=3" />
+  <link rel="stylesheet" href="./styles.css?v=4" />
 </head>
 <body>
   <div id="dgToast" class="toast-banner" role="status" aria-live="polite"></div>
@@ -373,22 +373,35 @@
   <div id="travelModal" class="modal-backdrop" onclick="if(event.target===this) DGApp.closeModal('travelModal')">
     <div class="modal-card">
       <div class="modal-head">
-        <h3>✈️ 搭乘飛艇前往其他島嶼</h3>
+        <h3>🎈 飛艇碼頭・點擊概念圖搭乘飛艇</h3>
         <button type="button" class="icon-btn" onclick="DGApp.closeModal('travelModal')">✕</button>
       </div>
-      <div style="display:flex;flex-direction:column;gap:8px;">
-        <div class="friend-invite-row">
-          <div><div style="font-weight:800;font-size:0.88rem;">🏕️ 求生營地</div><div style="font-size:0.74rem;color:var(--text-secondary);">種植料理、養殖動物、飛艇碼頭</div></div>
-          <button type="button" class="btn-cta btn-gold btn-sm" onclick="DGApp.flyToFloor('1F')">飛往該島</button>
-        </div>
-        <div class="friend-invite-row">
-          <div><div style="font-weight:800;font-size:0.88rem;">🧩 線上拉密</div><div style="font-size:0.74rem;color:var(--text-secondary);">2～4 人即時拉密牌局</div></div>
-          <button type="button" class="btn-cta btn-gold btn-sm" onclick="DGApp.flyToFloor('2F')">飛往該島</button>
-        </div>
-        <div class="friend-invite-row">
-          <div><div style="font-weight:800;font-size:0.88rem;">🔢 九宮數獨</div><div style="font-size:0.74rem;color:var(--text-secondary);">單機速解賺幣 · 連線賭金全拿</div></div>
-          <button type="button" class="btn-cta btn-gold btn-sm" onclick="DGApp.flyToFloor('4F')">飛往該島</button>
-        </div>
+      <div class="airship-map-grid">
+        <button type="button" class="airship-map-card" onclick="DGApp.flyToFloor('1F')">
+          <div class="airship-map-thumb">
+            <img src="../survival-camp/assets/camp_1f.jpg" alt="求生營地" loading="eager" />
+          </div>
+          <div class="airship-map-title">求生營地</div>
+        </button>
+        <button type="button" class="airship-map-card" onclick="DGApp.flyToFloor('2F')">
+          <div class="airship-map-thumb">
+            <img src="../survival-camp/assets/rummikub_2f.jpg" alt="浮空拉密島" loading="eager" />
+          </div>
+          <div class="airship-map-title">浮空拉密島</div>
+        </button>
+        <button type="button" class="airship-map-card is-current" onclick="DGApp.closeModal('travelModal')">
+          <div class="airship-map-thumb">
+            <img src="../survival-camp/assets/dragongate_3f.jpg" alt="龍門競技島" loading="eager" />
+            <span class="airship-current-pill">目前所在</span>
+          </div>
+          <div class="airship-map-title">龍門競技島</div>
+        </button>
+        <button type="button" class="airship-map-card" onclick="DGApp.flyToFloor('4F')">
+          <div class="airship-map-thumb">
+            <img src="../survival-camp/assets/sudoku_4f.jpg" alt="迷霧數獨古島" loading="eager" />
+          </div>
+          <div class="airship-map-title">迷霧數獨古島</div>
+        </button>
       </div>
     </div>
   </div>
