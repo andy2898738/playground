@@ -1652,6 +1652,31 @@ export class CampWorld {
     const fg = new THREE.Group();
     this.islandGroup.add(fg);
 
+    // 確認所有節慶造景都落在草地空地，絕不與帳篷、農田、牧場、營火、碼頭、水池或松樹重疊
+    const dockMeta = this.airshipDockMeta || { x: -7.1, z: -12.1 };
+    const occupiedPads = [
+      { x: -4.8, z: -4.4, rx: 2.7, rz: 2.7 },
+      { x: 2.7, z: -2.9, rx: 3.2, rz: 2.7 },
+      { x: 3.38, z: -6.64, rx: 3.2, rz: 2.7 },
+      { x: 0.35, z: 2.25, rx: 2.5, rz: 1.9 },
+      { x: -6.3, z: 4.1, rx: 5.1, rz: 4.3 },
+      { x: 3.2, z: 9.5, rx: 5.1, rz: 4.3 },
+      { x: -3.2, z: -14.9, rx: 2.5, rz: 2.2 },
+      { x: dockMeta.x, z: dockMeta.z, rx: 2.9, rz: 2.5 },
+      { x: -11.8, z: -0.6, rx: 1.5, rz: 1.5 },
+      { x: -2.6, z: -8.8, rx: 1.5, rz: 1.5 },
+      { x: 8.2, z: -1.2, rx: 1.5, rz: 1.5 },
+      { x: 9.0, z: 1.4, rx: 1.4, rz: 1.4 },
+      { x: 8.8, z: 8.2, rx: 1.5, rz: 1.5 }
+    ];
+    const isSpotClear = (x, z) => {
+      if (Math.hypot(x, z) > 12.6) return false;
+      for (const p of occupiedPads) {
+        if (Math.hypot((x - p.x) / p.rx, (z - p.z) / p.rz) < 1.0) return false;
+      }
+      return true;
+    };
+
     if (festId === "christmas") {
       // 1. 飄雪粒子
       const count = 210;
@@ -1676,37 +1701,47 @@ export class CampWorld {
       this.festivalPoints.userData = { mode: "fall", speeds, count };
       this.scene.add(this.festivalPoints);
 
-      // 2. 營火旁小雪人
-      const sm = new THREE.Group();
-      const snowMat = stdMat(0xf8fafc, 0.85, 0.02);
-      const body = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), snowMat);
-      body.position.y = 0.36;
-      body.castShadow = true;
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 10), snowMat);
-      head.position.y = 0.88;
-      head.castShadow = true;
-      const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.06, 6, 12), stdMat(0xef4444, 0.7));
-      scarf.rotation.x = Math.PI * 0.5;
-      scarf.position.y = 0.66;
-      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.22, 6), stdMat(0xf97316, 0.6));
-      nose.rotation.x = Math.PI * 0.5;
-      nose.position.set(0, 0.88, 0.31);
-      const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.04, 12), stdMat(0x1e293b, 0.7));
-      hatBrim.position.y = 1.12;
-      const hatTop = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.26, 12), stdMat(0x1e293b, 0.7));
-      hatTop.position.y = 1.26;
-      sm.add(body, head, scarf, nose, hatBrim, hatTop);
-      sm.position.set(-2.85, 0.02, 1.45);
-      sm.rotation.y = 0.45;
-      fg.add(sm);
+      // 2. 空地雪人（中央草地 + 東南草地）
+      const makeSnowman = (sx, sz, rotY, sc = 1) => {
+        if (!isSpotClear(sx, sz)) return;
+        const sm = new THREE.Group();
+        const snowMat = stdMat(0xf8fafc, 0.85, 0.02);
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), snowMat);
+        body.position.y = 0.36;
+        body.castShadow = true;
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 10), snowMat);
+        head.position.y = 0.88;
+        head.castShadow = true;
+        const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.06, 6, 12), stdMat(0xef4444, 0.7));
+        scarf.rotation.x = Math.PI * 0.5;
+        scarf.position.y = 0.66;
+        const nose = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.22, 6), stdMat(0xf97316, 0.6));
+        nose.rotation.x = Math.PI * 0.5;
+        nose.position.set(0, 0.88, 0.31);
+        const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.04, 12), stdMat(0x1e293b, 0.7));
+        hatBrim.position.y = 1.12;
+        const hatTop = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.26, 12), stdMat(0x1e293b, 0.7));
+        hatTop.position.y = 1.26;
+        sm.add(body, head, scarf, nose, hatBrim, hatTop);
+        sm.position.set(sx, 0.02, sz);
+        sm.rotation.y = rotY;
+        sm.scale.setScalar(sc);
+        fg.add(sm);
+      };
+      makeSnowman(-1.3, -1.4, 0.35, 1.0);
+      makeSnowman(5.4, 2.3, -0.55, 0.92);
 
-      // 3. 帳篷／松樹旁聖誕禮物盒
+      // 3. 空地聖誕禮物堆
       const gifts = [
-        { x: -5.4, z: -2.2, s: 0.42, box: 0xef4444, rib: 0xfde047, r: 0.3 },
-        { x: -5.95, z: -1.75, s: 0.32, box: 0x2563eb, rib: 0xf8fafc, r: -0.4 },
-        { x: -4.85, z: -1.85, s: 0.28, box: 0x10b981, rib: 0xfef08a, r: 0.8 }
+        { x: -1.85, z: -1.85, s: 0.40, box: 0xef4444, rib: 0xfde047, r: 0.3 },
+        { x: -0.78, z: -1.95, s: 0.32, box: 0x2563eb, rib: 0xf8fafc, r: -0.4 },
+        { x: -1.35, z: -5.8, s: 0.42, box: 0x10b981, rib: 0xfef08a, r: 0.6 },
+        { x: -1.85, z: -5.5, s: 0.30, box: 0xef4444, rib: 0xf8fafc, r: -0.2 },
+        { x: 0.4, z: -10.4, s: 0.44, box: 0x2563eb, rib: 0xfde047, r: 0.45 },
+        { x: 0.95, z: -10.1, s: 0.32, box: 0xf59e0b, rib: 0xffffff, r: -0.5 }
       ];
       gifts.forEach((gf) => {
+        if (!isSpotClear(gf.x, gf.z)) return;
         const gg = new THREE.Group();
         const box = new THREE.Mesh(new THREE.BoxGeometry(gf.s, gf.s * 0.85, gf.s), stdMat(gf.box, 0.5, 0.1));
         box.position.y = gf.s * 0.425;
@@ -1720,6 +1755,30 @@ export class CampWorld {
         gg.rotation.y = gf.r;
         fg.add(gg);
       });
+
+      // 4. 空地拐杖糖暖光路燈
+      const makeCandyLamp = (lx, lz) => {
+        if (!isSpotClear(lx, lz)) return;
+        const cl = new THREE.Group();
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.5, 8), stdMat(0xffffff, 0.5));
+        post.position.y = 0.75;
+        post.castShadow = true;
+        const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.35, 8), stdMat(0xef4444, 0.5));
+        stripe.position.y = 0.95;
+        const stripe2 = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.28, 8), stdMat(0xef4444, 0.5));
+        stripe2.position.y = 0.42;
+        const bulb = new THREE.Mesh(
+          new THREE.SphereGeometry(0.17, 10, 8),
+          new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfbbf24, emissiveIntensity: 1.0, roughness: 0.25 })
+        );
+        bulb.position.y = 1.62;
+        cl.add(post, stripe, stripe2, bulb);
+        cl.position.set(lx, 0.02, lz);
+        fg.add(cl);
+      };
+      makeCandyLamp(-8.4, -5.6);
+      makeCandyLamp(6.4, 4.4);
+      makeCandyLamp(-4.2, 10.6);
     } else if (festId === "lunar_new_year") {
       // 金色喜氣星塵粒子
       const count = 140;
@@ -1743,8 +1802,28 @@ export class CampWorld {
       this.festivalPoints = new THREE.Points(geo, mat);
       this.festivalPoints.userData = { mode: "fall", speeds, count };
       this.scene.add(this.festivalPoints);
+
+      // 空地紅燈籠燈柱
+      const postMat = stdMat(0x991b1b, 0.75);
+      const lanMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, emissive: 0xef4444, emissiveIntensity: 0.85, roughness: 0.35 });
+      const capMat = stdMat(0xfbbf24, 0.4, 0.4);
+      [[-1.3, -1.6], [5.3, 2.2], [-8.4, -5.6], [-4.2, 10.6], [0.4, -10.4]].forEach(([lx, lz]) => {
+        if (!isSpotClear(lx, lz)) return;
+        const lg = new THREE.Group();
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.65, 8), postMat);
+        post.position.y = 0.825;
+        post.castShadow = true;
+        const lan = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), lanMat);
+        lan.scale.set(1.05, 1.25, 1.05);
+        lan.position.y = 1.75;
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.06, 8), capMat);
+        cap.position.y = 2.02;
+        lg.add(post, lan, cap);
+        lg.position.set(lx, 0.02, lz);
+        fg.add(lg);
+      });
     } else if (festId === "halloween") {
-      // 紫橘幽靈螢火＋發光南瓜燈
+      // 紫橘幽靈螢火＋空地發光南瓜燈
       const count = 110;
       const pos = new Float32Array(count * 3);
       const speeds = new Float32Array(count);
@@ -1767,21 +1846,23 @@ export class CampWorld {
       this.festivalPoints.userData = { mode: "rise", speeds, count };
       this.scene.add(this.festivalPoints);
 
-      const pumpMat = new THREE.MeshStandardMaterial({ color: 0xea580c, emissive: 0xf97316, emissiveIntensity: 0.45, roughness: 0.6 });
+      const pumpMat = new THREE.MeshStandardMaterial({ color: 0xea580c, emissive: 0xf97316, emissiveIntensity: 0.55, roughness: 0.55 });
       const stemMat = stdMat(0x166534, 0.85);
-      [[-2.8, 1.4], [-5.2, -2.1], [1.2, 2.2]].forEach(([px, pz]) => {
+      [[-1.3, -1.6], [5.3, 2.2], [-8.4, -5.6], [-1.4, -5.8], [-4.2, 10.6], [0.4, -10.4]].forEach(([px, pz]) => {
+        if (!isSpotClear(px, pz)) return;
         const pg = new THREE.Group();
-        const body = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), pumpMat);
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), pumpMat);
         body.scale.set(1.15, 0.82, 1.15);
-        body.position.y = 0.22;
-        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.14, 6), stemMat);
-        stem.position.y = 0.46;
+        body.position.y = 0.24;
+        body.castShadow = true;
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.055, 0.16, 6), stemMat);
+        stem.position.y = 0.5;
         pg.add(body, stem);
         pg.position.set(px, 0.02, pz);
         fg.add(pg);
       });
     } else if (festId === "mid_autumn") {
-      // 緩緩升空的天燈
+      // 緩緩升空的天燈＋空地玉兔與月光燈
       const lanMat = new THREE.MeshStandardMaterial({
         color: 0xfbbf24,
         emissive: 0xf97316,
@@ -1795,6 +1876,25 @@ export class CampWorld {
         this.scene.add(m);
         this.festivalSkyLanterns.push(m);
       }
+      const rabbitMat = stdMat(0xf8fafc, 0.85);
+      const moonMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfde047, emissiveIntensity: 0.8, roughness: 0.3 });
+      [[-1.3, -1.6], [5.3, 2.2], [-4.2, 10.6]].forEach(([rx, rz]) => {
+        if (!isSpotClear(rx, rz)) return;
+        const rg = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), rabbitMat);
+        body.position.y = 0.2;
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), rabbitMat);
+        head.position.set(0, 0.42, 0.08);
+        const earL = new THREE.Mesh(new THREE.CapsuleGeometry ? new THREE.CylinderGeometry(0.03, 0.04, 0.2, 6) : new THREE.CylinderGeometry(0.03, 0.04, 0.2, 6), rabbitMat);
+        earL.position.set(-0.06, 0.6, 0.06);
+        const earR = earL.clone();
+        earR.position.x = 0.06;
+        const orb = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), moonMat);
+        orb.position.set(0.36, 0.18, 0.1);
+        rg.add(body, head, earL, earR, orb);
+        rg.position.set(rx, 0.02, rz);
+        fg.add(rg);
+      });
     }
   }
 
