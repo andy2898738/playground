@@ -747,6 +747,15 @@ window.addEventListener("DOMContentLoaded", () => {
 
   updateTopHud();
 
+  setTimeout(() => {
+    ["assets/camp_1f.jpg", "assets/rummikub_2f.jpg", "assets/dragongate_3f.jpg", "assets/sudoku_4f.jpg"].forEach((src) => {
+      const img = new Image();
+      img.decoding = "async";
+      img.src = src;
+      if (typeof img.decode === "function") img.decode().catch(() => {});
+    });
+  }, 500);
+
   $("btnOpenAccount").onclick = () => store.openHubModal("player");
   $("btnDailyClaim").onclick = () => store.claimDaily();
   $("btnReliefClaim").onclick = () => store.claimRelief();

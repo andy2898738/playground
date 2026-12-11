@@ -1443,6 +1443,15 @@
     }
   } catch (e) {}
 
+  setTimeout(() => {
+    ['../survival-camp/assets/camp_1f.jpg', '../survival-camp/assets/rummikub_2f.jpg', '../survival-camp/assets/dragongate_3f.jpg', '../survival-camp/assets/sudoku_4f.jpg'].forEach((src) => {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = src;
+      if (typeof img.decode === 'function') img.decode().catch(() => {});
+    });
+  }, 600);
+
   const urlParams = new URLSearchParams(window.location.search);
   const joinParam = urlParams.get('join');
   if (joinParam && /^\d{6}$/.test(joinParam.trim())) {
