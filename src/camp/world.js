@@ -2848,6 +2848,10 @@ export class CampWorld {
     renderEggGroup(eggsPen1, this.eggsGroup);
     if (this.secondPastureEggsGroup) renderEggGroup(eggsPen2, this.secondPastureEggsGroup);
 
+    const prevActors = new Map();
+    (this.animalActors || []).forEach((a) => {
+      if (a && a.uid) prevActors.set(a.uid, a);
+    });
     clearGroupWithDispose(this.animalsGroup);
     if (this.secondPastureAnimalsGroup) clearGroupWithDispose(this.secondPastureAnimalsGroup);
     this.animalActors = [];
@@ -2869,12 +2873,47 @@ export class CampWorld {
       const prod = this.store.getByproductProgress(ani, now);
       const mesh = buildAnimalMesh(ani.animalId, prog.ready);
       const useSecond = hasSecondPen && this.secondPastureAnimalsGroup && ani.pen === 2;
+      const groupNum = useSecond ? 2 : 1;
       const targetGroup = useSecond ? this.secondPastureAnimalsGroup : this.animalsGroup;
       const bounds = useSecond ? spb : pb;
       const slotList = useSecond ? slots2 : slots1;
       const slotIdx = useSecond ? idx2++ : idx1++;
       const [sx, sz] = slotList[slotIdx % slotList.length];
-      mesh.position.set(sx, 0.08, sz);
+      const uid = ani.uid || `idx_${i}`;
+      const prev = prevActors.get(uid);
+      const radius = Math.max(0.32, Math.min(0.62, (aCfg?.scale || 0.85) * (prog.ready ? 0.52 : 0.36)));
+
+      let posX = sx;
+      let posZ = sz;
+      let targetVec;
+      let waitTime;
+      if (prev && prev.group === groupNum) {
+        posX = THREE.MathUtils.clamp(prev.mesh.position.x, bounds.minX, bounds.maxX);
+        posZ = THREE.MathUtils.clamp(prev.mesh.position.z, bounds.minZ, bounds.maxZ);
+        mesh.position.set(posX, prev.mesh.position.y || 0.08, posZ);
+        mesh.rotation.y = prev.mesh.rotation.y || 0;
+        targetVec = prev.target ? prev.target.clone() : new THREE.Vector3(posX, 0.08, posZ);
+        waitTime = typeof prev.wait === "number" ? prev.wait : 1.5;
+      } else {
+        mesh.position.set(posX, 0.08, posZ);
+        let tx = posX;
+        let tz = posZ;
+        const spanX = bounds.maxX - bounds.minX;
+        const spanZ = bounds.maxZ - bounds.minZ;
+        for (let tries = 0; tries < 12; tries++) {
+          const cx = bounds.minX + Math.random() * spanX;
+          const cz = bounds.minZ + Math.random() * spanZ;
+          if (Math.hypot(cx - (-1.05), cz - (-0.85)) < 0.85 + radius) continue;
+          if (Math.hypot(cx - posX, cz - posZ) >= 0.7) {
+            tx = cx;
+            tz = cz;
+            break;
+          }
+        }
+        mesh.rotation.y = Math.atan2(tx - posX, tz - posZ);
+        targetVec = new THREE.Vector3(tx, 0.08, tz);
+        waitTime = 2.0 + Math.random() * 2.5;
+      }
 
       let badgeEmoji = null;
       if (prod?.ready) badgeEmoji = prod.byproduct.icon;
@@ -2890,16 +2929,16 @@ export class CampWorld {
       }
 
       targetGroup.add(mesh);
-      const radius = Math.max(0.32, Math.min(0.62, (aCfg?.scale || 0.85) * (prog.ready ? 0.52 : 0.36)));
       this.animalActors.push({
+        uid,
         mesh,
         animalId: ani.animalId,
         radius,
         bounds,
-        group: useSecond ? 2 : 1,
+        group: groupNum,
         nestCenter: [-1.05, -0.85],
-        target: new THREE.Vector3(sx, 0.08, sz),
-        wait: 0.6 + i * 0.55 + Math.random() * 1.2
+        target: targetVec,
+        wait: waitTime
       });
     });
 
