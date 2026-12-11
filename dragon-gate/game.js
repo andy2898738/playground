@@ -2398,13 +2398,23 @@
     }
   });
 
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && profile.isAuthenticated) {
+      CloudBridge.syncPresence();
+    }
+  });
+
   window.addEventListener('message', (ev) => {
     const d = ev && ev.data;
     if (!d || typeof d !== 'object') return;
     if (d.type === 'TOWER_SESSION_SNAPSHOT') {
       CloudBridge.applyHubSessionSnapshot(d);
     } else if (d.type === 'TOWER_JOIN_ROOM' && /^\d{6}$/.test(String(d.roomCode || '').trim())) {
-      DGApp.joinOnlineRoom(String(d.roomCode).trim());
+      const nextCode = String(d.roomCode).trim();
+      if (net.mode === 'online' && net.roomCode && net.roomCode !== nextCode) {
+        notifyLeaveBeforeTeardown();
+      }
+      DGApp.joinOnlineRoom(nextCode);
     }
   });
 

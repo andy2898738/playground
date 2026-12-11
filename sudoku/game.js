@@ -803,12 +803,36 @@
     SDApp.openModal('resultModal');
   }
 
+  /* ======================== Hub Presence Sync ======================== */
+  function notifyHubPresence() {
+    const inRoom = Boolean(state.view === 'room' && net && net.code);
+    const inGame = Boolean(state.view === 'game');
+    const status = inGame ? 'playing' : (inRoom ? 'waiting' : 'lobby');
+    const roomCode = inRoom ? String(net.code || '') : '';
+    const entryFee = (inRoom || (inGame && state.mode === 'pvp'))
+      ? Number((net && net.room && net.room.bet) || state.pvpConfig.bet || 0)
+      : 0;
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({
+          type: 'TOWER_CHILD_PRESENCE_UPDATE',
+          floor: '4F',
+          gameName: '九宮數獨',
+          status,
+          roomCode,
+          entryFee
+        }, '*');
+      }
+    } catch (e) {}
+  }
+
   /* ======================== Rendering ======================== */
   function switchView(name) {
     state.view = name;
     document.querySelectorAll('.view-panel').forEach((el) => el.classList.remove('active'));
     const target = document.getElementById(`view-${name}`);
     if (target) target.classList.add('active');
+    notifyHubPresence();
   }
 
   function renderTopBar() {
@@ -1374,6 +1398,7 @@
         loadLocalMirror();
       }
       renderTopBar();
+      notifyHubPresence();
     } else if (d.type === 'TOWER_FRIENDS_STATUS') {
       inviteState.loading = false;
       inviteState.friends = Array.isArray(d.friends) ? d.friends : [];
@@ -1381,7 +1406,19 @@
     } else if (d.type === 'TOWER_INVITE_SENT') {
       if (!d.ok) showToast('⚠️ 傳送邀請失敗');
     } else if (d.type === 'TOWER_JOIN_ROOM' && /^\d{6}$/.test(String(d.roomCode || '').trim())) {
-      net.joinRoom(String(d.roomCode).trim());
+      const nextCode = String(d.roomCode).trim();
+      if (net.code && net.code !== nextCode) {
+        const myId = profile.towerPlayerId || profile.id;
+        if (!net.isHost) net.sendToHost({ type: 'LEAVE_ROOM', playerId: myId });
+        net.cleanup();
+      }
+      net.joinRoom(nextCode);
+    }
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      notifyHubPresence();
     }
   });
 

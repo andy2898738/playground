@@ -2513,6 +2513,18 @@
       safeSetStorage(MOCK_INBOX_KEY, JSON.stringify(map || {}));
     }
 
+    let embeddedPresenceState = {
+      floor: "1F",
+      gameName: "求生營地",
+      status: "lobby",
+      roomCode: "",
+      entryFee: 0
+    };
+
+    function isHubManagedPresenceFloor() {
+      return !isEmbeddedGameOpen || embeddedFloorId === "1F" || embeddedFloorId === "4F";
+    }
+
     async function syncPublicPresence(forceProfileFieldsOnly = false) {
       if (!isAuthenticated || !playerId) return;
       const baseFields = {
@@ -2520,21 +2532,37 @@
         nickname: (playerData.nickname || "").trim() || playerId,
         equippedFrame: playerData.equippedFrame || "frame_default"
       };
-      const in1FCamp = !isEmbeddedGameOpen || embeddedFloorId === "1F";
-      const payload = (!in1FCamp && !forceProfileFieldsOnly)
+      const hubManaged = isHubManagedPresenceFloor();
+      let presencePayload = null;
+      if (hubManaged) {
+        if (isEmbeddedGameOpen && embeddedFloorId === "4F") {
+          const st = embeddedPresenceState.floor === "4F" ? embeddedPresenceState : null;
+          presencePayload = {
+            floor: "4F",
+            gameName: "九宮數獨",
+            status: (st && st.status) || "lobby",
+            roomCode: (st && st.status === "waiting" && st.roomCode) ? String(st.roomCode) : "",
+            entryFee: (st && (st.status === "waiting" || st.status === "playing")) ? (Number(st.entryFee) || 0) : 0,
+            updatedAt: Date.now()
+          };
+        } else {
+          presencePayload = {
+            floor: "1F",
+            gameName: "求生營地",
+            status: "lobby",
+            roomCode: "",
+            entryFee: 0,
+            updatedAt: Date.now()
+          };
+        }
+      }
+      const payload = (!hubManaged && !forceProfileFieldsOnly)
         ? null
-        : (!in1FCamp
+        : (!hubManaged
           ? baseFields
           : {
               ...baseFields,
-              presence: {
-                floor: "1F",
-                gameName: "求生營地",
-                status: "lobby",
-                roomCode: "",
-                entryFee: 0,
-                updatedAt: Date.now()
-              }
+              presence: presencePayload
             });
       if (!payload) return;
 
@@ -2557,14 +2585,14 @@
 
     function buildSelfFallbackProfile(now = Date.now()) {
       const embFloor = embeddedFloorId || "2F";
-      const embName = embFloor === "3F" ? "射龍門" : "線上拉密";
+      const embName = embFloor === "4F" ? "九宮數獨" : embFloor === "3F" ? "射龍門" : embFloor === "1F" ? "求生營地" : "線上拉密";
       return {
         accountId: playerId,
         nickname: (playerData.nickname || "").trim() || playerId,
         equippedFrame: playerData.equippedFrame || "frame_default",
         presence: {
           floor: isEmbeddedGameOpen ? embFloor : "1F",
-          gameName: isEmbeddedGameOpen ? embName : "鬼島求生",
+          gameName: isEmbeddedGameOpen ? embName : "求生營地",
           status: "lobby",
           roomCode: "",
           entryFee: 0,
@@ -3082,7 +3110,7 @@
 
       const banner = document.getElementById("globalInviteBanner");
       const dmBanner = document.getElementById("globalDmBanner");
-      const allowOverlayBanner = !isEmbeddedGameOpen || embeddedFloorId === "1F";
+      const allowOverlayBanner = !isEmbeddedGameOpen || embeddedFloorId === "1F" || embeddedFloorId === "3F" || embeddedFloorId === "4F";
       const showInvite = Boolean(banner && isAuthenticated && allowOverlayBanner && freshInvites.length > 0);
       if (banner) {
         if (!showInvite) {
@@ -3141,7 +3169,16 @@
       await deleteInboxItem(inv.id);
       updateSocialBadgesAndBanner();
       document.querySelectorAll(".modal-backdrop.open").forEach((m) => m.classList.remove("open"));
-      window.enterFloor(inv.floor || "2F", inv.roomCode || "");
+      const targetFloor = String(inv.floor || "2F").toUpperCase();
+      const targetRoom = String(inv.roomCode || "").trim();
+      const frame = document.getElementById("gameShellFrame");
+      if (isEmbeddedGameOpen && embeddedFloorId === targetFloor && (targetFloor === "3F" || targetFloor === "4F") && /^\d{6}$/.test(targetRoom) && frame && frame.contentWindow) {
+        try {
+          frame.contentWindow.postMessage({ type: "TOWER_JOIN_ROOM", roomCode: targetRoom }, "*");
+          return;
+        } catch (e) {}
+      }
+      window.enterFloor(targetFloor, targetRoom);
     };
 
     window.dismissIncomingGameInvite = async function () {
@@ -3489,7 +3526,16 @@
       if (shell && frame) {
         isEmbeddedGameOpen = true;
         embeddedFloorId = floor.id;
-        if (floor.id === "1F") syncPublicPresence();
+        if (floor.id === "1F" || floor.id === "4F") {
+          embeddedPresenceState = {
+            floor: floor.id,
+            gameName: floor.id === "4F" ? "九宮數獨" : "求生營地",
+            status: "lobby",
+            roomCode: "",
+            entryFee: 0
+          };
+          syncPublicPresence();
+        }
         updateSocialBadgesAndBanner();
 
         let minElapsed = !showFlightOverlay;
@@ -4607,14 +4653,14 @@
           hiddenOfflineGraceTimer = null;
         }
         syncRealWorldDayNight();
-        if (isAuthenticated && !isEmbeddedGameOpen) {
+        if (isAuthenticated && isHubManagedPresenceFloor()) {
           syncPublicPresence().then(() => window.refreshOnlineRadarCount(false));
         }
-      } else if (document.visibilityState === "hidden" && isAuthenticated && !isEmbeddedGameOpen) {
+      } else if (document.visibilityState === "hidden" && isAuthenticated && isHubManagedPresenceFloor()) {
         if (hiddenOfflineGraceTimer) clearTimeout(hiddenOfflineGraceTimer);
         hiddenOfflineGraceTimer = setTimeout(() => {
           hiddenOfflineGraceTimer = null;
-          if (document.visibilityState === "hidden" && !isEmbeddedGameOpen) {
+          if (document.visibilityState === "hidden" && isHubManagedPresenceFloor()) {
             markPublicPresenceOffline();
           }
         }, 8000);
@@ -4833,6 +4879,18 @@
             }
           } catch (e) {}
         })();
+      } else if (data.type === "TOWER_CHILD_PRESENCE_UPDATE") {
+        const fl = String(data.floor || embeddedFloorId || "4F").toUpperCase();
+        embeddedPresenceState = {
+          floor: fl,
+          gameName: String(data.gameName || getIslandDisplayName(fl)),
+          status: String(data.status || "lobby"),
+          roomCode: String(data.roomCode || ""),
+          entryFee: Number(data.entryFee) || 0
+        };
+        if (isHubManagedPresenceFloor()) {
+          syncPublicPresence();
+        }
       }
     });
 
