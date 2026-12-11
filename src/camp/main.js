@@ -696,10 +696,10 @@ function openAirshipModal() {
   openModal("airship", "🎈 飛艇碼頭・點擊概念圖搭乘飛艇", () => {
     const body = $("modalBody");
     const routes = [
-      { floor: "1F", name: "⛺ 求生營地", img: "assets/camp_1f.jpg", current: true },
-      { floor: "2F", name: "🧩 浮空拉密島《拉密》", img: "assets/rummikub_2f.jpg", current: false },
-      { floor: "3F", name: "🐉 龍門競技島《射龍門》", img: "assets/dragongate_3f.jpg", current: false },
-      { floor: "4F", name: "🔢 迷霧數獨古島《數獨》", img: "assets/sudoku_4f.jpg", current: false }
+      { floor: "1F", name: "求生營地", img: "assets/camp_1f.jpg", current: true },
+      { floor: "2F", name: "浮空拉密島", img: "assets/rummikub_2f.jpg", current: false },
+      { floor: "3F", name: "龍門競技島", img: "assets/dragongate_3f.jpg", current: false },
+      { floor: "4F", name: "迷霧數獨古島", img: "assets/sudoku_4f.jpg", current: false }
     ];
     body.innerHTML = `
       <div class="airship-map-grid">
@@ -707,7 +707,7 @@ function openAirshipModal() {
           <button type="button" class="airship-map-card${r.current ? " is-current" : ""}" data-fly="${r.floor}">
             <div class="airship-map-thumb">
               <img src="${r.img}" alt="${r.name}" loading="eager" />
-              ${r.current ? `<span class="airship-current-pill">目前所在</span>` : `<span class="airship-floor-pill">${r.floor}</span>`}
+              ${r.current ? `<span class="airship-current-pill">目前所在</span>` : ""}
             </div>
             <div class="airship-map-title">${r.name}</div>
           </button>

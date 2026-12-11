@@ -3891,13 +3891,13 @@ void main() {
       <div class="card-list">
         ${e.length===0?'<div class="muted">\u80CC\u5305\u76EE\u524D\u7A7A\u7A7A\u7684\uFF0C\u53BB\u8FB2\u5730\u7A2E\u514D\u8CBB\u5730\u74DC\u5427\uFF01</div>':e.map(([n,i])=>`<div class="item-row"><span>${Ke[n].icon} <b>${Ke[n].name}</b> x${i}</span><span class="muted">${Ke[n].sellPrice>0?`\u53EF\u8CE3 \u{1F4B0}${Ke[n].sellPrice}/\u500B`:"\u6750\u6599\uFF0F\u6D88\u8017\u54C1"}</span></div>`).join("")}
       </div>
-    `})}function Sp(){yi("airship","\u{1F388} \u98DB\u8247\u78BC\u982D\u30FB\u9EDE\u64CA\u6982\u5FF5\u5716\u642D\u4E58\u98DB\u8247",()=>{let s=Ue("modalBody"),e=[{floor:"1F",name:"\u26FA \u6C42\u751F\u71DF\u5730",img:"assets/camp_1f.jpg",current:!0},{floor:"2F",name:"\u{1F9E9} \u6D6E\u7A7A\u62C9\u5BC6\u5CF6\u300A\u62C9\u5BC6\u300B",img:"assets/rummikub_2f.jpg",current:!1},{floor:"3F",name:"\u{1F409} \u9F8D\u9580\u7AF6\u6280\u5CF6\u300A\u5C04\u9F8D\u9580\u300B",img:"assets/dragongate_3f.jpg",current:!1},{floor:"4F",name:"\u{1F522} \u8FF7\u9727\u6578\u7368\u53E4\u5CF6\u300A\u6578\u7368\u300B",img:"assets/sudoku_4f.jpg",current:!1}];s.innerHTML=`
+    `})}function Sp(){yi("airship","\u{1F388} \u98DB\u8247\u78BC\u982D\u30FB\u9EDE\u64CA\u6982\u5FF5\u5716\u642D\u4E58\u98DB\u8247",()=>{let s=Ue("modalBody"),e=[{floor:"1F",name:"\u6C42\u751F\u71DF\u5730",img:"assets/camp_1f.jpg",current:!0},{floor:"2F",name:"\u6D6E\u7A7A\u62C9\u5BC6\u5CF6",img:"assets/rummikub_2f.jpg",current:!1},{floor:"3F",name:"\u9F8D\u9580\u7AF6\u6280\u5CF6",img:"assets/dragongate_3f.jpg",current:!1},{floor:"4F",name:"\u8FF7\u9727\u6578\u7368\u53E4\u5CF6",img:"assets/sudoku_4f.jpg",current:!1}];s.innerHTML=`
       <div class="airship-map-grid">
         ${e.map(t=>`
           <button type="button" class="airship-map-card${t.current?" is-current":""}" data-fly="${t.floor}">
             <div class="airship-map-thumb">
               <img src="${t.img}" alt="${t.name}" loading="eager" />
-              ${t.current?'<span class="airship-current-pill">\u76EE\u524D\u6240\u5728</span>':`<span class="airship-floor-pill">${t.floor}</span>`}
+              ${t.current?'<span class="airship-current-pill">\u76EE\u524D\u6240\u5728</span>':""}
             </div>
             <div class="airship-map-title">${t.name}</div>
           </button>
