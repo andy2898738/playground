@@ -33,7 +33,8 @@ export function createDefaultCampState() {
       harvestedCrops: 0,
       cookedDishes: 0,
       raisedAnimals: 0
-    }
+    },
+    updatedAt: 0
   };
 }
 
@@ -64,7 +65,8 @@ function mergeCampState(raw) {
     animals: Array.isArray(raw.animals) ? raw.animals.filter((a) => a && ANIMALS[a.animalId]) : [],
     bag: raw.bag && typeof raw.bag === "object" ? { ...raw.bag } : { ...def.bag },
     chest: raw.chest && typeof raw.chest === "object" ? { ...raw.chest } : {},
-    stats: { ...def.stats, ...(raw.stats || {}) }
+    stats: { ...def.stats, ...(raw.stats || {}) },
+    updatedAt: Number(raw.updatedAt) || 0
   };
 }
 
@@ -82,6 +84,9 @@ export class CampStore {
     this.listeners = new Set();
     this.toastListeners = new Set();
     this._syncTimer = null;
+    this._lastCampMutationAt = 0;
+    this._lastSyncReason = "";
+    this._sessionInitialized = false;
 
     this._loadLocalFallback();
     this._setupBridge();
@@ -123,10 +128,14 @@ export class CampStore {
       const data = ev && ev.data;
       if (!data || typeof data !== "object") return;
       if (data.type === "TOWER_SESSION_SNAPSHOT") {
+        const prevIdentity = `${this.isAuthenticated ? "auth" : "guest"}:${this.playerId || this.guestId || "local"}`;
         this.isAuthenticated = Boolean(data.isAuthenticated);
         this.playerId = data.playerId || "";
         this._hasAuthSnapshot = Boolean(data.isAuthenticated && data.playerId);
         this.guestId = data.guestId || "guest";
+        const nextIdentity = `${this.isAuthenticated ? "auth" : "guest"}:${this.playerId || this.guestId || "local"}`;
+        const identityChanged = !this._sessionInitialized || prevIdentity !== nextIdentity;
+
         if (data.skyMode === "day" || data.skyMode === "night") this.skyMode = data.skyMode;
         const pd = data.playerData || {};
         if (Number.isFinite(Number(pd.coins))) this.coins = Math.max(0, Math.round(Number(pd.coins)));
@@ -134,8 +143,23 @@ export class CampStore {
         if (typeof pd.lastClaimDate === "string") this.lastClaimDate = pd.lastClaimDate;
         if (Array.isArray(pd.logs)) this.logs = pd.logs.slice(0, 30);
 
-        if (pd.camp) this.camp = mergeCampState(pd.camp);
-        else this._loadLocalFallback();
+        const hasPendingLocalCamp = !identityChanged && (
+          Boolean(this._syncTimer) ||
+          (Date.now() - (this._lastCampMutationAt || 0) < 2500)
+        );
+        if (!hasPendingLocalCamp) {
+          if (pd.camp) {
+            const incoming = mergeCampState(pd.camp);
+            const localUpdatedAt = Number(this.camp && this.camp.updatedAt) || 0;
+            const incomingUpdatedAt = Number(incoming.updatedAt) || 0;
+            if (identityChanged || incomingUpdatedAt >= localUpdatedAt) {
+              this.camp = incoming;
+            }
+          } else if (identityChanged) {
+            this._loadLocalFallback();
+          }
+        }
+        this._sessionInitialized = true;
 
         this._saveLocal();
         this.emit();
@@ -147,6 +171,9 @@ export class CampStore {
     });
 
     if (this.isEmbedded) {
+      window.addEventListener("pagehide", () => {
+        if (this._syncTimer) this._flushSync();
+      });
       try {
         window.parent.postMessage({ type: "TOWER_REQUEST_SESSION" }, "*");
       } catch (e) {}
@@ -201,35 +228,51 @@ export class CampStore {
     this.listeners.forEach((fn) => fn(this));
   }
 
+  _flushSync() {
+    if (this._syncTimer) {
+      clearTimeout(this._syncTimer);
+      this._syncTimer = null;
+    }
+    if (!this.isEmbedded) return;
+    try {
+      window.parent.postMessage(
+        {
+          type: "TOWER_CHILD_PROFILE_SYNC",
+          coins: this.coins,
+          nickname: this.nickname,
+          logs: this.logs.slice(0, 30),
+          camp: this.camp,
+          fromAuth: Boolean(this._hasAuthSnapshot),
+          expectedPlayerId: this.playerId || "",
+          persistCloud: Boolean(this._hasAuthSnapshot),
+          reason: this._lastSyncReason || ""
+        },
+        "*"
+      );
+    } catch (e) {}
+  }
+
   persist(reason = "") {
+    const now = Date.now();
+    this._lastCampMutationAt = now;
+    this._lastSyncReason = reason;
+    if (this.camp && typeof this.camp === "object") {
+      this.camp.updatedAt = Math.max(now, (Number(this.camp.updatedAt) || 0) + 1);
+    }
     this._saveLocal();
     this.emit();
 
     if (this.isEmbedded) {
       if (this._syncTimer) clearTimeout(this._syncTimer);
-      this._syncTimer = setTimeout(() => {
-        try {
-          window.parent.postMessage(
-            {
-              type: "TOWER_CHILD_PROFILE_SYNC",
-              coins: this.coins,
-              nickname: this.nickname,
-              logs: this.logs.slice(0, 30),
-              camp: this.camp,
-              fromAuth: Boolean(this._hasAuthSnapshot),
-              expectedPlayerId: this.playerId || "",
-              persistCloud: Boolean(this._hasAuthSnapshot),
-              reason
-            },
-            "*"
-          );
-        } catch (e) {}
-      }, 120);
+      this._syncTimer = setTimeout(() => this._flushSync(), 120);
     }
   }
 
   exitToLobby() {
-    if (this._hasAuthSnapshot || !this.isEmbedded) this.persist("前往空島大廳總覽");
+    if (this._hasAuthSnapshot || !this.isEmbedded) {
+      this.persist("前往空島大廳總覽");
+      this._flushSync();
+    }
     if (this.isEmbedded) {
       window.parent.postMessage({ type: "TOWER_EXIT_GAME", targetFloor: "OVERVIEW" }, "*");
     } else {
@@ -238,7 +281,10 @@ export class CampStore {
   }
 
   flyToFloor(targetFloor) {
-    if (this._hasAuthSnapshot || !this.isEmbedded) this.persist(`搭乘飛艇前往 ${targetFloor}`);
+    if (this._hasAuthSnapshot || !this.isEmbedded) {
+      this.persist(`搭乘飛艇前往 ${targetFloor}`);
+      this._flushSync();
+    }
     if (this.isEmbedded) {
       window.parent.postMessage({ type: "TOWER_SWITCH_FLOOR", targetFloor }, "*");
     } else {
