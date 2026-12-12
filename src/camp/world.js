@@ -5,11 +5,11 @@ import { getActiveFestival } from "../festival.js";
 
 // 5 大可互動設備座標
 export const ZONES = [
-  { id: "tent", label: "⛺ 帳篷儲物箱", pos: new THREE.Vector3(-1.3, 0, -0.9), labelY: 2.8 },
-  { id: "farm", label: "🌱 戶外農地", pos: new THREE.Vector3(5.8, 0, -2.1), labelY: 3.3 },
-  { id: "campfire", label: "🔥 營火＆料理", pos: new THREE.Vector3(1.45, 0, 0.85), labelY: 2.2 },
+  { id: "tent", label: "⛺ 帳篷儲物箱", pos: new THREE.Vector3(-1.4, 0, -0.8), labelY: 2.8 },
+  { id: "farm", label: "🌱 戶外農地", pos: new THREE.Vector3(6.2, 0, -1.2), labelY: 3.3 },
+  { id: "campfire", label: "🔥 營火＆料理", pos: new THREE.Vector3(1.6, 0, 0.5), labelY: 2.2 },
   { id: "animals", label: "🥚 孵蛋與牧場", pos: new THREE.Vector3(-4.4, 0, 6.2), labelY: 0.7 },
-  { id: "merchant", label: "⚓ 碼頭商店", pos: new THREE.Vector3(-2.4, 0, -13.6), labelY: 2.3 },
+  { id: "merchant", label: "⚓ 碼頭商店", pos: new THREE.Vector3(-2.8, 0, -13.2), labelY: 2.3 },
   { id: "airship", label: "🎈 飛艇碼頭", pos: new THREE.Vector3(7.5, 0.2, -1.6), labelY: 2.9 }
 ];
 
@@ -708,7 +708,7 @@ export class CampWorld {
     this.scene.add(this.sunLight);
 
     this.fireLight = new THREE.PointLight(0xff8c24, 2.4, 9);
-    this.fireLight.position.set(1.45, 1.2, 0.85);
+    this.fireLight.position.set(1.6, 1.2, 0.5);
     this.scene.add(this.fireLight);
 
     const starGeo = new THREE.BufferGeometry();
@@ -817,17 +817,17 @@ export class CampWorld {
 
     // 安全平坦區遮罩（確保所有互動設施、步道、水池與樹木底座維持水平 y=0，僅開闊草地柔和起伏）
     const flatPads = [
-      { x: 0, z: 0, rx: 3.6, rz: 3.1 },          // 中央營地核心（帳篷＋營火＆行動廚房）
-      { x: 5.8, z: -2.1, rx: 2.9, rz: 2.4 },     // 第一農地／溫室
-      { x: 6.48, z: -5.84, rx: 2.9, rz: 2.4 },   // 第二農地／溫室（緊鄰第一農地延伸）
+      { x: 0, z: 0, rx: 3.8, rz: 3.1 },          // 中央營地核心（帳篷＋營火＆行動廚房）
+      { x: 6.2, z: -1.2, rx: 2.9, rz: 2.4 },     // 第一農地／溫室
+      { x: 6.2, z: -5.0, rx: 2.9, rz: 2.4 },     // 第二農地／溫室（緊鄰第一農地正北延伸）
       { x: -2.0, z: 6.2, rx: 8.4, rz: 3.8 },     // 第一＆第二牧場（擺正相連，支援擴充至大型牧場）
-      { x: -2.4, z: -13.6, rx: 2.2, rz: 2.0 },   // 碼頭商店（緊鄰飛艇碼頭）
+      { x: -2.8, z: -13.2, rx: 2.2, rz: 2.0 },   // 碼頭商店（緊鄰飛艇碼頭）
       { x: dockCX, z: dockCZ, rx: 2.6, rz: 2.2 }, // 飛艇碼頭邊緣
       { x: pondCX, z: pondCZ, rx: 1.8, rz: 1.8 }, // 東南景觀水池
-      { x: -11.8, z: -0.6, rx: 1.1, rz: 1.1 },   // 松樹 1
-      { x: -2.6, z: -8.8, rx: 1.1, rz: 1.1 },    // 松樹 2
-      { x: 10.5, z: -1.4, rx: 1.1, rz: 1.1 },    // 松樹 3
-      { x: 11.0, z: 1.5, rx: 1.0, rz: 1.0 },     // 松樹 4
+      { x: -10.5, z: -4.5, rx: 1.1, rz: 1.1 },   // 松樹 1
+      { x: -10.5, z: 1.2, rx: 1.1, rz: 1.1 },    // 松樹 2
+      { x: 10.5, z: -1.2, rx: 1.1, rz: 1.1 },    // 松樹 3
+      { x: 10.5, z: 1.8, rx: 1.0, rz: 1.0 },     // 松樹 4
       { x: 8.4, z: 11.2, rx: 1.1, rz: 1.1 }      // 松樹 5
     ];
     const smoothMask = (x, z, rNorm) => {
@@ -1043,15 +1043,15 @@ export class CampWorld {
       this.crystals.push(cry);
     }
 
-    // 石板步道：自然微凸、倒角圓潤的踏腳石，底座嵌入草皮使邊緣平順過渡
+    // 石板步道：橫平豎直的井字格網格步道，串聯中央營地、農地、牧場與碼頭
     const pathPts = [
-      [1.9, -0.5], [3.0, -1.0],
-      [-2.1, 1.4], [-3.2, 2.3], [-4.1, 3.2],
-      [-0.8, -3.5], [-1.3, -6.0], [-1.7, -8.5], [-2.1, -11.0],
-      [-4.2, -7.2], [-5.4, -9.4], [-6.5, -11.4]
+      [2.8, -0.8], [3.6, -0.8],
+      [-1.4, 2.2], [-2.8, 2.2], [-4.4, 2.2],
+      [-1.4, -3.2], [-1.4, -5.0], [-1.4, -7.0], [-1.4, -9.0], [-2.8, -10.8],
+      [-4.2, -9.0], [-5.4, -10.4], [-6.6, -11.6]
     ];
     const secondPasturePathPts = [
-      [0.9, 2.1], [0.7, 2.8], [0.5, 3.4], [0.4, 3.9]
+      [0.4, 2.2], [0.4, 2.8], [0.4, 3.4], [0.4, 3.9]
     ];
     this.getGrassHeight = getGrassHeight;
     this.pasturePathStones = [];
@@ -1204,7 +1204,7 @@ export class CampWorld {
 
     // 裝飾低模松樹（非對稱自然樹叢，全部穩固落在島內草地上）
     const treeCoords = [
-      [-11.8, -0.6, 0.95], [-2.6, -8.8, 1.02], [10.5, -1.4, 0.88], [11.0, 1.5, 0.72], [8.4, 11.2, 0.84]
+      [-10.5, -4.5, 0.95], [-10.5, 1.2, 0.88], [10.5, -1.2, 0.88], [10.5, 1.8, 0.72], [8.4, 11.2, 0.84]
     ];
     treeCoords.forEach(([x, z, s]) => {
       const t = this._makePineTree();
@@ -1921,8 +1921,8 @@ export class CampWorld {
 
   _buildTentZone() {
     const g = new THREE.Group();
-    g.position.set(-1.3, 0, -0.9);
-    g.rotation.y = 0.25;
+    g.position.set(-1.4, 0, -0.8);
+    g.rotation.y = 0;
 
     const deck = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.18, 3.4), stdMat(0xc29568, 0.88, 0.04, { map: TEX.wood }));
     deck.position.y = 0.09;
@@ -1970,8 +1970,8 @@ export class CampWorld {
 
   _buildFarmZone() {
     const g = new THREE.Group();
-    g.position.set(5.8, 0, -2.1);
-    g.rotation.y = -0.18;
+    g.position.set(6.2, 0, -1.2);
+    g.rotation.y = 0;
 
     const border = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.14, 3.8), stdMat(0x9a6b42, 0.9, 0.04, { map: TEX.wood }));
     border.position.y = 0.04;
@@ -2082,10 +2082,10 @@ export class CampWorld {
 
     this.islandGroup.add(g);
 
-    // 第二農田（解鎖 farm2_unlock 後顯示：緊鄰第一農田直接往北延伸，索引 12~23）
+    // 第二農田（解鎖 farm2_unlock 後顯示：緊鄰第一農田直接往正北延伸，索引 12~23）
     this.secondFarmGroup = new THREE.Group();
-    this.secondFarmGroup.position.set(6.48, 0, -5.84);
-    this.secondFarmGroup.rotation.y = -0.18;
+    this.secondFarmGroup.position.set(6.2, 0, -5.0);
+    this.secondFarmGroup.rotation.y = 0;
 
     const border2 = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.14, 3.8), stdMat(0x9a6b42, 0.9, 0.04, { map: TEX.wood }));
     border2.position.y = 0.04;
@@ -2123,7 +2123,7 @@ export class CampWorld {
 
   _buildCampfireZone() {
     const g = new THREE.Group();
-    g.position.set(1.45, 0, 0.85);
+    g.position.set(1.6, 0, 0.5);
 
     for (let i = 0; i < 7; i++) {
       const a = (i / 7) * Math.PI * 2;
@@ -2688,8 +2688,8 @@ export class CampWorld {
 
   _buildMerchantZone() {
     const g = new THREE.Group();
-    g.position.set(-2.4, 0, -13.6);
-    g.rotation.y = -0.22;
+    g.position.set(-2.8, 0, -13.2);
+    g.rotation.y = 0;
 
     const woodMat = stdMat(0xd6a472, 0.86, 0.05, { map: TEX.wood });
     const darkWoodMat = stdMat(0x8d5b32, 0.88, 0.05, { map: TEX.wood });
