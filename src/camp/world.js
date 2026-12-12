@@ -8,7 +8,7 @@ export const ZONES = [
   { id: "tent", label: "⛺ 帳篷儲物箱", pos: new THREE.Vector3(-1.3, 0, -0.9), labelY: 2.8 },
   { id: "farm", label: "🌱 戶外農地", pos: new THREE.Vector3(5.8, 0, -2.1), labelY: 3.3 },
   { id: "campfire", label: "🔥 營火＆料理", pos: new THREE.Vector3(1.45, 0, 0.85), labelY: 2.2 },
-  { id: "animals", label: "🥚 孵蛋與牧場", pos: new THREE.Vector3(-6.8, 0, 3.8), labelY: 0.7 },
+  { id: "animals", label: "🥚 孵蛋與牧場", pos: new THREE.Vector3(-4.4, 0, 6.2), labelY: 0.7 },
   { id: "merchant", label: "⚓ 碼頭商店", pos: new THREE.Vector3(-2.4, 0, -13.6), labelY: 2.3 },
   { id: "airship", label: "🎈 飛艇碼頭", pos: new THREE.Vector3(7.5, 0.2, -1.6), labelY: 2.9 }
 ];
@@ -820,8 +820,7 @@ export class CampWorld {
       { x: 0, z: 0, rx: 3.6, rz: 3.1 },          // 中央營地核心（帳篷＋營火＆行動廚房）
       { x: 5.8, z: -2.1, rx: 2.9, rz: 2.4 },     // 第一農地／溫室
       { x: 6.48, z: -5.84, rx: 2.9, rz: 2.4 },   // 第二農地／溫室（緊鄰第一農地延伸）
-      { x: -6.8, z: 3.8, rx: 4.8, rz: 4.0 },     // 第一牧場（支援擴充至大型牧場）
-      { x: 1.2, z: 9.2, rx: 4.8, rz: 4.0 },      // 第二牧場（支援擴充至大型牧場）
+      { x: -2.0, z: 6.2, rx: 8.4, rz: 3.8 },     // 第一＆第二牧場（擺正相連，支援擴充至大型牧場）
       { x: -2.4, z: -13.6, rx: 2.2, rz: 2.0 },   // 碼頭商店（緊鄰飛艇碼頭）
       { x: dockCX, z: dockCZ, rx: 2.6, rz: 2.2 }, // 飛艇碼頭邊緣
       { x: pondCX, z: pondCZ, rx: 1.8, rz: 1.8 }, // 東南景觀水池
@@ -829,7 +828,7 @@ export class CampWorld {
       { x: -2.6, z: -8.8, rx: 1.1, rz: 1.1 },    // 松樹 2
       { x: 10.5, z: -1.4, rx: 1.1, rz: 1.1 },    // 松樹 3
       { x: 11.0, z: 1.5, rx: 1.0, rz: 1.0 },     // 松樹 4
-      { x: 7.2, z: 10.6, rx: 1.1, rz: 1.1 }      // 松樹 5
+      { x: 8.4, z: 11.2, rx: 1.1, rz: 1.1 }      // 松樹 5
     ];
     const smoothMask = (x, z, rNorm) => {
       let m = rNorm > 0.86 ? THREE.MathUtils.clamp((1.0 - rNorm) / 0.14, 0, 1) : 1.0;
@@ -1047,12 +1046,12 @@ export class CampWorld {
     // 石板步道：自然微凸、倒角圓潤的踏腳石，底座嵌入草皮使邊緣平順過渡
     const pathPts = [
       [1.9, -0.5], [3.0, -1.0],
-      [-2.2, 1.3], [-3.2, 1.9], [-4.2, 2.5],
+      [-2.1, 1.4], [-3.2, 2.3], [-4.1, 3.2],
       [-0.8, -3.5], [-1.3, -6.0], [-1.7, -8.5], [-2.1, -11.0],
       [-4.2, -7.2], [-5.4, -9.4], [-6.5, -11.4]
     ];
     const secondPasturePathPts = [
-      [0.4, 3.0], [0.7, 4.3], [0.9, 5.6], [1.1, 6.9]
+      [0.9, 2.1], [0.7, 2.8], [0.5, 3.4], [0.4, 3.9]
     ];
     this.getGrassHeight = getGrassHeight;
     this.pasturePathStones = [];
@@ -1205,7 +1204,7 @@ export class CampWorld {
 
     // 裝飾低模松樹（非對稱自然樹叢，全部穩固落在島內草地上）
     const treeCoords = [
-      [-11.8, -0.6, 0.95], [-2.6, -8.8, 1.02], [10.5, -1.4, 0.88], [11.0, 1.5, 0.72], [7.2, 10.6, 0.84]
+      [-11.8, -0.6, 0.95], [-2.6, -8.8, 1.02], [10.5, -1.4, 0.88], [11.0, 1.5, 0.72], [8.4, 11.2, 0.84]
     ];
     treeCoords.forEach(([x, z, s]) => {
       const t = this._makePineTree();
@@ -2364,8 +2363,9 @@ export class CampWorld {
 
   _buildAnimalZone() {
     const g = new THREE.Group();
-    g.position.set(-6.8, 0, 3.8);
-    g.rotation.y = 0.16;
+    g.position.set(-4.4, 0, 6.2);
+    g.rotation.y = 0;
+    this.firstPastureGroup = g;
 
     const pasture = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.08, 3.5), stdMat(0xb8f3c6, 0.9, 0.03, { map: TEX.grass }));
     pasture.position.y = 0.04;
@@ -2500,10 +2500,10 @@ export class CampWorld {
     this._registerHit(pasture, "animals");
     this.islandGroup.add(g);
 
-    // 第二牧場（解鎖 pen2_unlock 後顯示：位於空島南側草地，可依 pen2_6 / pen2_9 擴建至 8.0x6.6）
+    // 第二牧場（解鎖 pen2_unlock 後顯示：與第一牧場擺正相連於南側草地，可依 pen2_6 / pen2_9 擴建至 8.0x6.6）
     this.secondPastureGroup = new THREE.Group();
-    this.secondPastureGroup.position.set(1.2, 0, 9.2);
-    this.secondPastureGroup.rotation.y = -0.08;
+    this.secondPastureGroup.position.set(0.4, 0, 6.2);
+    this.secondPastureGroup.rotation.y = 0;
 
     const secondPasture = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.08, 4.2), stdMat(0xb8f3c6, 0.9, 0.03, { map: TEX.grass }));
     secondPasture.position.y = 0.04;
@@ -2603,16 +2603,14 @@ export class CampWorld {
     this.spTrough.position.set(hw - 0.55, 0, hd - 0.5);
     this.spFeederGroup.position.set(-(hw - 0.78), 0, hd - 0.54);
 
+    this.secondPastureGroup.position.set(-2.0 + hw, 0, 6.2);
+
     if (this.secondPasturePathStones && this.secondPasturePathStones.length >= 2) {
-      const sinR = Math.sin(-0.08);
-      const cosR = Math.cos(-0.08);
-      const gateX = 3.2 - (hd + 0.56) * sinR;
-      const gateZ = 9.5 - (hd + 0.56) * cosR;
-      const farX = 3.2 - (hd + 1.45) * sinR - 0.45;
-      const farZ = 9.5 - (hd + 1.45) * cosR;
+      const px = this.secondPastureGroup.position.x;
+      const pz = this.secondPastureGroup.position.z;
       const pts = [
-        [farX, farZ],
-        [gateX, gateZ]
+        [px, pz - (hd + 1.35)],
+        [px, pz - (hd + 0.56)]
       ];
       pts.forEach(([sx, sz], i) => {
         const st = this.secondPasturePathStones[i];
@@ -2633,6 +2631,12 @@ export class CampWorld {
     const hw = dims.w * 0.5;
     const hd = dims.d * 0.5;
 
+    if (this.firstPastureGroup) {
+      this.firstPastureGroup.position.set(-2.0 - hw, 0, 6.2);
+      const az = ZONES.find((z) => z.id === "animals");
+      if (az) az.pos.set(-2.0 - hw, 0, 6.2);
+    }
+
     this.pastureMesh.scale.set(dims.w / 4.0, 1, dims.d / 3.5);
     this.pastureBounds = { minX: -(hw - 0.38), maxX: hw - 0.38, minZ: -(hd - 0.38), maxZ: hd - 0.38 };
 
@@ -2646,12 +2650,12 @@ export class CampWorld {
       m.castShadow = true;
       this.pastureFenceGroup.add(m);
     };
-    addRail(dims.w, 0.11, 0.1, 0, 0.48, -hd);
+    const gateW = Math.max(0.8, (dims.w - 1.2) * 0.5);
+    addRail(gateW, 0.11, 0.1, -(hw - gateW * 0.5), 0.48, -hd);
+    addRail(gateW, 0.11, 0.1, hw - gateW * 0.5, 0.48, -hd);
     addRail(dims.w, 0.11, 0.1, 0, 0.48, hd);
     addRail(0.1, 0.11, dims.d, -hw, 0.48, 0);
-    const gateSeg = Math.max(0.6, (dims.d - 1.1) * 0.5);
-    addRail(0.1, 0.11, gateSeg, hw, 0.48, -(hd - gateSeg * 0.5));
-    addRail(0.1, 0.11, gateSeg, hw, 0.48, hd - gateSeg * 0.5);
+    addRail(0.1, 0.11, dims.d, hw, 0.48, 0);
 
     const postCols = tier === 2 ? 8 : tier === 1 ? 7 : 5;
     for (let i = 0; i < postCols; i++) {
@@ -2668,15 +2672,11 @@ export class CampWorld {
     }
 
     if (this.pasturePathStones && this.pasturePathStones.length >= 2) {
-      const cosR = Math.cos(0.16);
-      const sinR = Math.sin(0.16);
-      const gateX = -6.3 + (hw + 0.56) * cosR;
-      const gateZ = 4.1 - (hw + 0.56) * sinR;
-      const farX = -6.3 + (hw + 1.38) * cosR;
-      const farZ = 4.1 - (hw + 1.38) * sinR - 0.28;
+      const px = -2.0 - hw;
+      const pz = 6.2;
       const pts = [
-        [farX, farZ],
-        [gateX, gateZ]
+        [px, pz - (hd + 1.35)],
+        [px, pz - (hd + 0.56)]
       ];
       pts.forEach(([sx, sz], i) => {
         const st = this.pasturePathStones[i];
