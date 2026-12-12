@@ -777,11 +777,55 @@ window.addEventListener("DOMContentLoaded", () => {
     feedBackdropDown = false;
   });
 
+  const bindFastModalTaps = (container) => {
+    if (!container) return;
+    let fastTap = null;
+    container._suppressNativeClickUntil = 0;
+    container.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      const btn = e.target && e.target.closest ? e.target.closest("button:not(:disabled)") : null;
+      if (!btn || !container.contains(btn)) {
+        fastTap = null;
+        return;
+      }
+      fastTap = { id: e.pointerId, x: e.clientX, y: e.clientY, at: Date.now() };
+    });
+    container.addEventListener("pointercancel", () => { fastTap = null; });
+    container.addEventListener("pointerup", (e) => {
+      if (!fastTap || fastTap.id !== e.pointerId) return;
+      const dx = e.clientX - fastTap.x;
+      const dy = e.clientY - fastTap.y;
+      const elapsed = Date.now() - fastTap.at;
+      fastTap = null;
+      if (Math.hypot(dx, dy) > 14 || elapsed > 600) return;
+      const hitEl = document.elementFromPoint(e.clientX, e.clientY) || e.target;
+      const btn = hitEl && hitEl.closest ? hitEl.closest("button:not(:disabled)") : null;
+      if (!btn || !container.contains(btn)) return;
+      container._suppressNativeClickUntil = Date.now() + 350;
+      btn.click();
+    });
+    container.addEventListener("click", (e) => {
+      if (e.isTrusted && Date.now() < (container._suppressNativeClickUntil || 0)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        container._suppressNativeClickUntil = 0;
+      }
+    }, true);
+  };
+  bindFastModalTaps($("modalBody"));
+  bindFastModalTaps($("feedPromptBody"));
+
+  let worldSyncRaf = 0;
   store.onChange(() => {
     updateTopHud();
     if (world) {
       world.applySkyMode(store.skyMode);
-      world.syncFromState();
+      if (!worldSyncRaf) {
+        worldSyncRaf = requestAnimationFrame(() => {
+          worldSyncRaf = 0;
+          if (world) world.syncFromState();
+        });
+      }
     }
     refreshActiveModal();
   });
