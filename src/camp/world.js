@@ -5,11 +5,11 @@ import { getActiveFestival } from "../festival.js";
 
 // 5 大可互動設備座標
 export const ZONES = [
-  { id: "tent", label: "⛺ 帳篷儲物箱", pos: new THREE.Vector3(-4.8, 0, -4.4), labelY: 2.8 },
-  { id: "farm", label: "🌱 戶外農地", pos: new THREE.Vector3(2.7, 0, -2.9), labelY: 3.3 },
-  { id: "campfire", label: "🔥 營火＆料理", pos: new THREE.Vector3(-0.4, 0, 2.3), labelY: 2.2 },
-  { id: "animals", label: "🥚 孵蛋與牧場", pos: new THREE.Vector3(-6.3, 0, 4.1), labelY: 0.7 },
-  { id: "merchant", label: "⚓ 碼頭商店", pos: new THREE.Vector3(-3.2, 0, -14.9), labelY: 2.3 },
+  { id: "tent", label: "⛺ 帳篷儲物箱", pos: new THREE.Vector3(-1.3, 0, -0.9), labelY: 2.8 },
+  { id: "farm", label: "🌱 戶外農地", pos: new THREE.Vector3(5.8, 0, -2.1), labelY: 3.3 },
+  { id: "campfire", label: "🔥 營火＆料理", pos: new THREE.Vector3(1.45, 0, 0.85), labelY: 2.2 },
+  { id: "animals", label: "🥚 孵蛋與牧場", pos: new THREE.Vector3(-6.8, 0, 3.8), labelY: 0.7 },
+  { id: "merchant", label: "⚓ 碼頭商店", pos: new THREE.Vector3(-2.4, 0, -13.6), labelY: 2.3 },
   { id: "airship", label: "🎈 飛艇碼頭", pos: new THREE.Vector3(7.5, 0.2, -1.6), labelY: 2.9 }
 ];
 
@@ -639,16 +639,54 @@ export class CampWorld {
       this.renderer.render(this.scene, this.camera);
     }, false);
 
+    this._fixedAzimuth = Math.PI / 4;
+    this._fixedPolar = Math.acos(0.68 / Math.hypot(0.56, 0.68, 0.56));
     this.controls = new OrbitControls(this.camera, this.canvas);
     this.controls.enableDamping = true;
-    this.controls.dampingFactor = 0.08;
+    this.controls.dampingFactor = 0.09;
     this.controls.enablePan = true;
-    this.controls.screenSpacePanning = true;
-    this.controls.panSpeed = 0.7;
-    this.controls.rotateSpeed = 0.75;
     this.controls.zoomSpeed = 0.9;
-    this.controls.minPolarAngle = Math.PI * 0.14;
-    this.controls.maxPolarAngle = Math.PI * 0.65;
+    this._applyControlsMode(false);
+  }
+
+  _applyControlsMode(inTent) {
+    if (!this.controls) return;
+    if (inTent) {
+      this.controls.enableRotate = true;
+      this.controls.minAzimuthAngle = -Infinity;
+      this.controls.maxAzimuthAngle = Infinity;
+      this.controls.minPolarAngle = Math.PI * 0.14;
+      this.controls.maxPolarAngle = Math.PI * 0.65;
+      this.controls.screenSpacePanning = true;
+      this.controls.panSpeed = 0.7;
+      this.controls.rotateSpeed = 0.75;
+      this.controls.mouseButtons = {
+        LEFT: THREE.MOUSE.ROTATE,
+        MIDDLE: THREE.MOUSE.DOLLY,
+        RIGHT: THREE.MOUSE.PAN
+      };
+      this.controls.touches = {
+        ONE: THREE.TOUCH.ROTATE,
+        TWO: THREE.TOUCH.DOLLY_PAN
+      };
+    } else {
+      this.controls.enableRotate = false;
+      this.controls.minAzimuthAngle = this._fixedAzimuth;
+      this.controls.maxAzimuthAngle = this._fixedAzimuth;
+      this.controls.minPolarAngle = this._fixedPolar;
+      this.controls.maxPolarAngle = this._fixedPolar;
+      this.controls.screenSpacePanning = false;
+      this.controls.panSpeed = 1.05;
+      this.controls.mouseButtons = {
+        LEFT: THREE.MOUSE.PAN,
+        MIDDLE: THREE.MOUSE.DOLLY,
+        RIGHT: THREE.MOUSE.PAN
+      };
+      this.controls.touches = {
+        ONE: THREE.TOUCH.PAN,
+        TWO: THREE.TOUCH.DOLLY_PAN
+      };
+    }
   }
 
   _initLighting() {
@@ -670,7 +708,7 @@ export class CampWorld {
     this.scene.add(this.sunLight);
 
     this.fireLight = new THREE.PointLight(0xff8c24, 2.4, 9);
-    this.fireLight.position.set(-0.9, 1.2, 0.5);
+    this.fireLight.position.set(1.45, 1.2, 0.85);
     this.scene.add(this.fireLight);
 
     const starGeo = new THREE.BufferGeometry();
@@ -731,39 +769,19 @@ export class CampWorld {
       return;
     }
 
-    // 45 度角俯瞰營地：對準營地幾何中心 (0, -0.5, -2.5)，確保帳篷、農地、營火、牧場、碼頭商店、飛艇碼頭一覽無遺
+    // 固定 2.5D 等角俯瞰營地：對準營地核心 (0, 0, -0.5)，保留觸控水平滑移與縮放
     const targetX = 0;
-    const targetY = -0.5;
-    const targetZ = -2.5;
-
-    if (aspect < 1) {
-      // 直式手機：依水平可視角精確計算距離，維持 45 度俯角完整呈現全營地設備
-      const tanHalfFov = Math.tan(THREE.MathUtils.degToRad((this.camera.fov || 40) * 0.5));
-      const horizHalfTan = Math.max(0.14, tanHalfFov * aspect);
-      const dist = Math.min(82, Math.max(36, 11.5 / horizHalfTan));
-      const offset = dist * Math.SQRT1_2;
-      this.camera.position.set(targetX, targetY + offset, targetZ + offset);
-      if (this.controls) {
-        this.camera.lookAt(targetX, targetY, targetZ);
-        this.controls.target.set(targetX, targetY, targetZ);
-        this.controls.minDistance = 14;
-        this.controls.maxDistance = 135;
-        this.controls.update();
-      } else {
-        this.camera.lookAt(targetX, targetY, targetZ);
-      }
+    const targetY = 0;
+    const targetZ = -0.5;
+    const dist = aspect < 1 ? 46 : 34;
+    this.camera.position.set(targetX + dist * 0.56, targetY + dist * 0.68, targetZ + dist * 0.56);
+    if (this.controls) {
+      this.controls.target.set(targetX, targetY, targetZ);
+      this.controls.minDistance = 16;
+      this.controls.maxDistance = 68;
+      this.controls.update();
     } else {
-      const dist = 36;
-      const offset = dist * Math.SQRT1_2;
-      this.camera.position.set(targetX, targetY + offset, targetZ + offset);
-      if (this.controls) {
-        this.controls.target.set(targetX, targetY, targetZ);
-        this.controls.minDistance = 12;
-        this.controls.maxDistance = 75;
-        this.controls.update();
-      } else {
-        this.camera.lookAt(targetX, targetY, targetZ);
-      }
+      this.camera.lookAt(targetX, targetY, targetZ);
     }
     this._updateFogRange();
   }
@@ -780,7 +798,7 @@ export class CampWorld {
       0.05 * Math.sin(ang * 5.0 + 1.2);
 
     const ISLAND_R = 16.5;
-    const pondAng = Math.atan2(7.35, -1.5);
+    const pondAng = Math.atan2(5.4, 8.2);
     const pondEdgeR = ISLAND_R * islandScale(pondAng);
     const pondCenterR = pondEdgeR - 1.35;
     const pondCX = Math.cos(pondAng) * pondCenterR;
@@ -799,20 +817,19 @@ export class CampWorld {
 
     // 安全平坦區遮罩（確保所有互動設施、步道、水池與樹木底座維持水平 y=0，僅開闊草地柔和起伏）
     const flatPads = [
-      { x: -4.8, z: -4.4, rx: 2.3, rz: 2.3 },   // 帳篷
-      { x: 2.7, z: -2.9, rx: 2.9, rz: 2.4 },    // 第一農地／溫室
-      { x: 3.38, z: -6.64, rx: 2.9, rz: 2.4 },  // 第二農地／溫室（緊鄰第一農地延伸）
-      { x: 0.35, z: 2.25, rx: 2.1, rz: 1.5 },   // 營火＋行動廚房
-      { x: -6.3, z: 4.1, rx: 4.8, rz: 4.0 },    // 第一牧場（支援擴充至大型牧場）
-      { x: 3.2, z: 9.5, rx: 4.8, rz: 4.0 },     // 第二牧場（支援擴充至大型牧場）
-      { x: -3.2, z: -14.9, rx: 2.1, rz: 1.9 },   // 碼頭商店（緊鄰飛艇碼頭）
+      { x: 0, z: 0, rx: 3.6, rz: 3.1 },          // 中央營地核心（帳篷＋營火＆行動廚房）
+      { x: 5.8, z: -2.1, rx: 2.9, rz: 2.4 },     // 第一農地／溫室
+      { x: 6.48, z: -5.84, rx: 2.9, rz: 2.4 },   // 第二農地／溫室（緊鄰第一農地延伸）
+      { x: -6.8, z: 3.8, rx: 4.8, rz: 4.0 },     // 第一牧場（支援擴充至大型牧場）
+      { x: 1.2, z: 9.2, rx: 4.8, rz: 4.0 },      // 第二牧場（支援擴充至大型牧場）
+      { x: -2.4, z: -13.6, rx: 2.2, rz: 2.0 },   // 碼頭商店（緊鄰飛艇碼頭）
       { x: dockCX, z: dockCZ, rx: 2.6, rz: 2.2 }, // 飛艇碼頭邊緣
-      { x: pondCX, z: pondCZ, rx: 1.6, rz: 1.6 }, // 水池
-      { x: -11.8, z: -0.6, rx: 1.1, rz: 1.1 },  // 松樹 1
-      { x: -2.6, z: -8.8, rx: 1.1, rz: 1.1 },   // 松樹 2
-      { x: 8.2, z: -1.2, rx: 1.1, rz: 1.1 },    // 松樹 3
-      { x: 9.0, z: 1.4, rx: 1.0, rz: 1.0 },     // 松樹 4
-      { x: 8.8, z: 8.2, rx: 1.1, rz: 1.1 }      // 松樹 5
+      { x: pondCX, z: pondCZ, rx: 1.8, rz: 1.8 }, // 東南景觀水池
+      { x: -11.8, z: -0.6, rx: 1.1, rz: 1.1 },   // 松樹 1
+      { x: -2.6, z: -8.8, rx: 1.1, rz: 1.1 },    // 松樹 2
+      { x: 10.5, z: -1.4, rx: 1.1, rz: 1.1 },    // 松樹 3
+      { x: 11.0, z: 1.5, rx: 1.0, rz: 1.0 },     // 松樹 4
+      { x: 7.2, z: 10.6, rx: 1.1, rz: 1.1 }      // 松樹 5
     ];
     const smoothMask = (x, z, rNorm) => {
       let m = rNorm > 0.86 ? THREE.MathUtils.clamp((1.0 - rNorm) / 0.14, 0, 1) : 1.0;
@@ -1029,13 +1046,13 @@ export class CampWorld {
 
     // 石板步道：自然微凸、倒角圓潤的踏腳石，底座嵌入草皮使邊緣平順過渡
     const pathPts = [
-      [-3.3, -2.4], [-2.1, -0.6], [-1.2, 1.0], [-0.4, 2.3],
-      [0.9, 0.4], [1.7, -0.8],
-      [-2.3, 2.6], [-3.2, 3.0],
-      [-6.0, -7.2], [-6.8, -9.2], [-7.6, -11.4], [-8.4, -13.6]
+      [1.9, -0.5], [3.0, -1.0],
+      [-2.2, 1.3], [-3.2, 1.9], [-4.2, 2.5],
+      [-0.8, -3.5], [-1.3, -6.0], [-1.7, -8.5], [-2.1, -11.0],
+      [-4.2, -7.2], [-5.4, -9.4], [-6.5, -11.4]
     ];
     const secondPasturePathPts = [
-      [1.3, 4.1], [2.0, 4.9], [2.45, 5.8], [2.85, 6.7]
+      [0.4, 3.0], [0.7, 4.3], [0.9, 5.6], [1.1, 6.9]
     ];
     this.getGrassHeight = getGrassHeight;
     this.pasturePathStones = [];
@@ -1188,7 +1205,7 @@ export class CampWorld {
 
     // 裝飾低模松樹（非對稱自然樹叢，全部穩固落在島內草地上）
     const treeCoords = [
-      [-11.8, -0.6, 0.95], [-2.6, -8.8, 1.02], [8.2, -1.2, 0.88], [9.0, 1.4, 0.72], [8.8, 8.2, 0.84]
+      [-11.8, -0.6, 0.95], [-2.6, -8.8, 1.02], [10.5, -1.4, 0.88], [11.0, 1.5, 0.72], [7.2, 10.6, 0.84]
     ];
     treeCoords.forEach(([x, z, s]) => {
       const t = this._makePineTree();
@@ -1905,8 +1922,8 @@ export class CampWorld {
 
   _buildTentZone() {
     const g = new THREE.Group();
-    g.position.set(-4.8, 0, -4.4);
-    g.rotation.y = 0.38;
+    g.position.set(-1.3, 0, -0.9);
+    g.rotation.y = 0.25;
 
     const deck = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.18, 3.4), stdMat(0xc29568, 0.88, 0.04, { map: TEX.wood }));
     deck.position.y = 0.09;
@@ -1954,7 +1971,7 @@ export class CampWorld {
 
   _buildFarmZone() {
     const g = new THREE.Group();
-    g.position.set(2.7, 0, -2.9);
+    g.position.set(5.8, 0, -2.1);
     g.rotation.y = -0.18;
 
     const border = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.14, 3.8), stdMat(0x9a6b42, 0.9, 0.04, { map: TEX.wood }));
@@ -2068,7 +2085,7 @@ export class CampWorld {
 
     // 第二農田（解鎖 farm2_unlock 後顯示：緊鄰第一農田直接往北延伸，索引 12~23）
     this.secondFarmGroup = new THREE.Group();
-    this.secondFarmGroup.position.set(3.38, 0, -6.64);
+    this.secondFarmGroup.position.set(6.48, 0, -5.84);
     this.secondFarmGroup.rotation.y = -0.18;
 
     const border2 = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.14, 3.8), stdMat(0x9a6b42, 0.9, 0.04, { map: TEX.wood }));
@@ -2107,7 +2124,7 @@ export class CampWorld {
 
   _buildCampfireZone() {
     const g = new THREE.Group();
-    g.position.set(-0.4, 0, 2.3);
+    g.position.set(1.45, 0, 0.85);
 
     for (let i = 0; i < 7; i++) {
       const a = (i / 7) * Math.PI * 2;
@@ -2347,7 +2364,7 @@ export class CampWorld {
 
   _buildAnimalZone() {
     const g = new THREE.Group();
-    g.position.set(-6.3, 0, 4.1);
+    g.position.set(-6.8, 0, 3.8);
     g.rotation.y = 0.16;
 
     const pasture = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.08, 3.5), stdMat(0xb8f3c6, 0.9, 0.03, { map: TEX.grass }));
@@ -2485,7 +2502,7 @@ export class CampWorld {
 
     // 第二牧場（解鎖 pen2_unlock 後顯示：位於空島南側草地，可依 pen2_6 / pen2_9 擴建至 8.0x6.6）
     this.secondPastureGroup = new THREE.Group();
-    this.secondPastureGroup.position.set(3.2, 0, 9.5);
+    this.secondPastureGroup.position.set(1.2, 0, 9.2);
     this.secondPastureGroup.rotation.y = -0.08;
 
     const secondPasture = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.08, 4.2), stdMat(0xb8f3c6, 0.9, 0.03, { map: TEX.grass }));
@@ -2671,7 +2688,7 @@ export class CampWorld {
 
   _buildMerchantZone() {
     const g = new THREE.Group();
-    g.position.set(-3.2, 0, -14.9);
+    g.position.set(-2.4, 0, -13.6);
     g.rotation.y = -0.22;
 
     const woodMat = stdMat(0xd6a472, 0.86, 0.05, { map: TEX.wood });
@@ -3039,6 +3056,7 @@ export class CampWorld {
     this.tentGroup.visible = inTent;
     this.clouds.forEach((c) => (c.visible = !inTent));
     this.labelsContainer.style.display = inTent ? "none" : "block";
+    this._applyControlsMode(inTent);
     this._updateCameraPose();
   }
 
@@ -3551,7 +3569,25 @@ export class CampWorld {
     if (this._contextLost || document.visibilityState === "hidden") return;
     this.elapsed += dt;
     this._updateAnimations(dt);
-    if (this.controls) this.controls.update();
+    if (this.controls) {
+      if (this.mode !== "tent") {
+        const prevX = this.controls.target.x;
+        const prevZ = this.controls.target.z;
+        const clampedX = THREE.MathUtils.clamp(prevX, -11, 11);
+        const clampedZ = THREE.MathUtils.clamp(prevZ, -11, 11);
+        if (clampedX !== prevX || clampedZ !== prevZ) {
+          this.camera.position.x += clampedX - prevX;
+          this.camera.position.z += clampedZ - prevZ;
+          this.controls.target.x = clampedX;
+          this.controls.target.z = clampedZ;
+        }
+        if (this.controls.target.y !== 0) {
+          this.camera.position.y -= this.controls.target.y;
+          this.controls.target.y = 0;
+        }
+      }
+      this.controls.update();
+    }
     this.renderer.render(this.scene, this.camera);
     this._updateLabelPositions();
   }
