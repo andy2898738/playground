@@ -670,20 +670,21 @@ export class CampWorld {
         TWO: THREE.TOUCH.DOLLY_PAN
       };
     } else {
-      this.controls.enableRotate = false;
-      this.controls.minAzimuthAngle = this._fixedAzimuth;
-      this.controls.maxAzimuthAngle = this._fixedAzimuth;
-      this.controls.minPolarAngle = this._fixedPolar;
-      this.controls.maxPolarAngle = this._fixedPolar;
+      this.controls.enableRotate = true;
+      this.controls.minAzimuthAngle = -Infinity;
+      this.controls.maxAzimuthAngle = Infinity;
+      this.controls.minPolarAngle = 0;
+      this.controls.maxPolarAngle = Math.PI / 2;
       this.controls.screenSpacePanning = false;
       this.controls.panSpeed = 1.05;
+      this.controls.rotateSpeed = 0.78;
       this.controls.mouseButtons = {
-        LEFT: THREE.MOUSE.PAN,
+        LEFT: THREE.MOUSE.ROTATE,
         MIDDLE: THREE.MOUSE.DOLLY,
         RIGHT: THREE.MOUSE.PAN
       };
       this.controls.touches = {
-        ONE: THREE.TOUCH.PAN,
+        ONE: THREE.TOUCH.ROTATE,
         TWO: THREE.TOUCH.DOLLY_PAN
       };
     }
