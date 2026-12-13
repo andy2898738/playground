@@ -1,109 +1,101 @@
 // 鬼島求生｜手遊質感向量商品圖示庫（全品項：動物蛋、種子袋、農作物、肉品副產物、營火料理）
 
 const SVG_ICONS = {
-  // ===== 1. 動物蛋（Q版立體頭像 + 眼神高光 + 漸層陰影） =====
+  // ===== 1. 動物蛋（整隻 Q 版側身全身圖示，手遊可愛風） =====
   egg_chicken: `<svg viewBox="0 0 48 48" fill="none">
     <defs>
-      <radialGradient id="ic_chk" cx="38%" cy="32%" r="65%">
+      <radialGradient id="ic_chk" cx="42%" cy="35%" r="65%">
         <stop offset="0%" stop-color="#fef08a"/>
         <stop offset="65%" stop-color="#facc15"/>
         <stop offset="100%" stop-color="#eab308"/>
       </radialGradient>
     </defs>
-    <ellipse cx="24" cy="40" rx="13" ry="3.5" fill="#000" opacity="0.22"/>
-    <path d="M19 13 Q21 7 24 11 Q27 6 29 13" fill="#f97316" stroke="#7c2d12" stroke-width="1.8" stroke-linejoin="round"/>
-    <ellipse cx="24" cy="27" rx="14.5" ry="13.5" fill="url(#ic_chk)" stroke="#854d0e" stroke-width="2"/>
-    <ellipse cx="18" cy="20" rx="4.5" ry="2.5" transform="rotate(-25 18 20)" fill="#fff" opacity="0.45"/>
-    <circle cx="18.5" cy="24.5" r="2.4" fill="#1e293b"/>
-    <circle cx="19.3" cy="23.6" r="0.85" fill="#fff"/>
-    <circle cx="29.5" cy="24.5" r="2.4" fill="#1e293b"/>
-    <circle cx="30.3" cy="23.6" r="0.85" fill="#fff"/>
-    <ellipse cx="14.5" cy="28.5" rx="2.6" ry="1.5" fill="#fb7185" opacity="0.65"/>
-    <ellipse cx="33.5" cy="28.5" rx="2.6" ry="1.5" fill="#fb7185" opacity="0.65"/>
-    <path d="M21 27.5 Q24 25.5 27 27.5 L24 32 Z" fill="#fb923c" stroke="#9a3412" stroke-width="1.4" stroke-linejoin="round"/>
+    <ellipse cx="24" cy="42" rx="12" ry="2.6" fill="#000" opacity="0.22"/>
+    <path d="M20 35 V40 M18 40 H22 M27 35 V40 M25 40 H29" stroke="#ea580c" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M22 12 Q24 6.5 27 10.5 Q30 6.5 31 12" fill="#f97316" stroke="#9a3412" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M10 24 Q9 19 14 21 Q17 12 27 12 Q36 12 36 22 Q36 35 23 36 Q12 36 10 24 Z" fill="url(#ic_chk)" stroke="#854d0e" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M35 20 L41 22 L35.5 25 Z" fill="#fb923c" stroke="#9a3412" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M17 24 Q22 22 25 27 Q21 31 16 28 Z" fill="#fde047" stroke="#ca8a04" stroke-width="1.5" stroke-linejoin="round"/>
+    <circle cx="30" cy="19.5" r="2.1" fill="#1e293b"/>
+    <circle cx="30.7" cy="18.8" r="0.75" fill="#fff"/>
+    <ellipse cx="27.5" cy="23" rx="2.2" ry="1.2" fill="#fb7185" opacity="0.65"/>
   </svg>`,
 
   egg_duck: `<svg viewBox="0 0 48 48" fill="none">
     <defs>
-      <radialGradient id="ic_dck" cx="38%" cy="32%" r="65%">
+      <radialGradient id="ic_dck" cx="42%" cy="35%" r="65%">
         <stop offset="0%" stop-color="#fef9c3"/>
         <stop offset="65%" stop-color="#fde047"/>
         <stop offset="100%" stop-color="#eab308"/>
       </radialGradient>
     </defs>
-    <ellipse cx="24" cy="40" rx="13" ry="3.5" fill="#000" opacity="0.22"/>
-    <path d="M20 13 Q24 8 28 13" fill="#fef08a" stroke="#a16207" stroke-width="1.6" stroke-linejoin="round"/>
-    <ellipse cx="24" cy="27" rx="14.5" ry="13.5" fill="url(#ic_dck)" stroke="#a16207" stroke-width="2"/>
-    <ellipse cx="18" cy="20" rx="4.5" ry="2.4" transform="rotate(-25 18 20)" fill="#fff" opacity="0.5"/>
-    <circle cx="18.5" cy="23.5" r="2.3" fill="#1e293b"/>
-    <circle cx="19.3" cy="22.6" r="0.85" fill="#fff"/>
-    <circle cx="29.5" cy="23.5" r="2.3" fill="#1e293b"/>
-    <circle cx="30.3" cy="22.6" r="0.85" fill="#fff"/>
-    <ellipse cx="14.5" cy="27.5" rx="2.5" ry="1.4" fill="#fb7185" opacity="0.55"/>
-    <ellipse cx="33.5" cy="27.5" rx="2.5" ry="1.4" fill="#fb7185" opacity="0.55"/>
-    <ellipse cx="24" cy="30" rx="7.2" ry="3.6" fill="#fb923c" stroke="#9a3412" stroke-width="1.6"/>
-    <ellipse cx="22.5" cy="28.8" rx="3" ry="1" fill="#fed7aa" opacity="0.65"/>
+    <ellipse cx="24" cy="42" rx="13" ry="2.6" fill="#000" opacity="0.22"/>
+    <path d="M21 35 V40 M18 40 H23 M28 35 V40 M26 40 H31" stroke="#ea580c" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M9 24 Q7 18 13 21 Q16 20 19 22 Q20 11 29 11 Q36 11 36 19 Q36 24 33 26 Q35 35 22 36 Q11 36 9 24 Z" fill="url(#ic_dck)" stroke="#a16207" stroke-width="2" stroke-linejoin="round"/>
+    <ellipse cx="38" cy="20" rx="4.8" ry="2.5" fill="#fb923c" stroke="#9a3412" stroke-width="1.6"/>
+    <path d="M16 25 Q22 23 25 28 Q21 32 16 29 Z" fill="#fef08a" stroke="#ca8a04" stroke-width="1.5" stroke-linejoin="round"/>
+    <circle cx="30.5" cy="16.5" r="2" fill="#1e293b"/>
+    <circle cx="31.2" cy="15.8" r="0.75" fill="#fff"/>
+    <ellipse cx="28" cy="20" rx="2.1" ry="1.2" fill="#fb7185" opacity="0.6"/>
   </svg>`,
 
   egg_pig: `<svg viewBox="0 0 48 48" fill="none">
     <defs>
-      <radialGradient id="ic_pig" cx="38%" cy="32%" r="68%">
+      <radialGradient id="ic_pig" cx="45%" cy="35%" r="68%">
         <stop offset="0%" stop-color="#fce7f3"/>
-        <stop offset="60%" stop-color="#f9a8d4"/>
+        <stop offset="55%" stop-color="#f9a8d4"/>
         <stop offset="100%" stop-color="#f472b6"/>
       </radialGradient>
     </defs>
-    <ellipse cx="24" cy="40.5" rx="13.5" ry="3.5" fill="#000" opacity="0.22"/>
-    <path d="M9.5 18 L13 7.5 L20.5 14 Z" fill="#f472b6" stroke="#9d174d" stroke-width="2" stroke-linejoin="round"/>
-    <path d="M38.5 18 L35 7.5 L27.5 14 Z" fill="#f472b6" stroke="#9d174d" stroke-width="2" stroke-linejoin="round"/>
-    <ellipse cx="24" cy="27" rx="15" ry="13.5" fill="url(#ic_pig)" stroke="#9d174d" stroke-width="2"/>
-    <ellipse cx="18" cy="19.5" rx="4.5" ry="2.2" transform="rotate(-22 18 19.5)" fill="#fff" opacity="0.45"/>
-    <circle cx="18" cy="23.5" r="2.2" fill="#1e293b"/>
-    <circle cx="18.7" cy="22.7" r="0.8" fill="#fff"/>
-    <circle cx="30" cy="23.5" r="2.2" fill="#1e293b"/>
-    <circle cx="30.7" cy="22.7" r="0.8" fill="#fff"/>
-    <ellipse cx="24" cy="30.5" rx="7.2" ry="4.8" fill="#f472b6" stroke="#9d174d" stroke-width="1.6"/>
-    <circle cx="21.4" cy="30.5" r="1.45" fill="#831843"/>
-    <circle cx="26.6" cy="30.5" r="1.45" fill="#831843"/>
+    <ellipse cx="24" cy="41.5" rx="14" ry="2.8" fill="#000" opacity="0.22"/>
+    <path d="M9 22 Q5 19 8 17 Q11 16 9 20" stroke="#db2777" stroke-width="2" stroke-linecap="round" fill="none"/>
+    <rect x="13" y="32" width="4.2" height="7" rx="2" fill="#f472b6" stroke="#9d174d" stroke-width="1.6"/>
+    <rect x="20" y="33" width="4.2" height="6.5" rx="2" fill="#ec4899" stroke="#9d174d" stroke-width="1.6"/>
+    <rect x="28" y="32" width="4.2" height="7" rx="2" fill="#f472b6" stroke="#9d174d" stroke-width="1.6"/>
+    <path d="M27 14 L29 8 L34 13 Z" fill="#f472b6" stroke="#9d174d" stroke-width="1.8" stroke-linejoin="round"/>
+    <ellipse cx="23.5" cy="25.5" rx="14" ry="10.5" fill="url(#ic_pig)" stroke="#9d174d" stroke-width="2"/>
+    <circle cx="31.5" cy="22.5" r="8.5" fill="url(#ic_pig)" stroke="#9d174d" stroke-width="2"/>
+    <ellipse cx="39.5" cy="24.5" rx="3.4" ry="4.4" fill="#f472b6" stroke="#9d174d" stroke-width="1.6"/>
+    <circle cx="39.8" cy="23.5" r="1" fill="#831843"/>
+    <circle cx="39.8" cy="25.8" r="1" fill="#831843"/>
+    <circle cx="32.5" cy="20" r="2" fill="#1e293b"/>
+    <circle cx="33.2" cy="19.3" r="0.7" fill="#fff"/>
+    <ellipse cx="29.5" cy="23.8" rx="2.1" ry="1.2" fill="#fb7185" opacity="0.65"/>
   </svg>`,
 
   egg_sheep: `<svg viewBox="0 0 48 48" fill="none">
-    <defs>
-      <radialGradient id="ic_shp" cx="40%" cy="35%" r="65%">
-        <stop offset="0%" stop-color="#fff7ed"/>
-        <stop offset="100%" stop-color="#f3d8bc"/>
-      </radialGradient>
-    </defs>
-    <ellipse cx="24" cy="40" rx="12.5" ry="3.2" fill="#000" opacity="0.22"/>
-    <ellipse cx="9.5" cy="24" rx="5.5" ry="3.2" transform="rotate(-26 9.5 24)" fill="#475569" stroke="#1e293b" stroke-width="1.8"/>
-    <ellipse cx="38.5" cy="24" rx="5.5" ry="3.2" transform="rotate(26 38.5 24)" fill="#475569" stroke="#1e293b" stroke-width="1.8"/>
-    <ellipse cx="24" cy="28" rx="12.5" ry="11.5" fill="url(#ic_shp)" stroke="#78350f" stroke-width="2"/>
-    <path d="M11.5 19 Q10.5 11.5 17 11.5 Q20 7.5 24 9.5 Q28 7.5 31 11.5 Q37.5 11.5 36.5 19 Q33 22 29 19 Q24 22 19 19 Q15 22 11.5 19 Z" fill="#ffffff" stroke="#64748b" stroke-width="1.8" stroke-linejoin="round"/>
-    <circle cx="19" cy="26.5" r="2.1" fill="#1e293b"/>
-    <circle cx="19.7" cy="25.8" r="0.75" fill="#fff"/>
-    <circle cx="29" cy="26.5" r="2.1" fill="#1e293b"/>
-    <circle cx="29.7" cy="25.8" r="0.75" fill="#fff"/>
-    <ellipse cx="15" cy="30" rx="2.2" ry="1.3" fill="#fb7185" opacity="0.65"/>
-    <ellipse cx="33" cy="30" rx="2.2" ry="1.3" fill="#fb7185" opacity="0.65"/>
-    <path d="M24 29 V32.2 M21.5 33.8 Q24 35.6 26.5 33.8" stroke="#78350f" stroke-width="1.8" stroke-linecap="round"/>
+    <ellipse cx="24" cy="41.5" rx="14" ry="2.8" fill="#000" opacity="0.22"/>
+    <rect x="13" y="32" width="4" height="7" rx="2" fill="#475569" stroke="#1e293b" stroke-width="1.5"/>
+    <rect x="20" y="33" width="4" height="6.5" rx="2" fill="#334155" stroke="#1e293b" stroke-width="1.5"/>
+    <rect x="28" y="32" width="4" height="7" rx="2" fill="#475569" stroke="#1e293b" stroke-width="1.5"/>
+    <path d="M9 24 Q7 17 14 15 Q18 10 25 13 Q32 11 35 18 Q39 23 34 29 Q29 35 21 34 Q13 35 10 29 Q7 27 9 24 Z" fill="#ffffff" stroke="#64748b" stroke-width="2" stroke-linejoin="round"/>
+    <ellipse cx="34.5" cy="23" rx="6.8" ry="6.2" fill="#f3d8bc" stroke="#78350f" stroke-width="1.8"/>
+    <ellipse cx="29.5" cy="22" rx="3.4" ry="2" transform="rotate(-35 29.5 22)" fill="#475569" stroke="#1e293b" stroke-width="1.4"/>
+    <path d="M30 16.5 Q34 13.5 38 17 Q35 19.5 31 18.5 Z" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+    <circle cx="35.5" cy="22" r="1.85" fill="#1e293b"/>
+    <circle cx="36.1" cy="21.3" r="0.65" fill="#fff"/>
+    <ellipse cx="33" cy="25" rx="1.8" ry="1" fill="#fb7185" opacity="0.6"/>
   </svg>`,
 
   egg_cow: `<svg viewBox="0 0 48 48" fill="none">
-    <ellipse cx="24" cy="40.5" rx="13" ry="3.3" fill="#000" opacity="0.22"/>
-    <path d="M12 15 Q8.5 7.5 15.5 10.5" fill="#fde68a" stroke="#78350f" stroke-width="1.8" stroke-linecap="round"/>
-    <path d="M36 15 Q39.5 7.5 32.5 10.5" fill="#fde68a" stroke="#78350f" stroke-width="1.8" stroke-linecap="round"/>
-    <ellipse cx="9.5" cy="21" rx="4.5" ry="2.8" transform="rotate(-20 9.5 21)" fill="#334155"/>
-    <ellipse cx="38.5" cy="21" rx="4.5" ry="2.8" transform="rotate(20 38.5 21)" fill="#334155"/>
-    <ellipse cx="24" cy="26.5" rx="14" ry="13" fill="#f8fafc" stroke="#334155" stroke-width="2"/>
-    <path d="M13 17 Q20 19 18 24.5 Q12.5 25.5 10.5 20.5 Z" fill="#334155"/>
-    <path d="M33 17 Q37 19 36 23.5 Q32 23 30.5 19.5 Z" fill="#334155"/>
-    <circle cx="19" cy="24" r="2.1" fill="#0f172a"/>
-    <circle cx="19.7" cy="23.2" r="0.75" fill="#fff"/>
-    <circle cx="29" cy="24" r="2.1" fill="#0f172a"/>
-    <circle cx="29.7" cy="23.2" r="0.75" fill="#fff"/>
-    <ellipse cx="24" cy="33.5" rx="9.2" ry="5.6" fill="#fbcfe8" stroke="#be185d" stroke-width="1.6"/>
-    <circle cx="20.5" cy="33" r="1.45" fill="#9d174d"/>
-    <circle cx="27.5" cy="33" r="1.45" fill="#9d174d"/>
+    <ellipse cx="24" cy="41.5" rx="14.5" ry="2.8" fill="#000" opacity="0.22"/>
+    <path d="M9 22 Q5 26 7 31" stroke="#334155" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="7" cy="31.5" r="1.8" fill="#334155"/>
+    <rect x="12" y="32" width="4.2" height="7" rx="1.8" fill="#f8fafc" stroke="#334155" stroke-width="1.6"/>
+    <rect x="19" y="33" width="4.2" height="6.5" rx="1.8" fill="#e2e8f0" stroke="#334155" stroke-width="1.6"/>
+    <rect x="28" y="32" width="4.2" height="7" rx="1.8" fill="#f8fafc" stroke="#334155" stroke-width="1.6"/>
+    <ellipse cx="22.5" cy="25.5" rx="13.5" ry="10" fill="#f8fafc" stroke="#334155" stroke-width="2"/>
+    <path d="M14 19 Q21 17 20 24 Q15 26 12 22 Z" fill="#334155"/>
+    <path d="M23 28 Q27 26 28 31 Q24 33 21 30 Z" fill="#334155"/>
+    <path d="M29 14 Q28 9 32 11.5" fill="#fde68a" stroke="#78350f" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M36 14 Q39 9 35 12" fill="#fde68a" stroke="#78350f" stroke-width="1.6" stroke-linecap="round"/>
+    <circle cx="33" cy="21" r="7.8" fill="#f8fafc" stroke="#334155" stroke-width="2"/>
+    <ellipse cx="26.5" cy="18.5" rx="3.2" ry="1.8" transform="rotate(-25 26.5 18.5)" fill="#334155"/>
+    <ellipse cx="37.5" cy="24.5" rx="4.8" ry="3.8" fill="#fbcfe8" stroke="#be185d" stroke-width="1.5"/>
+    <circle cx="36.5" cy="24.5" r="1" fill="#9d174d"/>
+    <circle cx="39.2" cy="24.5" r="1" fill="#9d174d"/>
+    <circle cx="33.5" cy="19" r="1.9" fill="#0f172a"/>
+    <circle cx="34.1" cy="18.3" r="0.65" fill="#fff"/>
   </svg>`,
 
   // ===== 2. 農作物（立體光澤 + 葉脈層次） =====
