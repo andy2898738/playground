@@ -1,272 +1,409 @@
-// 碼頭商店專用 RPG 向量商品圖示（取代 emoji，零延遲載入）
+// 鬼島求生｜手遊質感向量商品圖示庫（全品項：動物蛋、種子袋、農作物、肉品副產物、營火料理）
 
 const SVG_ICONS = {
-  // ===== 動物蛋（直接顯示對應可愛動物圖示） =====
+  // ===== 1. 動物蛋（Q版立體頭像 + 眼神高光 + 漸層陰影） =====
   egg_chicken: `<svg viewBox="0 0 48 48" fill="none">
-    <ellipse cx="24" cy="27" rx="14" ry="13" fill="#fde047" stroke="#b45309" stroke-width="2"/>
-    <path d="M21 14 Q24 9 27 14" fill="#f97316" stroke="#b45309" stroke-width="1.6" stroke-linejoin="round"/>
-    <circle cx="19" cy="24" r="2.2" fill="#1e293b"/>
-    <circle cx="29" cy="24" r="2.2" fill="#1e293b"/>
-    <polygon points="21,27 27,27 24,31" fill="#f97316" stroke="#b45309" stroke-width="1.2" stroke-linejoin="round"/>
-    <ellipse cx="15" cy="28" rx="2.5" ry="1.5" fill="#fb7185" opacity="0.7"/>
-    <ellipse cx="33" cy="28" rx="2.5" ry="1.5" fill="#fb7185" opacity="0.7"/>
+    <defs>
+      <radialGradient id="ic_chk" cx="38%" cy="32%" r="65%">
+        <stop offset="0%" stop-color="#fef08a"/>
+        <stop offset="65%" stop-color="#facc15"/>
+        <stop offset="100%" stop-color="#eab308"/>
+      </radialGradient>
+    </defs>
+    <ellipse cx="24" cy="40" rx="13" ry="3.5" fill="#000" opacity="0.22"/>
+    <path d="M19 13 Q21 7 24 11 Q27 6 29 13" fill="#f97316" stroke="#7c2d12" stroke-width="1.8" stroke-linejoin="round"/>
+    <ellipse cx="24" cy="27" rx="14.5" ry="13.5" fill="url(#ic_chk)" stroke="#854d0e" stroke-width="2"/>
+    <ellipse cx="18" cy="20" rx="4.5" ry="2.5" transform="rotate(-25 18 20)" fill="#fff" opacity="0.45"/>
+    <circle cx="18.5" cy="24.5" r="2.4" fill="#1e293b"/>
+    <circle cx="19.3" cy="23.6" r="0.85" fill="#fff"/>
+    <circle cx="29.5" cy="24.5" r="2.4" fill="#1e293b"/>
+    <circle cx="30.3" cy="23.6" r="0.85" fill="#fff"/>
+    <ellipse cx="14.5" cy="28.5" rx="2.6" ry="1.5" fill="#fb7185" opacity="0.65"/>
+    <ellipse cx="33.5" cy="28.5" rx="2.6" ry="1.5" fill="#fb7185" opacity="0.65"/>
+    <path d="M21 27.5 Q24 25.5 27 27.5 L24 32 Z" fill="#fb923c" stroke="#9a3412" stroke-width="1.4" stroke-linejoin="round"/>
   </svg>`,
 
   egg_duck: `<svg viewBox="0 0 48 48" fill="none">
-    <ellipse cx="24" cy="27" rx="14" ry="13" fill="#fef08a" stroke="#ca8a04" stroke-width="2"/>
-    <path d="M16 16 Q24 11 32 16" stroke="#eab308" stroke-width="2" stroke-linecap="round"/>
-    <circle cx="19" cy="23" r="2.2" fill="#1e293b"/>
-    <circle cx="29" cy="23" r="2.2" fill="#1e293b"/>
-    <ellipse cx="24" cy="29" rx="6.5" ry="3.2" fill="#fb923c" stroke="#c2410c" stroke-width="1.4"/>
+    <defs>
+      <radialGradient id="ic_dck" cx="38%" cy="32%" r="65%">
+        <stop offset="0%" stop-color="#fef9c3"/>
+        <stop offset="65%" stop-color="#fde047"/>
+        <stop offset="100%" stop-color="#eab308"/>
+      </radialGradient>
+    </defs>
+    <ellipse cx="24" cy="40" rx="13" ry="3.5" fill="#000" opacity="0.22"/>
+    <path d="M20 13 Q24 8 28 13" fill="#fef08a" stroke="#a16207" stroke-width="1.6" stroke-linejoin="round"/>
+    <ellipse cx="24" cy="27" rx="14.5" ry="13.5" fill="url(#ic_dck)" stroke="#a16207" stroke-width="2"/>
+    <ellipse cx="18" cy="20" rx="4.5" ry="2.4" transform="rotate(-25 18 20)" fill="#fff" opacity="0.5"/>
+    <circle cx="18.5" cy="23.5" r="2.3" fill="#1e293b"/>
+    <circle cx="19.3" cy="22.6" r="0.85" fill="#fff"/>
+    <circle cx="29.5" cy="23.5" r="2.3" fill="#1e293b"/>
+    <circle cx="30.3" cy="22.6" r="0.85" fill="#fff"/>
+    <ellipse cx="14.5" cy="27.5" rx="2.5" ry="1.4" fill="#fb7185" opacity="0.55"/>
+    <ellipse cx="33.5" cy="27.5" rx="2.5" ry="1.4" fill="#fb7185" opacity="0.55"/>
+    <ellipse cx="24" cy="30" rx="7.2" ry="3.6" fill="#fb923c" stroke="#9a3412" stroke-width="1.6"/>
+    <ellipse cx="22.5" cy="28.8" rx="3" ry="1" fill="#fed7aa" opacity="0.65"/>
   </svg>`,
 
   egg_pig: `<svg viewBox="0 0 48 48" fill="none">
-    <path d="M10 17 L14 8 L20 14 Z" fill="#f472b6" stroke="#be185d" stroke-width="1.8" stroke-linejoin="round"/>
-    <path d="M38 17 L34 8 L28 14 Z" fill="#f472b6" stroke="#be185d" stroke-width="1.8" stroke-linejoin="round"/>
-    <ellipse cx="24" cy="27" rx="15" ry="13.5" fill="#fbcfe8" stroke="#be185d" stroke-width="2"/>
-    <circle cx="18" cy="23" r="2.1" fill="#1e293b"/>
-    <circle cx="30" cy="23" r="2.1" fill="#1e293b"/>
-    <ellipse cx="24" cy="30" rx="7" ry="4.6" fill="#f472b6" stroke="#be185d" stroke-width="1.6"/>
-    <circle cx="21.5" cy="30" r="1.4" fill="#831843"/>
-    <circle cx="26.5" cy="30" r="1.4" fill="#831843"/>
+    <defs>
+      <radialGradient id="ic_pig" cx="38%" cy="32%" r="68%">
+        <stop offset="0%" stop-color="#fce7f3"/>
+        <stop offset="60%" stop-color="#f9a8d4"/>
+        <stop offset="100%" stop-color="#f472b6"/>
+      </radialGradient>
+    </defs>
+    <ellipse cx="24" cy="40.5" rx="13.5" ry="3.5" fill="#000" opacity="0.22"/>
+    <path d="M9.5 18 L13 7.5 L20.5 14 Z" fill="#f472b6" stroke="#9d174d" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M38.5 18 L35 7.5 L27.5 14 Z" fill="#f472b6" stroke="#9d174d" stroke-width="2" stroke-linejoin="round"/>
+    <ellipse cx="24" cy="27" rx="15" ry="13.5" fill="url(#ic_pig)" stroke="#9d174d" stroke-width="2"/>
+    <ellipse cx="18" cy="19.5" rx="4.5" ry="2.2" transform="rotate(-22 18 19.5)" fill="#fff" opacity="0.45"/>
+    <circle cx="18" cy="23.5" r="2.2" fill="#1e293b"/>
+    <circle cx="18.7" cy="22.7" r="0.8" fill="#fff"/>
+    <circle cx="30" cy="23.5" r="2.2" fill="#1e293b"/>
+    <circle cx="30.7" cy="22.7" r="0.8" fill="#fff"/>
+    <ellipse cx="24" cy="30.5" rx="7.2" ry="4.8" fill="#f472b6" stroke="#9d174d" stroke-width="1.6"/>
+    <circle cx="21.4" cy="30.5" r="1.45" fill="#831843"/>
+    <circle cx="26.6" cy="30.5" r="1.45" fill="#831843"/>
   </svg>`,
 
   egg_sheep: `<svg viewBox="0 0 48 48" fill="none">
-    <ellipse cx="10.5" cy="24" rx="5.5" ry="3.2" transform="rotate(-28 10.5 24)" fill="#64748b" stroke="#334155" stroke-width="1.8"/>
-    <ellipse cx="37.5" cy="24" rx="5.5" ry="3.2" transform="rotate(28 37.5 24)" fill="#64748b" stroke="#334155" stroke-width="1.8"/>
-    <ellipse cx="24" cy="28" rx="12.5" ry="11.5" fill="#f5e6d3" stroke="#78350f" stroke-width="2"/>
-    <path d="M12 19 Q11 12 17 12 Q20 8 24 10 Q28 8 31 12 Q37 12 36 19 Q33 22 29 19 Q24 22 19 19 Q15 22 12 19 Z" fill="#ffffff" stroke="#64748b" stroke-width="1.8" stroke-linejoin="round"/>
-    <circle cx="19" cy="26.5" r="2" fill="#1e293b"/>
-    <circle cx="29" cy="26.5" r="2" fill="#1e293b"/>
-    <ellipse cx="15.5" cy="30" rx="2.2" ry="1.3" fill="#fb7185" opacity="0.6"/>
-    <ellipse cx="32.5" cy="30" rx="2.2" ry="1.3" fill="#fb7185" opacity="0.6"/>
-    <path d="M24 29 V32.5 M21.5 34 Q24 35.8 26.5 34" stroke="#78350f" stroke-width="1.8" stroke-linecap="round"/>
+    <defs>
+      <radialGradient id="ic_shp" cx="40%" cy="35%" r="65%">
+        <stop offset="0%" stop-color="#fff7ed"/>
+        <stop offset="100%" stop-color="#f3d8bc"/>
+      </radialGradient>
+    </defs>
+    <ellipse cx="24" cy="40" rx="12.5" ry="3.2" fill="#000" opacity="0.22"/>
+    <ellipse cx="9.5" cy="24" rx="5.5" ry="3.2" transform="rotate(-26 9.5 24)" fill="#475569" stroke="#1e293b" stroke-width="1.8"/>
+    <ellipse cx="38.5" cy="24" rx="5.5" ry="3.2" transform="rotate(26 38.5 24)" fill="#475569" stroke="#1e293b" stroke-width="1.8"/>
+    <ellipse cx="24" cy="28" rx="12.5" ry="11.5" fill="url(#ic_shp)" stroke="#78350f" stroke-width="2"/>
+    <path d="M11.5 19 Q10.5 11.5 17 11.5 Q20 7.5 24 9.5 Q28 7.5 31 11.5 Q37.5 11.5 36.5 19 Q33 22 29 19 Q24 22 19 19 Q15 22 11.5 19 Z" fill="#ffffff" stroke="#64748b" stroke-width="1.8" stroke-linejoin="round"/>
+    <circle cx="19" cy="26.5" r="2.1" fill="#1e293b"/>
+    <circle cx="19.7" cy="25.8" r="0.75" fill="#fff"/>
+    <circle cx="29" cy="26.5" r="2.1" fill="#1e293b"/>
+    <circle cx="29.7" cy="25.8" r="0.75" fill="#fff"/>
+    <ellipse cx="15" cy="30" rx="2.2" ry="1.3" fill="#fb7185" opacity="0.65"/>
+    <ellipse cx="33" cy="30" rx="2.2" ry="1.3" fill="#fb7185" opacity="0.65"/>
+    <path d="M24 29 V32.2 M21.5 33.8 Q24 35.6 26.5 33.8" stroke="#78350f" stroke-width="1.8" stroke-linecap="round"/>
   </svg>`,
 
   egg_cow: `<svg viewBox="0 0 48 48" fill="none">
-    <path d="M12 15 Q9 8 15 11" fill="#fde68a" stroke="#78350f" stroke-width="1.8" stroke-linecap="round"/>
-    <path d="M36 15 Q39 8 33 11" fill="#fde68a" stroke="#78350f" stroke-width="1.8" stroke-linecap="round"/>
-    <ellipse cx="10" cy="21" rx="4.5" ry="2.8" transform="rotate(-20 10 21)" fill="#334155"/>
-    <ellipse cx="38" cy="21" rx="4.5" ry="2.8" transform="rotate(20 38 21)" fill="#334155"/>
-    <ellipse cx="24" cy="26" rx="14" ry="13" fill="#f8fafc" stroke="#334155" stroke-width="2"/>
-    <path d="M14 17 Q20 19 18 24 Q13 25 11 20 Z" fill="#334155"/>
-    <circle cx="19" cy="24" r="2" fill="#0f172a"/>
-    <circle cx="29" cy="24" r="2" fill="#0f172a"/>
-    <ellipse cx="24" cy="33" rx="9" ry="5.5" fill="#fbcfe8" stroke="#be185d" stroke-width="1.5"/>
-    <circle cx="20.5" cy="32.5" r="1.4" fill="#9d174d"/>
-    <circle cx="27.5" cy="32.5" r="1.4" fill="#9d174d"/>
+    <ellipse cx="24" cy="40.5" rx="13" ry="3.3" fill="#000" opacity="0.22"/>
+    <path d="M12 15 Q8.5 7.5 15.5 10.5" fill="#fde68a" stroke="#78350f" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M36 15 Q39.5 7.5 32.5 10.5" fill="#fde68a" stroke="#78350f" stroke-width="1.8" stroke-linecap="round"/>
+    <ellipse cx="9.5" cy="21" rx="4.5" ry="2.8" transform="rotate(-20 9.5 21)" fill="#334155"/>
+    <ellipse cx="38.5" cy="21" rx="4.5" ry="2.8" transform="rotate(20 38.5 21)" fill="#334155"/>
+    <ellipse cx="24" cy="26.5" rx="14" ry="13" fill="#f8fafc" stroke="#334155" stroke-width="2"/>
+    <path d="M13 17 Q20 19 18 24.5 Q12.5 25.5 10.5 20.5 Z" fill="#334155"/>
+    <path d="M33 17 Q37 19 36 23.5 Q32 23 30.5 19.5 Z" fill="#334155"/>
+    <circle cx="19" cy="24" r="2.1" fill="#0f172a"/>
+    <circle cx="19.7" cy="23.2" r="0.75" fill="#fff"/>
+    <circle cx="29" cy="24" r="2.1" fill="#0f172a"/>
+    <circle cx="29.7" cy="23.2" r="0.75" fill="#fff"/>
+    <ellipse cx="24" cy="33.5" rx="9.2" ry="5.6" fill="#fbcfe8" stroke="#be185d" stroke-width="1.6"/>
+    <circle cx="20.5" cy="33" r="1.45" fill="#9d174d"/>
+    <circle cx="27.5" cy="33" r="1.45" fill="#9d174d"/>
   </svg>`,
 
-  // ===== 作物與種子 =====
+  // ===== 2. 農作物（立體光澤 + 葉脈層次） =====
   crop_sweet_potato: `<svg viewBox="0 0 48 48" fill="none">
-    <ellipse cx="24" cy="27" rx="14" ry="9" transform="rotate(-22 24 27)" fill="#9d174d" stroke="#500724" stroke-width="2"/>
-    <ellipse cx="22" cy="25" rx="7" ry="3" transform="rotate(-22 22 25)" fill="#ec4899" opacity="0.35"/>
-    <path d="M30 17 Q33 10 38 11 Q36 16 31 19" fill="#22c55e" stroke="#15803d" stroke-width="1.5"/>
+    <defs>
+      <linearGradient id="ic_sp" x1="15%" y1="20%" x2="85%" y2="85%">
+        <stop offset="0%" stop-color="#db2777"/>
+        <stop offset="55%" stop-color="#9d174d"/>
+        <stop offset="100%" stop-color="#500724"/>
+      </linearGradient>
+    </defs>
+    <ellipse cx="24" cy="39.5" rx="12" ry="3" fill="#000" opacity="0.22"/>
+    <path d="M29 17 Q34 8 41 11 Q38 17 31 19" fill="#22c55e" stroke="#14532d" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M25 18 Q25 10 31 9 Q31 15 27 19" fill="#4ade80" stroke="#14532d" stroke-width="1.5" stroke-linejoin="round"/>
+    <ellipse cx="23" cy="27" rx="14.5" ry="9" transform="rotate(-22 23 27)" fill="url(#ic_sp)" stroke="#500724" stroke-width="2"/>
+    <ellipse cx="20.5" cy="24" rx="7" ry="2.6" transform="rotate(-22 20.5 24)" fill="#f472b6" opacity="0.45"/>
+    <circle cx="15" cy="30" r="1" fill="#fde047" opacity="0.7"/>
+    <circle cx="29" cy="26" r="1" fill="#fde047" opacity="0.7"/>
   </svg>`,
 
   crop_corn: `<svg viewBox="0 0 48 48" fill="none">
-    <ellipse cx="24" cy="23" rx="8" ry="14" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>
-    <path d="M18 17 H30 M17 22 H31 M18 27 H30" stroke="#eab308" stroke-width="1.6"/>
-    <path d="M15 24 Q14 38 24 41 Q20 33 19 25 Z" fill="#22c55e" stroke="#15803d" stroke-width="1.6"/>
-    <path d="M33 24 Q34 38 24 41 Q28 33 29 25 Z" fill="#16a34a" stroke="#15803d" stroke-width="1.6"/>
+    <defs>
+      <linearGradient id="ic_crn" x1="25%" y1="15%" x2="75%" y2="85%">
+        <stop offset="0%" stop-color="#fef08a"/>
+        <stop offset="60%" stop-color="#facc15"/>
+        <stop offset="100%" stop-color="#ca8a04"/>
+      </linearGradient>
+    </defs>
+    <ellipse cx="24" cy="41.5" rx="10" ry="2.8" fill="#000" opacity="0.22"/>
+    <ellipse cx="24" cy="22.5" rx="8.2" ry="14.5" fill="url(#ic_crn)" stroke="#854d0e" stroke-width="2"/>
+    <path d="M18 15 H30 M16.8 20 H31.2 M16.8 25 H31.2 M18 30 H30" stroke="#ca8a04" stroke-width="1.4"/>
+    <path d="M21 10 V34 M27 10 V34" stroke="#ca8a04" stroke-width="1.2" opacity="0.65"/>
+    <ellipse cx="20.5" cy="17" rx="2" ry="6" fill="#fff" opacity="0.35"/>
+    <path d="M14 23 Q12 38 24 41.5 Q19 33 18 24 Z" fill="#22c55e" stroke="#14532d" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M34 23 Q36 38 24 41.5 Q29 33 30 24 Z" fill="#16a34a" stroke="#14532d" stroke-width="1.8" stroke-linejoin="round"/>
   </svg>`,
 
   crop_tomato: `<svg viewBox="0 0 48 48" fill="none">
-    <circle cx="24" cy="27" r="13.5" fill="#ef4444" stroke="#991b1b" stroke-width="2"/>
-    <ellipse cx="19" cy="22" rx="4" ry="2.2" transform="rotate(-30 19 22)" fill="#fca5a5" opacity="0.65"/>
-    <path d="M24 14 L20 9 L24 11 L28 9 Z" fill="#22c55e" stroke="#15803d" stroke-width="1.5" stroke-linejoin="round"/>
-    <path d="M17 15 L24 13 L31 15" stroke="#15803d" stroke-width="2.2" stroke-linecap="round"/>
+    <defs>
+      <radialGradient id="ic_tom" cx="35%" cy="30%" r="68%">
+        <stop offset="0%" stop-color="#fca5a5"/>
+        <stop offset="35%" stop-color="#ef4444"/>
+        <stop offset="100%" stop-color="#991b1b"/>
+      </radialGradient>
+    </defs>
+    <ellipse cx="24" cy="40.5" rx="12.5" ry="3" fill="#000" opacity="0.22"/>
+    <circle cx="24" cy="27" r="13.5" fill="url(#ic_tom)" stroke="#7f1d1d" stroke-width="2"/>
+    <ellipse cx="18.5" cy="21" rx="4.2" ry="2.2" transform="rotate(-30 18.5 21)" fill="#fff" opacity="0.55"/>
+    <path d="M24 14 L18.5 8.5 L24 10.5 L29.5 8.5 Z" fill="#22c55e" stroke="#14532d" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M16 15.5 Q24 12.5 32 15.5" stroke="#15803d" stroke-width="2.4" stroke-linecap="round"/>
   </svg>`,
 
   crop_strawberry: `<svg viewBox="0 0 48 48" fill="none">
-    <path d="M12 20 Q12 13 24 14 Q36 13 36 20 Q35 34 24 40 Q13 34 12 20 Z" fill="#f43f5e" stroke="#9f1239" stroke-width="2"/>
-    <path d="M17 14 L24 9 L31 14 L24 16 Z" fill="#22c55e" stroke="#15803d" stroke-width="1.5" stroke-linejoin="round"/>
-    <circle cx="19" cy="23" r="1.2" fill="#fde047"/>
-    <circle cx="25" cy="21" r="1.2" fill="#fde047"/>
-    <circle cx="29" cy="25" r="1.2" fill="#fde047"/>
-    <circle cx="22" cy="29" r="1.2" fill="#fde047"/>
-    <circle cx="26" cy="32" r="1.2" fill="#fde047"/>
+    <defs>
+      <radialGradient id="ic_str" cx="35%" cy="30%" r="70%">
+        <stop offset="0%" stop-color="#fda4af"/>
+        <stop offset="40%" stop-color="#f43f5e"/>
+        <stop offset="100%" stop-color="#9f1239"/>
+      </radialGradient>
+    </defs>
+    <ellipse cx="24" cy="41" rx="10" ry="2.8" fill="#000" opacity="0.22"/>
+    <path d="M12 20 Q12 13 24 14 Q36 13 36 20 Q35 34 24 40 Q13 34 12 20 Z" fill="url(#ic_str)" stroke="#881337" stroke-width="2"/>
+    <ellipse cx="18" cy="20" rx="3" ry="1.8" transform="rotate(-25 18 20)" fill="#fff" opacity="0.42"/>
+    <path d="M15.5 14 L24 8 L32.5 14 L24 16.5 Z" fill="#22c55e" stroke="#14532d" stroke-width="1.6" stroke-linejoin="round"/>
+    <circle cx="19" cy="23.5" r="1.25" fill="#fde047"/>
+    <circle cx="25" cy="21.5" r="1.25" fill="#fde047"/>
+    <circle cx="29.5" cy="25.5" r="1.25" fill="#fde047"/>
+    <circle cx="21.5" cy="29.5" r="1.25" fill="#fde047"/>
+    <circle cx="26.5" cy="32.5" r="1.25" fill="#fde047"/>
   </svg>`,
 
   crop_pumpkin: `<svg viewBox="0 0 48 48" fill="none">
-    <ellipse cx="17" cy="28" rx="8.5" ry="11.5" fill="#ea580c" stroke="#9a3412" stroke-width="1.8"/>
-    <ellipse cx="31" cy="28" rx="8.5" ry="11.5" fill="#ea580c" stroke="#9a3412" stroke-width="1.8"/>
-    <ellipse cx="24" cy="28" rx="8" ry="12" fill="#f97316" stroke="#9a3412" stroke-width="1.8"/>
-    <path d="M23 16 Q24 9 29 10" stroke="#15803d" stroke-width="3" stroke-linecap="round"/>
+    <defs>
+      <linearGradient id="ic_pmp" x1="20%" y1="15%" x2="80%" y2="85%">
+        <stop offset="0%" stop-color="#fdba74"/>
+        <stop offset="45%" stop-color="#f97316"/>
+        <stop offset="100%" stop-color="#c2410c"/>
+      </linearGradient>
+    </defs>
+    <ellipse cx="24" cy="40.5" rx="14" ry="3" fill="#000" opacity="0.22"/>
+    <path d="M23 16 Q24 8.5 30 9.5" stroke="#15803d" stroke-width="3.2" stroke-linecap="round"/>
+    <ellipse cx="16.5" cy="28" rx="8.5" ry="11.5" fill="#ea580c" stroke="#7c2d12" stroke-width="1.8"/>
+    <ellipse cx="31.5" cy="28" rx="8.5" ry="11.5" fill="#ea580c" stroke="#7c2d12" stroke-width="1.8"/>
+    <ellipse cx="24" cy="28" rx="8.2" ry="12" fill="url(#ic_pmp)" stroke="#7c2d12" stroke-width="1.8"/>
+    <ellipse cx="22" cy="22" rx="2.4" ry="4.5" fill="#fff" opacity="0.32"/>
   </svg>`,
 
-  // ===== 肉品與副產物 =====
+  // ===== 3. 肉品與牧場副產物 =====
   meat_chicken: `<svg viewBox="0 0 48 48" fill="none">
-    <path d="M14 28 Q12 16 24 15 Q34 14 34 24 Q34 32 23 32 Z" fill="#fb923c" stroke="#9a3412" stroke-width="2"/>
-    <path d="M14 29 L9 34" stroke="#fef3c7" stroke-width="5" stroke-linecap="round"/>
-    <circle cx="8" cy="35" r="3" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+    <ellipse cx="24" cy="40" rx="12" ry="2.8" fill="#000" opacity="0.22"/>
+    <path d="M15 28 L8.5 34.5" stroke="#fef3c7" stroke-width="5.5" stroke-linecap="round"/>
+    <circle cx="8" cy="35" r="3.2" fill="#fef3c7" stroke="#b45309" stroke-width="1.3"/>
+    <path d="M14 28 Q12 15 24 14 Q35 13 35 23.5 Q35 32.5 23 32.5 Z" fill="#fb923c" stroke="#7c2d12" stroke-width="2"/>
+    <ellipse cx="25" cy="20" rx="5.5" ry="2.5" transform="rotate(-15 25 20)" fill="#fed7aa" opacity="0.6"/>
   </svg>`,
 
   meat_duck: `<svg viewBox="0 0 48 48" fill="none">
-    <ellipse cx="26" cy="24" rx="12" ry="9.5" transform="rotate(-18 26 24)" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/>
-    <ellipse cx="28" cy="22" rx="6" ry="3.5" transform="rotate(-18 28 22)" fill="#fca5a5" opacity="0.5"/>
-    <path d="M14 30 L9 35" stroke="#fef3c7" stroke-width="4.5" stroke-linecap="round"/>
+    <ellipse cx="24" cy="40" rx="12" ry="2.8" fill="#000" opacity="0.22"/>
+    <path d="M14 30 L8.5 35.5" stroke="#fef3c7" stroke-width="4.8" stroke-linecap="round"/>
+    <circle cx="8" cy="36" r="2.8" fill="#fef3c7" stroke="#b45309" stroke-width="1.2"/>
+    <ellipse cx="26" cy="23.5" rx="12.5" ry="9.5" transform="rotate(-18 26 23.5)" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/>
+    <ellipse cx="27.5" cy="21" rx="6" ry="3" transform="rotate(-18 27.5 21)" fill="#fca5a5" opacity="0.5"/>
   </svg>`,
 
   meat_pig: `<svg viewBox="0 0 48 48" fill="none">
-    <path d="M10 18 Q24 10 38 18 L34 32 Q24 37 14 32 Z" fill="#fb7185" stroke="#9f1239" stroke-width="2" stroke-linejoin="round"/>
-    <path d="M14 22 Q24 17 34 22" stroke="#ffe4e6" stroke-width="3.5" stroke-linecap="round"/>
-    <path d="M16 28 Q24 24 32 28" stroke="#ffe4e6" stroke-width="2.5" stroke-linecap="round"/>
+    <ellipse cx="24" cy="40" rx="13" ry="2.8" fill="#000" opacity="0.22"/>
+    <ellipse cx="24" cy="25" rx="14.5" ry="11" fill="#fb7185" stroke="#881337" stroke-width="2"/>
+    <ellipse cx="24" cy="25" rx="10" ry="7" fill="#fecdd3"/>
+    <circle cx="22" cy="25" r="3" fill="#fef3c7" stroke="#881337" stroke-width="1.4"/>
+    <path d="M16 18 Q24 16 32 18" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity="0.7"/>
   </svg>`,
 
   meat_sheep: `<svg viewBox="0 0 48 48" fill="none">
-    <ellipse cx="26" cy="26" rx="12" ry="10" fill="#e11d48" stroke="#881337" stroke-width="2"/>
-    <ellipse cx="26" cy="26" rx="7" ry="5" fill="#fda4af" opacity="0.45"/>
-    <path d="M15 21 L9 14" stroke="#fef3c7" stroke-width="4.5" stroke-linecap="round"/>
+    <ellipse cx="24" cy="40" rx="12.5" ry="2.8" fill="#000" opacity="0.22"/>
+    <path d="M13 33 L9 37" stroke="#fef3c7" stroke-width="4.5" stroke-linecap="round"/>
+    <ellipse cx="26" cy="24" rx="13" ry="10.5" transform="rotate(-14 26 24)" fill="#e11d48" stroke="#881337" stroke-width="2"/>
+    <path d="M18 22 Q25 18 33 21" stroke="#fecdd3" stroke-width="2.5" stroke-linecap="round"/>
   </svg>`,
 
   meat_cow: `<svg viewBox="0 0 48 48" fill="none">
-    <path d="M10 22 Q13 13 27 14 Q38 15 37 26 Q36 35 22 35 Q10 34 10 22 Z" fill="#b91c1c" stroke="#7f1d1d" stroke-width="2"/>
-    <path d="M16 22 Q22 18 28 24 M19 29 Q26 26 31 30" stroke="#fecdd3" stroke-width="2.2" stroke-linecap="round" opacity="0.8"/>
+    <ellipse cx="24" cy="40" rx="13.5" ry="2.8" fill="#000" opacity="0.22"/>
+    <path d="M10 25 Q10 14 25 14 Q38 14 38 24 Q38 35 23 35 Q10 35 10 25 Z" fill="#b91c1c" stroke="#450a0a" stroke-width="2"/>
+    <path d="M15 20 Q22 23 28 19 M18 28 Q26 26 32 29" stroke="#fecdd3" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="20" cy="23" r="2.2" fill="#fef3c7"/>
   </svg>`,
 
   prod_egg_chicken: `<svg viewBox="0 0 48 48" fill="none">
-    <path d="M24 9 C32 9 36 22 36 30 C36 37 31 40 24 40 C17 40 12 37 12 30 C12 22 16 9 24 9 Z" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
-    <ellipse cx="20" cy="21" rx="2.5" ry="5" transform="rotate(-15 20 21)" fill="#ffffff" opacity="0.7"/>
+    <defs>
+      <radialGradient id="ic_pe1" cx="38%" cy="30%" r="68%">
+        <stop offset="0%" stop-color="#fffbeb"/>
+        <stop offset="65%" stop-color="#fde68a"/>
+        <stop offset="100%" stop-color="#d97706"/>
+      </radialGradient>
+    </defs>
+    <ellipse cx="24" cy="40.5" rx="11" ry="2.8" fill="#000" opacity="0.22"/>
+    <ellipse cx="24" cy="26" rx="12.5" ry="15" fill="url(#ic_pe1)" stroke="#92400e" stroke-width="2"/>
+    <ellipse cx="19" cy="19" rx="3.2" ry="5.5" transform="rotate(-15 19 19)" fill="#fff" opacity="0.65"/>
   </svg>`,
 
   prod_egg_duck: `<svg viewBox="0 0 48 48" fill="none">
-    <path d="M24 9 C32 9 36 22 36 30 C36 37 31 40 24 40 C17 40 12 37 12 30 C12 22 16 9 24 9 Z" fill="#a7f3d0" stroke="#0d9488" stroke-width="2"/>
-    <ellipse cx="20" cy="21" rx="2.5" ry="5" transform="rotate(-15 20 21)" fill="#ffffff" opacity="0.65"/>
+    <defs>
+      <radialGradient id="ic_pe2" cx="38%" cy="30%" r="68%">
+        <stop offset="0%" stop-color="#ecfeff"/>
+        <stop offset="65%" stop-color="#a5f3fc"/>
+        <stop offset="100%" stop-color="#0891b2"/>
+      </radialGradient>
+    </defs>
+    <ellipse cx="24" cy="40.5" rx="11" ry="2.8" fill="#000" opacity="0.22"/>
+    <ellipse cx="24" cy="26" rx="12.5" ry="15" fill="url(#ic_pe2)" stroke="#155e75" stroke-width="2"/>
+    <ellipse cx="19" cy="19" rx="3.2" ry="5.5" transform="rotate(-15 19 19)" fill="#fff" opacity="0.65"/>
   </svg>`,
 
   prod_wool: `<svg viewBox="0 0 48 48" fill="none">
-    <circle cx="24" cy="24" r="13.5" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
-    <path d="M14 18 Q24 24 34 18 M12 25 Q24 30 36 25 M16 32 Q24 26 32 32" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+    <ellipse cx="24" cy="40" rx="13" ry="3" fill="#000" opacity="0.22"/>
+    <circle cx="24" cy="25" r="13.5" fill="#f8fafc" stroke="#475569" stroke-width="2"/>
+    <path d="M13 20 Q24 15 35 20 M12 26 Q24 22 36 26 M15 32 Q24 29 33 32" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+    <path d="M32 34 Q38 36 40 31" stroke="#cbd5e1" stroke-width="2.4" stroke-linecap="round"/>
   </svg>`,
 
   prod_milk: `<svg viewBox="0 0 48 48" fill="none">
-    <path d="M18 10 H30 L33 18 V38 H15 V18 Z" fill="#f8fafc" stroke="#38bdf8" stroke-width="2" stroke-linejoin="round"/>
-    <rect x="17" y="8" width="14" height="4" rx="1.5" fill="#0284c7"/>
-    <rect x="17" y="23" width="14" height="9" fill="#bae6fd"/>
+    <ellipse cx="24" cy="41.5" rx="9" ry="2.5" fill="#000" opacity="0.22"/>
+    <path d="M18 11 H30 L32 19 V38 A3 3 0 0 1 29 41 H19 A3 3 0 0 1 16 38 V19 Z" fill="#f8fafc" stroke="#1e293b" stroke-width="2" stroke-linejoin="round"/>
+    <rect x="17" y="7" width="14" height="5" rx="2" fill="#38bdf8" stroke="#0369a1" stroke-width="1.6"/>
+    <rect x="16.5" y="23" width="15" height="9" fill="#0ea5e9"/>
+    <path d="M19 27.5 H29" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
   </svg>`,
 
-  // ===== 營火＆料理成品（參考真實食物繪製） =====
+  // ===== 4. 營火料理（餐盤 + 熱氣 + 精緻食物光澤） =====
   dish_roasted_sweet_potato: `<svg viewBox="0 0 48 48" fill="none">
-    <ellipse cx="24" cy="30" rx="16" ry="9" transform="rotate(-14 24 30)" fill="#7c2d12" stroke="#431407" stroke-width="2"/>
-    <ellipse cx="24" cy="28" rx="11" ry="5" transform="rotate(-14 24 28)" fill="#facc15" stroke="#ca8a04" stroke-width="1.4"/>
-    <rect x="21" y="24" width="6" height="4.5" rx="1" transform="rotate(-14 24 26)" fill="#fef08a" stroke="#eab308" stroke-width="1"/>
-    <path d="M17 16 Q15 11 18 8 M24 14 Q22 9 25 6 M31 16 Q29 11 32 8" stroke="#cbd5e1" stroke-width="1.6" stroke-linecap="round" opacity="0.8"/>
+    <ellipse cx="24" cy="40" rx="14" ry="3" fill="#000" opacity="0.22"/>
+    <ellipse cx="24" cy="34" rx="15" ry="5.5" fill="#e2e8f0" stroke="#475569" stroke-width="1.8"/>
+    <ellipse cx="24" cy="27" rx="13" ry="7.5" transform="rotate(-12 24 27)" fill="#9d174d" stroke="#500724" stroke-width="1.8"/>
+    <ellipse cx="24" cy="26" rx="7" ry="4.2" transform="rotate(-12 24 26)" fill="#facc15"/>
+    <path d="M18 14 Q16 10 19 7 M26 13 Q24 9 27 6" stroke="#fed7aa" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
   </svg>`,
 
   dish_butter_corn: `<svg viewBox="0 0 48 48" fill="none">
-    <ellipse cx="24" cy="27" rx="15" ry="8.5" transform="rotate(-18 24 27)" fill="#facc15" stroke="#a16207" stroke-width="2"/>
-    <path d="M15 24 L20 33 M21 21 L26 31 M27 19 L32 29" stroke="#92400e" stroke-width="2" stroke-linecap="round" opacity="0.65"/>
-    <rect x="20" y="20" width="8" height="6" rx="1.5" transform="rotate(-18 24 23)" fill="#fef9c3" stroke="#eab308" stroke-width="1.4"/>
-    <path d="M9 32 L13 30 M36 22 L40 20" stroke="#fde047" stroke-width="2.5" stroke-linecap="round"/>
+    <ellipse cx="24" cy="40" rx="14" ry="3" fill="#000" opacity="0.22"/>
+    <ellipse cx="24" cy="34" rx="15" ry="5.5" fill="#e2e8f0" stroke="#475569" stroke-width="1.8"/>
+    <ellipse cx="24" cy="26" rx="13" ry="6.5" fill="#facc15" stroke="#a16207" stroke-width="1.8"/>
+    <path d="M15 24 H33 M15 28 H33" stroke="#ca8a04" stroke-width="1.2"/>
+    <rect x="20" y="19" width="8" height="5" rx="1.5" fill="#fef08a" stroke="#ca8a04" stroke-width="1.4"/>
   </svg>`,
 
   dish_grilled_chicken: `<svg viewBox="0 0 48 48" fill="none">
-    <ellipse cx="24" cy="36" rx="17" ry="6" fill="#e2e8f0" stroke="#64748b" stroke-width="1.8"/>
-    <path d="M14 27 Q14 14 27 14 Q36 14 36 24 Q35 31 23 31 Z" fill="#c2410c" stroke="#7c2d12" stroke-width="2"/>
-    <path d="M21 17 L27 28 M27 16 L32 26" stroke="#431407" stroke-width="1.8" stroke-linecap="round" opacity="0.7"/>
-    <path d="M14 28 L9 33" stroke="#fef3c7" stroke-width="4.5" stroke-linecap="round"/>
-    <circle cx="8" cy="34" r="2.6" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
-    <circle cx="32" cy="31" r="2.2" fill="#22c55e"/>
+    <ellipse cx="24" cy="40" rx="15" ry="3" fill="#000" opacity="0.22"/>
+    <ellipse cx="24" cy="34" rx="16" ry="6" fill="#e2e8f0" stroke="#475569" stroke-width="1.8"/>
+    <path d="M14 29 L9 33" stroke="#fef3c7" stroke-width="4.5" stroke-linecap="round"/>
+    <ellipse cx="25" cy="25" rx="11.5" ry="8" fill="#d97706" stroke="#78350f" stroke-width="1.8"/>
+    <path d="M19 22 L23 27 M25 21 L29 26" stroke="#78350f" stroke-width="1.8" stroke-linecap="round"/>
+    <circle cx="32" cy="28" r="2.2" fill="#22c55e"/>
   </svg>`,
 
   dish_omelet: `<svg viewBox="0 0 48 48" fill="none">
-    <ellipse cx="24" cy="34" rx="17" ry="6.5" fill="#e2e8f0" stroke="#64748b" stroke-width="1.8"/>
-    <path d="M10 27 Q11 17 24 17 Q37 17 38 27 Q35 34 24 34 Q13 34 10 27 Z" fill="#fde047" stroke="#ca8a04" stroke-width="2"/>
-    <path d="M15 24 Q19 20 23 25 Q27 29 32 23" stroke="#ef4444" stroke-width="2.6" stroke-linecap="round" fill="none"/>
-    <circle cx="24" cy="21" r="2" fill="#22c55e"/>
+    <ellipse cx="24" cy="40" rx="15" ry="3" fill="#000" opacity="0.22"/>
+    <ellipse cx="24" cy="33" rx="16" ry="6" fill="#e2e8f0" stroke="#475569" stroke-width="1.8"/>
+    <ellipse cx="24" cy="27" rx="12.5" ry="7.5" fill="#fde047" stroke="#ca8a04" stroke-width="1.8"/>
+    <path d="M16 25 Q24 29 32 25" stroke="#ef4444" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="22" cy="24" r="1.4" fill="#22c55e"/>
+    <circle cx="27" cy="24.5" r="1.4" fill="#22c55e"/>
   </svg>`,
 
   dish_tomato_soup: `<svg viewBox="0 0 48 48" fill="none">
-    <path d="M8 23 H40 C39 35 32 39 24 39 C16 39 9 35 8 23 Z" fill="#f8fafc" stroke="#475569" stroke-width="2"/>
-    <ellipse cx="24" cy="23" rx="15" ry="5.5" fill="#dc2626" stroke="#991b1b" stroke-width="1.6"/>
-    <path d="M17 23 Q24 20 30 23 Q25 26 20 24" stroke="#fef3c7" stroke-width="1.8" stroke-linecap="round" fill="none"/>
-    <ellipse cx="24" cy="22.5" rx="2.8" ry="1.5" fill="#22c55e"/>
+    <ellipse cx="24" cy="40" rx="13" ry="3" fill="#000" opacity="0.22"/>
+    <path d="M10 24 H38 Q37 38 24 38 Q11 38 10 24 Z" fill="#f8fafc" stroke="#334155" stroke-width="2"/>
+    <ellipse cx="24" cy="24" rx="14" ry="5" fill="#ef4444" stroke="#7f1d1d" stroke-width="1.6"/>
+    <path d="M19 24 Q24 26 29 23" stroke="#fef3c7" stroke-width="2" stroke-linecap="round"/>
+    <path d="M19 14 Q17 10 20 7 M27 13 Q25 9 28 6" stroke="#fca5a5" stroke-width="2" stroke-linecap="round"/>
   </svg>`,
 
   dish_salted_duck_egg: `<svg viewBox="0 0 48 48" fill="none">
-    <ellipse cx="17" cy="27" rx="10" ry="12" transform="rotate(-12 17 27)" fill="#f8fafc" stroke="#64748b" stroke-width="2"/>
-    <ellipse cx="17" cy="28" rx="5.5" ry="6.5" transform="rotate(-12 17 28)" fill="#f97316" stroke="#c2410c" stroke-width="1.4"/>
-    <ellipse cx="32" cy="27" rx="10" ry="12" transform="rotate(12 32 27)" fill="#f8fafc" stroke="#64748b" stroke-width="2"/>
-    <ellipse cx="32" cy="28" rx="5.5" ry="6.5" transform="rotate(12 32 28)" fill="#fb923c" stroke="#c2410c" stroke-width="1.4"/>
+    <ellipse cx="24" cy="40" rx="14" ry="3" fill="#000" opacity="0.22"/>
+    <ellipse cx="24" cy="34" rx="15" ry="5.5" fill="#e2e8f0" stroke="#475569" stroke-width="1.8"/>
+    <ellipse cx="18" cy="27" rx="7.5" ry="6.5" fill="#f8fafc" stroke="#475569" stroke-width="1.6"/>
+    <circle cx="18" cy="27" r="3.6" fill="#f97316"/>
+    <ellipse cx="30" cy="27" rx="7.5" ry="6.5" fill="#f8fafc" stroke="#475569" stroke-width="1.6"/>
+    <circle cx="30" cy="27" r="3.6" fill="#f97316"/>
   </svg>`,
 
   dish_strawberry_jam: `<svg viewBox="0 0 48 48" fill="none">
-    <rect x="13" y="16" width="22" height="23" rx="5" fill="#e11d48" stroke="#881337" stroke-width="2"/>
-    <path d="M12 15 Q24 11 36 15 L34 19 H14 Z" fill="#fda4af" stroke="#9f1239" stroke-width="1.8" stroke-linejoin="round"/>
-    <rect x="16" y="23" width="16" height="10" rx="2" fill="#fff1f2"/>
-    <path d="M24 25 C21 25 21 30 24 31 C27 30 27 25 24 25 Z" fill="#f43f5e"/>
+    <ellipse cx="24" cy="41" rx="10" ry="2.5" fill="#000" opacity="0.22"/>
+    <rect x="14" y="16" width="20" height="23" rx="5" fill="#f43f5e" stroke="#881337" stroke-width="2"/>
+    <rect x="15" y="10" width="18" height="6" rx="2" fill="#e2e8f0" stroke="#475569" stroke-width="1.6"/>
+    <rect x="17" y="23" width="14" height="9" rx="2" fill="#fff1f2"/>
+    <circle cx="24" cy="27.5" r="2.8" fill="#e11d48"/>
   </svg>`,
 
   dish_strawberry_milk: `<svg viewBox="0 0 48 48" fill="none">
-    <path d="M28 7 L25 18" stroke="#f43f5e" stroke-width="2.6" stroke-linecap="round"/>
-    <path d="M15 16 H33 L31 39 H17 Z" fill="#fbcfe8" stroke="#be185d" stroke-width="2" stroke-linejoin="round"/>
-    <path d="M16 20 H32" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
-    <circle cx="33" cy="16" r="4" fill="#f43f5e" stroke="#9f1239" stroke-width="1.5"/>
+    <ellipse cx="24" cy="41.5" rx="9" ry="2.5" fill="#000" opacity="0.22"/>
+    <path d="M17 16 H31 L29 40 H19 Z" fill="#fbcfe8" stroke="#be185d" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M26 16 L31 7" stroke="#f43f5e" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="22" cy="14" r="3.2" fill="#f43f5e" stroke="#881337" stroke-width="1.2"/>
   </svg>`,
 
   dish_pumpkin_soup: `<svg viewBox="0 0 48 48" fill="none">
-    <path d="M8 23 H40 C39 35 32 39 24 39 C16 39 9 35 8 23 Z" fill="#fef3c7" stroke="#78350f" stroke-width="2"/>
-    <ellipse cx="24" cy="23" rx="15" ry="5.5" fill="#f97316" stroke="#c2410c" stroke-width="1.6"/>
-    <path d="M18 23 Q24 20 30 23" stroke="#fef9c3" stroke-width="2" stroke-linecap="round" fill="none"/>
-    <circle cx="21" cy="24" r="1.2" fill="#fde047"/>
-    <circle cx="27" cy="22" r="1.2" fill="#fde047"/>
+    <ellipse cx="24" cy="40" rx="13" ry="3" fill="#000" opacity="0.22"/>
+    <path d="M10 24 H38 Q37 38 24 38 Q11 38 10 24 Z" fill="#f8fafc" stroke="#334155" stroke-width="2"/>
+    <ellipse cx="24" cy="24" rx="14" ry="5" fill="#f97316" stroke="#9a3412" stroke-width="1.6"/>
+    <circle cx="24" cy="24" r="2.4" fill="#fef08a"/>
+    <path d="M20 14 Q18 10 21 7 M28 13 Q26 9 29 6" stroke="#fed7aa" stroke-width="2" stroke-linecap="round"/>
   </svg>`,
 
   dish_creamy_pumpkin_soup: `<svg viewBox="0 0 48 48" fill="none">
-    <path d="M8 23 H40 C39 35 32 39 24 39 C16 39 9 35 8 23 Z" fill="#f8fafc" stroke="#475569" stroke-width="2"/>
-    <ellipse cx="24" cy="23" rx="15" ry="5.5" fill="#fb923c" stroke="#ea580c" stroke-width="1.6"/>
-    <path d="M16 23 C19 20 29 20 31 23 C28 26 20 26 18 23" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" fill="none"/>
-    <rect x="22" y="20" width="4" height="3.5" rx="0.8" fill="#fde68a" stroke="#b45309" stroke-width="1"/>
+    <ellipse cx="24" cy="40" rx="13" ry="3" fill="#000" opacity="0.22"/>
+    <path d="M10 24 H38 Q37 38 24 38 Q11 38 10 24 Z" fill="#fef3c7" stroke="#78350f" stroke-width="2"/>
+    <ellipse cx="24" cy="24" rx="14" ry="5" fill="#fb923c" stroke="#9a3412" stroke-width="1.6"/>
+    <path d="M18 24 Q24 21 30 24 Q24 27 18 24 Z" fill="#fffbeb"/>
+    <circle cx="24" cy="24" r="1.5" fill="#22c55e"/>
   </svg>`,
 
   dish_roast_duck: `<svg viewBox="0 0 48 48" fill="none">
-    <ellipse cx="24" cy="35" rx="17" ry="6" fill="#e2e8f0" stroke="#64748b" stroke-width="1.8"/>
-    <ellipse cx="25" cy="25" rx="13" ry="8.5" fill="#9a3412" stroke="#431407" stroke-width="2"/>
-    <ellipse cx="27" cy="22" rx="6" ry="2.8" fill="#fb923c" opacity="0.5"/>
-    <path d="M12 24 L8 18" stroke="#9a3412" stroke-width="3.5" stroke-linecap="round"/>
-    <circle cx="34" cy="31" r="2.5" fill="#22c55e"/>
+    <ellipse cx="24" cy="40" rx="15" ry="3" fill="#000" opacity="0.22"/>
+    <ellipse cx="24" cy="34" rx="16" ry="6" fill="#e2e8f0" stroke="#475569" stroke-width="1.8"/>
+    <ellipse cx="24" cy="26" rx="12.5" ry="8" fill="#b45309" stroke="#451a03" stroke-width="1.8"/>
+    <ellipse cx="22" cy="23" rx="6" ry="2.5" fill="#fbbf24" opacity="0.45"/>
+    <circle cx="33" cy="29" r="2.2" fill="#22c55e"/>
   </svg>`,
 
   dish_smoked_bacon: `<svg viewBox="0 0 48 48" fill="none">
-    <ellipse cx="24" cy="35" rx="17" ry="6" fill="#e2e8f0" stroke="#64748b" stroke-width="1.8"/>
-    <path d="M11 21 Q19 16 26 20 Q33 23 37 19 L36 25 Q31 29 24 25 Q18 22 10 26 Z" fill="#be123c" stroke="#881337" stroke-width="1.6"/>
-    <path d="M11 28 Q19 23 26 27 Q33 30 37 26 L36 31 Q31 35 24 31 Q18 28 10 32 Z" fill="#e11d48" stroke="#881337" stroke-width="1.6"/>
-    <path d="M13 23 Q24 20 34 23 M13 29 Q24 26 34 29" stroke="#ffe4e6" stroke-width="1.8" stroke-linecap="round"/>
+    <ellipse cx="24" cy="40" rx="15" ry="3" fill="#000" opacity="0.22"/>
+    <ellipse cx="24" cy="34" rx="16" ry="6" fill="#e2e8f0" stroke="#475569" stroke-width="1.8"/>
+    <path d="M12 27 Q18 21 24 25 Q30 29 36 23" stroke="#e11d48" stroke-width="6" stroke-linecap="round"/>
+    <path d="M12 27 Q18 21 24 25 Q30 29 36 23" stroke="#fecdd3" stroke-width="2" stroke-linecap="round"/>
   </svg>`,
 
   dish_roast_lamb: `<svg viewBox="0 0 48 48" fill="none">
-    <ellipse cx="24" cy="35" rx="17" ry="6" fill="#e2e8f0" stroke="#64748b" stroke-width="1.8"/>
-    <path d="M17 14 L21 23 M25 13 L26 22 M32 15 L30 23" stroke="#fef3c7" stroke-width="3" stroke-linecap="round"/>
-    <rect x="13" y="21" width="22" height="11" rx="5" fill="#9f1239" stroke="#4c0519" stroke-width="2"/>
-    <path d="M16 32 Q24 29 33 31" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round"/>
+    <ellipse cx="24" cy="40" rx="15" ry="3" fill="#000" opacity="0.22"/>
+    <ellipse cx="24" cy="34" rx="16" ry="6" fill="#e2e8f0" stroke="#475569" stroke-width="1.8"/>
+    <path d="M14 29 L9 33" stroke="#fef3c7" stroke-width="4.5" stroke-linecap="round"/>
+    <ellipse cx="25" cy="25" rx="12" ry="8" fill="#9a3412" stroke="#431407" stroke-width="1.8"/>
+    <path d="M21 22 H29" stroke="#fed7aa" stroke-width="2" stroke-linecap="round"/>
   </svg>`,
 
   dish_charcoal_steak: `<svg viewBox="0 0 48 48" fill="none">
-    <ellipse cx="24" cy="35" rx="17" ry="6" fill="#e2e8f0" stroke="#64748b" stroke-width="1.8"/>
-    <path d="M11 24 Q13 15 26 16 Q37 17 36 26 Q35 33 22 33 Q11 32 11 24 Z" fill="#7f1d1d" stroke="#450a0a" stroke-width="2"/>
-    <path d="M16 20 L24 29 M23 18 L31 28 M29 19 L17 29" stroke="#27120b" stroke-width="1.8" stroke-linecap="round" opacity="0.75"/>
-    <rect x="21" y="21" width="6" height="4.5" rx="1" fill="#fef08a" stroke="#ca8a04" stroke-width="1.2"/>
+    <ellipse cx="24" cy="40" rx="15" ry="3" fill="#000" opacity="0.22"/>
+    <ellipse cx="24" cy="34" rx="16" ry="6" fill="#e2e8f0" stroke="#475569" stroke-width="1.8"/>
+    <ellipse cx="24" cy="26" rx="12.5" ry="7.5" fill="#7f1d1d" stroke="#450a0a" stroke-width="1.8"/>
+    <path d="M17 23 L22 29 M23 22 L28 28 M29 23 L32 27" stroke="#450a0a" stroke-width="2" stroke-linecap="round"/>
+    <rect x="21" y="21" width="6" height="4" rx="1" fill="#fde047"/>
   </svg>`,
 
   dish_chicken_corn_soup: `<svg viewBox="0 0 48 48" fill="none">
-    <path d="M8 23 H40 C39 35 32 39 24 39 C16 39 9 35 8 23 Z" fill="#f8fafc" stroke="#475569" stroke-width="2"/>
-    <ellipse cx="24" cy="23" rx="15" ry="5.5" fill="#fef08a" stroke="#eab308" stroke-width="1.6"/>
-    <circle cx="19" cy="23" r="2" fill="#facc15"/>
-    <circle cx="29" cy="23.5" r="2" fill="#facc15"/>
-    <rect x="22" y="21" width="4" height="3.5" rx="1" fill="#fb923c"/>
-    <circle cx="25" cy="24.5" r="1.4" fill="#22c55e"/>
+    <ellipse cx="24" cy="40" rx="13" ry="3" fill="#000" opacity="0.22"/>
+    <path d="M10 24 H38 Q37 38 24 38 Q11 38 10 24 Z" fill="#f8fafc" stroke="#334155" stroke-width="2"/>
+    <ellipse cx="24" cy="24" rx="14" ry="5" fill="#fde047" stroke="#ca8a04" stroke-width="1.6"/>
+    <circle cx="20" cy="24" r="1.6" fill="#f97316"/>
+    <circle cx="26" cy="23.5" r="1.6" fill="#f97316"/>
+    <circle cx="24" cy="25.5" r="1.4" fill="#22c55e"/>
   </svg>`,
 
   dish_pumpkin_pork: `<svg viewBox="0 0 48 48" fill="none">
-    <ellipse cx="24" cy="35" rx="17" ry="6" fill="#e2e8f0" stroke="#64748b" stroke-width="1.8"/>
-    <ellipse cx="17" cy="27" rx="7" ry="5" fill="#f97316" stroke="#c2410c" stroke-width="1.6"/>
-    <ellipse cx="29" cy="26" rx="8.5" ry="6.5" fill="#be123c" stroke="#881337" stroke-width="1.8"/>
-    <path d="M25 23 L32 29" stroke="#4c0519" stroke-width="1.6" stroke-linecap="round"/>
+    <ellipse cx="24" cy="40" rx="15" ry="3" fill="#000" opacity="0.22"/>
+    <ellipse cx="24" cy="34" rx="16" ry="6" fill="#e2e8f0" stroke="#475569" stroke-width="1.8"/>
+    <ellipse cx="20" cy="26" rx="7" ry="6" fill="#f97316" stroke="#9a3412" stroke-width="1.6"/>
+    <ellipse cx="29" cy="27" rx="7" ry="5.5" fill="#e11d48" stroke="#881337" stroke-width="1.6"/>
   </svg>`,
 
   dish_beef_tomato_stew: `<svg viewBox="0 0 48 48" fill="none">
-    <path d="M9 22 H39 C38 34 32 39 24 39 C16 39 10 34 9 22 Z" fill="#334155" stroke="#0f172a" stroke-width="2"/>
+    <ellipse cx="24" cy="40" rx="13" ry="3" fill="#000" opacity="0.22"/>
+    <path d="M9 22 H39 Q38 38 24 38 Q10 38 9 22 Z" fill="#334155" stroke="#0f172a" stroke-width="2"/>
     <ellipse cx="24" cy="22" rx="14.5" ry="5.5" fill="#991b1b" stroke="#450a0a" stroke-width="1.6"/>
     <rect x="16" y="20" width="5" height="4" rx="1" fill="#78350f"/>
     <rect x="25" y="21" width="5" height="4" rx="1" fill="#78350f"/>
@@ -275,12 +412,20 @@ const SVG_ICONS = {
   </svg>`
 };
 
+// 手遊牛皮紙種子袋包裝（搭配右下角嫩芽標記）
 function wrapSeed(cropSvg) {
+  const inner = cropSvg
+    .replace(/<svg[^>]*>|<\/svg>/g, "")
+    .replace(/id="ic_/g, 'id="seed_ic_')
+    .replace(/url\(#ic_/g, "url(#seed_ic_");
   return `<svg viewBox="0 0 48 48" fill="none">
-    <rect x="7" y="7" width="34" height="34" rx="8" fill="#1e293b" stroke="#22c55e" stroke-width="1.8" stroke-dasharray="3 2"/>
-    <g transform="translate(5 5) scale(0.79)">${cropSvg.replace(/<svg[^>]*>|<\/svg>/g, "")}</g>
-    <circle cx="38" cy="11" r="6" fill="#22c55e"/>
-    <path d="M35 11 H41 M38 8 V14" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+    <ellipse cx="24" cy="43" rx="12" ry="2.5" fill="#000" opacity="0.22"/>
+    <rect x="9" y="8" width="30" height="34" rx="5" fill="#e7cfa8" stroke="#78350f" stroke-width="2"/>
+    <path d="M9 14 H39" stroke="#92400e" stroke-width="1.6"/>
+    <rect x="12" y="17" width="24" height="21" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+    <g transform="translate(12 16) scale(0.5)">${inner}</g>
+    <circle cx="36" cy="37" r="6.5" fill="#22c55e" stroke="#14532d" stroke-width="1.6"/>
+    <path d="M36 40 V34 M36 36 Q39 33 40 35" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
   </svg>`;
 }
 
