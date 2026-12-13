@@ -221,7 +221,7 @@ button:not(:disabled):active { transform: scale(0.96); }
 .outfit-price { font-size: 11px; color: var(--gold); }
 
 .panel-tip { background: rgba(45, 212, 191, 0.12); border: 1px solid rgba(45, 212, 191, 0.28); padding: 9px 12px; border-radius: 12px; font-size: 12px; color: #ccfbf1; }
-.seed-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 7px; }
+.seed-picker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
 .seed-pill { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 9px 6px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.14); background: var(--bg-card); color: #fff; cursor: pointer; text-align: center; }
 .seed-pill-icon { width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; font-size: 28px; line-height: 1; }
 .seed-pill-icon .item-icon-img { width: 36px; height: 36px; }
