@@ -527,9 +527,10 @@ function openFeedPrompt(uid) {
 // ==========================================
 const shopCardQty = {};
 const getCardQty = (id, max = 99) => Math.max(1, Math.min(max, shopCardQty[id] || 1));
+const fmtCoins = (n) => Number(n || 0).toLocaleString("en-US");
 
 function openMerchantModal() {
-  openModal("merchant", () => `⚓ 碼頭商店 · 💰 ${store.coins}`, () => {
+  openModal("merchant", () => `⚓ 碼頭商店 · 💰 ${fmtCoins(store.coins)}`, () => {
     const body = $("modalBody");
     let contentHtml = "";
 
@@ -546,7 +547,7 @@ function openMerchantModal() {
         icon: c.icon,
         name: c.seedName,
         price: c.seedPrice,
-        desc: `熟成 ${formatDuration(c.growSec)} · 賣 💰${store.getSellPriceWithBuff(c.sellPrice)}`
+        desc: `熟成 ${formatDuration(c.growSec)} · 賣 💰${fmtCoins(store.getSellPriceWithBuff(c.sellPrice))}`
       }))
     ];
 
@@ -571,7 +572,7 @@ function openMerchantModal() {
               return `
                 <div class="shop-card">
                   <div class="card-top-badges">
-                    <span class="badge-price">${e.price === 0 ? "免費" : `💰 ${e.price}`}</span>
+                    <span class="badge-price">${e.price === 0 ? "免費" : `💰 ${fmtCoins(e.price)}`}</span>
                   </div>
                   <div class="card-mid">
                     <div class="card-icon">${renderItemIcon(e.id, e.icon)}</div>
@@ -584,7 +585,7 @@ function openMerchantModal() {
                     <button type="button" class="qty-btn" data-cplus="${e.id}" data-hold="1" aria-label="增加數量">＋</button>
                   </div>
                   <div class="card-actions">
-                    <button type="button" class="btn-act btn-buy" data-cbuy="${e.id}" ${canBuy ? "" : "disabled"}>購買 ${total === 0 ? "免費" : `💰${total}`}</button>
+                    <button type="button" class="btn-act btn-buy" data-cbuy="${e.id}" ${canBuy ? "" : "disabled"}>購買 ${total === 0 ? "免費" : `💰${fmtCoins(total)}`}</button>
                   </div>
                 </div>
               `;
@@ -596,7 +597,7 @@ function openMerchantModal() {
       const totalVal = sellEntries.reduce((s, x) => s + x.price * x.maxQty, 0);
       contentHtml = `
         <div class="action-bar">
-          <button type="button" class="btn-gold full" id="btnSellAll" ${totalVal > 0 ? "" : "disabled"}>💰 一鍵賣出全部（共 +${totalVal} 幣）</button>
+          <button type="button" class="btn-gold full" id="btnSellAll" ${totalVal > 0 ? "" : "disabled"}>💰 一鍵賣出全部（共 +${fmtCoins(totalVal)} 幣）</button>
         </div>
         ${
           sellEntries.length === 0
@@ -612,7 +613,7 @@ function openMerchantModal() {
                       <div class="shop-card">
                         <div class="card-top-badges">
                           <span class="badge-own">持有 x${e.maxQty}</span>
-                          <span class="badge-price">💰 ${e.price}</span>
+                          <span class="badge-price">💰 ${fmtCoins(e.price)}</span>
                         </div>
                         <div class="card-mid">
                           <div class="card-icon">${renderItemIcon(e.id, e.icon)}</div>
@@ -624,8 +625,8 @@ function openMerchantModal() {
                           <button type="button" class="qty-btn" data-cplus="${e.id}" data-hold="1" aria-label="增加數量">＋</button>
                         </div>
                         <div class="card-actions">
-                          <button type="button" class="btn-act btn-sell" data-csell="${e.id}">販售 +${subTotal}</button>
-                          <button type="button" class="btn-act btn-sell-all" data-csellall="${e.id}">全賣 +${allVal}</button>
+                          <button type="button" class="btn-act btn-sell" data-csell="${e.id}">販售 +${fmtCoins(subTotal)}</button>
+                          <button type="button" class="btn-act btn-sell-all" data-csellall="${e.id}">全賣 +${fmtCoins(allVal)}</button>
                         </div>
                       </div>
                     `;
@@ -663,7 +664,7 @@ function openMerchantModal() {
                   ${isMulti ? `<div class="mini-bar" style="margin-top:5px;"><span style="width:${pct}%"></span></div>` : ""}
                 </div>
                 <button type="button" class="${!nextUp ? "btn-secondary" : "btn-gold"} btn-sm" ${nextUp ? `data-up="${nextUp.id}"` : ""} ${!nextUp || locked ? "disabled" : ""}>
-                  ${!nextUp ? (isMulti ? "✅ 已滿級" : "✅ 已完成") : locked ? "🔒 未解鎖" : `💰 ${nextUp.price}`}
+                  ${!nextUp ? (isMulti ? "✅ 已滿級" : "✅ 已完成") : locked ? "🔒 未解鎖" : `💰 ${fmtCoins(nextUp.price)}`}
                 </button>
               </div>
             `;
@@ -734,7 +735,7 @@ function openMerchantModal() {
           const total = e.price * q;
           if (qEl) qEl.textContent = String(q);
           if (buyBtn) {
-            buyBtn.textContent = `購買 ${total === 0 ? "免費" : `💰${total}`}`;
+            buyBtn.textContent = `購買 ${total === 0 ? "免費" : `💰${fmtCoins(total)}`}`;
             buyBtn.disabled = store.coins < total;
           }
         };
@@ -752,7 +753,7 @@ function openMerchantModal() {
         const updateCard = () => {
           const q = getCardQty(e.id, e.maxQty);
           if (qEl) qEl.textContent = String(q);
-          if (sellBtn) sellBtn.textContent = `販售 +${e.price * q}`;
+          if (sellBtn) sellBtn.textContent = `販售 +${fmtCoins(e.price * q)}`;
         };
         bindCardHold(minus, () => { shopCardQty[e.id] = Math.max(1, getCardQty(e.id, e.maxQty) - 1); updateCard(); });
         bindCardHold(plus, () => { shopCardQty[e.id] = Math.min(e.maxQty, getCardQty(e.id, e.maxQty) + 1); updateCard(); });
