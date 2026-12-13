@@ -672,6 +672,7 @@ export class CampWorld {
       };
     } else {
       this.controls.enableRotate = true;
+      this.controls.enablePan = true;
       this.controls.minAzimuthAngle = -Infinity;
       this.controls.maxAzimuthAngle = Infinity;
       this.controls.minPolarAngle = 0;

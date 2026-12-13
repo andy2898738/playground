@@ -828,6 +828,7 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
         resetCamera();
       } else {
         setSelected(null);
+        controls.enablePan = true;
         if (btnRotateFloat) btnRotateFloat.classList.remove("show");
       }
     },
