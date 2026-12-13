@@ -521,7 +521,7 @@ function openFeedPrompt(uid) {
 // 5. 碼頭商店
 // ==========================================
 function openMerchantModal() {
-  openModal("merchant", "⚓ 碼頭商店・收購與商店", () => {
+  openModal("merchant", () => `⚓ 碼頭商店 · 💰 ${store.coins}`, () => {
     const body = $("modalBody");
     let contentHtml = "";
 
