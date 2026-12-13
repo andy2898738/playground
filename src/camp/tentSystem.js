@@ -612,8 +612,11 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
     wallMat.needsUpdate = true;
   }
 
+  let appliedLvIdx = -1;
   function applyLevel(lvNum) {
     const idx = Math.max(0, Math.min(ROOM_LEVELS.length - 1, (lvNum || 1) - 1));
+    if (idx === appliedLvIdx) return;
+    appliedLvIdx = idx;
     currentLvIdx = idx;
     const lv = ROOM_LEVELS[idx];
     ROOM_SIZE = lv.size; WALL_H = lv.wallH; HALF = ROOM_SIZE / 2;
@@ -659,7 +662,6 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
     updateSelectBox();
 
     if (levelBadgeEl) levelBadgeEl.textContent = `⛺ Lv.${lv.lv} ${lv.name} (${lv.size}×${lv.size})`;
-    if (active) resetCamera();
   }
 
   // 點選與按住拖移邏輯
