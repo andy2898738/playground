@@ -351,6 +351,12 @@ export class CampStore {
     if (this.hasUpgrade("chest_40")) return 40;
     return 20;
   }
+  getTentLevel() {
+    if (this.hasUpgrade("tent_lv4")) return 4;
+    if (this.hasUpgrade("tent_lv3")) return 3;
+    if (this.hasUpgrade("tent_lv2")) return 2;
+    return 1;
+  }
   getTotalChestCount() { return Object.values(this.camp.chest).reduce((a, b) => a + (Number(b) || 0), 0); }
 
   getTotalItemCount(itemId) {

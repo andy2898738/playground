@@ -118,10 +118,14 @@ export const UPGRADES = [
   { id: "chest_40", name: "升級帳篷儲物箱（20 → 40 格）", icon: "📦", price: 350, desc: "擴充帳篷內的儲物箱容量，囤積更多珍貴食材與料理。" },
   { id: "chest_60", name: "擴建大型儲物箱（40 → 60 格）", icon: "📦", price: 800, requires: "chest_40", desc: "加裝雙層實木儲物櫃，容量提升至 60 格。" },
   { id: "chest_80", name: "升級豪華儲物庫（60 → 80 格）", icon: "🗄️", price: 1500, requires: "chest_60", desc: "打造分類保鮮儲物庫，輕鬆存放 80 件物資。" },
-  { id: "chest_100", name: "晉級終極魔晶倉庫（80 → 100 格）", icon: "💎📦", price: 2500, requires: "chest_80", desc: "注入魔晶保鮮技術的頂級倉庫，最大容量擴充至 100 格！" }
+  { id: "chest_100", name: "晉級終極魔晶倉庫（80 → 100 格）", icon: "💎📦", price: 2500, requires: "chest_80", desc: "注入魔晶保鮮技術的頂級倉庫，最大容量擴充至 100 格！" },
+  { id: "tent_lv2", name: "升級雙層帆布大帳篷（Lv.1 → Lv.2）", icon: "⛺", price: 600, desc: "擴寬營地帳篷並加裝木棧板與橄欖綠防水外帳天幕，室內空間升級至 7×7！" },
+  { id: "tent_lv3", name: "改建溫馨原木小屋（Lv.2 → Lv.3）", icon: "🪵", price: 1800, requires: "tent_lv2", desc: "將帳篷改建為水平原木牆與石砌煙囪的溫暖木屋，室內空間升級至 8×8！" },
+  { id: "tent_lv4", name: "晉級石砌莊園宅邸（Lv.3 → Lv.4）", icon: "🏰", price: 4200, requires: "tent_lv3", desc: "擴建雙層石木莊園宅邸，解鎖石磚地板、雙星空窗與寬敞 9.5×9.5 裝潢空間！" }
 ];
 
 export const UPGRADE_GROUPS = [
+  { id: "tent_group", name: "帳篷與小屋升級", icon: "⛺", steps: ["tent_lv2", "tent_lv3", "tent_lv4"] },
   { id: "kitchen_group", name: "料理台與鑄鐵鍋", icon: "🍲", steps: ["kitchen"] },
   { id: "farm_group", name: "第一農田擴充與溫室", icon: "🌾", steps: ["farm_9", "farm_12", "farm_greenhouse"] },
   { id: "farm2_group", name: "第二農田開發與溫室", icon: "🌾✨", steps: ["farm2_unlock", "farm2_9", "farm2_12", "farm2_greenhouse"] },
