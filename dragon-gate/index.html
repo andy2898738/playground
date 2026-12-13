@@ -13,13 +13,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;800;900&display=swap" rel="stylesheet" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <link rel="stylesheet" href="./styles.css?v=4" />
+  <link rel="stylesheet" href="./styles.css?v=5" />
 </head>
 <body>
   <div id="dgToast" class="toast-banner" role="status" aria-live="polite"></div>
 
   <div class="app-shell">
-    <!-- Top Navigation Bar (Full text visible, wraps gracefully on ultra-narrow screens) -->
+    <!-- Top Navigation Bar (Minimal Rummikub-style glass pills) -->
     <header class="topbar">
       <div class="topbar-left">
         <button id="accountPillBtn" type="button" class="player-pill" onclick="DGApp.openAccountModal()" title="查看空島金幣與收支">
@@ -40,66 +40,110 @@
       </div>
     </header>
 
-    <!-- VIEW 1: Unified One-Page Lobby (Zero Scrollbar) -->
+    <!-- VIEW 1: Sky Island Lobby (Matching Rummikub Design Language) -->
     <main id="view-lobby" class="view-panel active">
-      <div class="lobby-onepage">
-        <section class="hero-banner">
-          <div class="hero-copy">
-            <h1>龍門競技島 · 多人射龍門</h1>
-            <p>統一浮空島房間制（2～8 人）：開房可邀空島好友連線，也能隨時補 AI 賭客直接開打！</p>
-            <div class="hero-badges">
-              <span class="meta-tag">👥 2–8 人同桌</span>
-              <span class="meta-tag">🪙 自由空島金幣彩池</span>
-              <span class="meta-tag">🏳️ Pass 扣 1 底 · 連號免扣</span>
-              <span class="meta-tag">💥 撞柱 2x · 鐵支 3x</span>
-            </div>
-          </div>
-          <div class="hero-cards-preview" aria-hidden="true">
-            <div class="mini-demo-card"><span>A</span><span>♥</span></div>
-            <div class="mini-demo-card black center"><span>8</span><span>♠</span></div>
-            <div class="mini-demo-card"><span>K</span><span>♦</span></div>
-          </div>
-        </section>
+      <div class="sky-lobby-wrap">
+        <div class="sky-title-wrap">
+          <h1 class="sky-title">龍門競技島《射龍門》</h1>
+          <p class="sky-sub">登島免門票 · 點擊牌桌開設對戰並選擇底注</p>
+        </div>
 
-        <!-- Unified Single Room Creation & Join Card -->
-        <section class="unified-room-card">
-          <div class="mode-card-header">
-            <div>
-              <div class="mode-card-title">🎈 浮空島對戰室（好友連線 ＆ AI 湊桌合一）</div>
-              <div class="mode-card-sub">開房取得 6 碼房號可邀好友；單人想馬上玩，進房間點「補滿 AI」即可秒開桌！</div>
+        <div class="island-center">
+          <div class="rune-orbit"></div>
+
+          <!-- 沿著外圍符文圓環上方的扇形立體撲克牌（點擊彈起互動） -->
+          <div class="fan-tiles" title="點擊牌面互動">
+            <div class="orbit-tile suit-red" onclick="this.classList.toggle('pop')">
+              <span class="tile-rank">A</span>
+              <span class="tile-suit">♥</span>
+            </div>
+            <div class="orbit-tile suit-black" onclick="this.classList.toggle('pop')">
+              <span class="tile-rank">8</span>
+              <span class="tile-suit">♠</span>
+            </div>
+            <div class="orbit-tile suit-red" onclick="this.classList.toggle('pop')">
+              <span class="tile-rank">K</span>
+              <span class="tile-suit">♦</span>
             </div>
           </div>
 
-          <div class="selector-group">
-            <span class="selector-label">選擇每輪底注（開局與空島金幣彩池見底投入 1 底 · Pass 扣 1 底）</span>
-            <div class="segmented-row" id="roomAnteGroup">
-              <button type="button" id="btnRoomAnte10" class="seg-btn active" onclick="DGApp.setSelectedAnte(10)">
-                🪙 10 幣<span class="seg-sub">建議 ≥30</span>
-              </button>
-              <button type="button" id="btnRoomAnte20" class="seg-btn" onclick="DGApp.setSelectedAnte(20)">
-                🪙 20 幣<span class="seg-sub">建議 ≥60</span>
-              </button>
-              <button type="button" id="btnRoomAnte50" class="seg-btn" onclick="DGApp.setSelectedAnte(50)">
-                🪙 50 幣<span class="seg-sub">建議 ≥150</span>
-              </button>
-            </div>
-          </div>
+          <!-- 低面數浮空島主體 -->
+          <div class="main-island-wrap">
+            <svg viewBox="0 0 280 240" width="100%" height="100%">
+              <polygon points="34,122 95,146 116,204 52,162" fill="#475569" />
+              <polygon points="95,146 185,146 146,222 116,204" fill="#334155" />
+              <polygon points="185,146 246,122 224,164 146,222" fill="#1e293b" />
+              <polygon points="128,208 144,218 136,238" fill="#5eead4" />
+              <polygon points="144,218 156,210 136,238" fill="#0d9488" />
+              <polygon points="24,116 86,84 196,84 256,116 196,144 86,144" fill="#34d399" opacity="0.22" />
+              <polygon points="28,114 88,86 140,80 120,122 64,132" fill="#4ade80" opacity="0.72" />
+              <polygon points="140,80 198,86 252,114 216,132 162,122" fill="#22c55e" opacity="0.72" />
+              <polygon points="64,132 120,122 162,122 216,132 184,146 96,146" fill="#16a34a" opacity="0.82" />
+              <polygon points="52,102 64,68 76,102" fill="#15803d" />
+              <polygon points="208,100 218,74 228,100" fill="#166534" />
+              <ellipse cx="140" cy="108" rx="64" ry="30" fill="#5c3118" />
+              <ellipse cx="140" cy="103" rx="58" ry="26" fill="#123d30" stroke="#fbbf24" stroke-width="1.5" />
+            </svg>
 
-          <button id="btnCreateRoom" type="button" class="btn-cta btn-gold" onclick="DGApp.createOnlineRoom()">
-            🎈 建立浮空島房間（可邀好友或補 AI 開打）
-          </button>
-
-          <div class="lobby-divider">
-            <span>或輸入好友的 6 碼房號加入房間</span>
-          </div>
-
-          <div class="join-row">
-            <input id="joinRoomCodeInput" class="code-input" type="text" inputmode="numeric" maxlength="6" placeholder="輸入 6 碼房號" />
-            <button id="btnJoinRoom" type="button" class="btn-cta btn-emerald" onclick="DGApp.joinOnlineRoomFromInput()">
-              🚀 加入房間
+            <button type="button" id="btnOpenAnteModal" class="island-table-cta" onclick="document.getElementById('dgAnteModal').classList.remove('hidden')">
+              ✨ 開設牌桌
             </button>
           </div>
-        </section>
+        </div>
+
+        <div class="stele-bar">
+          <div class="stele-hint">🔑 輸入 6 碼符文房號傳送進房</div>
+          <div class="stele-row">
+            <div class="stele-slots" onclick="document.getElementById('joinRoomCodeInput').focus()">
+              <div class="stele" id="dg-stele-0"></div>
+              <div class="stele" id="dg-stele-1"></div>
+              <div class="stele" id="dg-stele-2"></div>
+              <div class="stele" id="dg-stele-3"></div>
+              <div class="stele" id="dg-stele-4"></div>
+              <div class="stele" id="dg-stele-5"></div>
+              <input id="joinRoomCodeInput" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6"
+                oninput="this.value=this.value.replace(/[^0-9]/g,'');for(let i=0;i<6;i++){const el=document.getElementById('dg-stele-'+i);if(el){el.textContent=this.value[i]||'';el.classList.toggle('filled',!!this.value[i]);}}"
+                onkeydown="if(event.key==='Enter') DGApp.joinOnlineRoomFromInput()"
+                class="stele-hidden-input" aria-label="輸入 6 位登島房號" />
+            </div>
+            <button type="button" id="btnJoinRoom" onclick="DGApp.joinOnlineRoomFromInput()" class="orb-join">進房</button>
+          </div>
+        </div>
+
+        <div class="lobby-footer-bar">
+          <span>👥 2～8 人同桌（可補 AI）</span>
+          <span>Pass 扣 1 底 · 連號免扣 ｜ 撞柱 2x · 鐵支 3x</span>
+        </div>
+      </div>
+
+      <!-- 底注選擇彈窗（點擊「開設牌桌」開啟） -->
+      <div id="dgAnteModal" class="dg-ante-modal hidden" onclick="if(event.target===this) this.classList.add('hidden')">
+        <div class="dg-ante-sheet">
+          <div class="dg-ante-head">
+            <span>🪙 選擇每輪底注籌碼</span>
+            <button type="button" class="dg-ante-close" onclick="document.getElementById('dgAnteModal').classList.add('hidden')">✕</button>
+          </div>
+          <div class="dg-ante-grid" id="roomAnteGroup">
+            <button type="button" id="btnRoomAnte10" class="ante-opt active" onclick="DGApp.setSelectedAnte(10)">
+              <div class="ante-amt">🪙 10</div>
+              <div class="ante-desc">輕鬆小局 · 建議 ≥30</div>
+            </button>
+            <button type="button" id="btnRoomAnte20" class="ante-opt" onclick="DGApp.setSelectedAnte(20)">
+              <div class="ante-amt">🪙 20</div>
+              <div class="ante-desc">標準對戰 · 建議 ≥60</div>
+            </button>
+            <button type="button" id="btnRoomAnte50" class="ante-opt" onclick="DGApp.setSelectedAnte(50)">
+              <div class="ante-amt">🪙 50</div>
+              <div class="ante-desc">高手豪賭 · 建議 ≥150</div>
+            </button>
+          </div>
+          <div class="dg-ante-info">
+            開局與彩池見底投入 1 底 · 進房後可邀好友或一鍵補滿 AI
+          </div>
+          <button id="btnCreateRoom" type="button" class="dg-ante-confirm" onclick="document.getElementById('dgAnteModal').classList.add('hidden'); DGApp.createOnlineRoom();">
+            確認並開設牌桌
+          </button>
+        </div>
       </div>
     </main>
 
