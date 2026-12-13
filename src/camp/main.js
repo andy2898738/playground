@@ -10,6 +10,7 @@ import {
 } from "./data.js";
 import { CampStore } from "./state.js";
 import { CampWorld } from "./world.js";
+import { renderItemIcon } from "./itemIcons.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -571,7 +572,7 @@ function openMerchantModal() {
         <div class="rpg-float-bar">
           <div class="rpg-float-top">
             <div class="rpg-float-info">
-              <span class="rpg-float-icon">${entry.icon}</span>
+              <span class="rpg-float-icon">${renderItemIcon(entry.id, entry.icon)}</span>
               <div>
                 <div class="rpg-float-name">${entry.name} <span class="rpg-unit-tag">單價 ${unitText}</span></div>
                 <div class="rpg-float-desc">${entry.desc}</div>
@@ -601,7 +602,7 @@ function openMerchantModal() {
             .map(
               (e) => `
             <button type="button" class="rpg-slot ${selectedShopItemId === e.id ? "selected" : ""}" data-slot="${e.id}">
-              <span class="rpg-slot-icon">${e.icon}</span>
+              <span class="rpg-slot-icon">${renderItemIcon(e.id, e.icon)}</span>
               <span class="rpg-slot-name">${e.name}</span>
             </button>
           `
@@ -631,7 +632,7 @@ function openMerchantModal() {
                     (e) => `
                   <button type="button" class="rpg-slot ${selectedShopItemId === e.id ? "selected" : ""}" data-slot="${e.id}">
                     <span class="rpg-slot-qty">x${e.maxQty}</span>
-                    <span class="rpg-slot-icon">${e.icon}</span>
+                    <span class="rpg-slot-icon">${renderItemIcon(e.id, e.icon)}</span>
                     <span class="rpg-slot-name">${e.name}</span>
                   </button>
                 `
