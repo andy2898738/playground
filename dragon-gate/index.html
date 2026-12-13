@@ -52,60 +52,74 @@
           <div class="rune-orbit" aria-hidden="true">
             <svg class="twin-dragons-svg" viewBox="0 0 320 320" width="100%" height="100%">
               <defs>
-                <linearGradient id="dgGoldGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.15" />
-                  <stop offset="50%" stop-color="#fbbf24" stop-opacity="0.92" />
-                  <stop offset="100%" stop-color="#fef08a" stop-opacity="1" />
+                <linearGradient id="dgGoldBody" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#b45309" stop-opacity="0.25" />
+                  <stop offset="45%" stop-color="#f59e0b" stop-opacity="0.95" />
+                  <stop offset="100%" stop-color="#fde68a" stop-opacity="1" />
                 </linearGradient>
-                <linearGradient id="dgJadeGrad" x1="100%" y1="0%" x2="0%" y2="0%">
-                  <stop offset="0%" stop-color="#0d9488" stop-opacity="0.15" />
-                  <stop offset="50%" stop-color="#2dd4bf" stop-opacity="0.92" />
-                  <stop offset="100%" stop-color="#a7f3d0" stop-opacity="1" />
+                <linearGradient id="dgJadeBody" x1="100%" y1="0%" x2="0%" y2="0%">
+                  <stop offset="0%" stop-color="#0f766e" stop-opacity="0.25" />
+                  <stop offset="45%" stop-color="#14b8a6" stop-opacity="0.95" />
+                  <stop offset="100%" stop-color="#99f6e4" stop-opacity="1" />
                 </linearGradient>
-                <filter id="dgDragonGlow" x="-20%" y="-20%" width="140%" height="140%">
-                  <feGaussianBlur stdDeviation="2.5" result="blur" />
+                <filter id="dgDragonGlow" x="-25%" y="-25%" width="150%" height="150%">
+                  <feGaussianBlur stdDeviation="2.2" result="blur" />
                   <feMerge>
                     <feMergeNode in="blur" />
                     <feMergeNode in="SourceGraphic" />
                   </feMerge>
                 </filter>
+
+                <!-- 單隻寫實剪影龍模板（頭朝右 +X，尾朝左 -X，沿圓弧彎曲） -->
+                <g id="dgDragonTemplate">
+                  <!-- 龍尾尖焰＋漸細龍身（雙邊輪廓填充，非等寬線條） -->
+                  <path d="M -98 34 Q -80 28 -64 16 Q -42 2 -18 -2 Q 10 -6 36 2 Q 52 7 64 14 L 58 22 Q 42 15 26 11 Q 2 6 -20 10 Q -44 14 -64 25 Q -82 35 -104 38 Z" />
+                  <!-- 背脊鋸齒龍棘（從頸部一路延伸至尾端） -->
+                  <polygon points="-76,26 -72,17 -65,22" opacity="0.88" />
+                  <polygon points="-58,15 -53,5 -46,12" opacity="0.9" />
+                  <polygon points="-38,5 -32,-6 -24,2" opacity="0.95" />
+                  <polygon points="-16,-1 -9,-12 -1,-2" opacity="0.95" />
+                  <polygon points="8,-3 16,-14 23,-2" opacity="0.95" />
+                  <polygon points="30,1 38,-9 44,4" opacity="0.95" />
+                  <!-- 展開的龍翼（肩部向後上方張開） -->
+                  <path d="M 28 3 Q 14 -24 -8 -26 Q 4 -12 8 -2 Q -4 -14 -18 -13 Q -2 -4 6 3 Z" opacity="0.92" />
+                  <path d="M 28 3 L 4 -19 M 24 4 L -6 -10" stroke="#ffffff" stroke-width="1" opacity="0.45" />
+                  <!-- 前龍爪 & 後龍爪 -->
+                  <path d="M 38 14 L 46 25 L 51 22 M 46 25 L 44 29 M 46 25 L 50 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                  <path d="M -26 11 L -22 22 L -17 20 M -22 22 L -25 26 M -22 22 L -19 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  <!-- 威武張口咆哮龍頭 -->
+                  <g transform="translate(62, 16) rotate(22)">
+                    <!-- 頸部鬃毛 -->
+                    <polygon points="-8,-6 -16,-14 -4,-10 -10,-19 2,-10" opacity="0.92" />
+                    <!-- 分岔鹿角龍角 -->
+                    <path d="M -1 -7 L -13 -21 M -7 -14 L -4 -22 M -9 -17 L -17 -17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+                    <!-- 上顎＋鼻樑＋尖角吻部 -->
+                    <path d="M -6 -7 L 10 -8 L 21 -3 L 23 1 L 8 1 L -4 -1 Z" />
+                    <!-- 張開的下顎 -->
+                    <path d="M -4 3 L 16 6 L 19 9 L 4 8 L -6 6 Z" />
+                    <!-- 尖銳龍牙 -->
+                    <polygon points="10,1 12,4 14,1" fill="#ffffff" />
+                    <polygon points="16,1 18,4 20,1" fill="#ffffff" />
+                    <polygon points="12,6 14,3 16,6" fill="#ffffff" />
+                    <!-- 銳利龍眼 -->
+                    <polygon points="2,-5 8,-4 5,-2" fill="#ffffff" />
+                    <!-- 向後飄揚的龍鬚 -->
+                    <path d="M 16 -2 Q 8 -14 -4 -15" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" opacity="0.85" />
+                  </g>
+                </g>
               </defs>
 
               <!-- 外圍符文光圈 -->
-              <circle cx="160" cy="160" r="146" fill="none" stroke="rgba(94, 234, 212, 0.28)" stroke-width="1.5" stroke-dasharray="6 7" />
+              <circle cx="160" cy="160" r="144" fill="none" stroke="rgba(94, 234, 212, 0.25)" stroke-width="1.5" stroke-dasharray="6 7" />
 
-              <!-- 上弧：金龍（順時針飛翔） -->
-              <g filter="url(#dgDragonGlow)">
-                <!-- 龍身波浪弧線 -->
-                <path d="M 38 82 Q 72 34 118 28 Q 160 10 208 26 Q 238 32 258 54" fill="none" stroke="url(#dgGoldGrad)" stroke-width="7.5" stroke-linecap="round" />
-                <path d="M 38 82 Q 72 34 118 28 Q 160 10 208 26 Q 238 32 258 54" fill="none" stroke="#fef3c7" stroke-width="2" stroke-dasharray="4 6" stroke-linecap="round" opacity="0.75" />
-                <!-- 背鰭／龍爪點綴 -->
-                <polygon points="104,22 110,12 117,22" fill="#fbbf24" />
-                <polygon points="148,14 155,4 162,15" fill="#fde68a" />
-                <polygon points="196,20 204,11 210,22" fill="#fbbf24" />
-                <!-- 金龍龍頭 -->
-                <g transform="translate(260, 56) rotate(38)">
-                  <path d="M -6 -7 L 14 -4 L 22 0 L 14 5 L -6 7 Z" fill="#fbbf24" />
-                  <path d="M -2 -6 L -12 -15 M 1 -4 L -6 -13" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round" />
-                  <path d="M 16 1 Q 26 -3 30 -9 M 15 3 Q 24 6 27 11" stroke="#fef08a" stroke-width="1.4" fill="none" stroke-linecap="round" />
-                  <circle cx="9" cy="-1.5" r="2" fill="#fffbeb" />
-                </g>
+              <!-- 上弧：黃金巨龍（順時針飛翔） -->
+              <g transform="translate(160, 44) rotate(8)" fill="url(#dgGoldBody)" color="#fde68a" filter="url(#dgDragonGlow)">
+                <use href="#dgDragonTemplate" />
               </g>
 
-              <!-- 下弧：青翠龍（順時針追逐） -->
-              <g filter="url(#dgDragonGlow)">
-                <path d="M 282 238 Q 248 286 202 292 Q 160 310 112 294 Q 82 288 62 266" fill="none" stroke="url(#dgJadeGrad)" stroke-width="7.5" stroke-linecap="round" />
-                <path d="M 282 238 Q 248 286 202 292 Q 160 310 112 294 Q 82 288 62 266" fill="none" stroke="#ccfbf1" stroke-width="2" stroke-dasharray="4 6" stroke-linecap="round" opacity="0.75" />
-                <polygon points="216,298 210,308 203,298" fill="#2dd4bf" />
-                <polygon points="172,306 165,316 158,305" fill="#5eead4" />
-                <polygon points="124,300 116,309 110,298" fill="#2dd4bf" />
-                <!-- 青龍龍頭 -->
-                <g transform="translate(60, 264) rotate(218)">
-                  <path d="M -6 -7 L 14 -4 L 22 0 L 14 5 L -6 7 Z" fill="#2dd4bf" />
-                  <path d="M -2 -6 L -12 -15 M 1 -4 L -6 -13" stroke="#a7f3d0" stroke-width="2.2" stroke-linecap="round" />
-                  <path d="M 16 1 Q 26 -3 30 -9 M 15 3 Q 24 6 27 11" stroke="#ccfbf1" stroke-width="1.4" fill="none" stroke-linecap="round" />
-                  <circle cx="9" cy="-1.5" r="2" fill="#ffffff" />
-                </g>
+              <!-- 下弧：青翠蒼龍（順時針追逐） -->
+              <g transform="translate(160, 276) rotate(188)" fill="url(#dgJadeBody)" color="#99f6e4" filter="url(#dgDragonGlow)">
+                <use href="#dgDragonTemplate" />
               </g>
             </svg>
           </div>
