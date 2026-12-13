@@ -362,37 +362,63 @@ function openAnimalsModal() {
 
     const renderPenGrid = (penNum, cap) => {
       const penAnimals = store.camp.animals.filter((ani) => (ani.pen || 1) === penNum);
+      const penEggs = store.camp.incubators.filter((egg) => (egg.pen || 1) === penNum);
+      const penSlots = [
+        ...penAnimals.map((ani) => ({ kind: "animal", item: ani })),
+        ...penEggs.map((egg) => ({ kind: "egg", item: egg }))
+      ];
       const cells = [];
       for (let i = 0; i < 9; i++) {
-        if (i < penAnimals.length) {
-          const ani = penAnimals[i];
-          const a = ANIMALS[ani.animalId];
-          const prog = store.getAnimalProgress(ani, now);
-          const prod = store.getByproductProgress(ani, now);
-          const boostPct = Math.round((prog.boost || 0) * 100);
-          const favCrop = a.favCrop ? CROPS[a.favCrop] : null;
-          cells.push(`
-            <div class="ranch-cell occupied ${prog.ready ? "ready" : ""}">
-              <div class="ranch-cell-top">
-                <span class="ranch-cell-name">${a.name}</span>
-                ${ani.fedCount > 0 ? `<span class="ranch-cell-boost">⚡${boostPct}%</span>` : favCrop && !prog.ready ? `<span class="ranch-cell-fav" title="最愛 ${favCrop.name}">💖${renderItemIcon(`crop_${favCrop.id}`, favCrop.icon, "xs")}</span>` : ""}
+        if (i < penSlots.length) {
+          const slot = penSlots[i];
+          if (slot.kind === "egg") {
+            const egg = slot.item;
+            const a = ANIMALS[egg.animalId];
+            const prog = store.getEggProgress(egg, now);
+            cells.push(`
+              <div class="ranch-cell occupied ${prog.ready ? "ready" : ""}">
+                <div class="ranch-cell-top">
+                  <span class="ranch-cell-name">${a.eggName}</span>
+                  <span class="ranch-cell-fav">${prog.ready ? "✨" : "🥚"}</span>
+                </div>
+                <div class="ranch-cell-icon">${renderItemIcon(`egg_${a.id}`, a.icon, "plot")}</div>
+                <div class="mini-bar"><span data-egg-bar="${egg.uid}" style="width:${Math.round(prog.pct * 100)}%"></span></div>
+                <small class="ranch-cell-rem" data-egg-rem="${egg.uid}">${prog.ready ? "✨可破殼" : formatDuration(prog.remSec)}</small>
+                <div class="ranch-cell-actions">
+                  <button type="button" class="btn-gold btn-xs" data-hatch="${egg.uid}" ${prog.ready ? "" : "disabled"}>🐣 破殼</button>
+                </div>
               </div>
-              <div class="ranch-cell-icon">${renderItemIcon(`egg_${a.id}`, a.animalIcon, "plot")}</div>
-              <div class="mini-bar"><span data-ani-bar="${ani.uid}" style="width:${Math.round(prog.pct * 100)}%"></span></div>
-              <small class="ranch-cell-rem" data-ani-rem="${ani.uid}">${prog.ready ? "✨可加工" : formatDuration(prog.remSec)}</small>
-              ${
-                prod
-                  ? `<div class="mini-bar"><span data-prod-bar="${ani.uid}" style="width:${Math.round(prod.pct * 100)}%;background:#f59e0b;"></span></div>
-                     <small class="ranch-cell-rem" data-prod-rem="${ani.uid}">${prod.ready ? `✨${renderItemIcon(prod.byproduct.id, prod.byproduct.icon, "xs")}可收` : `${renderItemIcon(prod.byproduct.id, prod.byproduct.icon, "xs")} ${formatDuration(prod.remSec)}`}</small>`
-                  : ""
-              }
-              <div class="ranch-cell-actions">
-                ${!prog.ready && ani.fedCount === 0 ? `<button type="button" class="btn-secondary btn-xs" data-feed="${ani.uid}">🥕餵</button>` : ""}
-                ${prod ? `<button type="button" class="btn-gold btn-xs" data-prod="${ani.uid}" ${prod.ready ? "" : "disabled"}>🧺收</button>` : ""}
-                ${prog.ready ? `<button type="button" class="btn-primary btn-xs" data-meat="${ani.uid}">📦加工</button>` : ""}
+            `);
+          } else {
+            const ani = slot.item;
+            const a = ANIMALS[ani.animalId];
+            const prog = store.getAnimalProgress(ani, now);
+            const prod = store.getByproductProgress(ani, now);
+            const boostPct = Math.round((prog.boost || 0) * 100);
+            const favCrop = a.favCrop ? CROPS[a.favCrop] : null;
+            cells.push(`
+              <div class="ranch-cell occupied ${prog.ready ? "ready" : ""}">
+                <div class="ranch-cell-top">
+                  <span class="ranch-cell-name">${a.name}</span>
+                  ${ani.fedCount > 0 ? `<span class="ranch-cell-boost">⚡${boostPct}%</span>` : favCrop && !prog.ready ? `<span class="ranch-cell-fav" title="最愛 ${favCrop.name}">💖${renderItemIcon(`crop_${favCrop.id}`, favCrop.icon, "xs")}</span>` : ""}
+                </div>
+                <div class="ranch-cell-icon">${renderItemIcon(`egg_${a.id}`, a.animalIcon, "plot")}</div>
+                <div class="mini-bar"><span data-ani-bar="${ani.uid}" style="width:${Math.round(prog.pct * 100)}%"></span></div>
+                <small class="ranch-cell-rem" data-ani-rem="${ani.uid}">${prog.ready ? "✨可加工" : formatDuration(prog.remSec)}</small>
+                ${
+                  prod
+                    ? `<div class="mini-bar"><span data-prod-bar="${ani.uid}" style="width:${Math.round(prod.pct * 100)}%;background:#f59e0b;"></span></div>
+                       <small class="ranch-cell-rem" data-prod-rem="${ani.uid}">${prod.ready ? `✨${renderItemIcon(prod.byproduct.id, prod.byproduct.icon, "xs")}可收` : `${renderItemIcon(prod.byproduct.id, prod.byproduct.icon, "xs")} ${formatDuration(prod.remSec)}`}</small>`
+                    : ""
+                }
+                <div class="ranch-cell-actions">
+                  ${!prog.ready && ani.fedCount === 0 ? `<button type="button" class="btn-secondary btn-xs" data-feed="${ani.uid}">🥕餵</button>` : ""}
+                  ${prod ? `<button type="button" class="btn-gold btn-xs" data-prod="${ani.uid}" ${prod.ready ? "" : "disabled"}>🧺收</button>` : ""}
+                  ${prog.ready ? `<button type="button" class="btn-primary btn-xs" data-meat="${ani.uid}">📦加工</button>` : ""}
+                </div>
               </div>
-            </div>
-          `);
+            `);
+          }
         } else if (i < cap) {
           cells.push(`<div class="ranch-cell empty"><span>🐾</span><small>空欄位</small></div>`);
         } else {
@@ -417,30 +443,6 @@ function openAnimalsModal() {
           eggsInBag.length > 0
             ? eggsInBag.map(({ a, count }) => `<button type="button" class="btn-secondary" data-incubate="${a.id}">${renderItemIcon(`egg_${a.id}`, a.icon, "inline")} 孵化 ${a.eggName}（持有 ${count}）</button>`).join("")
             : `<span class="muted">背包目前沒有動物蛋，請到「⚓ 碼頭商店」購買！</span>`
-        }
-      </div>
-      <div class="section-head">⏳ 孵化中（${store.camp.incubators.length}）</div>
-      <div class="card-list">
-        ${
-          store.camp.incubators.length === 0
-            ? `<div class="muted">孵蛋巢目前空空的。</div>`
-            : store.camp.incubators
-                .map((egg) => {
-                  const a = ANIMALS[egg.animalId];
-                  const prog = store.getEggProgress(egg, now);
-                  const penTag = hasSecondPen ? `<span class="tag-boost">${egg.pen === 2 ? "第二牧場" : "第一牧場"}</span> ` : "";
-                  return `
-                    <div class="item-row">
-                      <div>
-                        ${penTag}<b>${renderItemIcon(`egg_${a.id}`, a.icon, "inline")} ${a.eggName}</b>
-                        <div class="mini-bar"><span data-egg-bar="${egg.uid}" style="width:${Math.round(prog.pct * 100)}%"></span></div>
-                        <small data-egg-rem="${egg.uid}">${prog.ready ? "✨ 已準備破殼！" : `剩餘 ${formatDuration(prog.remSec)}`}</small>
-                      </div>
-                      <button type="button" class="btn-gold btn-sm" data-hatch="${egg.uid}" ${prog.ready ? "" : "disabled"}>🐣 破殼</button>
-                    </div>
-                  `;
-                })
-                .join("")
         }
       </div>
       <div class="section-head">🏡 第一牧場（${used1}/${cap1}）${nursery1 ? " · 🌟加速35%" : ""}</div>
@@ -1029,7 +1031,7 @@ window.addEventListener("DOMContentLoaded", () => {
         const prog = store.getEggProgress(egg, now);
         const bar = document.querySelector(`[data-egg-bar="${egg.uid}"]`), rem = document.querySelector(`[data-egg-rem="${egg.uid}"]`);
         if (bar) bar.style.width = `${Math.round(prog.pct * 100)}%`;
-        if (rem && !prog.ready) rem.textContent = `剩餘 ${formatDuration(prog.remSec)}`;
+        if (rem && !prog.ready) rem.textContent = formatDuration(prog.remSec);
       });
       store.camp.animals.forEach((ani) => {
         const prog = store.getAnimalProgress(ani, now);
