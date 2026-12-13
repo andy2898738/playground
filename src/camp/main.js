@@ -359,15 +359,49 @@ function openAnimalsModal() {
     const cap2 = store.getPen2Capacity();
     const eggsInBag = Object.values(ANIMALS).map((a) => ({ a, count: store.getTotalItemCount(`egg_${a.id}`) })).filter((x) => x.count > 0);
 
-    body.innerHTML = `
-      <div class="panel-tip">
-        ${
-          hasSecondPen
-            ? `🏡 第一牧場：<b>${used1}/${cap1}</b>${nursery1 ? "（🌟加速35%）" : ""} ｜ 🏡✨ 第二牧場：<b>${used2}/${cap2}</b>${nursery2 ? "（🌟加速35%）" : ""}。`
-            : `${nursery1 ? "🌟 <b>恆溫生態牧場啟用中</b>（孵化與成長加速 35%）｜" : ""}牧場空間：<b>${used1} / ${cap1}</b>。`
+    const renderPenGrid = (penNum, cap) => {
+      const penAnimals = store.camp.animals.filter((ani) => (ani.pen || 1) === penNum);
+      const cells = [];
+      for (let i = 0; i < 9; i++) {
+        if (i < penAnimals.length) {
+          const ani = penAnimals[i];
+          const a = ANIMALS[ani.animalId];
+          const prog = store.getAnimalProgress(ani, now);
+          const prod = store.getByproductProgress(ani, now);
+          const boostPct = Math.round((prog.boost || 0) * 100);
+          const favCrop = a.favCrop ? CROPS[a.favCrop] : null;
+          cells.push(`
+            <div class="ranch-cell occupied ${prog.ready ? "ready" : ""}">
+              <div class="ranch-cell-top">
+                <span class="ranch-cell-name">${a.name}</span>
+                ${ani.fedCount > 0 ? `<span class="ranch-cell-boost">⚡${boostPct}%</span>` : favCrop && !prog.ready ? `<span class="ranch-cell-fav" title="最愛 ${favCrop.name}">💖${renderItemIcon(`crop_${favCrop.id}`, favCrop.icon, "xs")}</span>` : ""}
+              </div>
+              <div class="ranch-cell-icon">${renderItemIcon(`egg_${a.id}`, a.animalIcon, "plot")}</div>
+              <div class="mini-bar"><span data-ani-bar="${ani.uid}" style="width:${Math.round(prog.pct * 100)}%"></span></div>
+              <small class="ranch-cell-rem" data-ani-rem="${ani.uid}">${prog.ready ? "✨可加工" : formatDuration(prog.remSec)}</small>
+              ${
+                prod
+                  ? `<div class="mini-bar"><span data-prod-bar="${ani.uid}" style="width:${Math.round(prod.pct * 100)}%;background:#f59e0b;"></span></div>
+                     <small class="ranch-cell-rem" data-prod-rem="${ani.uid}">${prod.ready ? `✨${renderItemIcon(prod.byproduct.id, prod.byproduct.icon, "xs")}可收` : `${renderItemIcon(prod.byproduct.id, prod.byproduct.icon, "xs")} ${formatDuration(prod.remSec)}`}</small>`
+                  : ""
+              }
+              <div class="ranch-cell-actions">
+                ${!prog.ready && ani.fedCount === 0 ? `<button type="button" class="btn-secondary btn-xs" data-feed="${ani.uid}">🥕餵</button>` : ""}
+                ${prod ? `<button type="button" class="btn-gold btn-xs" data-prod="${ani.uid}" ${prod.ready ? "" : "disabled"}>🧺收</button>` : ""}
+                ${prog.ready ? `<button type="button" class="btn-primary btn-xs" data-meat="${ani.uid}">📦加工</button>` : ""}
+              </div>
+            </div>
+          `);
+        } else if (i < cap) {
+          cells.push(`<div class="ranch-cell empty"><span>🐾</span><small>空欄位</small></div>`);
+        } else {
+          cells.push(`<div class="ranch-cell locked"><span>🔒</span><small>未擴建</small></div>`);
         }
-        餵食農作物可加速成長（<b>最愛飼料享 1.5 倍加成</b>）；雞、鴨、羊、牛長大後可持續產出副產物！
-      </div>
+      }
+      return `<div class="ranch-grid-3x3">${cells.join("")}</div>`;
+    };
+
+    body.innerHTML = `
       <div class="section-head">🪺 放入動物蛋孵化</div>
       ${
         hasSecondPen
@@ -408,46 +442,14 @@ function openAnimalsModal() {
                 .join("")
         }
       </div>
-      <div class="section-head">🐾 牧場飼養中（${store.camp.animals.length}）</div>
-      <div class="card-list">
-        ${
-          store.camp.animals.length === 0
-            ? `<div class="muted">圍欄裡還沒有動物喔，快去孵一顆蛋吧！</div>`
-            : store.camp.animals
-                .map((ani) => {
-                  const a = ANIMALS[ani.animalId];
-                  const prog = store.getAnimalProgress(ani, now);
-                  const prod = store.getByproductProgress(ani, now);
-                  const boostPct = Math.round((prog.boost || 0) * 100);
-                  const fedCrop = ani.fedCropId ? CROPS[ani.fedCropId] : null;
-                  const favCrop = a.favCrop ? CROPS[a.favCrop] : null;
-                  const penTag = hasSecondPen ? `<span class="tag-boost">${ani.pen === 2 ? "第二牧場" : "第一牧場"}</span> ` : "";
-                  return `
-                    <div class="item-row">
-                      <div>
-                        ${penTag}<b>${renderItemIcon(`egg_${a.id}`, a.animalIcon, "inline")} ${a.name}</b>
-                        ${favCrop && !prog.ready ? `<span class="muted">（💖 最愛：${renderItemIcon(`crop_${favCrop.id}`, favCrop.icon, "xs")} ${favCrop.name}）</span>` : ""}
-                        ${ani.fedCount > 0 ? `<span class="tag-boost">${ani.fedFav ? "💖" : fedCrop ? renderItemIcon(`crop_${fedCrop.id}`, fedCrop.icon, "xs") : "🥕"}加速 ${boostPct}%</span>` : ""}
-                        <div class="mini-bar"><span data-ani-bar="${ani.uid}" style="width:${Math.round(prog.pct * 100)}%"></span></div>
-                        <small data-ani-rem="${ani.uid}">${prog.ready ? `✨ 已成年！可加工為 ${renderItemIcon(a.meatId, a.meatIcon, "xs")} ${a.meatName}（${a.meatSellPrice} 幣）` : `成長剩餘 ${formatDuration(prog.remSec)}`}</small>
-                        ${
-                          prod
-                            ? `<div class="mini-bar" style="margin-top:4px;"><span data-prod-bar="${ani.uid}" style="width:${Math.round(prod.pct * 100)}%;background:#f59e0b;"></span></div>
-                               <small data-prod-rem="${ani.uid}">${prod.ready ? `✨ ${renderItemIcon(prod.byproduct.id, prod.byproduct.icon, "xs")} ${prod.byproduct.name} 已可採收（${prod.byproduct.sellPrice} 幣）` : `${renderItemIcon(prod.byproduct.id, prod.byproduct.icon, "xs")} ${prod.byproduct.name} 產出剩餘 ${formatDuration(prod.remSec)}`}</small>`
-                            : ""
-                        }
-                      </div>
-                      <div class="row-actions">
-                        ${!prog.ready && ani.fedCount === 0 ? `<button type="button" class="btn-secondary btn-sm" data-feed="${ani.uid}">🥕餵作物</button>` : ""}
-                        ${prod ? `<button type="button" class="btn-gold btn-sm" data-prod="${ani.uid}" ${prod.ready ? "" : "disabled"}>🧺採收 ${renderItemIcon(prod.byproduct.id, prod.byproduct.icon, "xs")}</button>` : ""}
-                        <button type="button" class="btn-primary btn-sm" data-meat="${ani.uid}" ${prog.ready ? "" : "disabled"}>📦加工肉品</button>
-                      </div>
-                    </div>
-                  `;
-                })
-                .join("")
-        }
-      </div>
+      <div class="section-head">🏡 第一牧場（${used1}/${cap1}）${nursery1 ? " · 🌟加速35%" : ""}</div>
+      ${renderPenGrid(1, cap1)}
+      ${
+        hasSecondPen
+          ? `<div class="section-head">🏡✨ 第二牧場（${used2}/${cap2}）${nursery2 ? " · 🌟加速35%" : ""}</div>
+             ${renderPenGrid(2, cap2)}`
+          : ""
+      }
     `;
 
     body.querySelectorAll("[data-pen]").forEach((b) => { b.onclick = () => { selectedIncubatePen = Number(b.dataset.pen); refreshActiveModal(); }; });
@@ -1006,12 +1008,12 @@ window.addEventListener("DOMContentLoaded", () => {
         const prog = store.getAnimalProgress(ani, now);
         const bar = document.querySelector(`[data-ani-bar="${ani.uid}"]`), rem = document.querySelector(`[data-ani-rem="${ani.uid}"]`);
         if (bar) bar.style.width = `${Math.round(prog.pct * 100)}%`;
-        if (rem && !prog.ready) rem.textContent = `成長剩餘 ${formatDuration(prog.remSec)}`;
+        if (rem && !prog.ready) rem.textContent = formatDuration(prog.remSec);
         const prod = store.getByproductProgress(ani, now);
         if (prod) {
           const pBar = document.querySelector(`[data-prod-bar="${ani.uid}"]`), pRem = document.querySelector(`[data-prod-rem="${ani.uid}"]`);
           if (pBar) pBar.style.width = `${Math.round(prod.pct * 100)}%`;
-          if (pRem && !prod.ready) pRem.innerHTML = `${renderItemIcon(prod.byproduct.id, prod.byproduct.icon, "xs")} ${prod.byproduct.name} 產出剩餘 ${formatDuration(prod.remSec)}`;
+          if (pRem && !prod.ready) pRem.innerHTML = `${renderItemIcon(prod.byproduct.id, prod.byproduct.icon, "xs")} ${formatDuration(prod.remSec)}`;
         }
       });
     }

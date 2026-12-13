@@ -588,3 +588,88 @@ button:not(:disabled):active { transform: scale(0.96); }
   white-space: nowrap;
 }
 
+/* 3x3 Ranch Grid (九宮格牧場) */
+.ranch-grid-3x3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.ranch-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-height: 112px;
+  padding: 8px 6px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1.5px solid rgba(148, 163, 184, 0.25);
+  text-align: center;
+}
+.ranch-cell.occupied.ready {
+  border-color: rgba(251, 191, 36, 0.65);
+  background: rgba(251, 191, 36, 0.12);
+}
+.ranch-cell.empty {
+  justify-content: center;
+  border-style: dashed;
+  color: #94a3b8;
+  font-size: 12px;
+}
+.ranch-cell.empty span { font-size: 20px; opacity: 0.7; }
+.ranch-cell.locked {
+  justify-content: center;
+  opacity: 0.45;
+  color: #64748b;
+  font-size: 11px;
+}
+.ranch-cell.locked span { font-size: 18px; }
+.ranch-cell-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+.ranch-cell-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ranch-cell-boost,
+.ranch-cell-fav {
+  font-size: 10px;
+  color: #fde68a;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.ranch-cell-icon {
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ranch-cell-rem {
+  font-size: 10px;
+  color: #cbd5e1;
+  line-height: 1.2;
+}
+.ranch-cell-actions {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.btn-xs {
+  padding: 3px 7px;
+  font-size: 10.5px;
+  border-radius: 7px;
+}
+
+
