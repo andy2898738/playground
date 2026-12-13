@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;800;900&display=swap" rel="stylesheet" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <link rel="stylesheet" href="./styles.css?v=5" />
+  <link rel="stylesheet" href="./styles.css?v=6" />
 </head>
 <body>
   <div id="dgToast" class="toast-banner" role="status" aria-live="polite"></div>
@@ -49,7 +49,66 @@
         </div>
 
         <div class="island-center">
-          <div class="rune-orbit"></div>
+          <div class="rune-orbit" aria-hidden="true">
+            <svg class="twin-dragons-svg" viewBox="0 0 320 320" width="100%" height="100%">
+              <defs>
+                <linearGradient id="dgGoldGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.15" />
+                  <stop offset="50%" stop-color="#fbbf24" stop-opacity="0.92" />
+                  <stop offset="100%" stop-color="#fef08a" stop-opacity="1" />
+                </linearGradient>
+                <linearGradient id="dgJadeGrad" x1="100%" y1="0%" x2="0%" y2="0%">
+                  <stop offset="0%" stop-color="#0d9488" stop-opacity="0.15" />
+                  <stop offset="50%" stop-color="#2dd4bf" stop-opacity="0.92" />
+                  <stop offset="100%" stop-color="#a7f3d0" stop-opacity="1" />
+                </linearGradient>
+                <filter id="dgDragonGlow" x="-20%" y="-20%" width="140%" height="140%">
+                  <feGaussianBlur stdDeviation="2.5" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+              </defs>
+
+              <!-- 外圍符文光圈 -->
+              <circle cx="160" cy="160" r="146" fill="none" stroke="rgba(94, 234, 212, 0.28)" stroke-width="1.5" stroke-dasharray="6 7" />
+
+              <!-- 上弧：金龍（順時針飛翔） -->
+              <g filter="url(#dgDragonGlow)">
+                <!-- 龍身波浪弧線 -->
+                <path d="M 38 82 Q 72 34 118 28 Q 160 10 208 26 Q 238 32 258 54" fill="none" stroke="url(#dgGoldGrad)" stroke-width="7.5" stroke-linecap="round" />
+                <path d="M 38 82 Q 72 34 118 28 Q 160 10 208 26 Q 238 32 258 54" fill="none" stroke="#fef3c7" stroke-width="2" stroke-dasharray="4 6" stroke-linecap="round" opacity="0.75" />
+                <!-- 背鰭／龍爪點綴 -->
+                <polygon points="104,22 110,12 117,22" fill="#fbbf24" />
+                <polygon points="148,14 155,4 162,15" fill="#fde68a" />
+                <polygon points="196,20 204,11 210,22" fill="#fbbf24" />
+                <!-- 金龍龍頭 -->
+                <g transform="translate(260, 56) rotate(38)">
+                  <path d="M -6 -7 L 14 -4 L 22 0 L 14 5 L -6 7 Z" fill="#fbbf24" />
+                  <path d="M -2 -6 L -12 -15 M 1 -4 L -6 -13" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round" />
+                  <path d="M 16 1 Q 26 -3 30 -9 M 15 3 Q 24 6 27 11" stroke="#fef08a" stroke-width="1.4" fill="none" stroke-linecap="round" />
+                  <circle cx="9" cy="-1.5" r="2" fill="#fffbeb" />
+                </g>
+              </g>
+
+              <!-- 下弧：青翠龍（順時針追逐） -->
+              <g filter="url(#dgDragonGlow)">
+                <path d="M 282 238 Q 248 286 202 292 Q 160 310 112 294 Q 82 288 62 266" fill="none" stroke="url(#dgJadeGrad)" stroke-width="7.5" stroke-linecap="round" />
+                <path d="M 282 238 Q 248 286 202 292 Q 160 310 112 294 Q 82 288 62 266" fill="none" stroke="#ccfbf1" stroke-width="2" stroke-dasharray="4 6" stroke-linecap="round" opacity="0.75" />
+                <polygon points="216,298 210,308 203,298" fill="#2dd4bf" />
+                <polygon points="172,306 165,316 158,305" fill="#5eead4" />
+                <polygon points="124,300 116,309 110,298" fill="#2dd4bf" />
+                <!-- 青龍龍頭 -->
+                <g transform="translate(60, 264) rotate(218)">
+                  <path d="M -6 -7 L 14 -4 L 22 0 L 14 5 L -6 7 Z" fill="#2dd4bf" />
+                  <path d="M -2 -6 L -12 -15 M 1 -4 L -6 -13" stroke="#a7f3d0" stroke-width="2.2" stroke-linecap="round" />
+                  <path d="M 16 1 Q 26 -3 30 -9 M 15 3 Q 24 6 27 11" stroke="#ccfbf1" stroke-width="1.4" fill="none" stroke-linecap="round" />
+                  <circle cx="9" cy="-1.5" r="2" fill="#ffffff" />
+                </g>
+              </g>
+            </svg>
+          </div>
 
           <!-- 沿著外圍符文圓環上方的扇形立體撲克牌（點擊彈起互動） -->
           <div class="fan-tiles" title="點擊牌面互動">
