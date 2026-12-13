@@ -271,6 +271,7 @@
       }
       const authed = Boolean(snap.isAuthenticated && snap.playerId);
       const pid = authed ? this.normalizeId(snap.playerId) : '';
+      this.hasParentAuthSnapshot = authed && Boolean(pid);
       profile.isAuthenticated = authed;
       profile.towerPlayerId = pid;
       safeSet('tower_active_auth_id', pid);
@@ -367,6 +368,9 @@
         ]);
         const app = appMod.getApps().length ? appMod.getApps()[0] : appMod.initializeApp(TOWER_FIREBASE_CONFIG);
         this.authInst = authMod.getAuth(app);
+        try {
+          await authMod.setPersistence(this.authInst, authMod.browserLocalPersistence);
+        } catch (e) {}
         this.authMod = authMod;
         this.db = fsMod.getFirestore(app);
         this.fsMod = fsMod;
@@ -384,6 +388,9 @@
             this.loadLocalMirror();
             this.subscribePlayerDoc();
             this.startPresenceHeartbeat();
+          } else if (this.hasParentAuthSnapshot && profile.isAuthenticated && profile.towerPlayerId) {
+            this.loadLocalMirror();
+            renderTopBar();
           } else {
             profile.isAuthenticated = false;
             profile.towerPlayerId = '';
