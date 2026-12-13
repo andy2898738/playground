@@ -163,14 +163,15 @@ function wrapDish(baseSvg) {
   </svg>`;
 }
 
-export function renderItemIcon(itemId, fallbackEmoji = "📦") {
+export function renderItemIcon(itemId, fallbackEmoji = "📦", sizeClass = "") {
+  const cls = sizeClass ? `rpg-svg-icon sz-${sizeClass}` : "rpg-svg-icon";
   if (SVG_ICONS[itemId]) {
-    return `<span class="rpg-svg-icon">${SVG_ICONS[itemId]}</span>`;
+    return `<span class="${cls}">${SVG_ICONS[itemId]}</span>`;
   }
   if (itemId.startsWith("seed_")) {
     const cropKey = "crop_" + itemId.slice(5);
     if (SVG_ICONS[cropKey]) {
-      return `<span class="rpg-svg-icon">${wrapSeed(SVG_ICONS[cropKey])}</span>`;
+      return `<span class="${cls}">${wrapSeed(SVG_ICONS[cropKey])}</span>`;
     }
   }
   if (itemId.startsWith("dish_")) {
@@ -194,7 +195,7 @@ export function renderItemIcon(itemId, fallbackEmoji = "📦") {
       dish_beef_tomato_stew: SVG_ICONS.meat_cow
     };
     if (dishMap[itemId]) {
-      return `<span class="rpg-svg-icon">${wrapDish(dishMap[itemId])}</span>`;
+      return `<span class="${cls}">${wrapDish(dishMap[itemId])}</span>`;
     }
   }
   return `<span class="rpg-emoji-fallback">${fallbackEmoji}</span>`;

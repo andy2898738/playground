@@ -159,7 +159,7 @@ function openFarmModal() {
         const displayGrowSec = hasGreenhouse ? c.growSec * 0.65 : c.growSec;
         return `
           <button type="button" class="seed-pill ${selectedSeedCropId === c.id ? "active" : ""}" data-crop="${c.id}">
-            <span>${c.icon} ${c.name}</span>
+            <span>${renderItemIcon(`seed_${c.id}`, c.icon, "inline")} ${c.name}</span>
             <small>${formatDuration(displayGrowSec)} · ${priceLabel}</small>
           </button>
         `;
@@ -182,7 +182,7 @@ function openFarmModal() {
       if (prog.state === "ready") {
         return `
           <button type="button" class="plot-card ready" data-harvest="${idx}">
-            <div class="plot-icon">${c.icon}</div>
+            <div class="plot-icon">${renderItemIcon(`crop_${c.id}`, c.icon, "plot")}</div>
             <div class="plot-title">${c.name}</div>
             <small class="ready-tag">✨ 點擊收成</small>
           </button>
@@ -190,7 +190,7 @@ function openFarmModal() {
       }
       return `
         <div class="plot-card growing" data-plot-state="growing" data-plot-idx="${idx}">
-          <div class="plot-icon">${c.icon}</div>
+          <div class="plot-icon">${renderItemIcon(`crop_${c.id}`, c.icon, "plot")}</div>
           <div class="plot-title">${c.name}</div>
           <div class="mini-bar"><span data-plot-bar="${idx}" style="width:${Math.round(prog.pct * 100)}%"></span></div>
           <small data-plot-rem="${idx}">${formatDuration(prog.remSec)}</small>
@@ -305,13 +305,13 @@ function openCampfireModal() {
         ${recipes
           .map((r) => {
             const ingText = Object.entries(r.ingredients)
-              .map(([id, n]) => `<span class="${store.getTotalItemCount(id) >= n ? "ok" : "lack"}">${ITEMS[id].icon}${ITEMS[id].name} ${store.getTotalItemCount(id)}/${n}</span>`)
+              .map(([id, n]) => `<span class="${store.getTotalItemCount(id) >= n ? "ok" : "lack"}">${renderItemIcon(id, ITEMS[id].icon, "xs")} ${ITEMS[id].name} ${store.getTotalItemCount(id)}/${n}</span>`)
               .join(" ＋ ");
             const ok = store.canCook(r);
             return `
               <div class="recipe-card">
                 <div class="recipe-main">
-                  <div class="recipe-title">${r.icon} ${r.name} <span class="price-tag">賣 💰${r.sellPrice}</span></div>
+                  <div class="recipe-title">${renderItemIcon(r.id, r.icon, "sm")} ${r.name} <span class="price-tag">賣 💰${r.sellPrice}</span></div>
                   <div class="recipe-desc">${r.desc}</div>
                   <div class="recipe-ing">${ingText}</div>
                 </div>
@@ -380,7 +380,7 @@ function openAnimalsModal() {
       <div class="chip-row wrap">
         ${
           eggsInBag.length > 0
-            ? eggsInBag.map(({ a, count }) => `<button type="button" class="btn-secondary" data-incubate="${a.id}">${a.icon} 孵化 ${a.eggName}（持有 ${count}）</button>`).join("")
+            ? eggsInBag.map(({ a, count }) => `<button type="button" class="btn-secondary" data-incubate="${a.id}">${renderItemIcon(`egg_${a.id}`, a.icon, "inline")} 孵化 ${a.eggName}（持有 ${count}）</button>`).join("")
             : `<span class="muted">背包目前沒有動物蛋，請到「⚓ 碼頭商店」購買！</span>`
         }
       </div>
@@ -397,7 +397,7 @@ function openAnimalsModal() {
                   return `
                     <div class="item-row">
                       <div>
-                        ${penTag}<b>${a.icon} ${a.eggName}</b>
+                        ${penTag}<b>${renderItemIcon(`egg_${a.id}`, a.icon, "inline")} ${a.eggName}</b>
                         <div class="mini-bar"><span data-egg-bar="${egg.uid}" style="width:${Math.round(prog.pct * 100)}%"></span></div>
                         <small data-egg-rem="${egg.uid}">${prog.ready ? "✨ 已準備破殼！" : `剩餘 ${formatDuration(prog.remSec)}`}</small>
                       </div>
@@ -425,21 +425,21 @@ function openAnimalsModal() {
                   return `
                     <div class="item-row">
                       <div>
-                        ${penTag}<b>${a.animalIcon} ${a.name}</b>
-                        ${favCrop && !prog.ready ? `<span class="muted">（💖 最愛：${favCrop.icon}${favCrop.name}）</span>` : ""}
-                        ${ani.fedCount > 0 ? `<span class="tag-boost">${ani.fedFav ? "💖" : fedCrop ? fedCrop.icon : "🥕"}加速 ${boostPct}%</span>` : ""}
+                        ${penTag}<b>${renderItemIcon(`egg_${a.id}`, a.animalIcon, "inline")} ${a.name}</b>
+                        ${favCrop && !prog.ready ? `<span class="muted">（💖 最愛：${renderItemIcon(`crop_${favCrop.id}`, favCrop.icon, "xs")} ${favCrop.name}）</span>` : ""}
+                        ${ani.fedCount > 0 ? `<span class="tag-boost">${ani.fedFav ? "💖" : fedCrop ? renderItemIcon(`crop_${fedCrop.id}`, fedCrop.icon, "xs") : "🥕"}加速 ${boostPct}%</span>` : ""}
                         <div class="mini-bar"><span data-ani-bar="${ani.uid}" style="width:${Math.round(prog.pct * 100)}%"></span></div>
-                        <small data-ani-rem="${ani.uid}">${prog.ready ? `✨ 已成年！可加工為 ${a.meatIcon}${a.meatName}（${a.meatSellPrice} 幣）` : `成長剩餘 ${formatDuration(prog.remSec)}`}</small>
+                        <small data-ani-rem="${ani.uid}">${prog.ready ? `✨ 已成年！可加工為 ${renderItemIcon(a.meatId, a.meatIcon, "xs")} ${a.meatName}（${a.meatSellPrice} 幣）` : `成長剩餘 ${formatDuration(prog.remSec)}`}</small>
                         ${
                           prod
                             ? `<div class="mini-bar" style="margin-top:4px;"><span data-prod-bar="${ani.uid}" style="width:${Math.round(prod.pct * 100)}%;background:#f59e0b;"></span></div>
-                               <small data-prod-rem="${ani.uid}">${prod.ready ? `✨ ${prod.byproduct.icon}${prod.byproduct.name} 已可採收（${prod.byproduct.sellPrice} 幣）` : `${prod.byproduct.icon}${prod.byproduct.name} 產出剩餘 ${formatDuration(prod.remSec)}`}</small>`
+                               <small data-prod-rem="${ani.uid}">${prod.ready ? `✨ ${renderItemIcon(prod.byproduct.id, prod.byproduct.icon, "xs")} ${prod.byproduct.name} 已可採收（${prod.byproduct.sellPrice} 幣）` : `${renderItemIcon(prod.byproduct.id, prod.byproduct.icon, "xs")} ${prod.byproduct.name} 產出剩餘 ${formatDuration(prod.remSec)}`}</small>`
                             : ""
                         }
                       </div>
                       <div class="row-actions">
                         ${!prog.ready && ani.fedCount === 0 ? `<button type="button" class="btn-secondary btn-sm" data-feed="${ani.uid}">🥕餵作物</button>` : ""}
-                        ${prod ? `<button type="button" class="btn-gold btn-sm" data-prod="${ani.uid}" ${prod.ready ? "" : "disabled"}>🧺採收${prod.byproduct.icon}</button>` : ""}
+                        ${prod ? `<button type="button" class="btn-gold btn-sm" data-prod="${ani.uid}" ${prod.ready ? "" : "disabled"}>🧺採收 ${renderItemIcon(prod.byproduct.id, prod.byproduct.icon, "xs")}</button>` : ""}
                         <button type="button" class="btn-primary btn-sm" data-meat="${ani.uid}" ${prog.ready ? "" : "disabled"}>📦加工肉品</button>
                       </div>
                     </div>
@@ -479,7 +479,7 @@ function openFeedPrompt(uid) {
   const favCrop = a.favCrop ? CROPS[a.favCrop] : null;
   body.innerHTML = `
     <div class="panel-tip">
-      請選擇要餵食的農作物！${favCrop ? `<b>${a.animalIcon} ${a.name} 最愛 ${favCrop.icon}${favCrop.name}</b>（加速效果 <b>1.5 倍</b>）` : "作物價值越高，動物成長速度提升越多"}（目前剩餘 <b>${formatDuration(prog.remSec)}</b>）。
+      請選擇要餵食的農作物！${favCrop ? `<b>${renderItemIcon(`egg_${a.id}`, a.animalIcon, "xs")} ${a.name} 最愛 ${renderItemIcon(`crop_${favCrop.id}`, favCrop.icon, "xs")} ${favCrop.name}</b>（加速效果 <b>1.5 倍</b>）` : "作物價值越高，動物成長速度提升越多"}（目前剩餘 <b>${formatDuration(prog.remSec)}</b>）。
     </div>
     <div class="card-list">
       ${availableCrops
@@ -495,10 +495,10 @@ function openFeedPrompt(uid) {
           return `
             <div class="item-row">
               <div>
-                <b>${c.icon} ${c.name}</b> ${isFav ? `<span class="tag-boost">💖 最愛 x1.5</span>` : ""} <span class="muted">庫存 x${qty} · 價值 💰${c.sellPrice}</span>
+                <b>${renderItemIcon(`crop_${c.id}`, c.icon, "inline")} ${c.name}</b> ${isFav ? `<span class="tag-boost">💖 最愛 x1.5</span>` : ""} <span class="muted">庫存 x${qty} · 價值 💰${c.sellPrice}</span>
                 <div class="recipe-desc"><span class="tag-boost">⚡ 成長加速 ${boostPct}%</span> · 餵食後 ${afterLabel}</div>
               </div>
-              <button type="button" class="btn-gold btn-sm" data-feed-crop="${c.id}">餵食 ${c.icon}</button>
+              <button type="button" class="btn-gold btn-sm" data-feed-crop="${c.id}">餵食 ${renderItemIcon(`crop_${c.id}`, c.icon, "xs")}</button>
             </div>
           `;
         })
@@ -786,7 +786,7 @@ function openChestModal() {
             ${
               bagList.length === 0
                 ? `<div class="muted">背包空空的</div>`
-                : bagList.map(([id, qty]) => `<div class="item-row"><span>${ITEMS[id].icon} ${ITEMS[id].name} x${qty}</span><button type="button" class="btn-secondary btn-sm" data-put="${id}">存入 →</button></div>`).join("")
+                : bagList.map(([id, qty]) => `<div class="item-row"><span>${renderItemIcon(id, ITEMS[id].icon, "sm")} ${ITEMS[id].name} x${qty}</span><button type="button" class="btn-secondary btn-sm" data-put="${id}">存入 →</button></div>`).join("")
             }
           </div>
         </div>
@@ -796,7 +796,7 @@ function openChestModal() {
             ${
               chestList.length === 0
                 ? `<div class="muted">儲物箱目前沒有物品</div>`
-                : chestList.map(([id, qty]) => `<div class="item-row"><span>${ITEMS[id].icon} ${ITEMS[id].name} x${qty}</span><button type="button" class="btn-primary btn-sm" data-take="${id}">← 取出</button></div>`).join("")
+                : chestList.map(([id, qty]) => `<div class="item-row"><span>${renderItemIcon(id, ITEMS[id].icon, "sm")} ${ITEMS[id].name} x${qty}</span><button type="button" class="btn-primary btn-sm" data-take="${id}">← 取出</button></div>`).join("")
             }
           </div>
         </div>
@@ -824,7 +824,7 @@ function openBagModal() {
           entries.length === 0
             ? `<div class="muted">背包目前空空的，去農地種免費地瓜吧！</div>`
             : entries
-                .map(([id, qty]) => `<div class="item-row"><span>${ITEMS[id].icon} <b>${ITEMS[id].name}</b> x${qty}</span><span class="muted">${ITEMS[id].sellPrice > 0 ? `可賣 💰${ITEMS[id].sellPrice}/個` : "材料／消耗品"}</span></div>`)
+                .map(([id, qty]) => `<div class="item-row"><span>${renderItemIcon(id, ITEMS[id].icon, "sm")} <b>${ITEMS[id].name}</b> x${qty}</span><span class="muted">${ITEMS[id].sellPrice > 0 ? `可賣 💰${ITEMS[id].sellPrice}/個` : "材料／消耗品"}</span></div>`)
                 .join("")
         }
       </div>
@@ -1011,7 +1011,7 @@ window.addEventListener("DOMContentLoaded", () => {
         if (prod) {
           const pBar = document.querySelector(`[data-prod-bar="${ani.uid}"]`), pRem = document.querySelector(`[data-prod-rem="${ani.uid}"]`);
           if (pBar) pBar.style.width = `${Math.round(prod.pct * 100)}%`;
-          if (pRem && !prod.ready) pRem.textContent = `${prod.byproduct.icon}${prod.byproduct.name} 產出剩餘 ${formatDuration(prod.remSec)}`;
+          if (pRem && !prod.ready) pRem.innerHTML = `${renderItemIcon(prod.byproduct.id, prod.byproduct.icon, "xs")} ${prod.byproduct.name} 產出剩餘 ${formatDuration(prod.remSec)}`;
         }
       });
     }
