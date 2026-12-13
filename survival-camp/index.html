@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>求生營地碼頭｜《鬼島求生》2.5D 營地</title>
-  <link rel="stylesheet" href="styles.css?v=15" />
+  <link rel="stylesheet" href="styles.css?v=16" />
 </head>
 <body>
   <canvas id="campCanvas"></canvas>
@@ -30,6 +30,32 @@
 
   <div class="control-hint">單指拖曳調整視角 (0°~90°) · 雙指縮放與平移 · 點擊設備互動</div>
 
+  <div id="tentDecorOverlay" class="tent-decor-overlay">
+    <div class="tent-top">
+      <button type="button" id="btnExitTent" class="tent-pill-btn">⬅️ 返回營地</button>
+      <div id="tentLevelBadge" class="tent-level-badge">⛺ Lv.1 冒險帆布帳篷</div>
+      <div class="tent-top-actions">
+        <button type="button" id="btnTentChest" class="tent-pill-btn">📦 儲物箱</button>
+        <button type="button" id="btnTentTheme" class="tent-pill-btn">🎨 主題</button>
+        <button type="button" id="btnTentResetCam" class="tent-pill-btn">🎯 重置</button>
+      </div>
+    </div>
+    <button id="btnRotateFloat" class="rotate-float-btn" type="button" title="旋轉方向" aria-label="旋轉方向">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+        <polyline points="21 3 21 9 15 9"/>
+      </svg>
+    </button>
+    <div class="tent-bottom">
+      <div id="tentSelBar" class="tent-sel-bar">
+        <span id="tentSelTitle"></span>
+        <button type="button" id="btnTentStore" class="tent-sel-btn">📦 收起</button>
+        <button type="button" id="btnTentDone" class="tent-sel-btn close">✕</button>
+      </div>
+      <div id="tentFurnCatalog" class="tent-furn-catalog"></div>
+    </div>
+  </div>
+
   <div id="modalBackdrop" class="modal-backdrop">
     <div class="modal-sheet">
       <div class="modal-header">
@@ -52,6 +78,6 @@
 
   <div id="toast" class="toast"></div>
 
-  <script src="camp.bundle.js?v=104" defer></script>
+  <script src="camp.bundle.js?v=105" defer></script>
 </body>
 </html>

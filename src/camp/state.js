@@ -66,6 +66,8 @@ function mergeCampState(raw) {
     bag: raw.bag && typeof raw.bag === "object" ? { ...raw.bag } : { ...def.bag },
     chest: raw.chest && typeof raw.chest === "object" ? { ...raw.chest } : {},
     stats: { ...def.stats, ...(raw.stats || {}) },
+    lastTentClaimAt: Number(raw.lastTentClaimAt) || 0,
+    tentLayout: raw.tentLayout && typeof raw.tentLayout === "object" ? raw.tentLayout : null,
     updatedAt: Number(raw.updatedAt) || 0
   };
 }
@@ -390,6 +392,10 @@ export class CampStore {
   getSellPriceWithBuff(basePrice) {
     const pct = this.getTentBuffs().sellBonusPct;
     return Math.round(basePrice * (1 + pct / 100));
+  }
+  saveTentLayout(layout) {
+    this.camp.tentLayout = layout;
+    this.persist("調整帳篷內裝");
   }
   getTotalChestCount() { return Object.values(this.camp.chest).reduce((a, b) => a + (Number(b) || 0), 0); }
 

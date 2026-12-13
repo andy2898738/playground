@@ -795,9 +795,12 @@ function openChestModal() {
               : `目前為基礎帳篷；前往碼頭商店升級至 Lv.2 即可開啟固定收益與售價加成！`}
           </small>
         </div>
-        ${inc.incomePerHour > 0
-          ? `<button type="button" id="btnClaimTentIncome" class="btn-gold btn-sm" ${inc.coins <= 0 ? "disabled" : ""}>💰 領取 ${inc.coins} 幣</button>`
-          : ""}
+        <div style="display:flex;flex-direction:column;gap:5px;align-items:flex-end;flex-shrink:0;">
+          <button type="button" id="btnEnterTentDecor" class="btn-primary btn-sm">🛋️ 進入室內裝潢</button>
+          ${inc.incomePerHour > 0
+            ? `<button type="button" id="btnClaimTentIncome" class="btn-gold btn-sm" ${inc.coins <= 0 ? "disabled" : ""}>💰 領取 ${inc.coins} 幣</button>`
+            : ""}
+        </div>
       </div>
       <div class="two-col">
         <div>
@@ -822,6 +825,8 @@ function openChestModal() {
         </div>
       </div>
     `;
+    const enterBtn = $("btnEnterTentDecor");
+    if (enterBtn) enterBtn.onclick = () => { closeModal(); world && world.setMode("tent"); };
     const claimBtn = $("btnClaimTentIncome");
     if (claimBtn) claimBtn.onclick = () => store.claimTentIncome();
     body.querySelectorAll("[data-put]").forEach((b) => { b.onclick = () => store.moveToChest(b.dataset.put, 1); });
@@ -904,7 +909,8 @@ function handleZoneInteract(zoneId) {
 
 window.addEventListener("DOMContentLoaded", () => {
   world = new CampWorld($("campCanvas"), $("worldLabels"), store, {
-    onZoneInteract: handleZoneInteract
+    onZoneInteract: handleZoneInteract,
+    onTentObjectClick: (obj) => { if (obj === "chest") openChestModal(); }
   });
 
   updateTopHud();

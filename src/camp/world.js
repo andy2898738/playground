@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { OrbitControls } from "../../vendor/OrbitControls.js";
 import { CROPS, ANIMALS } from "./data.js";
 import { getActiveFestival } from "../festival.js";
+import { buildTentExteriorLevels, createTentInteriorController } from "./tentSystem.js";
 
 // 5 大可互動設備座標
 export const ZONES = [
@@ -753,20 +754,7 @@ export class CampWorld {
     this.renderer.setSize(w, h);
 
     if (this.mode === "tent") {
-      if (aspect < 1) {
-        const s = Math.min(1.65, Math.max(1.1, 0.85 / aspect));
-        this.camera.position.set(0, 5.4 * s, 7.6 * s);
-      } else {
-        this.camera.position.set(0, 5.2, 7.4);
-      }
-      if (this.controls) {
-        this.controls.target.set(0, 0.7, -0.5);
-        this.controls.minDistance = 5;
-        this.controls.maxDistance = 18;
-        this.controls.update();
-      } else {
-        this.camera.lookAt(0, 0.7, -0.5);
-      }
+      if (this.tentCtrl) this.tentCtrl.resetCamera();
       return;
     }
 
@@ -1922,52 +1910,9 @@ export class CampWorld {
   }
 
   _buildTentZone() {
-    const g = new THREE.Group();
-    g.position.set(1.2, 0, -11.0);
-    g.rotation.y = 0;
-
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.18, 3.4), stdMat(0xc29568, 0.88, 0.04, { map: TEX.wood }));
-    deck.position.y = 0.09;
-    deck.receiveShadow = true;
-    g.add(deck);
-
-    const tentGeo = new THREE.ConeGeometry(1.75, 2.2, 4);
-    tentGeo.rotateY(Math.PI / 4);
-    const tent = new THREE.Mesh(tentGeo, stdMat(0xffffff, 0.82, 0.04, { map: TEX.tent }));
-    tent.position.y = 1.28;
-    tent.castShadow = true;
-    addToonOutline(tent, 1.028, 0x3b2e25);
-    g.add(tent);
-
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.8, 6), stdMat(0x78350f));
-    pole.position.y = 1.55;
-    g.add(pole);
-
-    const flag = new THREE.Mesh(
-      new THREE.BoxGeometry(0.8, 0.4, 0.05),
-      stdMat(0xfbbf24, 0.4, 0.2, { emissive: 0xd97706, emissiveIntensity: 0.3 })
-    );
-    flag.position.set(0.42, 2.7, 0);
-    g.add(flag);
-
-    const slope = Math.atan2(1.75 * Math.SQRT1_2, 2.2);
-    const door = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.96, 0.04), stdMat(0x2b1b12, 0.92));
-    door.position.set(0, 0.66, 0.98);
-    door.rotation.x = -slope;
-    g.add(door);
-
-    const flapMat = stdMat(0xffffff, 0.82, 0.04, { map: TEX.tent });
-    for (const s of [-1, 1]) {
-      const flap = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.07, 0.96, 6), flapMat);
-      flap.position.set(s * 0.35, 0.66, 0.99);
-      flap.rotation.x = -slope;
-      flap.rotation.z = s * 0.12;
-      g.add(flap);
-    }
-
-    this._registerHit(tent, "tent");
-    this._registerHit(deck, "tent");
-    this.islandGroup.add(g);
+    const ext = buildTentExteriorLevels((m, z) => this._registerHit(m, z));
+    this.tentExteriors = ext.levels;
+    this.islandGroup.add(ext.group);
   }
 
   _buildFarmZone() {
@@ -2948,90 +2893,18 @@ export class CampWorld {
   }
 
   _buildTentInteriorScene() {
-    this.tentGroup = new THREE.Group();
-    this.tentGroup.visible = false;
-    this.scene.add(this.tentGroup);
-
-    const floor = new THREE.Mesh(new THREE.CylinderGeometry(4.8, 4.8, 0.2, 16), stdMat(0x854d0e, 0.88));
-    floor.position.y = -0.1;
-    floor.receiveShadow = true;
-    this.tentGroup.add(floor);
-
-    const wall = new THREE.Mesh(
-      new THREE.CylinderGeometry(3.8, 4.8, 4.0, 16, 1, true),
-      new THREE.MeshStandardMaterial({ color: 0xe6a165, roughness: 0.9, side: THREE.BackSide, flatShading: true })
-    );
-    wall.position.y = 1.9;
-    this.tentGroup.add(wall);
-
-    // 3D 儲物箱（可直接點擊開啟）
-    const chest = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.82, 0.85), stdMat(0x78350f, 0.78));
-    chest.position.set(1.8, 0.41, -1.3);
-    chest.castShadow = true;
-    const chestBand = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.12, 0.89), stdMat(0xfbbf24, 0.35, 0.6));
-    chestBand.position.set(1.8, 0.62, -1.3);
-    this.tentGroup.add(chest, chestBand);
-
-    // 可布置家具群組
-    const bedG = new THREE.Group();
-    const bed = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.28, 2.0), stdMat(0x3b82b8, 0.88));
-    bed.position.set(-1.9, 0.14, -1.0);
-    const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.18, 0.45), stdMat(0xfff7e8, 0.9));
-    pillow.position.set(-1.9, 0.32, -1.7);
-    bedG.add(bed, pillow);
-    this.tentGroup.add(bedG);
-
-    const rug = new THREE.Mesh(new THREE.CircleGeometry(1.75, 16), stdMat(0xc85a48, 0.92));
-    rug.rotation.x = -Math.PI / 2;
-    rug.position.y = 0.02;
-    this.tentGroup.add(rug);
-
-    const lanG = new THREE.Group();
-    lanG.position.set(-2.1, 0, 1.1);
-    const lPost = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 1.5, 6), stdMat(0x5c3618));
-    lPost.position.y = 0.75;
-    const lGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.22), stdMat(0x2dd4bf, 0.2, 0.3, { emissive: 0x2dd4bf, emissiveIntensity: 1.2 }));
-    lGem.position.y = 1.55;
-    lanG.add(lPost, lGem);
-    this.tentGroup.add(lanG);
-
-    const tabG = new THREE.Group();
-    tabG.position.set(2.0, 0, 1.0);
-    const tTop = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.1, 8), stdMat(0xa16207));
-    tTop.position.y = 0.52;
-    const tLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 0.5, 6), stdMat(0x78350f));
-    tLeg.position.y = 0.25;
-    tabG.add(tTop, tLeg);
-    this.tentGroup.add(tabG);
-
-    const plantG = new THREE.Group();
-    plantG.position.set(-0.2, 0, -2.3);
-    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.2, 0.35, 8), stdMat(0xb45309));
-    pot.position.y = 0.18;
-    const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.36, 0), stdMat(0x579c68));
-    bush.position.y = 0.55;
-    plantG.add(pot, bush);
-    this.tentGroup.add(plantG);
-
-    const tropG = new THREE.Group();
-    tropG.position.set(0.9, 0, -2.3);
-    const ped = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.5, 0.45), stdMat(0x4b5868));
-    ped.position.y = 0.25;
-    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.24), stdMat(0xfbbf24, 0.2, 0.7, { emissive: 0xd97706, emissiveIntensity: 0.6 }));
-    gem.position.y = 0.72;
-    tropG.add(ped, gem);
-    this.tentGroup.add(tropG);
-
-    this.tentFurnMeshes = {
-      furn_bed: bedG,
-      furn_rug: rug,
-      furn_lantern: lanG,
-      furn_table: tabG,
-      furn_plant: plantG,
-      furn_trophy: tropG
-    };
-
-    this.tentHitMeshes = [Object.assign(chest, { userData: { tentObj: "chest" } })];
+    this.tentCtrl = createTentInteriorController({
+      scene: this.scene,
+      camera: this.camera,
+      controls: this.controls,
+      canvas: this.canvas,
+      store: this.store,
+      onOpenChest: () => this.callbacks.onTentObjectClick && this.callbacks.onTentObjectClick("chest"),
+      onExit: () => this.setMode("island")
+    });
+    this.tentGroup = this.tentCtrl.tentGroup;
+    this.tentFurnMeshes = {};
+    this.tentHitMeshes = [];
   }
 
   _buildLabels() {
@@ -3055,16 +2928,32 @@ export class CampWorld {
     this.mode = mode;
     const inTent = mode === "tent";
     this.islandGroup.visible = !inTent;
-    this.tentGroup.visible = inTent;
     this.clouds.forEach((c) => (c.visible = !inTent));
     this.labelsContainer.style.display = inTent ? "none" : "block";
-    this._applyControlsMode(inTent);
-    this._updateCameraPose();
+    if (this.tentCtrl) this.tentCtrl.setActive(inTent);
+    if (!inTent) {
+      this._applyControlsMode(false);
+      this._updateCameraPose();
+    }
   }
 
   syncFromState() {
     const camp = this.store.camp;
     const now = Date.now();
+    const tentLv = this.store.getTentLevel ? this.store.getTentLevel() : 1;
+
+    if (this.tentExteriors) {
+      [1, 2, 3, 4].forEach((lv) => {
+        if (this.tentExteriors[lv]) this.tentExteriors[lv].visible = lv === tentLv;
+      });
+    }
+    if (this.tentCtrl) this.tentCtrl.applyLevel(tentLv);
+    if (this.zoneLabels && this.zoneLabels.tent) {
+      const names = { 1: "⛺ 帳篷儲物箱", 2: "⛺ Lv.2 雙層大帳篷", 3: "🪵 Lv.3 原木小屋", 4: "🏰 Lv.4 石砌宅邸" };
+      const inc = this.store.getTentAccumulatedIncome ? this.store.getTentAccumulatedIncome(now) : { coins: 0 };
+      const base = names[tentLv] || "⛺ 帳篷儲物箱";
+      this.zoneLabels.tent.textContent = inc.coins > 0 ? `${base} (💰+${inc.coins})` : base;
+    }
 
     if (this.kitchenGroup) this.kitchenGroup.visible = this.store.hasUpgrade("kitchen");
     if (this.greenhouseGroup) this.greenhouseGroup.visible = this.store.hasGreenhouse();
@@ -3571,6 +3460,7 @@ export class CampWorld {
     if (this._contextLost || document.visibilityState === "hidden") return;
     this.elapsed += dt;
     this._updateAnimations(dt);
+    if (this.tentCtrl) this.tentCtrl.update(dt, this.elapsed);
     if (this.controls) {
       if (this.mode !== "tent") {
         const prevX = this.controls.target.x;

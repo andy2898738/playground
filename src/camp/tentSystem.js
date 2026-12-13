@@ -1,0 +1,859 @@
+import * as THREE from "three";
+
+function makeProcCanvasTex(drawFn, rx = 1, ry = 1) {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 256;
+  drawFn(c.getContext("2d"), 256);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(rx, ry);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+const std = (color, opts = {}) => new THREE.MeshStandardMaterial({
+  color,
+  roughness: opts.roughness ?? 0.84,
+  metalness: opts.metalness ?? 0.05,
+  ...opts
+});
+
+// =========================================================
+// 1. 外部 4 等級帳篷外觀（Lv.1 ~ Lv.4）
+// =========================================================
+export function buildTentExteriorLevels(registerHit) {
+  const root = new THREE.Group();
+  root.position.set(1.2, 0, -11.0);
+
+  const makeExtWindow = (w = 0.72, h = 0.68, frameColor = 0x52331b) => {
+    const wg = new THREE.Group();
+    const fm = std(frameColor, { roughness: 0.85 });
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.1), fm);
+    const glass = new THREE.Mesh(
+      new THREE.BoxGeometry(w - 0.14, h - 0.14, 0.12),
+      std(0x1e3a5f, { emissive: 0xfbbf24, emissiveIntensity: 0.85, roughness: 0.25 })
+    );
+    const ch = new THREE.Mesh(new THREE.BoxGeometry(w - 0.1, 0.05, 0.13), fm);
+    const cv = new THREE.Mesh(new THREE.BoxGeometry(0.05, h - 0.1, 0.13), fm);
+    wg.add(frame, glass, ch, cv);
+    return wg;
+  };
+
+  const makeExtLantern = (color = 0xfbbf24, emissive = 0xf59e0b) => {
+    const lg = new THREE.Group();
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.11, 0.06, 6), std(0x334155, { metalness: 0.6 }));
+    cap.position.y = 0.11;
+    const body = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.08, 0.07, 0.16, 6),
+      std(color, { emissive, emissiveIntensity: 1.5, roughness: 0.2 })
+    );
+    lg.add(cap, body);
+    return lg;
+  };
+
+  // --- Lv.1 冒險帆布帳篷 ---
+  const lv1 = new THREE.Group();
+  {
+    const canvasMat = std(0xf0e1c4, { roughness: 0.9, side: THREE.DoubleSide });
+    const flapMat = std(0xd8c39b, { roughness: 0.9 });
+    const woodMat = std(0x7c4d2b, { roughness: 0.85 });
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.14, 3.2), std(0x8d5b32, { roughness: 0.88 }));
+    deck.position.y = 0.07; deck.receiveShadow = true;
+    const shape = new THREE.Shape();
+    shape.moveTo(-1.25, 0); shape.lineTo(1.25, 0); shape.lineTo(0, 1.85); shape.closePath();
+    const bodyGeo = new THREE.ExtrudeGeometry(shape, { depth: 2.5, bevelEnabled: false });
+    bodyGeo.translate(0, 0.12, -1.25);
+    const body = new THREE.Mesh(bodyGeo, canvasMat);
+    body.castShadow = true; body.receiveShadow = true;
+    const ridge = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 2.85, 8), woodMat);
+    ridge.rotation.x = Math.PI / 2; ridge.position.set(0, 1.98, 0);
+    const frontPole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 1.95, 8), woodMat);
+    frontPole.position.set(0, 1.04, 1.32);
+    const doorVoid = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.28, 3), std(0x1e293b, { roughness: 0.95 }));
+    doorVoid.scale.set(0.95, 1, 0.15); doorVoid.position.set(0, 0.76, 1.24);
+    const flapL = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 1.15, 8), flapMat);
+    flapL.position.set(-0.46, 0.7, 1.28); flapL.rotation.z = -0.35;
+    const flapR = flapL.clone(); flapR.position.x = 0.46; flapR.rotation.z = 0.35;
+    const lantern = makeExtLantern(0x5eead4, 0x14b8a6);
+    lantern.position.set(0, 1.7, 1.38);
+    const crate = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.38, 0.46), woodMat);
+    crate.position.set(1.38, 0.31, 0.55); crate.castShadow = true;
+    lv1.add(deck, body, ridge, frontPole, doorVoid, flapL, flapR, lantern, crate);
+  }
+
+  // --- Lv.2 雙層帆布大帳篷 ---
+  const lv2 = new THREE.Group();
+  {
+    const canvasMat = std(0xf2e6cf, { roughness: 0.9 });
+    const tarpMat = std(0x526d3f, { roughness: 0.85, side: THREE.DoubleSide });
+    const flapMat = std(0xdac6a3, { roughness: 0.9 });
+    const woodMat = std(0x6b4226, { roughness: 0.85 });
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.14, 3.4), std(0x8d5b32, { roughness: 0.85 }));
+    deck.position.set(0, 0.07, 0.16); deck.receiveShadow = true; deck.castShadow = true;
+    const tentShape = new THREE.Shape();
+    tentShape.moveTo(-1.38, 0); tentShape.lineTo(1.38, 0); tentShape.lineTo(1.18, 0.82); tentShape.lineTo(0, 2.02); tentShape.lineTo(-1.18, 0.82); tentShape.closePath();
+    const tentGeo = new THREE.ExtrudeGeometry(tentShape, { depth: 2.35, bevelEnabled: false });
+    tentGeo.translate(0, 0.14, -1.35);
+    const tentBody = new THREE.Mesh(tentGeo, canvasMat);
+    tentBody.castShadow = true; tentBody.receiveShadow = true;
+    const tarpL = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.06, 3.25), tarpMat);
+    tarpL.position.set(-0.72, 1.6, 0.12); tarpL.rotation.z = 0.78; tarpL.castShadow = true;
+    const tarpR = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.06, 3.25), tarpMat);
+    tarpR.position.set(0.72, 1.6, 0.12); tarpR.rotation.z = -0.78; tarpR.castShadow = true;
+    const ridgePole = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 3.35, 8), woodMat);
+    ridgePole.rotation.x = Math.PI / 2; ridgePole.position.set(0, 2.22, 0.12);
+    const frontCenterPole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 2.15, 8), woodMat);
+    frontCenterPole.position.set(0, 1.16, 1.68);
+    const doorVoid = new THREE.Mesh(new THREE.BoxGeometry(0.76, 1.25, 0.08), std(0x1e293b, { roughness: 0.95 }));
+    doorVoid.position.set(0, 0.78, 1.0);
+    const flapL = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 1.25, 8), flapMat);
+    flapL.position.set(-0.46, 0.78, 1.05); flapL.rotation.z = -0.18;
+    const flapR = flapL.clone(); flapR.position.x = 0.46; flapR.rotation.z = 0.18;
+    const lantern = makeExtLantern();
+    lantern.position.set(0, 1.93, 1.56);
+    lv2.add(deck, tentBody, tarpL, tarpR, ridgePole, frontCenterPole, doorVoid, flapL, flapR, lantern);
+    [-1.12, 1.12].forEach((px) => {
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 1.15, 8), woodMat);
+      p.position.set(px, 0.66, 1.62); p.castShadow = true;
+      lv2.add(p);
+    });
+  }
+
+  // --- Lv.3 溫馨原木小屋 ---
+  const lv3 = new THREE.Group();
+  {
+    const logTex = makeProcCanvasTex((ctx, s) => {
+      ctx.fillStyle = "#b68456"; ctx.fillRect(0, 0, s, s);
+      for (let i = 0; i < 8; i++) {
+        ctx.fillStyle = i % 2 === 0 ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.06)";
+        ctx.fillRect(0, i * 32, s, 29);
+        ctx.fillStyle = "#6b4226"; ctx.fillRect(0, i * 32 + 29, s, 3);
+      }
+    });
+    const roofTex = makeProcCanvasTex((ctx, s) => {
+      ctx.fillStyle = "#6d3a24"; ctx.fillRect(0, 0, s, s);
+      for (let i = 0; i < 10; i++) {
+        ctx.fillStyle = "#432214"; ctx.fillRect(0, i * 25.6 + 22, s, 3);
+      }
+    });
+    const logMat = std(0xffffff, { map: logTex, roughness: 0.84 });
+    const darkWood = std(0x4e2f19, { roughness: 0.86 });
+    const roofMat = std(0xffffff, { map: roofTex, roughness: 0.82 });
+    const stoneMat = std(0x78869b, { roughness: 0.9, flatShading: true });
+    const base = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.24, 3.4), stoneMat);
+    base.position.set(0, 0.12, 0); base.receiveShadow = true; base.castShadow = true;
+    const walls = new THREE.Mesh(new THREE.BoxGeometry(2.9, 1.65, 2.8), logMat);
+    walls.position.set(0, 1.06, 0); walls.castShadow = true; walls.receiveShadow = true;
+    lv3.add(base, walls);
+    [[-1.45, -1.4], [1.45, -1.4], [-1.45, 1.4], [1.45, 1.4]].forEach(([px, pz]) => {
+      const col = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.7, 0.18), darkWood);
+      col.position.set(px, 1.06, pz); col.castShadow = true; lv3.add(col);
+    });
+    const eaveF = new THREE.Mesh(new THREE.BoxGeometry(3.08, 0.12, 0.14), darkWood);
+    eaveF.position.set(0, 1.88, 1.4);
+    const roofL = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.16, 3.3), roofMat);
+    roofL.position.set(-0.85, 2.34, 0); roofL.rotation.z = 0.56; roofL.castShadow = true;
+    const roofR = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.16, 3.3), roofMat);
+    roofR.position.set(0.85, 2.34, 0); roofR.rotation.z = -0.56; roofR.castShadow = true;
+    const gableShape = new THREE.Shape();
+    gableShape.moveTo(-1.45, 0); gableShape.lineTo(1.45, 0); gableShape.lineTo(0, 0.96); gableShape.closePath();
+    const gableGeo = new THREE.ExtrudeGeometry(gableShape, { depth: 2.78, bevelEnabled: false });
+    gableGeo.translate(0, 1.88, -1.39);
+    const gable = new THREE.Mesh(gableGeo, std(0xd8b589, { roughness: 0.85 }));
+    const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.58, 2.75, 0.58), stoneMat);
+    chimney.position.set(1.22, 1.61, -0.55); chimney.castShadow = true;
+    const chimTop = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.14, 0.7), stoneMat);
+    chimTop.position.set(1.22, 3.01, -0.55);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(0.78, 1.24, 0.12), darkWood);
+    door.position.set(-0.45, 0.86, 1.42);
+    const step = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.14, 0.5), darkWood);
+    step.position.set(-0.45, 0.14, 1.65);
+    const frontWin = makeExtWindow(0.76, 0.68, 0x52331b);
+    frontWin.position.set(0.65, 1.11, 1.41);
+    const sideWin = makeExtWindow(0.84, 0.72, 0x52331b);
+    sideWin.rotation.y = Math.PI / 2; sideWin.position.set(-1.46, 1.11, 0);
+    const lantern = makeExtLantern();
+    lantern.position.set(-0.98, 1.31, 1.48);
+    lv3.add(eaveF, roofL, roofR, gable, chimney, chimTop, door, step, frontWin, sideWin, lantern);
+  }
+
+  // --- Lv.4 石砌莊園宅邸 ---
+  const lv4 = new THREE.Group();
+  {
+    const stoneWall = std(0x64748b, { roughness: 0.9, flatShading: true });
+    const stoneTrim = std(0x94a3b8, { roughness: 0.85 });
+    const upperPlaster = std(0xe7dcc8, { roughness: 0.88 });
+    const darkTimber = std(0x3f2614, { roughness: 0.86 });
+    const slateRoof = std(0x334155, { roughness: 0.75 });
+    const terrace = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.3, 4.0), stoneWall);
+    terrace.position.set(0, 0.15, 0); terrace.receiveShadow = true; terrace.castShadow = true;
+    const step1 = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.14, 0.55), stoneTrim);
+    step1.position.set(0, 0.08, 2.2);
+    const lowerBody = new THREE.Mesh(new THREE.BoxGeometry(3.5, 1.45, 3.2), stoneWall);
+    lowerBody.position.set(0, 1.02, -0.1); lowerBody.castShadow = true; lowerBody.receiveShadow = true;
+    const upperBody = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.85, 3.1), upperPlaster);
+    upperBody.position.set(0, 2.16, -0.1); upperBody.castShadow = true;
+    lv4.add(terrace, step1, lowerBody, upperBody);
+    [[-1.72, -1.68], [1.72, -1.68], [-1.72, 1.48], [1.72, 1.48]].forEach(([px, pz]) => {
+      const col = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.35, 0.22), darkTimber);
+      col.position.set(px, 1.46, pz); col.castShadow = true; lv4.add(col);
+    });
+    const midBelt = new THREE.Mesh(new THREE.BoxGeometry(3.62, 0.14, 3.32), darkTimber);
+    midBelt.position.set(0, 1.76, -0.1);
+    const gableShape = new THREE.Shape();
+    gableShape.moveTo(-1.82, 0); gableShape.lineTo(1.82, 0); gableShape.lineTo(0, 1.35); gableShape.closePath();
+    const gableGeo = new THREE.ExtrudeGeometry(gableShape, { depth: 3.14, bevelEnabled: false });
+    gableGeo.translate(0, 2.58, -1.67);
+    const gable = new THREE.Mesh(gableGeo, upperPlaster);
+    const roofL = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.18, 3.65), slateRoof);
+    roofL.position.set(-1.05, 3.2, -0.1); roofL.rotation.z = 0.65; roofL.castShadow = true;
+    const roofR = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.18, 3.65), slateRoof);
+    roofR.position.set(1.05, 3.2, -0.1); roofR.rotation.z = -0.65; roofR.castShadow = true;
+    const chimBase = new THREE.Mesh(new THREE.BoxGeometry(0.76, 2.4, 0.76), stoneWall);
+    chimBase.position.set(1.52, 1.34, -0.65); chimBase.castShadow = true;
+    const chimTop = new THREE.Mesh(new THREE.BoxGeometry(0.58, 1.85, 0.58), stoneWall);
+    chimTop.position.set(1.52, 3.14, -0.65); chimTop.castShadow = true;
+    const chimCap = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.14, 0.74), stoneTrim);
+    chimCap.position.set(1.52, 4.09, -0.65);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.36, 0.14), darkTimber);
+    door.position.set(0, 0.99, 1.51);
+    const porchRoof = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.12, 0.65), slateRoof);
+    porchRoof.position.set(0, 1.8, 1.76); porchRoof.rotation.x = 0.22;
+    const fwL = makeExtWindow(0.68, 0.74, 0x3f2614); fwL.position.set(-1.05, 1.09, 1.52);
+    const fwR = makeExtWindow(0.68, 0.74, 0x3f2614); fwR.position.set(1.05, 1.09, 1.52);
+    const atticWin = makeExtWindow(0.64, 0.64, 0x3f2614); atticWin.position.set(0, 2.19, 1.46);
+    lv4.add(midBelt, gable, roofL, roofR, chimBase, chimTop, chimCap, door, porchRoof, fwL, fwR, atticWin);
+    [-0.78, 0.78].forEach((lx) => {
+      const l = makeExtLantern(0xfef08a, 0xf59e0b);
+      l.position.set(lx, 1.39, 1.62);
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.14, 0.26, 8), stoneTrim);
+      pot.position.set(lx * 1.15, 0.44, 1.75);
+      const shrub = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 0), std(0x16a34a));
+      shrub.position.set(lx * 1.15, 0.66, 1.75);
+      lv4.add(l, pot, shrub);
+    });
+  }
+
+  const levels = { 1: lv1, 2: lv2, 3: lv3, 4: lv4 };
+  Object.values(levels).forEach((grp) => {
+    grp.visible = false;
+    grp.traverse((m) => { if (m.isMesh) registerHit(m, "tent"); });
+    root.add(grp);
+  });
+  lv1.visible = true;
+
+  return { group: root, levels };
+}
+
+// =========================================================
+// 2. 帳篷內部正方體透視裝潢系統
+// =========================================================
+const ROOM_LEVELS = [
+  {
+    lv: 1, name: "冒險帆布帳篷", size: 6.0, wallH: 3.8, camD: 17.8, targetY: 1.45,
+    floorTex: "woodFloor", floorBaseColor: 0x4b3621, wallTex: "wallCanvas", trimColor: 0x855e3c,
+    showBackWin: false, showSideWin: false, showBaseboard: false
+  },
+  {
+    lv: 2, name: "雙層帆布大帳篷", size: 7.0, wallH: 4.2, camD: 18.6, targetY: 1.5,
+    floorTex: "woodFloor", floorBaseColor: 0x5c3a21, wallTex: "wallCanvas", trimColor: 0x6b4226,
+    showBackWin: true, showSideWin: false, showBaseboard: true
+  },
+  {
+    lv: 3, name: "溫馨原木小屋", size: 8.0, wallH: 4.6, camD: 19.5, targetY: 1.6,
+    floorTex: "woodFloor", floorBaseColor: 0x5c3a21, wallTex: "wallWood", trimColor: 0x6b4226,
+    showBackWin: true, showSideWin: false, showBaseboard: true
+  },
+  {
+    lv: 4, name: "石砌莊園宅邸", size: 9.5, wallH: 5.2, camD: 21.2, targetY: 1.75,
+    floorTex: "stoneFloor", floorBaseColor: 0x475569, wallTex: "wallWood", trimColor: 0x4a2c16,
+    showBackWin: true, showSideWin: true, showBaseboard: true
+  }
+];
+
+const FURNITURE_CATALOG = [
+  { id: "bed", name: "暖藍睡袋床", icon: "🛏️", defaultX: -2.2, defaultZ: -2.2, halfW: 0.8, halfD: 1.1 },
+  { id: "rug", name: "暖橘編織地毯", icon: "🧶", defaultX: 0.5, defaultZ: 0.5, halfW: 1.35, halfD: 1.05 },
+  { id: "lantern", name: "魔晶營燈架", icon: "🏮", defaultX: -3.0, defaultZ: 1.8, halfW: 0.52, halfD: 0.38 },
+  { id: "table", name: "原木小茶几", icon: "🪑", defaultX: 0.5, defaultZ: 0.5, halfW: 0.72, halfD: 0.72 },
+  { id: "plant", name: "翠綠盆栽", icon: "🪴", defaultX: 2.8, defaultZ: -2.6, halfW: 0.42, halfD: 0.42 },
+  { id: "trophy", name: "黃金魔晶", icon: "💎", defaultX: 2.8, defaultZ: 2.4, halfW: 0.4, halfD: 0.4 },
+  { id: "hearth", name: "石砌暖壁爐", icon: "🔥", defaultX: 1.0, defaultZ: -3.2, halfW: 0.8, halfD: 0.45 },
+  { id: "chest", name: "鐵箍儲物箱", icon: "📦", defaultX: -3.0, defaultZ: 0.2, halfW: 0.52, halfD: 0.36 }
+];
+
+export function createTentInteriorController({ scene, camera, controls, canvas, store, onOpenChest, onExit }) {
+  const TEX = {
+    woodFloor: makeProcCanvasTex((ctx, s) => {
+      ctx.fillStyle = "#b78352"; ctx.fillRect(0, 0, s, s);
+      for (let y = 0; y < s; y += 32) {
+        ctx.fillStyle = (y / 32) % 2 === 0 ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.06)";
+        ctx.fillRect(0, y, s, 30);
+        ctx.fillStyle = "rgba(65,34,12,0.35)"; ctx.fillRect(0, y + 30, s, 2);
+        ctx.fillRect(((y * 7) % 180) + 36, y, 2, 30);
+      }
+    }, 3, 3),
+    stoneFloor: makeProcCanvasTex((ctx, s) => {
+      ctx.fillStyle = "#64748b"; ctx.fillRect(0, 0, s, s);
+      for (let y = 0; y < s; y += 64) {
+        for (let x = 0; x < s; x += 64) {
+          ctx.fillStyle = ((x + y) / 64) % 2 === 0 ? "#7c8ea3" : "#6c7e93";
+          ctx.fillRect(x + 2, y + 2, 60, 60);
+        }
+      }
+    }, 3, 3),
+    wallWood: makeProcCanvasTex((ctx, s) => {
+      ctx.fillStyle = "#d9b991"; ctx.fillRect(0, 0, s, s);
+      for (let x = 0; x < s; x += 32) {
+        ctx.fillStyle = (x / 32) % 2 === 0 ? "rgba(255,255,255,0.07)" : "rgba(0,0,0,0.05)";
+        ctx.fillRect(x, 0, 30, s);
+        ctx.fillStyle = "rgba(92,55,25,0.22)"; ctx.fillRect(x + 30, 0, 2, s);
+      }
+    }, 3, 1.5),
+    wallCanvas: makeProcCanvasTex((ctx, s) => {
+      ctx.fillStyle = "#efe2cc"; ctx.fillRect(0, 0, s, s);
+      ctx.strokeStyle = "rgba(140,105,65,0.12)";
+      for (let i = 0; i < s; i += 16) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, s); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(s, i); ctx.stroke();
+      }
+    }, 3, 2.5),
+    rug: makeProcCanvasTex((ctx, s) => {
+      ctx.fillStyle = "#ea580c"; ctx.fillRect(0, 0, s, s);
+      ctx.strokeStyle = "#fde68a"; ctx.lineWidth = 10; ctx.strokeRect(18, 18, s - 36, s - 36);
+      ctx.fillStyle = "#fed7aa"; ctx.beginPath();
+      ctx.moveTo(s / 2, 48); ctx.lineTo(s - 48, s / 2); ctx.lineTo(s / 2, s - 48); ctx.lineTo(48, s / 2);
+      ctx.closePath(); ctx.fill();
+    }, 1, 1)
+  };
+
+  const tentGroup = new THREE.Group();
+  tentGroup.visible = false;
+  scene.add(tentGroup);
+
+  const floorBaseMat = std(0x5c3a21, { roughness: 0.9 });
+  const floorBase = new THREE.Mesh(new THREE.BoxGeometry(1, 0.4, 1), floorBaseMat);
+  floorBase.position.y = -0.2; floorBase.receiveShadow = true;
+  tentGroup.add(floorBase);
+
+  const floorMat = std(0xffffff, { map: TEX.woodFloor, roughness: 0.78 });
+  const floorTop = new THREE.Mesh(new THREE.BoxGeometry(1, 0.04, 1), floorMat);
+  floorTop.position.y = 0.02; floorTop.receiveShadow = true;
+  tentGroup.add(floorTop);
+
+  let gridHelper = new THREE.GridHelper(8, 8, 0x5eead4, 0x94a3b8);
+  gridHelper.position.y = 0.045; gridHelper.material.transparent = true; gridHelper.material.opacity = 0.35; gridHelper.visible = false;
+  tentGroup.add(gridHelper);
+
+  const wallMat = std(0xffffff, { map: TEX.wallWood, roughness: 0.85 });
+  const wallBack = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 0.2), wallMat);
+  wallBack.receiveShadow = true; wallBack.castShadow = true;
+  const wallLeft = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1, 1), wallMat);
+  wallLeft.receiveShadow = true; wallLeft.castShadow = true;
+  tentGroup.add(wallBack, wallLeft);
+
+  const trimMat = std(0x6b4226, { roughness: 0.85 });
+  const cornerPillar = new THREE.Mesh(new THREE.BoxGeometry(0.26, 1, 0.26), trimMat);
+  const topBeamZ = new THREE.Mesh(new THREE.BoxGeometry(1, 0.16, 0.26), trimMat);
+  const topBeamX = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.16, 1), trimMat);
+  const baseboardZ = new THREE.Mesh(new THREE.BoxGeometry(1, 0.36, 0.08), trimMat);
+  const baseboardX = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.36, 1), trimMat);
+  tentGroup.add(cornerPillar, topBeamZ, topBeamX, baseboardZ, baseboardX);
+
+  const makeWindowGroup = () => {
+    const wg = new THREE.Group();
+    const wf = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.55, 0.24), trimMat);
+    const wgl = new THREE.Mesh(new THREE.BoxGeometry(1.48, 1.26, 0.26), std(0x1e3a5f, { emissive: 0x38bdf8, emissiveIntensity: 0.45, roughness: 0.2 }));
+    const wch = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.07, 0.28), trimMat);
+    const wcv = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.28, 0.28), trimMat);
+    wg.add(wf, wgl, wch, wcv);
+    return wg;
+  };
+  const winBackGroup = makeWindowGroup();
+  const winLeftGroup = makeWindowGroup();
+  winLeftGroup.rotation.y = Math.PI / 2;
+  tentGroup.add(winBackGroup, winLeftGroup);
+
+  const selectBoxGroup = new THREE.Group();
+  const selBoxMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide });
+  const selBarN = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.08), selBoxMat); selBarN.rotation.x = -Math.PI / 2;
+  const selBarS = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.08), selBoxMat); selBarS.rotation.x = -Math.PI / 2;
+  const selBarW = new THREE.Mesh(new THREE.PlaneGeometry(0.08, 1), selBoxMat); selBarW.rotation.x = -Math.PI / 2;
+  const selBarE = new THREE.Mesh(new THREE.PlaneGeometry(0.08, 1), selBoxMat); selBarE.rotation.x = -Math.PI / 2;
+  selectBoxGroup.add(selBarN, selBarS, selBarW, selBarE);
+  selectBoxGroup.position.y = 0.065; selectBoxGroup.visible = false;
+  tentGroup.add(selectBoxGroup);
+
+  const animatedProps = [];
+  function buildFurnMesh(id) {
+    const g = new THREE.Group();
+    const oak = std(0x8d5b32, { roughness: 0.85 });
+    const darkOak = std(0x52331b, { roughness: 0.88 });
+    const iron = std(0x475569, { roughness: 0.35, metalness: 0.8 });
+    if (id === "bed") {
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.26, 2.1), darkOak); frame.position.y = 0.2; frame.castShadow = true;
+      const head = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.72, 0.14), darkOak); head.position.set(0, 0.52, -0.98); head.castShadow = true;
+      const matt = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.2, 1.92), std(0xf8fafc)); matt.position.y = 0.4;
+      const quilt = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.22, 1.3), std(0x0284c7, { roughness: 0.85 })); quilt.position.set(0, 0.42, 0.32); quilt.castShadow = true;
+      const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.14, 0.42), std(0xfef3c7)); pillow.position.set(0, 0.54, -0.68);
+      g.add(frame, head, matt, quilt, pillow);
+    } else if (id === "rug") {
+      const r = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.03, 2.0), std(0xffffff, { map: TEX.rug, roughness: 0.95 }));
+      r.position.y = 0.045; r.receiveShadow = true; g.add(r);
+    } else if (id === "lantern") {
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 0.14, 8), darkOak); base.position.y = 0.1;
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.7, 8), darkOak); pole.position.y = 0.95; pole.castShadow = true;
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.06, 0.06), darkOak); arm.position.set(0.18, 1.75, 0);
+      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), std(0x5eead4, { emissive: 0x14b8a6, emissiveIntensity: 1.8, roughness: 0.2 }));
+      orb.position.set(0.36, 1.52, 0);
+      g.add(base, pole, arm, orb);
+      animatedProps.push({ type: "spin", mesh: orb });
+    } else if (id === "table") {
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 0.08, 16), oak); top.position.y = 0.62; top.castShadow = true;
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 0.58, 8), darkOak); leg.position.y = 0.31; leg.castShadow = true;
+      const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.16, 10), std(0x38bdf8)); mug.position.set(0.18, 0.74, 0.12);
+      const book = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.06, 0.24), std(0xb45309)); book.position.set(-0.18, 0.69, -0.08); book.rotation.y = 0.35;
+      g.add(top, leg, mug, book);
+    } else if (id === "plant") {
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.2, 0.36, 12), std(0xb45309)); pot.position.y = 0.21; pot.castShadow = true;
+      g.add(pot);
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.56, 5), std(i % 2 === 0 ? 0x22c55e : 0x16a34a));
+        leaf.position.set(Math.cos(a) * 0.12, 0.54, Math.sin(a) * 0.12);
+        leaf.rotation.z = -Math.cos(a) * 0.45; leaf.rotation.x = Math.sin(a) * 0.45; leaf.castShadow = true;
+        g.add(leaf);
+      }
+    } else if (id === "trophy") {
+      const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.62, 8), std(0x475569)); ped.position.y = 0.33; ped.castShadow = true;
+      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), std(0xfacc15, { emissive: 0xf59e0b, emissiveIntensity: 1.2, metalness: 0.4, roughness: 0.18 }));
+      gem.position.y = 0.94;
+      g.add(ped, gem);
+      animatedProps.push({ type: "spin", mesh: gem });
+    } else if (id === "hearth") {
+      const stone = std(0x64748b, { roughness: 0.92, flatShading: true });
+      const base = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.35, 0.72), stone); base.position.y = 0.7; base.castShadow = true;
+      const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.75, 2.1, 0.55), stone); chimney.position.y = 2.3; chimney.castShadow = true;
+      const firebox = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.65, 0.25), std(0x0f172a)); firebox.position.set(0, 0.42, 0.28);
+      const flame = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.46, 7), new THREE.MeshBasicMaterial({ color: 0xff8a1f })); flame.position.set(0, 0.36, 0.32);
+      g.add(base, chimney, firebox, flame);
+      animatedProps.push({ type: "flame", mesh: flame });
+    } else if (id === "chest") {
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.56, 0.62), darkOak); box.position.y = 0.31; box.castShadow = true;
+      const band1 = new THREE.Mesh(new THREE.BoxGeometry(0.97, 0.1, 0.64), iron); band1.position.y = 0.44;
+      const lock = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.18, 0.06), std(0xfacc15, { metalness: 0.7, roughness: 0.3 })); lock.position.set(0, 0.42, 0.32);
+      g.add(box, band1, lock);
+    }
+    return g;
+  }
+
+  let currentLvIdx = 0;
+  let ROOM_SIZE = ROOM_LEVELS[0].size;
+  let WALL_H = ROOM_LEVELS[0].wallH;
+  let HALF = ROOM_SIZE / 2;
+  let active = false;
+  let selectedId = null;
+  let themeOverride = null;
+  const placedMap = new Map();
+
+  function getEffectiveExtents(id, rotIdx) {
+    const meta = FURNITURE_CATALOG.find((x) => x.id === id);
+    if (!meta) return { hw: 0.6, hd: 0.6 };
+    return (rotIdx % 2 === 1) ? { hw: meta.halfD, hd: meta.halfW } : { hw: meta.halfW, hd: meta.halfD };
+  }
+
+  function clampToRoomBounds(id, rotIdx, x, z, snap = false) {
+    const { hw, hd } = getEffectiveExtents(id, rotIdx);
+    const lv = ROOM_LEVELS[currentLvIdx];
+    const wallPad = lv.showBaseboard ? 0.08 : 0.04;
+    const minX = -HALF + wallPad + hw;
+    const maxX = HALF - 0.04 - hw;
+    const minZ = -HALF + wallPad + hd;
+    const maxZ = HALF - 0.04 - hd;
+    const tx = snap ? Math.round(x * 2) / 2 : x;
+    const tz = snap ? Math.round(z * 2) / 2 : z;
+    return {
+      x: THREE.MathUtils.clamp(tx, minX, maxX),
+      z: THREE.MathUtils.clamp(tz, minZ, maxZ)
+    };
+  }
+
+  function persistLayout() {
+    const placed = {};
+    placedMap.forEach((v, id) => {
+      placed[id] = { x: v.group.position.x, z: v.group.position.z, rotIdx: v.rotIdx };
+    });
+    store.saveTentLayout({ placed, themeIdx: themeOverride });
+  }
+
+  function updateSelectBox() {
+    if (!selectedId || !placedMap.has(selectedId)) {
+      selectBoxGroup.visible = false;
+      return;
+    }
+    const item = placedMap.get(selectedId);
+    const { hw, hd } = getEffectiveExtents(selectedId, item.rotIdx);
+    const w = hw * 2; const d = hd * 2;
+    selBarN.scale.set(w + 0.08, 1, 1); selBarN.position.set(0, 0, -hd);
+    selBarS.scale.set(w + 0.08, 1, 1); selBarS.position.set(0, 0, hd);
+    selBarW.scale.set(1, d + 0.08, 1); selBarW.position.set(-hw, 0, 0);
+    selBarE.scale.set(1, d + 0.08, 1); selBarE.position.set(hw, 0, 0);
+    selectBoxGroup.position.set(item.group.position.x, 0.065, item.group.position.z);
+    selectBoxGroup.visible = true;
+  }
+
+  const catalogEl = document.getElementById("tentFurnCatalog");
+  const selBarEl = document.getElementById("tentSelBar");
+  const selTitleEl = document.getElementById("tentSelTitle");
+  const levelBadgeEl = document.getElementById("tentLevelBadge");
+  const btnRotateFloat = document.getElementById("btnRotateFloat");
+
+  function renderUI() {
+    if (!catalogEl) return;
+    catalogEl.innerHTML = FURNITURE_CATALOG.map((f) => {
+      const placed = placedMap.has(f.id);
+      const sel = selectedId === f.id;
+      return `<button type="button" class="tent-furn-chip ${placed ? "placed" : ""} ${sel ? "selected" : ""}" data-fid="${f.id}"><span>${f.icon}</span><small>${f.name}</small></button>`;
+    }).join("");
+    catalogEl.querySelectorAll("[data-fid]").forEach((b) => {
+      b.onclick = () => togglePlaceFurniture(b.dataset.fid);
+    });
+    if (selectedId && placedMap.has(selectedId)) {
+      const meta = FURNITURE_CATALOG.find((x) => x.id === selectedId);
+      selBarEl.classList.add("show");
+      selTitleEl.textContent = `${meta.icon} ${meta.name}（按住傢俱拖移）`;
+    } else {
+      selBarEl.classList.remove("show");
+    }
+  }
+
+  function setSelected(id) {
+    selectedId = id;
+    gridHelper.visible = !!id;
+    updateSelectBox();
+    renderUI();
+  }
+
+  function togglePlaceFurniture(id) {
+    const meta = FURNITURE_CATALOG.find((x) => x.id === id);
+    if (!meta) return;
+    if (placedMap.has(id)) {
+      setSelected(id);
+      store.toast(`已選取「${meta.name}」，再按住傢俱即可拖移`);
+    } else {
+      const group = buildFurnMesh(id);
+      const pos = clampToRoomBounds(id, 0, meta.defaultX, meta.defaultZ, false);
+      group.position.set(pos.x, 0, pos.z);
+      group.traverse((m) => { if (m.isMesh) m.userData.furnId = id; });
+      tentGroup.add(group);
+      placedMap.set(id, { group, rotIdx: 0 });
+      setSelected(id);
+      persistLayout();
+      store.toast(`已擺放「${meta.name}」`);
+    }
+  }
+
+  // 載入已儲存擺設或預設擺設
+  function loadInitialFurniture() {
+    placedMap.forEach((v) => tentGroup.remove(v.group));
+    placedMap.clear();
+    const saved = store.camp.tentLayout;
+    if (saved && saved.placed && Object.keys(saved.placed).length > 0) {
+      themeOverride = typeof saved.themeIdx === "number" ? saved.themeIdx : null;
+      Object.entries(saved.placed).forEach(([id, info]) => {
+        if (!FURNITURE_CATALOG.some((x) => x.id === id)) return;
+        const group = buildFurnMesh(id);
+        const rotIdx = Number(info.rotIdx) || 0;
+        const pos = clampToRoomBounds(id, rotIdx, Number(info.x) || 0, Number(info.z) || 0, false);
+        group.position.set(pos.x, 0, pos.z);
+        group.rotation.y = rotIdx * (Math.PI / 2);
+        group.traverse((m) => { if (m.isMesh) m.userData.furnId = id; });
+        tentGroup.add(group);
+        placedMap.set(id, { group, rotIdx });
+      });
+    } else {
+      ["rug", "bed", "table", "lantern", "plant", "chest"].forEach((id) => {
+        const meta = FURNITURE_CATALOG.find((x) => x.id === id);
+        const group = buildFurnMesh(id);
+        const pos = clampToRoomBounds(id, 0, meta.defaultX, meta.defaultZ, false);
+        group.position.set(pos.x, 0, pos.z);
+        group.traverse((m) => { if (m.isMesh) m.userData.furnId = id; });
+        tentGroup.add(group);
+        placedMap.set(id, { group, rotIdx: 0 });
+      });
+    }
+    renderUI();
+  }
+
+  function resetCamera() {
+    const lv = ROOM_LEVELS[currentLvIdx];
+    const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+    const d = aspect < 1 ? lv.camD : lv.camD * 0.76;
+    controls.target.set(0, lv.targetY, 0);
+    camera.position.set(d * 0.58, lv.targetY + d * 0.58, d * 0.58);
+    controls.minDistance = 8;
+    controls.maxDistance = 30;
+    controls.minPolarAngle = Math.PI * 0.16;
+    controls.maxPolarAngle = Math.PI * 0.44;
+    controls.minAzimuthAngle = Math.PI * 0.06;
+    controls.maxAzimuthAngle = Math.PI * 0.44;
+    controls.enablePan = false;
+    controls.update();
+  }
+
+  function applyTheme(idx) {
+    if (idx === 0) { floorMat.map = TEX.woodFloor; wallMat.map = TEX.wallWood; }
+    else if (idx === 1) { floorMat.map = TEX.woodFloor; wallMat.map = TEX.wallCanvas; }
+    else { floorMat.map = TEX.stoneFloor; wallMat.map = TEX.wallWood; }
+    floorMat.map.repeat.set(ROOM_SIZE / 2.6, ROOM_SIZE / 2.6);
+    wallMat.map.repeat.set(ROOM_SIZE / 2.6, WALL_H / 3.0);
+    floorMat.needsUpdate = true;
+    wallMat.needsUpdate = true;
+  }
+
+  function applyLevel(lvNum) {
+    const idx = Math.max(0, Math.min(ROOM_LEVELS.length - 1, (lvNum || 1) - 1));
+    currentLvIdx = idx;
+    const lv = ROOM_LEVELS[idx];
+    ROOM_SIZE = lv.size; WALL_H = lv.wallH; HALF = ROOM_SIZE / 2;
+
+    floorBase.scale.set(ROOM_SIZE + 0.4, 1, ROOM_SIZE + 0.4);
+    floorBaseMat.color.setHex(lv.floorBaseColor);
+    floorTop.scale.set(ROOM_SIZE, 1, ROOM_SIZE);
+    floorMat.map = TEX[lv.floorTex];
+    floorMat.map.repeat.set(ROOM_SIZE / 2.6, ROOM_SIZE / 2.6);
+    floorMat.needsUpdate = true;
+
+    wallBack.scale.set(ROOM_SIZE + 0.2, WALL_H, 1); wallBack.position.set(0, WALL_H / 2, -HALF - 0.1);
+    wallLeft.scale.set(1, WALL_H, ROOM_SIZE + 0.2); wallLeft.position.set(-HALF - 0.1, WALL_H / 2, 0);
+    wallMat.map = TEX[lv.wallTex];
+    wallMat.map.repeat.set(ROOM_SIZE / 2.6, WALL_H / 3.0);
+    wallMat.needsUpdate = true;
+    if (themeOverride !== null) applyTheme(themeOverride);
+
+    trimMat.color.setHex(lv.trimColor);
+    cornerPillar.scale.set(1, WALL_H + 0.12, 1); cornerPillar.position.set(-HALF - 0.09, WALL_H / 2 + 0.04, -HALF - 0.09);
+    topBeamZ.scale.set(ROOM_SIZE + 0.28, 1, 1); topBeamZ.position.set(0, WALL_H + 0.04, -HALF - 0.1);
+    topBeamX.scale.set(1, 1, ROOM_SIZE + 0.28); topBeamX.position.set(-HALF - 0.1, WALL_H + 0.04, 0);
+
+    baseboardZ.visible = lv.showBaseboard; baseboardX.visible = lv.showBaseboard;
+    baseboardZ.scale.set(ROOM_SIZE, 1, 1); baseboardZ.position.set(0, 0.2, -HALF + 0.02);
+    baseboardX.scale.set(1, 1, ROOM_SIZE); baseboardX.position.set(-HALF + 0.02, 0.2, 0);
+
+    winBackGroup.visible = lv.showBackWin;
+    if (lv.showBackWin) winBackGroup.position.set(-1.0, 2.6, -HALF - 0.09);
+    winLeftGroup.visible = lv.showSideWin;
+    if (lv.showSideWin) winLeftGroup.position.set(-HALF - 0.09, 2.6, 0.8);
+
+    const gridVis = gridHelper.visible;
+    tentGroup.remove(gridHelper);
+    gridHelper = new THREE.GridHelper(ROOM_SIZE, Math.round(ROOM_SIZE), 0x5eead4, 0x94a3b8);
+    gridHelper.position.y = 0.045; gridHelper.material.transparent = true; gridHelper.material.opacity = 0.35; gridHelper.visible = gridVis;
+    tentGroup.add(gridHelper);
+
+    placedMap.forEach((item, id) => {
+      const pos = clampToRoomBounds(id, item.rotIdx, item.group.position.x, item.group.position.z, false);
+      item.group.position.set(pos.x, 0, pos.z);
+    });
+    updateSelectBox();
+
+    if (levelBadgeEl) levelBadgeEl.textContent = `⛺ Lv.${lv.lv} ${lv.name} (${lv.size}×${lv.size})`;
+    if (active) resetCamera();
+  }
+
+  // 點選與按住拖移邏輯
+  const raycaster = new THREE.Raycaster();
+  const ptr = new THREE.Vector2();
+  const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.04);
+  const dragHitPt = new THREE.Vector3();
+  const dragOffset = new THREE.Vector3();
+  let downPt = null;
+  let draggingId = null;
+  let didDragMove = false;
+
+  const updatePtr = (e) => {
+    ptr.x = (e.clientX / window.innerWidth) * 2 - 1;
+    ptr.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(ptr, camera);
+  };
+  const getAllFurnMeshes = () => {
+    const list = [];
+    placedMap.forEach((v) => v.group.traverse((m) => { if (m.isMesh) list.push(m); }));
+    return list;
+  };
+
+  canvas.addEventListener("pointerdown", (e) => {
+    if (!active) return;
+    downPt = { x: e.clientX, y: e.clientY };
+    didDragMove = false;
+    if (selectedId && placedMap.has(selectedId)) {
+      updatePtr(e);
+      const fHits = raycaster.intersectObjects(getAllFurnMeshes(), false);
+      if (fHits.length > 0 && fHits[0].object.userData.furnId === selectedId) {
+        draggingId = selectedId;
+        controls.enabled = false;
+        const item = placedMap.get(draggingId);
+        if (raycaster.ray.intersectPlane(dragPlane, dragHitPt)) {
+          dragOffset.set(item.group.position.x - dragHitPt.x, 0, item.group.position.z - dragHitPt.z);
+        } else {
+          dragOffset.set(0, 0, 0);
+        }
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+        e.stopPropagation();
+      }
+    }
+  }, { capture: true });
+
+  canvas.addEventListener("pointermove", (e) => {
+    if (!active || !draggingId || !placedMap.has(draggingId)) return;
+    updatePtr(e);
+    if (raycaster.ray.intersectPlane(dragPlane, dragHitPt)) {
+      const item = placedMap.get(draggingId);
+      const pos = clampToRoomBounds(draggingId, item.rotIdx, dragHitPt.x + dragOffset.x, dragHitPt.z + dragOffset.z, true);
+      if (item.group.position.x !== pos.x || item.group.position.z !== pos.z) {
+        item.group.position.set(pos.x, 0, pos.z);
+        selectBoxGroup.position.set(pos.x, 0.065, pos.z);
+        didDragMove = true;
+      }
+    }
+  });
+
+  const finishPointer = (e) => {
+    if (!active) return;
+    if (draggingId) {
+      draggingId = null;
+      controls.enabled = true;
+      try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+      if (didDragMove) {
+        persistLayout();
+        store.toast("已移動位置");
+      }
+      downPt = null;
+      return;
+    }
+    if (!downPt || Math.hypot(e.clientX - downPt.x, e.clientY - downPt.y) > 8) {
+      downPt = null;
+      return;
+    }
+    downPt = null;
+    updatePtr(e);
+    const fHits = raycaster.intersectObjects(getAllFurnMeshes(), false);
+    if (fHits.length > 0 && fHits[0].object.userData.furnId) {
+      const hitId = fHits[0].object.userData.furnId;
+      if (hitId !== selectedId) {
+        const meta = FURNITURE_CATALOG.find((x) => x.id === hitId);
+        setSelected(hitId);
+        if (meta) store.toast(`已選取「${meta.name}」，再按住傢俱即可拖移`);
+      }
+    } else if (selectedId) {
+      setSelected(null);
+    }
+  };
+  canvas.addEventListener("pointerup", finishPointer);
+  canvas.addEventListener("pointercancel", () => {
+    if (draggingId) { draggingId = null; controls.enabled = true; }
+    downPt = null;
+  });
+
+  // UI 按鈕綁定
+  let lastRotateAt = 0;
+  const doRotateSelected = (e) => {
+    if (e) { e.stopPropagation(); e.preventDefault(); }
+    const now = Date.now();
+    if (now - lastRotateAt < 180) return;
+    lastRotateAt = now;
+    if (!selectedId || !placedMap.has(selectedId)) return;
+    const item = placedMap.get(selectedId);
+    item.rotIdx = (item.rotIdx + 1) % 4;
+    item.group.rotation.y = item.rotIdx * (Math.PI / 2);
+    const pos = clampToRoomBounds(selectedId, item.rotIdx, item.group.position.x, item.group.position.z, false);
+    item.group.position.set(pos.x, 0, pos.z);
+    updateSelectBox();
+    persistLayout();
+    store.toast(`已旋轉方向（${["朝前", "朝右", "朝後", "朝左"][item.rotIdx]}）`);
+  };
+  if (btnRotateFloat) {
+    btnRotateFloat.addEventListener("pointerdown", (e) => e.stopPropagation());
+    btnRotateFloat.addEventListener("pointerup", doRotateSelected);
+    btnRotateFloat.onclick = doRotateSelected;
+  }
+  const btnStore = document.getElementById("btnTentStore");
+  if (btnStore) btnStore.onclick = () => {
+    if (!selectedId || !placedMap.has(selectedId)) return;
+    const item = placedMap.get(selectedId);
+    tentGroup.remove(item.group);
+    placedMap.delete(selectedId);
+    setSelected(null);
+    persistLayout();
+    store.toast("已收起傢俱");
+  };
+  const btnDone = document.getElementById("btnTentDone");
+  if (btnDone) btnDone.onclick = () => setSelected(null);
+  const btnReset = document.getElementById("btnTentResetCam");
+  if (btnReset) btnReset.onclick = () => resetCamera();
+  const btnTheme = document.getElementById("btnTentTheme");
+  if (btnTheme) btnTheme.onclick = () => {
+    themeOverride = ((themeOverride ?? 0) + 1) % 3;
+    applyTheme(themeOverride);
+    persistLayout();
+    store.toast(["主題：溫馨原木小屋", "主題：經典米白帆布帳篷", "主題：冒險石磚地板"][themeOverride]);
+  };
+  const btnExit = document.getElementById("btnExitTent");
+  if (btnExit) btnExit.onclick = () => { setSelected(null); onExit && onExit(); };
+  const btnChest = document.getElementById("btnTentChest");
+  if (btnChest) btnChest.onclick = () => onOpenChest && onOpenChest();
+
+  loadInitialFurniture();
+  applyLevel(store.getTentLevel());
+
+  const projVec = new THREE.Vector3();
+  let lastRotBtnX = -9999;
+  let lastRotBtnY = -9999;
+  return {
+    tentGroup,
+    applyLevel,
+    resetCamera,
+    setActive(val) {
+      active = val;
+      tentGroup.visible = val;
+      const overlay = document.getElementById("tentDecorOverlay");
+      if (overlay) overlay.classList.toggle("show", val);
+      const topHud = document.querySelector(".top-hud");
+      if (topHud) topHud.style.display = val ? "none" : "";
+      const hint = document.querySelector(".control-hint");
+      if (hint) hint.style.display = val ? "none" : "";
+      if (val) {
+        applyLevel(store.getTentLevel());
+        resetCamera();
+      } else {
+        setSelected(null);
+        if (btnRotateFloat) btnRotateFloat.classList.remove("show");
+      }
+    },
+    update(dt, elapsed) {
+      if (!active) return;
+      animatedProps.forEach((p) => {
+        if (p.type === "spin") p.mesh.rotation.y += dt * 1.4;
+        if (p.type === "flame") p.mesh.scale.set(1, 0.85 + Math.sin(elapsed * 10) * 0.2, 1);
+      });
+      if (btnRotateFloat) {
+        if (selectedId && placedMap.has(selectedId) && !draggingId) {
+          const item = placedMap.get(selectedId);
+          projVec.set(item.group.position.x, 0.06, item.group.position.z).project(camera);
+          const sx = Math.round((projVec.x * 0.5 + 0.5) * window.innerWidth);
+          const sy = Math.round((-projVec.y * 0.5 + 0.5) * window.innerHeight + 42);
+          if (Math.abs(sx - lastRotBtnX) >= 1 || Math.abs(sy - lastRotBtnY) >= 1) {
+            lastRotBtnX = sx;
+            lastRotBtnY = sy;
+            btnRotateFloat.style.left = `${sx}px`;
+            btnRotateFloat.style.top = `${sy}px`;
+          }
+          btnRotateFloat.classList.add("show");
+        } else {
+          btnRotateFloat.classList.remove("show");
+        }
+      }
+    }
+  };
+}
