@@ -3277,6 +3277,9 @@
         ]);
         const app = appMod.getApps().length ? appMod.getApps()[0] : appMod.initializeApp(firebaseConfig);
         authInst = authMod.getAuth(app);
+        try {
+          await authMod.setPersistence(authInst, authMod.browserLocalPersistence);
+        } catch (e) {}
         authApi = authMod;
         db = fsMod.getFirestore(app);
         fsApi = fsMod;

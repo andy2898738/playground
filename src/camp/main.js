@@ -692,16 +692,36 @@ function openMerchantModal() {
       if (!btn) return;
       let delayTimer = null;
       let repTimer = null;
-      const stop = () => { clearTimeout(delayTimer); clearInterval(repTimer); delayTimer = null; repTimer = null; };
+      const stop = () => {
+        clearTimeout(delayTimer);
+        clearInterval(repTimer);
+        delayTimer = null;
+        repTimer = null;
+        if (window._activeShopHoldStop === stop) window._activeShopHoldStop = null;
+      };
       btn.addEventListener("pointerdown", (e) => {
         if (e.pointerType === "mouse" && e.button !== 0) return;
         e.preventDefault();
-        stop();
+        if (window._activeShopHoldStop) window._activeShopHoldStop();
+        window._activeShopHoldStop = stop;
         onStep();
-        delayTimer = setTimeout(() => { repTimer = setInterval(onStep, 70); }, 300);
+        delayTimer = setTimeout(() => {
+          repTimer = setInterval(() => {
+            if (!btn.isConnected) { stop(); return; }
+            onStep();
+          }, 80);
+        }, 420);
       });
       ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => btn.addEventListener(ev, stop));
     };
+    if (!window._shopHoldListenersBound) {
+      window._shopHoldListenersBound = true;
+      const stopAny = () => { if (window._activeShopHoldStop) window._activeShopHoldStop(); };
+      window.addEventListener("pointerup", stopAny, true);
+      window.addEventListener("pointercancel", stopAny, true);
+      window.addEventListener("blur", stopAny);
+      document.addEventListener("visibilitychange", stopAny);
+    }
 
     if (activeMerchantTab === "buy") {
       buyEntries.forEach((e) => {
