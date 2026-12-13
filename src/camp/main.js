@@ -64,6 +64,7 @@ function updateTopHud() {
 }
 
 function closeFeedPrompt() {
+  stopCookTiming();
   const backdrop = $("feedPromptBackdrop");
   const body = $("feedPromptBody");
   if (backdrop) backdrop.classList.remove("active");
@@ -242,16 +243,22 @@ function startCookTiming(recipeId) {
   stopCookTiming();
   const recipe = RECIPES.find((r) => r.id === recipeId);
   if (!recipe || !store.canCook(recipe)) { store.cookRecipe(recipeId, false); return; }
-  const area = $("cookMiniGame");
-  if (!area) { store.cookRecipe(recipeId, false); return; }
+  const backdrop = $("feedPromptBackdrop");
+  const body = $("feedPromptBody");
+  if (!backdrop || !body) { store.cookRecipe(recipeId, false); return; }
 
-  area.innerHTML = `
-    <div class="fire-game-box">
-      <div class="fire-game-title">🔥 抓準火候烹調「${recipe.name}」（綠色區 +25% 完美小費！）</div>
+  $("feedPromptTitle").textContent = `🔥 抓準火候・${recipe.icon} ${recipe.name}`;
+  body.innerHTML = `
+    <div class="fire-game-box" style="margin-bottom:0;">
+      <div class="fire-game-title">瞄準綠色區域起鍋，可得 +25% 完美小費！</div>
       <div class="fire-track"><div class="fire-sweet"></div><div class="fire-cursor" id="fireCursor"></div></div>
-      <button type="button" class="btn-gold full" id="btnHitFire">🔥 就是現在・起鍋！</button>
+      <div style="display:flex;gap:8px;margin-top:4px;">
+        <button type="button" class="btn-secondary btn-sm" id="btnCancelFire">取消</button>
+        <button type="button" class="btn-gold full" id="btnHitFire" style="flex:1;">🔥 就是現在・起鍋！</button>
+      </div>
     </div>
   `;
+  backdrop.classList.add("active");
 
   const start = performance.now();
   const state = { pos: 0, raf: 0 };
@@ -264,9 +271,11 @@ function startCookTiming(recipeId) {
   };
   state.raf = requestAnimationFrame(loop);
 
+  const cancelBtn = $("btnCancelFire");
+  if (cancelBtn) cancelBtn.onclick = closeFeedPrompt;
   $("btnHitFire").onclick = () => {
     const perfect = state.pos >= 0.38 && state.pos <= 0.62;
-    stopCookTiming();
+    closeFeedPrompt();
     store.cookRecipe(recipeId, perfect);
   };
 }
@@ -289,7 +298,6 @@ function openCampfireModal() {
           ? `<div class="lock-banner"><div>🔒 尚未解鎖料理台！解鎖後可製作高價濃湯、烤鴨、煙燻培根、牛排與 580 幣複合料理。</div><button type="button" class="btn-gold" id="btnQuickUnlockKitchen">解鎖料理台（💰 ${UPGRADES.find((u) => u.id === "kitchen")?.price ?? 450} 幣）</button></div>`
           : ""
       }
-      <div id="cookMiniGame"></div>
       <div class="recipe-list">
         ${recipes
           .map((r) => {
