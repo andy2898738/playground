@@ -32,16 +32,15 @@ const SVG_ICONS = {
   </svg>`,
 
   egg_sheep: `<svg viewBox="0 0 48 48" fill="none">
-    <circle cx="16" cy="17" r="7" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6"/>
-    <circle cx="24" cy="14" r="7.5" fill="#ffffff" stroke="#94a3b8" stroke-width="1.6"/>
-    <circle cx="32" cy="17" r="7" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6"/>
-    <circle cx="13" cy="26" r="7" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6"/>
-    <circle cx="35" cy="26" r="7" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6"/>
-    <circle cx="24" cy="33" r="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6"/>
-    <ellipse cx="24" cy="27" rx="10" ry="9" fill="#fde68a" stroke="#92400e" stroke-width="1.6"/>
-    <circle cx="20" cy="25" r="1.8" fill="#1e293b"/>
-    <circle cx="28" cy="25" r="1.8" fill="#1e293b"/>
-    <path d="M22 30 Q24 32 26 30" stroke="#92400e" stroke-width="1.6" stroke-linecap="round"/>
+    <ellipse cx="10.5" cy="24" rx="5.5" ry="3.2" transform="rotate(-28 10.5 24)" fill="#64748b" stroke="#334155" stroke-width="1.8"/>
+    <ellipse cx="37.5" cy="24" rx="5.5" ry="3.2" transform="rotate(28 37.5 24)" fill="#64748b" stroke="#334155" stroke-width="1.8"/>
+    <ellipse cx="24" cy="28" rx="12.5" ry="11.5" fill="#f5e6d3" stroke="#78350f" stroke-width="2"/>
+    <path d="M12 19 Q11 12 17 12 Q20 8 24 10 Q28 8 31 12 Q37 12 36 19 Q33 22 29 19 Q24 22 19 19 Q15 22 12 19 Z" fill="#ffffff" stroke="#64748b" stroke-width="1.8" stroke-linejoin="round"/>
+    <circle cx="19" cy="26.5" r="2" fill="#1e293b"/>
+    <circle cx="29" cy="26.5" r="2" fill="#1e293b"/>
+    <ellipse cx="15.5" cy="30" rx="2.2" ry="1.3" fill="#fb7185" opacity="0.6"/>
+    <ellipse cx="32.5" cy="30" rx="2.2" ry="1.3" fill="#fb7185" opacity="0.6"/>
+    <path d="M24 29 V32.5 M21.5 34 Q24 35.8 26.5 34" stroke="#78350f" stroke-width="1.8" stroke-linecap="round"/>
   </svg>`,
 
   egg_cow: `<svg viewBox="0 0 48 48" fill="none">
