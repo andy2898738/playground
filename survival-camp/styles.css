@@ -837,3 +837,144 @@ button:not(:disabled):active { transform: scale(0.96); }
   color: #ffffff;
   box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
 }
+
+/* === 碼頭商店雙欄直覺卡片 === */
+.shop-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.shop-card {
+  position: relative;
+  background: rgba(30, 41, 59, 0.68);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 15px;
+  padding: 10px 9px 9px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 7px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+}
+.card-top-badges {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-height: 20px;
+}
+.badge-own {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #cbd5e1;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 2px 6px;
+  border-radius: 999px;
+}
+.badge-price {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 800;
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.18);
+  border: 1px solid rgba(251, 191, 36, 0.42);
+  padding: 2px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.card-mid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 3px;
+}
+.card-icon {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.card-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: #f8fafc;
+  line-height: 1.2;
+}
+.card-sub {
+  font-size: 10.5px;
+  color: #94a3b8;
+  line-height: 1.2;
+}
+.card-qty-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  padding: 3px;
+}
+.qty-btn {
+  appearance: none;
+  border: 0;
+  width: 28px;
+  height: 26px;
+  border-radius: 7px;
+  background: rgba(51, 65, 85, 0.85);
+  color: #f8fafc;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.qty-btn:active {
+  transform: scale(0.92);
+  background: rgba(71, 85, 105, 0.95);
+}
+.qty-val {
+  font-size: 13px;
+  font-weight: 800;
+  color: #f8fafc;
+  min-width: 24px;
+  text-align: center;
+}
+.card-actions {
+  display: flex;
+  gap: 5px;
+}
+.btn-act {
+  flex: 1;
+  appearance: none;
+  border: 0;
+  border-radius: 9px;
+  padding: 7px 4px;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn-buy {
+  background: linear-gradient(135deg, #0ea5e9, #0284c7);
+  color: #fff;
+}
+.btn-sell {
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  color: #fff;
+}
+.btn-sell-all {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #1e1b18;
+}
+.btn-act:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+.btn-act:active:not(:disabled) {
+  transform: scale(0.96);
+}
