@@ -155,12 +155,13 @@ function openFarmModal() {
     const seedPickerHtml = Object.values(CROPS)
       .map((c) => {
         const have = store.getTotalItemCount(`seed_${c.id}`);
-        const priceLabel = c.seedPrice === 0 ? "免費無限" : have > 0 ? `庫存 ${have}` : `💰${c.seedPrice}`;
+        const priceLabel = c.seedPrice === 0 ? "免費無限" : have > 0 ? `庫存 ${have}` : `💰${c.seedPrice.toLocaleString()}`;
         const displayGrowSec = hasGreenhouse ? c.growSec * 0.65 : c.growSec;
         return `
           <button type="button" class="seed-pill ${selectedSeedCropId === c.id ? "active" : ""}" data-crop="${c.id}">
-            <span>${renderItemIcon(`seed_${c.id}`, c.icon, "inline")} ${c.name}</span>
-            <small>${formatDuration(displayGrowSec)} · ${priceLabel}</small>
+            <div class="seed-pill-icon">${renderItemIcon(`seed_${c.id}`, c.icon, "plot")}</div>
+            <span class="seed-pill-name">${c.name}</span>
+            <small class="seed-pill-meta">${formatDuration(displayGrowSec)} · ${priceLabel}</small>
           </button>
         `;
       })
