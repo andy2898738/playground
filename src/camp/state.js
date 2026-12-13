@@ -357,6 +357,40 @@ export class CampStore {
     if (this.hasUpgrade("tent_lv2")) return 2;
     return 1;
   }
+  getTentBuffs() {
+    const lv = this.getTentLevel();
+    if (lv === 4) return { level: 4, name: "石砌莊園宅邸", incomePerHour: 200, maxHours: 24, sellBonusPct: 25 };
+    if (lv === 3) return { level: 3, name: "溫馨原木小屋", incomePerHour: 80, maxHours: 12, sellBonusPct: 12 };
+    if (lv === 2) return { level: 2, name: "雙層帆布大帳篷", incomePerHour: 30, maxHours: 12, sellBonusPct: 5 };
+    return { level: 1, name: "冒險帆布帳篷", incomePerHour: 0, maxHours: 0, sellBonusPct: 0 };
+  }
+  getTentAccumulatedIncome(now = Date.now()) {
+    const buff = this.getTentBuffs();
+    if (buff.incomePerHour <= 0) return { coins: 0, hours: 0, maxCoins: 0, ...buff };
+    const last = Number(this.camp.lastTentClaimAt) || now;
+    const hours = Math.min(buff.maxHours, Math.max(0, (now - last) / 3600000));
+    const coins = Math.floor(hours * buff.incomePerHour);
+    return { coins, hours, maxCoins: buff.incomePerHour * buff.maxHours, ...buff };
+  }
+  claimTentIncome() {
+    const info = this.getTentAccumulatedIncome();
+    if (info.incomePerHour <= 0) {
+      this.toast("⛺ 升級至 Lv.2 大帳篷即可開啟固定收益！");
+      return 0;
+    }
+    if (info.coins <= 0) {
+      this.toast(`⏳ 目前累積中，每小時產出 +${info.incomePerHour} 幣！`);
+      return 0;
+    }
+    this.camp.lastTentClaimAt = Date.now();
+    this.mutateCoins(info.coins, `帳篷固定收益（Lv.${info.level}）`);
+    this.toast(`🏠 領取營地固定收益 +${info.coins} 幣！`);
+    return info.coins;
+  }
+  getSellPriceWithBuff(basePrice) {
+    const pct = this.getTentBuffs().sellBonusPct;
+    return Math.round(basePrice * (1 + pct / 100));
+  }
   getTotalChestCount() { return Object.values(this.camp.chest).reduce((a, b) => a + (Number(b) || 0), 0); }
 
   getTotalItemCount(itemId) {
@@ -727,7 +761,7 @@ export class CampStore {
     const have = this.camp.bag[itemId] || 0;
     if (!item || !item.sellPrice || have < qty) return false;
     this.addItem("bag", itemId, -qty);
-    const earned = item.sellPrice * qty;
+    const earned = this.getSellPriceWithBuff(item.sellPrice) * qty;
     this.mutateCoins(earned, `販賣 ${item.name} x${qty}`);
     this.toast(`💰 賣出 ${item.name} x${qty}，獲得 +${earned} 幣！`);
     return true;
@@ -741,7 +775,7 @@ export class CampStore {
       if (!item || !item.sellPrice || qty <= 0) return;
       if (item.category === "crop" || item.category === "meat" || item.category === "dish" || item.category === "byproduct") {
         this.addItem("bag", itemId, -qty);
-        earned += item.sellPrice * qty;
+        earned += this.getSellPriceWithBuff(item.sellPrice) * qty;
         count += qty;
       }
     });
@@ -757,8 +791,11 @@ export class CampStore {
   buyUpgrade(upgradeId) {
     const up = UPGRADES.find((u) => u.id === upgradeId);
     if (!up || this.hasUpgrade(upgradeId)) return false;
-    if (up.requires && !this.hasUpgrade(up.requires)) {
-      this.toast("🔒 請先完成前置升級！");
+    const reqList = up.requires ? (Array.isArray(up.requires) ? up.requires : [up.requires]) : [];
+    const missing = reqList.filter((r) => !this.hasUpgrade(r));
+    if (missing.length > 0) {
+      const names = missing.map((r) => UPGRADES.find((u) => u.id === r)?.name || r).join("、");
+      this.toast(`🔒 需先完成前置升級：${names}`);
       return false;
     }
     if (this.coins < up.price) {
@@ -766,6 +803,9 @@ export class CampStore {
       return false;
     }
     this.camp.upgrades.push(upgradeId);
+    if (upgradeId.startsWith("tent_lv") && !this.camp.lastTentClaimAt) {
+      this.camp.lastTentClaimAt = Date.now();
+    }
     this.mutateCoins(-up.price, `升級：${up.name}`);
     this.toast(`🎉 升級完成：${up.name}！`);
     return true;

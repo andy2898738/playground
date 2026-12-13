@@ -656,7 +656,10 @@ function openMerchantModal() {
             const lastDone = doneCount > 0 ? steps[doneCount - 1] : null;
             const isMulti = totalSteps > 1;
             const target = nextUp || lastDone;
-            const locked = nextUp && nextUp.requires && !store.hasUpgrade(nextUp.requires);
+            const reqList = nextUp && nextUp.requires ? (Array.isArray(nextUp.requires) ? nextUp.requires : [nextUp.requires]) : [];
+            const missingReqs = reqList.filter((r) => !store.hasUpgrade(r));
+            const locked = missingReqs.length > 0;
+            const missingNames = missingReqs.map((r) => UPGRADES.find((u) => u.id === r)?.name || r).join("、");
             const pct = Math.round((doneCount / Math.max(1, totalSteps)) * 100);
             return `
               <div class="item-row">
@@ -665,11 +668,12 @@ function openMerchantModal() {
                   ${isMulti ? `<span class="tag-boost">Lv.${doneCount}/${totalSteps}</span>` : ""}
                   ${isMulti && nextUp ? `<div class="recipe-desc">下一階：<b>${nextUp.name}</b></div>` : ""}
                   ${isMulti && !nextUp && lastDone ? `<div class="recipe-desc">已達成最高階：<b>${lastDone.name}</b></div>` : ""}
+                  ${locked ? `<div class="recipe-desc" style="color:#fca5a5;">🔒 需前置：${missingNames}</div>` : ""}
                   <small>${target ? target.desc : ""}</small>
                   ${isMulti ? `<div class="mini-bar" style="margin-top:5px;"><span style="width:${pct}%"></span></div>` : ""}
                 </div>
                 <button type="button" class="${!nextUp ? "btn-secondary" : "btn-gold"} btn-sm" ${nextUp ? `data-up="${nextUp.id}"` : ""} ${!nextUp || locked ? "disabled" : ""}>
-                  ${!nextUp ? (isMulti ? "✅ 已滿級" : "✅ 已完成") : locked ? "🔒 需前置" : `💰 ${nextUp.price}`}
+                  ${!nextUp ? (isMulti ? "✅ 已滿級" : "✅ 已完成") : locked ? "🔒 未解鎖" : `💰 ${nextUp.price}`}
                 </button>
               </div>
             `;
@@ -779,8 +783,22 @@ function openChestModal() {
     const body = $("modalBody");
     const bagList = Object.entries(store.camp.bag).filter(([id, q]) => q > 0 && ITEMS[id]);
     const chestList = Object.entries(store.camp.chest).filter(([id, q]) => q > 0 && ITEMS[id]);
+    const inc = store.getTentAccumulatedIncome();
 
     body.innerHTML = `
+      <div class="item-row" style="margin-bottom:10px;background:rgba(245,158,11,0.12);border-color:rgba(251,191,36,0.35);">
+        <div style="flex:1;min-width:0;">
+          <b>⛺ Lv.${inc.level} ${inc.name}</b>
+          <small style="display:block;">
+            ${inc.incomePerHour > 0
+              ? `固定收益：<b>+${inc.incomePerHour} 幣/時</b>（上限 ${inc.maxCoins} 幣）｜全產物售價 <b>+${inc.sellBonusPct}%</b>`
+              : `目前為基礎帳篷；前往碼頭商店升級至 Lv.2 即可開啟固定收益與售價加成！`}
+          </small>
+        </div>
+        ${inc.incomePerHour > 0
+          ? `<button type="button" id="btnClaimTentIncome" class="btn-gold btn-sm" ${inc.coins <= 0 ? "disabled" : ""}>💰 領取 ${inc.coins} 幣</button>`
+          : ""}
+      </div>
       <div class="two-col">
         <div>
           <div class="section-head">🎒 隨身背包（點擊存入）</div>
@@ -804,6 +822,8 @@ function openChestModal() {
         </div>
       </div>
     `;
+    const claimBtn = $("btnClaimTentIncome");
+    if (claimBtn) claimBtn.onclick = () => store.claimTentIncome();
     body.querySelectorAll("[data-put]").forEach((b) => { b.onclick = () => store.moveToChest(b.dataset.put, 1); });
     body.querySelectorAll("[data-take]").forEach((b) => { b.onclick = () => store.takeFromChest(b.dataset.take, 1); });
   });

@@ -119,9 +119,9 @@ export const UPGRADES = [
   { id: "chest_60", name: "擴建大型儲物箱（40 → 60 格）", icon: "📦", price: 800, requires: "chest_40", desc: "加裝雙層實木儲物櫃，容量提升至 60 格。" },
   { id: "chest_80", name: "升級豪華儲物庫（60 → 80 格）", icon: "🗄️", price: 1500, requires: "chest_60", desc: "打造分類保鮮儲物庫，輕鬆存放 80 件物資。" },
   { id: "chest_100", name: "晉級終極魔晶倉庫（80 → 100 格）", icon: "💎📦", price: 2500, requires: "chest_80", desc: "注入魔晶保鮮技術的頂級倉庫，最大容量擴充至 100 格！" },
-  { id: "tent_lv2", name: "升級雙層帆布大帳篷（Lv.1 → Lv.2）", icon: "⛺", price: 600, desc: "擴寬營地帳篷並加裝木棧板與橄欖綠防水外帳天幕，室內空間升級至 7×7！" },
-  { id: "tent_lv3", name: "改建溫馨原木小屋（Lv.2 → Lv.3）", icon: "🪵", price: 1800, requires: "tent_lv2", desc: "將帳篷改建為水平原木牆與石砌煙囪的溫暖木屋，室內空間升級至 8×8！" },
-  { id: "tent_lv4", name: "晉級石砌莊園宅邸（Lv.3 → Lv.4）", icon: "🏰", price: 4200, requires: "tent_lv3", desc: "擴建雙層石木莊園宅邸，解鎖石磚地板、雙星空窗與寬敞 9.5×9.5 裝潢空間！" }
+  { id: "tent_lv2", name: "升級雙層帆布大帳篷（Lv.1 → Lv.2）", icon: "⛺", price: 2500, requires: ["farm_9", "pen_6"], desc: "條件：第一農田 9 格 + 第一牧場 6 隻。升級後享【每小時固定收益 +30 幣】與【全產物售價 +5%】！" },
+  { id: "tent_lv3", name: "改建溫馨原木小屋（Lv.2 → Lv.3）", icon: "🪵", price: 6500, requires: ["tent_lv2", "farm2_unlock", "pen2_unlock"], desc: "條件：Lv.2 大帳篷 + 第二農田 + 第二牧場。改建後享【每小時固定收益 +80 幣】與【全產物售價 +12%】！" },
+  { id: "tent_lv4", name: "晉級石砌莊園宅邸（Lv.3 → Lv.4）", icon: "🏰", price: 15000, requires: ["tent_lv3", "farm_greenhouse", "pen_nursery"], desc: "條件：Lv.3 小屋 + 第一溫室 + 第一恆溫牧場。晉級後享【每小時固定收益 +200 幣】與【全產物售價 +25%】！" }
 ];
 
 export const UPGRADE_GROUPS = [
