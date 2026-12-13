@@ -16,7 +16,9 @@ const $ = (id) => document.getElementById(id);
 const store = new CampStore();
 let world = null;
 let activeModal = null;
-let activeMerchantTab = "sell";
+let activeMerchantTab = "buy";
+let selectedShopItemId = null;
+let shopQty = 1;
 let activeCookStation = "campfire";
 let cookTimingState = null;
 
@@ -521,69 +523,124 @@ function openFeedPrompt(uid) {
 // 5. 碼頭商店
 // ==========================================
 function openMerchantModal() {
+  selectedShopItemId = null;
+  shopQty = 1;
   openModal("merchant", () => `⚓ 碼頭商店 · 💰 ${store.coins}`, () => {
     const body = $("modalBody");
     let contentHtml = "";
 
-    if (activeMerchantTab === "sell") {
-      const sellables = Object.entries(store.camp.bag)
-        .filter(([id, qty]) => qty > 0 && ITEMS[id] && ITEMS[id].sellPrice > 0)
-        .map(([id, qty]) => ({ item: ITEMS[id], qty }));
-      const totalVal = sellables.reduce((s, x) => s + x.item.sellPrice * x.qty, 0);
+    const buyEntries = [
+      ...Object.values(ANIMALS).map((a) => ({
+        id: `egg_${a.id}`,
+        icon: a.icon,
+        name: a.eggName,
+        price: a.eggPrice,
+        desc: `孵 ${formatDuration(a.hatchSec * (store.hasNursery() ? 0.65 : 1))} · 產 ${a.meatName}`
+      })),
+      ...Object.values(CROPS).map((c) => ({
+        id: `seed_${c.id}`,
+        icon: c.icon,
+        name: c.seedName,
+        price: c.seedPrice,
+        desc: `成長 ${formatDuration(c.growSec)} · 售價 💰${c.sellPrice}`
+      }))
+    ];
 
-      contentHtml = `
-        <div class="action-bar">
-          <button type="button" class="btn-gold full" id="btnSellAll" ${totalVal > 0 ? "" : "disabled"}>💰 一鍵賣出全部作物／肉品／料理（共 +${totalVal} 幣）</button>
-        </div>
-        <div class="card-list">
-          ${
-            sellables.length === 0
-              ? `<div class="muted">背包目前沒有可販賣的成品，先去種菜、養動物或營火料理吧！</div>`
-              : sellables
-                  .map(
-                    ({ item, qty }) => `
-                  <div class="item-row">
-                    <div><b>${item.icon} ${item.name}</b> <small>x${qty} · 單價 💰${item.sellPrice}</small></div>
-                    <div class="row-actions">
-                      <button type="button" class="btn-secondary btn-sm" data-sell1="${item.id}">賣 1</button>
-                      <button type="button" class="btn-gold btn-sm" data-sellall="${item.id}">全賣 (+${item.sellPrice * qty})</button>
-                    </div>
-                  </div>
-                `
-                  )
-                  .join("")
-          }
+    const sellEntries = Object.entries(store.camp.bag)
+      .filter(([id, qty]) => qty > 0 && ITEMS[id] && ITEMS[id].sellPrice > 0)
+      .map(([id, qty]) => ({
+        id,
+        icon: ITEMS[id].icon,
+        name: ITEMS[id].name,
+        price: ITEMS[id].sellPrice,
+        maxQty: qty,
+        desc: `背包持有 ${qty} 個`
+      }));
+
+    const renderFloatingBar = (entry, mode) => {
+      if (!entry) {
+        return `<div class="rpg-float-bar empty">👆 點擊上方任一格物品，查看單價並選擇數量${mode === "buy" ? "購買" : "販售"}</div>`;
+      }
+      const maxQ = mode === "sell" ? entry.maxQty : 99;
+      if (shopQty > maxQ) shopQty = maxQ;
+      if (shopQty < 1) shopQty = 1;
+      const total = entry.price * shopQty;
+      const unitText = entry.price === 0 ? "免費" : `💰${entry.price}`;
+      const canAct = mode === "sell" ? entry.maxQty >= shopQty : store.coins >= total;
+      return `
+        <div class="rpg-float-bar">
+          <div class="rpg-float-top">
+            <div class="rpg-float-info">
+              <span class="rpg-float-icon">${entry.icon}</span>
+              <div>
+                <div class="rpg-float-name">${entry.name} <span class="rpg-unit-tag">單價 ${unitText}</span></div>
+                <div class="rpg-float-desc">${entry.desc}</div>
+              </div>
+            </div>
+            <button type="button" class="rpg-float-close" id="btnShopDeselect" aria-label="取消選取">✕</button>
+          </div>
+          <div class="rpg-float-actions">
+            <div class="rpg-qty-ctrl">
+              <button type="button" class="rpg-qty-btn" id="btnShopMinus" data-hold="1" aria-label="減少數量">－</button>
+              <span class="rpg-qty-val" id="shopQtyVal">${shopQty}</span>
+              <button type="button" class="rpg-qty-btn" id="btnShopPlus" data-hold="1" aria-label="增加數量">＋</button>
+            </div>
+            <button type="button" class="${mode === "buy" ? "btn-primary" : "btn-gold"} rpg-act-btn" id="btnShopAction" ${canAct ? "" : "disabled"}>
+              ${mode === "buy" ? `購買 (${total === 0 ? "免費" : `💰${total}`})` : `販售 (+💰${total})`}
+            </button>
+          </div>
         </div>
       `;
-    } else if (activeMerchantTab === "eggs") {
-      const ranchFactor = store.hasNursery() ? 0.65 : 1;
+    };
+
+    if (activeMerchantTab === "buy") {
+      const selected = buyEntries.find((e) => e.id === selectedShopItemId) || null;
       contentHtml = `
-        <div class="section-head">🥚 購買動物蛋</div>
-        <div class="card-list">
-          ${Object.values(ANIMALS)
+        <div class="rpg-shop-grid">
+          ${buyEntries
             .map(
-              (a) => `
-            <div class="item-row">
-              <div><b>${a.icon} ${a.eggName}</b> <span class="price-tag">💰${a.eggPrice}</span><small>孵 ${formatDuration(a.hatchSec * ranchFactor)} ＋ 養 ${formatDuration(a.growSec * ranchFactor)} → ${a.meatName}(${a.meatSellPrice}幣)</small></div>
-              <button type="button" class="btn-primary btn-sm" data-buy="egg_${a.id}">購買</button>
-            </div>
+              (e) => `
+            <button type="button" class="rpg-slot ${selectedShopItemId === e.id ? "selected" : ""}" data-slot="${e.id}">
+              <span class="rpg-slot-icon">${e.icon}</span>
+              <span class="rpg-slot-name">${e.name}</span>
+            </button>
           `
             )
             .join("")}
         </div>
-        <div class="section-head">🌱 購買作物種子</div>
-        <div class="card-list">
-          ${Object.values(CROPS)
-            .map(
-              (c) => `
-            <div class="item-row">
-              <div><b>${c.icon} ${c.seedName}</b> <span class="price-tag">${c.seedPrice === 0 ? "免費" : `💰${c.seedPrice}`}</span><small>成長 ${formatDuration(c.growSec)} · 生菜 ${c.sellPrice} 幣</small></div>
-              <button type="button" class="btn-secondary btn-sm" data-buy="seed_${c.id}">領取/購買</button>
-            </div>
-          `
-            )
-            .join("")}
+        ${renderFloatingBar(selected, "buy")}
+      `;
+    } else if (activeMerchantTab === "sell") {
+      const totalVal = sellEntries.reduce((s, x) => s + x.price * x.maxQty, 0);
+      const selected = sellEntries.find((e) => e.id === selectedShopItemId) || null;
+      if (selectedShopItemId && !selected) {
+        selectedShopItemId = null;
+        shopQty = 1;
+      }
+      contentHtml = `
+        <div class="action-bar">
+          <button type="button" class="btn-gold full" id="btnSellAll" ${totalVal > 0 ? "" : "disabled"}>💰 一鍵賣出全部（共 +${totalVal} 幣）</button>
         </div>
+        ${
+          sellEntries.length === 0
+            ? `<div class="muted" style="padding:18px 8px;text-align:center;">背包目前沒有可販售的成品，先去種菜、養動物或營火料理吧！</div>`
+            : `
+              <div class="rpg-shop-grid">
+                ${sellEntries
+                  .map(
+                    (e) => `
+                  <button type="button" class="rpg-slot ${selectedShopItemId === e.id ? "selected" : ""}" data-slot="${e.id}">
+                    <span class="rpg-slot-qty">x${e.maxQty}</span>
+                    <span class="rpg-slot-icon">${e.icon}</span>
+                    <span class="rpg-slot-name">${e.name}</span>
+                  </button>
+                `
+                  )
+                  .join("")}
+              </div>
+              ${renderFloatingBar(selected, "sell")}
+            `
+        }
       `;
     } else {
       contentHtml = `
@@ -620,19 +677,93 @@ function openMerchantModal() {
 
     body.innerHTML = `
       <div class="subtabs">
-        <button type="button" class="subtab ${activeMerchantTab === "sell" ? "active" : ""}" data-mtab="sell">💰 賣出變現</button>
-        <button type="button" class="subtab ${activeMerchantTab === "eggs" ? "active" : ""}" data-mtab="eggs">🥚 蛋與種子</button>
-        <button type="button" class="subtab ${activeMerchantTab === "upgrades" ? "active" : ""}" data-mtab="upgrades">🔨 營地升級</button>
+        <button type="button" class="subtab ${activeMerchantTab === "buy" ? "active" : ""}" data-mtab="buy">購買</button>
+        <button type="button" class="subtab ${activeMerchantTab === "sell" ? "active" : ""}" data-mtab="sell">販售</button>
+        <button type="button" class="subtab ${activeMerchantTab === "upgrades" ? "active" : ""}" data-mtab="upgrades">升級</button>
       </div>
       ${contentHtml}
     `;
 
-    body.querySelectorAll("[data-mtab]").forEach((b) => { b.onclick = () => { activeMerchantTab = b.dataset.mtab; refreshActiveModal(); }; });
+    body.querySelectorAll("[data-mtab]").forEach((b) => {
+      b.onclick = () => {
+        activeMerchantTab = b.dataset.mtab;
+        selectedShopItemId = null;
+        shopQty = 1;
+        refreshActiveModal();
+      };
+    });
+    body.querySelectorAll("[data-slot]").forEach((b) => {
+      b.onclick = () => {
+        selectedShopItemId = b.dataset.slot;
+        shopQty = 1;
+        refreshActiveModal();
+      };
+    });
+
+    const activeList = activeMerchantTab === "buy" ? buyEntries : sellEntries;
+    const selected = activeList.find((e) => e.id === selectedShopItemId) || null;
+    if (selected) {
+      const maxQ = activeMerchantTab === "sell" ? selected.maxQty : 99;
+      const updateQtyUI = () => {
+        const qEl = $("shopQtyVal");
+        const actBtn = $("btnShopAction");
+        if (qEl) qEl.textContent = String(shopQty);
+        if (actBtn) {
+          const total = selected.price * shopQty;
+          actBtn.textContent = activeMerchantTab === "buy"
+            ? `購買 (${total === 0 ? "免費" : `💰${total}`})`
+            : `販售 (+💰${total})`;
+          actBtn.disabled = activeMerchantTab === "sell" ? selected.maxQty < shopQty : store.coins < total;
+        }
+      };
+      const bindHold = (btn, delta) => {
+        if (!btn) return;
+        let delayTimer = null;
+        let repTimer = null;
+        const step = () => {
+          const next = Math.max(1, Math.min(maxQ, shopQty + delta));
+          if (next !== shopQty) {
+            shopQty = next;
+            updateQtyUI();
+          }
+        };
+        const stop = () => {
+          clearTimeout(delayTimer);
+          clearInterval(repTimer);
+          delayTimer = null;
+          repTimer = null;
+        };
+        btn.addEventListener("pointerdown", (e) => {
+          if (e.pointerType === "mouse" && e.button !== 0) return;
+          e.preventDefault();
+          stop();
+          step();
+          delayTimer = setTimeout(() => {
+            repTimer = setInterval(step, 70);
+          }, 300);
+        });
+        ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => btn.addEventListener(ev, stop));
+      };
+      bindHold($("btnShopMinus"), -1);
+      bindHold($("btnShopPlus"), 1);
+
+      const desel = $("btnShopDeselect");
+      if (desel) desel.onclick = () => { selectedShopItemId = null; shopQty = 1; refreshActiveModal(); };
+
+      const actBtn = $("btnShopAction");
+      if (actBtn) {
+        actBtn.onclick = () => {
+          if (activeMerchantTab === "buy") {
+            store.buyItem(selected.id, shopQty);
+          } else {
+            store.sellItem(selected.id, shopQty);
+          }
+        };
+      }
+    }
+
     const sellAllBtn = $("btnSellAll");
     if (sellAllBtn) sellAllBtn.onclick = () => store.sellAllProduce();
-    body.querySelectorAll("[data-sell1]").forEach((b) => { b.onclick = () => store.sellItem(b.dataset.sell1, 1); });
-    body.querySelectorAll("[data-sellall]").forEach((b) => { b.onclick = () => store.sellItem(b.dataset.sellall, store.camp.bag[b.dataset.sellall] || 0); });
-    body.querySelectorAll("[data-buy]").forEach((b) => { b.onclick = () => store.buyItem(b.dataset.buy, 1); });
     body.querySelectorAll("[data-up]").forEach((b) => { b.onclick = () => store.buyUpgrade(b.dataset.up); });
   });
 }
@@ -792,7 +923,7 @@ window.addEventListener("DOMContentLoaded", () => {
     container.addEventListener("pointerdown", (e) => {
       if (e.pointerType === "mouse" && e.button !== 0) return;
       const btn = e.target && e.target.closest ? e.target.closest("button:not(:disabled)") : null;
-      if (!btn || !container.contains(btn)) {
+      if (!btn || btn.dataset.hold || !container.contains(btn)) {
         fastTap = null;
         return;
       }
