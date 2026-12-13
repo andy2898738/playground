@@ -3293,6 +3293,8 @@
           if (user && accId) {
             isAuthenticated = true;
             playerId = accId;
+            loadLocalFallback();
+            pushSessionSnapshotToEmbeddedFrame();
             subscribePlayer();
             subscribeSocialInbox();
           } else {
@@ -3300,6 +3302,7 @@
             playerId = guestId;
             stopSocialListeners();
             loadLocalFallback();
+            pushSessionSnapshotToEmbeddedFrame();
             runInitialBootRouteOnce();
           }
         });
@@ -3313,19 +3316,26 @@
       }
     }
 
+    function buildSessionSnapshotPayload() {
+      const safePlayerData = (isAuthenticated && playerId && playerData && (!playerData.nickname || playerData.nickname === "訪客玩家"))
+        ? { ...playerData, nickname: playerId }
+        : playerData;
+      return {
+        type: "TOWER_SESSION_SNAPSHOT",
+        isAuthenticated,
+        playerId,
+        guestId,
+        isOfflineMode,
+        skyMode: document.body.classList.contains("day-mode") ? "day" : "night",
+        playerData: safePlayerData
+      };
+    }
+
     function pushSessionSnapshotToEmbeddedFrame() {
       try {
         const frame = document.getElementById("gameShellFrame");
         if (isEmbeddedGameOpen && frame && frame.contentWindow) {
-          frame.contentWindow.postMessage({
-            type: "TOWER_SESSION_SNAPSHOT",
-            isAuthenticated,
-            playerId,
-            guestId,
-            isOfflineMode,
-            skyMode: document.body.classList.contains("day-mode") ? "day" : "night",
-            playerData
-          }, "*");
+          frame.contentWindow.postMessage(buildSessionSnapshotPayload(), "*");
         }
       } catch (e) {}
     }
@@ -3570,15 +3580,7 @@
           frameLoaded = true;
           try {
             if (isEmbeddedGameOpen && frame.contentWindow) {
-              frame.contentWindow.postMessage({
-                type: "TOWER_SESSION_SNAPSHOT",
-                isAuthenticated,
-                playerId,
-                guestId,
-                isOfflineMode,
-                skyMode: document.body.classList.contains("day-mode") ? "day" : "night",
-                playerData
-              }, "*");
+              frame.contentWindow.postMessage(buildSessionSnapshotPayload(), "*");
             }
           } catch (e) {}
           finishBootLoader();
@@ -4783,15 +4785,7 @@
       } else if (data.type === "TOWER_REQUEST_SESSION") {
         try {
           if (ev.source && typeof ev.source.postMessage === "function") {
-            ev.source.postMessage({
-              type: "TOWER_SESSION_SNAPSHOT",
-              isAuthenticated,
-              playerId,
-              guestId,
-              isOfflineMode,
-              skyMode: document.body.classList.contains("day-mode") ? "day" : "night",
-              playerData
-            }, "*");
+            ev.source.postMessage(buildSessionSnapshotPayload(), "*");
           }
         } catch (e) {}
       } else if (data.type === "TOWER_CHILD_PROFILE_SYNC") {
