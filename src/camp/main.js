@@ -1088,61 +1088,120 @@ function openMerchantModal() {
 }
 
 // ==========================================
-// 6. 儲物箱 & 背包
+// 6. 帳篷資訊 & 儲藏室（九宮格）& 背包
 // ==========================================
-function openChestModal() {
-  openModal("chest", () => `📦 帳篷儲物箱（${store.getTotalChestCount()} / ${store.getChestCapacity()}）`, () => {
+function openTentInfoModal() {
+  openModal("tentInfo", "⛺ 帳篷資訊", () => {
     const body = $("modalBody");
-    const bagList = Object.entries(store.camp.bag).filter(([id, q]) => q > 0 && ITEMS[id]);
-    const chestList = Object.entries(store.camp.chest).filter(([id, q]) => q > 0 && ITEMS[id]);
     const inc = store.getTentAccumulatedIncome();
-
+    const canClaim = inc.incomePerHour > 0 && inc.coins > 0;
     body.innerHTML = `
-      <div class="item-row" style="margin-bottom:10px;background:rgba(245,158,11,0.12);border-color:rgba(251,191,36,0.35);">
+      <div class="item-row" style="margin-bottom:14px;background:rgba(245,158,11,0.12);border-color:rgba(251,191,36,0.35);">
         <div style="flex:1;min-width:0;">
-          <b>⛺ Lv.${inc.level} ${inc.name}</b>
-          <small style="display:block;">
+          <b style="font-size:15px;">⛺ Lv.${inc.level} ${inc.name}</b>
+          <small style="display:block;margin-top:4px;line-height:1.5;">
             ${inc.incomePerHour > 0
-              ? `固定收益：<b>+${inc.incomePerHour} 幣/時</b>（上限 ${inc.maxCoins} 幣）｜全產物售價 <b>+${inc.sellBonusPct}%</b>`
+              ? `固定收益：<b>+${inc.incomePerHour} 幣/時</b>（上限 ${inc.maxCoins} 幣）<br>全產物售價加成：<b>+${inc.sellBonusPct}%</b>｜目前可領：<b>💰 ${fmtCoins(inc.coins)} 幣</b>`
               : `目前為基礎帳篷；前往碼頭商店升級至 Lv.2 即可開啟固定收益與售價加成！`}
           </small>
         </div>
-        <div style="display:flex;flex-direction:column;gap:5px;align-items:flex-end;flex-shrink:0;">
-          <button type="button" id="btnEnterTentDecor" class="btn-primary btn-sm">🛋️ 進入室內裝潢</button>
-          ${inc.incomePerHour > 0
-            ? `<button type="button" id="btnClaimTentIncome" class="btn-gold btn-sm" ${inc.coins <= 0 ? "disabled" : ""}>💰 領取 ${inc.coins} 幣</button>`
-            : ""}
-        </div>
       </div>
-      <div class="two-col">
-        <div>
-          <div class="section-head">🎒 隨身背包（點擊存入）</div>
-          <div class="card-list">
-            ${
-              bagList.length === 0
-                ? `<div class="muted">背包空空的</div>`
-                : bagList.map(([id, qty]) => `<div class="item-row"><span>${renderItemIcon(id, ITEMS[id].icon, "sm")} ${ITEMS[id].name} x${qty}</span><button type="button" class="btn-secondary btn-sm" data-put="${id}">存入 →</button></div>`).join("")
-            }
-          </div>
-        </div>
-        <div>
-          <div class="section-head">📦 儲物箱（點擊取出）</div>
-          <div class="card-list">
-            ${
-              chestList.length === 0
-                ? `<div class="muted">儲物箱目前沒有物品</div>`
-                : chestList.map(([id, qty]) => `<div class="item-row"><span>${renderItemIcon(id, ITEMS[id].icon, "sm")} ${ITEMS[id].name} x${qty}</span><button type="button" class="btn-primary btn-sm" data-take="${id}">← 取出</button></div>`).join("")
-            }
-          </div>
-        </div>
+      <div class="action-bar" style="gap:10px;">
+        <button type="button" id="btnEnterTentDecor" class="btn-primary" style="flex:1;">🚪 進入室內</button>
+        <button type="button" id="btnClaimTentIncome" class="btn-gold" style="flex:1;" ${canClaim ? "" : "disabled"}>💰 領取金幣${inc.coins > 0 ? ` (${fmtCoins(inc.coins)})` : ""}</button>
       </div>
     `;
     const enterBtn = $("btnEnterTentDecor");
     if (enterBtn) enterBtn.onclick = () => { closeModal(); world && world.setMode("tent"); };
     const claimBtn = $("btnClaimTentIncome");
     if (claimBtn) claimBtn.onclick = () => store.claimTentIncome();
-    body.querySelectorAll("[data-put]").forEach((b) => { b.onclick = () => store.moveToChest(b.dataset.put, 1); });
-    body.querySelectorAll("[data-take]").forEach((b) => { b.onclick = () => store.takeFromChest(b.dataset.take, 1); });
+  });
+}
+
+function openStorageModal(mode = "tent") {
+  const isTent = mode === "tent";
+  openModal("storage", isTent ? "📦 帳篷儲藏室" : "📦 營地儲藏室", () => {
+    const body = $("modalBody");
+    const bag = store.camp.bag || {};
+
+    if (isTent) {
+      const builtIn = world ? world.getTentFurnitureStatus() : [];
+      const bagFurns = Object.entries(bag)
+        .filter(([id, qty]) => qty > 0 && (ITEMS[id]?.category === "craft_furn" || ITEMS[id]?.category === "shop_furn"))
+        .map(([id, qty]) => ({ id, qty, item: ITEMS[id] }));
+
+      const builtInHtml = builtIn.map((f) => `
+        <button type="button" class="storage-cell ${f.placed ? "is-placed" : ""}" data-st-builtin="${f.id}">
+          <div class="storage-cell-icon">${f.icon}</div>
+          <div class="storage-cell-name">${f.name}</div>
+          <span class="storage-cell-badge">${f.placed ? "✅ 已擺放" : "點擊擺放"}</span>
+        </button>
+      `).join("");
+
+      const customHtml = bagFurns.map(({ id, qty, item }) => `
+        <button type="button" class="storage-cell" data-st-tentcustom="${id}">
+          <div class="storage-cell-icon">${renderItemIcon(id, item.icon, "md")}</div>
+          <div class="storage-cell-name">${item.name}</div>
+          <span class="storage-cell-badge">持有 ×${qty}</span>
+        </button>
+      `).join("");
+
+      body.innerHTML = `
+        <div class="panel-tip">點擊傢俱即可擺放進帳篷或選取調整位置（於「木工坊」或「碼頭商店」可獲得更多傢俱）。</div>
+        <div class="storage-grid">${builtInHtml}${customHtml}</div>
+      `;
+
+      body.querySelectorAll("[data-st-builtin]").forEach((btn) => {
+        btn.onclick = () => {
+          closeModal();
+          world && world.placeTentFurniture(btn.dataset.stBuiltin, false);
+        };
+      });
+      body.querySelectorAll("[data-st-tentcustom]").forEach((btn) => {
+        btn.onclick = () => {
+          closeModal();
+          world && world.placeTentFurniture(btn.dataset.stTentcustom, true);
+        };
+      });
+      return;
+    }
+
+    // 營地建造模式儲藏室：放置傢俱 & 裝飾樹
+    const islandItems = Object.entries(bag)
+      .filter(([id, qty]) => qty > 0 && (ITEMS[id]?.category === "decor_tree" || ITEMS[id]?.category === "craft_furn" || ITEMS[id]?.category === "shop_furn"))
+      .map(([id, qty]) => ({ id, qty, item: ITEMS[id] }));
+
+    if (islandItems.length === 0) {
+      body.innerHTML = `
+        <div class="panel-tip">儲藏室目前沒有可擺放的傢俱或裝飾樹！</div>
+        <div class="muted" style="text-align:center;padding:12px 6px;">可前往「🔨 製作家具」、「⚓ 碼頭商店」或「🌲 島嶼林場（移植樹木）」獲得擺設。</div>
+        <div class="action-bar" style="margin-top:8px;">
+          <button type="button" class="btn-primary full" id="btnStorageOpenCraft">🔨 前往製作家具</button>
+        </div>
+      `;
+      const goBtn = $("btnStorageOpenCraft");
+      if (goBtn) goBtn.onclick = () => openCraftModal();
+      return;
+    }
+
+    body.innerHTML = `
+      <div class="panel-tip">點擊下方傢俱或裝飾樹，即可直接擺放到營地島上並拖移／旋轉！</div>
+      <div class="storage-grid">
+        ${islandItems.map(({ id, qty, item }) => `
+          <button type="button" class="storage-cell" data-st-island="${id}">
+            <div class="storage-cell-icon">${renderItemIcon(id, item.icon, "md")}</div>
+            <div class="storage-cell-name">${item.name}</div>
+            <span class="storage-cell-badge">持有 ×${qty}</span>
+          </button>
+        `).join("")}
+      </div>
+    `;
+    body.querySelectorAll("[data-st-island]").forEach((btn) => {
+      btn.onclick = () => {
+        closeModal();
+        world && world.placeDecorItemFromCatalog(btn.dataset.stIsland);
+      };
+    });
   });
 }
 
@@ -1211,7 +1270,7 @@ function openAirshipModal() {
 // 7. 區域互動與啟動
 // ==========================================
 function handleZoneInteract(zoneId) {
-  if (zoneId === "tent") openChestModal();
+  if (zoneId === "tent") openTentInfoModal();
   else if (zoneId === "farm") openFarmModal();
   else if (zoneId === "forest") openForestModal();
   else if (zoneId === "campfire") openCampfireModal();
@@ -1223,7 +1282,7 @@ function handleZoneInteract(zoneId) {
 window.addEventListener("DOMContentLoaded", () => {
   world = new CampWorld($("campCanvas"), $("worldLabels"), store, {
     onZoneInteract: handleZoneInteract,
-    onTentObjectClick: (obj) => { if (obj === "chest") openChestModal(); },
+    onTentObjectClick: (obj) => { if (obj === "chest") openStorageModal("tent"); },
     onBuildSelect: (sel) => {
       const selBar = $("campBuildSelBar");
       const selTitle = $("campBuildSelTitle");
@@ -1255,38 +1314,6 @@ window.addEventListener("DOMContentLoaded", () => {
     });
   }, 500);
 
-  const renderBuildCatalog = () => {
-    const cat = $("campBuildCatalog");
-    if (!cat) return;
-    const bag = store.camp.bag || {};
-    const decors = Object.entries(bag)
-      .filter(([id, qty]) => qty > 0 && (ITEMS[id]?.category === "decor_tree" || ITEMS[id]?.category === "craft_furn" || ITEMS[id]?.category === "shop_furn"))
-      .map(([id, qty]) => ({ id, qty, item: ITEMS[id] }));
-    const craftBtnHtml = `
-      <button type="button" class="tent-furn-chip" id="btnBuildOpenCraft">
-        <span>🔨</span><small>製作家具</small>
-      </button>
-    `;
-    const itemsHtml = decors.length === 0
-      ? `<span class="tent-furn-empty">🌲 林場移植裝飾樹或製作家具即可擺放</span>`
-      : decors
-          .map(({ id, qty, item }) => `
-            <button type="button" class="tent-furn-chip" data-place-decor="${id}">
-              <span class="chip-icon">${renderItemIcon(id, item.icon, "sm")}</span>
-              <span>${item.name} ×${qty}</span>
-            </button>
-          `)
-          .join("");
-    cat.innerHTML = craftBtnHtml + itemsHtml;
-    const openCraftBtn = $("btnBuildOpenCraft");
-    if (openCraftBtn) openCraftBtn.onclick = () => openCraftModal();
-    cat.querySelectorAll("[data-place-decor]").forEach((btn) => {
-      btn.onclick = () => {
-        world.placeDecorItemFromCatalog(btn.dataset.placeDecor);
-        renderBuildCatalog();
-      };
-    });
-  };
   const syncBuildRotUI = (deg) => {
     const rotSlider = $("campBuildRotSlider");
     const rotDeg = $("campBuildRotDeg");
@@ -1299,7 +1326,6 @@ window.addEventListener("DOMContentLoaded", () => {
     document.body.classList.add("in-build");
     $("campBuildOverlay").classList.add("show");
     world.setBuildMode(true);
-    renderBuildCatalog();
     showToast("🛠️ 進入建造模式：點選設施或樹木即可移動、旋轉或砍除");
   };
   $("btnBuildDone").onclick = () => {
@@ -1308,6 +1334,10 @@ window.addEventListener("DOMContentLoaded", () => {
     $("campBuildOverlay").classList.remove("show");
     showToast("✅ 已完成營地擺設");
   };
+  const btnBuildCraft = $("btnBuildCraft");
+  if (btnBuildCraft) btnBuildCraft.onclick = () => openCraftModal();
+  const btnBuildStorage = $("btnBuildStorage");
+  if (btnBuildStorage) btnBuildStorage.onclick = () => openStorageModal("island");
   $("btnBuildReset").onclick = () => {
     world.resetCampLayout();
   };
@@ -1323,7 +1353,6 @@ window.addEventListener("DOMContentLoaded", () => {
   if (btnBuildStore) {
     btnBuildStore.onclick = () => {
       world.storeSelectedBuildItem();
-      renderBuildCatalog();
     };
   }
   $("btnBuildChop").onclick = () => {
@@ -1427,7 +1456,6 @@ window.addEventListener("DOMContentLoaded", () => {
       }
     }
     refreshActiveModal();
-    if ($("campBuildOverlay")?.classList.contains("show")) renderBuildCatalog();
   });
 
   let lastReadySig = "";

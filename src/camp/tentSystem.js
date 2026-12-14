@@ -1060,6 +1060,16 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
     applyLevel,
     resetCamera,
     syncFromState,
+    getBuiltInCatalogStatus() {
+      return FURNITURE_CATALOG.map((f) => ({
+        id: f.id,
+        name: f.name,
+        icon: f.icon,
+        placed: placedMap.has(f.id)
+      }));
+    },
+    togglePlaceFurniture,
+    placeCraftFurnitureInTent,
     setActive(val) {
       active = val;
       tentGroup.visible = val;

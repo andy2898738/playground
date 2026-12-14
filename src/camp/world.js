@@ -7,7 +7,7 @@ import { buildCraftFurnitureMesh, CRAFT_FURN_BOUNDS } from "./furnMeshes.js";
 
 // 6 大可互動設備座標
 export const ZONES = [
-  { id: "tent", label: "⛺ 帳篷儲物箱", pos: new THREE.Vector3(1.2, 0, -11.0), labelY: 2.8 },
+  { id: "tent", label: "⛺ 冒險帳篷", pos: new THREE.Vector3(1.2, 0, -11.0), labelY: 2.8 },
   { id: "farm", label: "🌱 戶外農地", pos: new THREE.Vector3(-2.4, 0, -1.8), labelY: 3.3 },
   { id: "forest", label: "🌲 島嶼林場", pos: new THREE.Vector3(6.6, 0, 5.2), labelY: 2.8 },
   { id: "campfire", label: "🔥 營火＆料理", pos: new THREE.Vector3(3.4, 0, -7.2), labelY: 2.2 },
@@ -2968,6 +2968,16 @@ export class CampWorld {
       this._applyControlsMode(false);
       this._updateCameraPose();
     }
+  }
+
+  getTentFurnitureStatus() {
+    return this.tentCtrl ? this.tentCtrl.getBuiltInCatalogStatus() : [];
+  }
+
+  placeTentFurniture(id, isCustom = false) {
+    if (!this.tentCtrl) return;
+    if (isCustom) this.tentCtrl.placeCraftFurnitureInTent(id);
+    else this.tentCtrl.togglePlaceFurniture(id);
   }
 
   syncFromState() {
