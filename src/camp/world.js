@@ -813,13 +813,7 @@ export class CampWorld {
       0.05 * Math.sin(ang * 5.0 + 1.2);
 
     const ISLAND_R = 16.5;
-    const pondAng = Math.atan2(5.4, 8.2);
-    const pondEdgeR = ISLAND_R * islandScale(pondAng);
-    const pondCenterR = pondEdgeR - 1.35;
-    const pondCX = Math.cos(pondAng) * pondCenterR;
-    const pondCZ = Math.sin(pondAng) * pondCenterR;
     this._islandScaleFn = islandScale;
-    this.pondMeta = { x: pondCX, z: pondCZ };
 
     const dockAng = -2.10;
     const dockEdgeR = ISLAND_R * islandScale(dockAng);
@@ -840,7 +834,7 @@ export class CampWorld {
       mz.pos.set(merchantX, 0, merchantZ);
     }
 
-    // 安全平坦區遮罩（確保所有互動設施、步道、水池與樹木底座維持水平 y=0，僅開闊草地柔和起伏）
+    // 安全平坦區遮罩（確保所有互動設施、步道與樹木底座維持水平 y=0，僅開闊草地柔和起伏）
     const flatPads = [
       { x: 1.2, z: -11.0, rx: 2.3, rz: 2.3 },    // 帳篷
       { x: 4.1, z: -7.2, rx: 2.4, rz: 1.6 },     // 營火＆行動廚房（帳篷右前方）
@@ -849,7 +843,6 @@ export class CampWorld {
       { x: 0.0, z: 5.2, rx: 8.4, rz: 3.8 },      // 第一＆第二牧場（橫向一列擺正相連）
       { x: merchantX, z: merchantZ, rx: 2.2, rz: 2.0 }, // 碼頭商店（碼頭入口左手邊）
       { x: dockCX, z: dockCZ, rx: 2.6, rz: 2.2 }, // 飛艇碼頭邊緣
-      { x: pondCX, z: pondCZ, rx: 1.8, rz: 1.8 }, // 東南景觀水池
       { x: -10.5, z: -4.5, rx: 1.1, rz: 1.1 },   // 松樹 1
       { x: -10.5, z: 1.5, rx: 1.1, rz: 1.1 },    // 松樹 2
       { x: 10.5, z: -3.2, rx: 1.1, rz: 1.1 },    // 松樹 3
@@ -910,17 +903,9 @@ export class CampWorld {
         const x = Math.cos(ang) * r;
         const z = Math.sin(ang) * r;
         let y = getGrassHeight(x, z, rNorm);
-
-        let basinFactor = 0;
-        const distPond = Math.hypot(x - pondCX, z - pondCZ);
-        if (distPond < 1.15) {
-          basinFactor = Math.cos((distPond / 1.15) * (Math.PI * 0.5));
-          y -= 0.16 * basinFactor;
-        }
         tmpC.copy(topC);
         if (y > 0.02) tmpC.lerp(crestC, Math.min(1, y * 2.5));
-        else if (y < -0.02 && basinFactor === 0) tmpC.lerp(dipC, Math.min(1, -y * 3.0));
-        if (basinFactor > 0) tmpC.lerp(basinC, basinFactor * 0.7);
+        else if (y < -0.02) tmpC.lerp(dipC, Math.min(1, -y * 3.0));
         addVert(x, y, z, tmpC);
       }
     }
@@ -1191,90 +1176,6 @@ export class CampWorld {
       this.islandGroup.add(t);
       this.pineTrees.push({ id: `tree_${idx}`, label: `🌲 松樹 #${idx + 1}`, group: t, hitMesh: treeHit, defaultPos: { x, z, rot: 0 } });
     });
-
-    // 崖邊清泉小瀑布（微凹深水池＋兩側引流石＋等寬 0.72 順暢流下）
-    const pondGroup = new THREE.Group();
-    pondGroup.position.set(pondCX, 0.0, pondCZ);
-    pondGroup.rotation.y = Math.PI / 2 - pondAng;
-
-    const pondDeep = new THREE.Mesh(
-      new THREE.CircleGeometry(0.92, 18),
-      stdMat(0x0c4a6e, 0.4, 0.05)
-    );
-    pondDeep.rotation.x = -Math.PI / 2;
-    pondDeep.position.y = -0.05;
-    pondGroup.add(pondDeep);
-
-    const pondWater = new THREE.Mesh(
-      new THREE.CircleGeometry(0.88, 22),
-      new THREE.MeshBasicMaterial({ map: TEX.poolWater, transparent: true, opacity: 0.92 })
-    );
-    pondWater.rotation.x = -Math.PI / 2;
-    pondWater.position.y = 0.036;
-    pondGroup.add(pondWater);
-
-    const rimRockMat = stdMat(0x94a3b8, 0.9, 0.04, { map: TEX.rock });
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 7) * Math.PI * 1.38 + Math.PI * 0.81;
-      const rStone = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24 + (i % 2) * 0.08, 0), rimRockMat);
-      rStone.position.set(Math.cos(a) * 0.95, 0.08, Math.sin(a) * 0.95);
-      pondGroup.add(rStone);
-    }
-    // 出水口兩側導流石（延伸至崖邊，夾住水流）
-    [-0.46, 0.46].forEach((sx) => {
-      const chStone = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22, 0), rimRockMat);
-      chStone.scale.set(0.95, 0.78, 1.8);
-      chStone.position.set(sx, 0.05, 1.12);
-      pondGroup.add(chStone);
-    });
-
-    // 一體成型圓弧瀑布帶（與水池同材質同色系，從池口平滑流出並彎過崖緣）
-    const fallProfile = [
-      [0.74, 0.037, 0.64],
-      [0.98, 0.037, 0.66],
-      [1.26, 0.032, 0.7],
-      [1.48, -0.01, 0.72],
-      [1.62, -0.14, 0.74],
-      [1.72, -0.36, 0.74],
-      [1.8, -0.8, 0.75],
-      [2.02, -5.0, 0.78]
-    ];
-    const fPos = [];
-    const fUv = [];
-    const fIdx = [];
-    let arcLen = 0;
-    for (let i = 0; i < fallProfile.length; i++) {
-      const [pz, py, pw] = fallProfile[i];
-      if (i > 0) {
-        const [pz0, py0] = fallProfile[i - 1];
-        arcLen += Math.hypot(pz - pz0, py - py0);
-      }
-      const vCoord = 1.0 - arcLen * 0.18;
-      fPos.push(-pw * 0.5, py, pz, pw * 0.5, py, pz);
-      fUv.push(0, vCoord, 1, vCoord);
-      if (i < fallProfile.length - 1) {
-        const base = i * 2;
-        fIdx.push(base, base + 2, base + 1, base + 1, base + 2, base + 3);
-      }
-    }
-    const fallGeo = new THREE.BufferGeometry();
-    fallGeo.setAttribute("position", new THREE.Float32BufferAttribute(fPos, 3));
-    fallGeo.setAttribute("uv", new THREE.Float32BufferAttribute(fUv, 2));
-    fallGeo.setIndex(fIdx);
-    fallGeo.computeVertexNormals();
-
-    const fallMat = new THREE.MeshBasicMaterial({ map: TEX.water, transparent: true, opacity: 0.92, side: THREE.DoubleSide });
-    const waterfall = new THREE.Mesh(fallGeo, fallMat);
-    pondGroup.add(waterfall);
-
-    const foamMat = stdMat(0xf0f9ff, 0.9, 0, { transparent: true, opacity: 0.85 });
-    for (let i = 0; i < 4; i++) {
-      const foam = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28 + (i % 2) * 0.1, 1), foamMat);
-      foam.position.set((i - 1.5) * 0.24, -5.0, 2.04 + (i % 2) * 0.12);
-      foam.scale.set(1.15, 0.62, 1.05);
-      pondGroup.add(foam);
-    }
-    this.islandGroup.add(pondGroup);
 
     // 岩壁發光青色魔晶（統一採用與岩體相同的八面體水晶樣式）
     [[-4.8, -1.9, 8.7, -0.35], [3.0, -2.05, 8.6, 0.3], [4.5, -2.35, 7.6, 0.55]].forEach(([rx, ry, rz, rotY], idx) => {
@@ -1652,13 +1553,11 @@ export class CampWorld {
     this.festivalGroup = fg;
     this.islandGroup.add(fg);
 
-    // 確認所有節慶造景都落在草地空地，絕不與玩家擺設之設施、碼頭、水池或松樹重疊
+    // 確認所有節慶造景都落在草地空地，絕不與玩家擺設之設施、碼頭或松樹重疊
     const dockMeta = this.airshipDockMeta || { x: -7.1, z: -12.1 };
-    const pondMeta = this.pondMeta || { x: 8.2, z: 5.4 };
     const occupiedPads = [
       ...this.getBuildLayoutOccupiedPads(),
-      { x: dockMeta.x, z: dockMeta.z, rx: 2.9, rz: 2.5 },
-      { x: pondMeta.x, z: pondMeta.z, rx: 2.2, rz: 2.2 }
+      { x: dockMeta.x, z: dockMeta.z, rx: 2.9, rz: 2.5 }
     ];
     const isSpotClear = (x, z) => {
       if (Math.hypot(x, z) > 12.6) return false;
@@ -3427,9 +3326,6 @@ export class CampWorld {
 
     const dockMeta = this.airshipDockMeta || { x: -7.1, z: -12.1 };
     if (Math.hypot(x - dockMeta.x, z - dockMeta.z) < sp.radius + 2.4) return false;
-
-    const pondMeta = this.pondMeta || { x: 8.2, z: 5.4 };
-    if (Math.hypot(x - pondMeta.x, z - pondMeta.z) < sp.radius + 1.9) return false;
 
     return true;
   }
