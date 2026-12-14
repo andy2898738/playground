@@ -1611,88 +1611,145 @@ export class CampWorld {
 
   _makeSakuraTree() {
     const g = new THREE.Group();
-    const barkMat = stdMat(0x4a2c2a, 0.9, 0.04, { map: TEX.bark });
+    const barkMat = stdMat(0x3f2422, 0.9, 0.05, { map: TEX.bark });
 
-    // 優雅雙段曲折樹幹
-    const trunkLow = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.26, 0.72, 10), barkMat);
-    trunkLow.position.set(-0.04, 0.35, 0); trunkLow.rotation.z = -0.14;
+    // 1. 優雅曲折主幹 + 根部抓地
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + 0.4;
+      const root = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.12, 0.36, 7), barkMat);
+      root.position.set(Math.cos(a) * 0.16, 0.1, Math.sin(a) * 0.16);
+      root.rotation.z = -Math.cos(a) * 0.65;
+      root.rotation.x = Math.sin(a) * 0.65;
+      g.add(root);
+    }
+    const trunkLow = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.23, 0.78, 10), barkMat);
+    trunkLow.position.set(-0.04, 0.38, 0); trunkLow.rotation.z = -0.14;
     trunkLow.castShadow = true;
-    const trunkHigh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 0.78, 10), barkMat);
-    trunkHigh.position.set(0.08, 0.96, 0.04); trunkHigh.rotation.z = 0.22; trunkHigh.rotation.x = 0.08;
+    const trunkHigh = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 0.72, 10), barkMat);
+    trunkHigh.position.set(0.06, 0.98, 0.03); trunkHigh.rotation.z = 0.2; trunkHigh.rotation.x = 0.06;
     trunkHigh.castShadow = true;
     g.add(trunkLow, trunkHigh);
 
-    // 4條不對稱伸展櫻木花枝
-    [
-      [-0.32, 1.24, 0.14, 0.75, -0.22],
-      [0.42, 1.32, -0.12, -0.68, 0.2],
-      [0.12, 1.28, 0.38, 0.15, 0.72],
-      [-0.14, 1.38, -0.34, -0.2, -0.65]
-    ].forEach(([bx, by, bz, rz, rx]) => {
-      const br = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.085, 0.85, 8), barkMat);
-      br.position.set(bx, by, bz);
-      br.rotation.z = rz; br.rotation.x = rx;
+    // 2. 多層次分叉樹枝（主枝 → 細枝），花叢間可透見真實枝枒
+    const branchTips = [];
+    const primarySpecs = [
+      { dir: new THREE.Vector3(-0.95, 0.58, 0.36), len: 1.08, r: 0.075 },
+      { dir: new THREE.Vector3(1.02, 0.65, -0.26), len: 1.12, r: 0.075 },
+      { dir: new THREE.Vector3(0.24, 0.68, 0.96), len: 1.02, r: 0.07 },
+      { dir: new THREE.Vector3(-0.3, 0.72, -0.92), len: 1.02, r: 0.07 },
+      { dir: new THREE.Vector3(0.08, 0.98, 0.08), len: 0.78, r: 0.065 }
+    ];
+    const forkOrigin = new THREE.Vector3(0.12, 1.24, 0.05);
+    const upVec = new THREE.Vector3(0, 1, 0);
+
+    primarySpecs.forEach((sp, bi) => {
+      const dirN = sp.dir.clone().normalize();
+      const endPt = forkOrigin.clone().addScaledVector(dirN, sp.len);
+      const midPt = forkOrigin.clone().lerp(endPt, 0.5);
+      const br = new THREE.Mesh(new THREE.CylinderGeometry(sp.r * 0.55, sp.r, sp.len, 7), barkMat);
+      br.position.copy(midPt);
+      br.quaternion.setFromUnitVectors(upVec, dirN);
       br.castShadow = true;
       g.add(br);
+      branchTips.push(endPt);
+
+      // 每條主枝再分出 3 條細枝
+      for (let ti = 0; ti < 3; ti++) {
+        const startPt = forkOrigin.clone().lerp(endPt, 0.55 + ti * 0.2);
+        const ang = bi * 2.1 + ti * 2.09;
+        const twigDir = new THREE.Vector3(
+          dirN.x * 0.7 + Math.cos(ang) * 0.55,
+          0.25 + (ti === 1 ? 0.32 : 0.08),
+          dirN.z * 0.7 + Math.sin(ang) * 0.55
+        ).normalize();
+        const twigLen = 0.42 + (ti % 2) * 0.14;
+        const twigEnd = startPt.clone().addScaledVector(twigDir, twigLen);
+        const twig = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.032, twigLen, 6), barkMat);
+        twig.position.copy(startPt).lerp(twigEnd, 0.5);
+        twig.quaternion.setFromUnitVectors(upVec, twigDir);
+        twig.castShadow = true;
+        g.add(twig);
+        branchTips.push(twigEnd);
+        branchTips.push(startPt.clone().lerp(twigEnd, 0.55));
+      }
     });
 
-    // 柔和櫻花漸層貼圖（上方粉白 → 中層櫻粉 → 底部深玫紅，無色塊斷層）
-    if (!this._sakuraGradMat) {
-      const c = document.createElement("canvas");
-      c.width = 256;
-      c.height = 256;
-      const ctx = c.getContext("2d");
-      const grad = ctx.createLinearGradient(0, 0, 0, 256);
-      grad.addColorStop(0.0, "#fff5f9");
-      grad.addColorStop(0.35, "#fbcfe8");
-      grad.addColorStop(0.72, "#f472b6");
-      grad.addColorStop(1.0, "#db2777");
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 256, 256);
-      // 柔和花瓣光斑微調，讓漸層更自然
-      for (let i = 0; i < 90; i++) {
-        const sx = (i * 73) % 256;
-        const sy = (i * 47) % 256;
-        const sr = 8 + (i % 14);
-        ctx.fillStyle = i % 2 === 0 ? "rgba(255,255,255,0.08)" : "rgba(244,114,182,0.08)";
-        ctx.beginPath();
-        ctx.arc(sx, sy, sr, 0, Math.PI * 2);
-        ctx.fill();
+    // 3. 用 InstancedMesh 生成細緻分散的櫻花小花簇（非大圓球一坨坨）
+    const florets = [];
+    let seed = 137;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+
+    branchTips.forEach((tip) => {
+      const countHere = 14;
+      for (let k = 0; k < countHere; k++) {
+        const a = rand() * Math.PI * 2;
+        const rad = 0.06 + Math.pow(rand(), 0.75) * 0.34;
+        const dy = (rand() - 0.38) * 0.24;
+        const fx = tip.x + Math.cos(a) * rad;
+        const fy = tip.y + dy;
+        const fz = tip.z + Math.sin(a) * rad;
+        const sc = 0.075 + rand() * 0.075;
+        florets.push({ x: fx, y: fy, z: fz, sc, rx: rand() * Math.PI, ry: rand() * Math.PI });
       }
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      this._sakuraGradMat = stdMat(0xffffff, 0.72, 0.02, { map: tex });
+    });
+    // 外側輕柔垂枝花串
+    for (let w = 0; w < 6; w++) {
+      const tip = branchTips[w * 3] || branchTips[0];
+      for (let d = 1; d <= 4; d++) {
+        florets.push({
+          x: tip.x * 1.06 + (rand() - 0.5) * 0.08,
+          y: tip.y - d * 0.11,
+          z: tip.z * 1.06 + (rand() - 0.5) * 0.08,
+          sc: 0.085 - d * 0.01,
+          rx: rand() * Math.PI,
+          ry: rand() * Math.PI
+        });
+      }
     }
 
-    // 平滑高細分花雲（無三角面塊狀感）
-    const clouds = [
-      [0.12, 1.82, 0.04, 0.78, 0.46],
-      [-0.62, 1.48, 0.28, 0.56, 0.44],
-      [0.72, 1.56, -0.18, 0.58, 0.44],
-      [0.24, 1.54, 0.64, 0.52, 0.44],
-      [-0.26, 1.62, -0.58, 0.54, 0.45],
-      [-0.38, 1.88, 0.12, 0.48, 0.46],
-      [0.44, 1.9, 0.18, 0.46, 0.46],
-      [-0.86, 1.24, 0.36, 0.3, 0.68],
-      [0.92, 1.3, -0.22, 0.32, 0.68]
-    ];
-    clouds.forEach(([px, py, pz, r, sy]) => {
-      const m = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 12), this._sakuraGradMat);
-      m.scale.set(1.22, sy, 1.22);
-      m.position.set(px, py, pz);
-      m.castShadow = true;
-      m.receiveShadow = true;
-      g.add(m);
-    });
+    const blossomGeo = new THREE.DodecahedronGeometry(1, 0);
+    const blossomMat = stdMat(0xffffff, 0.72, 0.02);
+    const inst = new THREE.InstancedMesh(blossomGeo, blossomMat, florets.length);
+    inst.castShadow = true;
+    inst.receiveShadow = true;
 
-    // 樹下飄落櫻花瓣點綴
-    const petalGeo = new THREE.CircleGeometry(0.085, 8);
+    const dummy = new THREE.Object3D();
+    const colDeep = new THREE.Color(0xf472b6);
+    const colMid = new THREE.Color(0xf9a8d4);
+    const colTip = new THREE.Color(0xfff1f7);
+    const tmpCol = new THREE.Color();
+
+    florets.forEach((fl, idx) => {
+      dummy.position.set(fl.x, fl.y, fl.z);
+      dummy.rotation.set(fl.rx, fl.ry, 0);
+      dummy.scale.set(fl.sc * 1.25, fl.sc * 0.78, fl.sc * 1.25);
+      dummy.updateMatrix();
+      inst.setMatrixAt(idx, dummy.matrix);
+
+      // 依高度與外擴距離做自然漸層（內深粉 → 中柔粉 → 外頂粉白）
+      const hNorm = THREE.MathUtils.clamp((fl.y - 1.25) / 1.05, 0, 1);
+      const rNorm = THREE.MathUtils.clamp(Math.hypot(fl.x, fl.z) / 1.45, 0, 1);
+      const t = THREE.MathUtils.clamp(hNorm * 0.65 + rNorm * 0.35, 0, 1);
+      if (t < 0.5) tmpCol.lerpColors(colDeep, colMid, t * 2);
+      else tmpCol.lerpColors(colMid, colTip, (t - 0.5) * 2);
+      inst.setColorAt(idx, tmpCol);
+    });
+    inst.instanceMatrix.needsUpdate = true;
+    if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+    g.add(inst);
+
+    // 4. 樹下飄落櫻花瓣點綴
+    const petalGeo = new THREE.CircleGeometry(0.065, 6);
     petalGeo.rotateX(-Math.PI / 2);
     const petalMatA = stdMat(0xfbcfe8, 0.72, 0.02);
-    const petalMatB = stdMat(0xfdf2f8, 0.72, 0.02);
+    const petalMatB = stdMat(0xfff1f7, 0.72, 0.02);
     [
-      [-0.5, 0.03, 0.45], [0.55, 0.03, 0.35], [-0.35, 0.03, -0.55],
-      [0.4, 0.03, -0.48], [0.1, 0.03, 0.68], [-0.72, 0.03, -0.12]
+      [-0.55, 0.03, 0.45], [0.62, 0.03, 0.38], [-0.38, 0.03, -0.58],
+      [0.44, 0.03, -0.52], [0.12, 0.03, 0.74], [-0.78, 0.03, -0.14],
+      [0.82, 0.03, -0.08], [-0.18, 0.03, 0.52]
     ].forEach(([px, py, pz], i) => {
       const p = new THREE.Mesh(petalGeo, i % 2 === 0 ? petalMatA : petalMatB);
       p.position.set(px, py, pz);
