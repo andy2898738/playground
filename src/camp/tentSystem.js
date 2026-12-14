@@ -479,12 +479,16 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
     };
   }
 
+  let lastLoadedLayoutSig = "";
+
   function persistLayout() {
     const placed = {};
     placedMap.forEach((v, id) => {
       placed[id] = { x: v.group.position.x, z: v.group.position.z, rotIdx: v.rotIdx };
     });
-    store.saveTentLayout({ placed, themeIdx: themeOverride });
+    const nextLayout = { placed, themeIdx: themeOverride };
+    lastLoadedLayoutSig = JSON.stringify(nextLayout);
+    store.saveTentLayout(nextLayout);
   }
 
   function updateSelectBox() {
@@ -558,8 +562,9 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
   function loadInitialFurniture() {
     placedMap.forEach((v) => tentGroup.remove(v.group));
     placedMap.clear();
-    const saved = store.camp.tentLayout;
-    if (saved && saved.placed && Object.keys(saved.placed).length > 0) {
+    const saved = store.camp.tentLayout || null;
+    lastLoadedLayoutSig = JSON.stringify(saved);
+    if (saved && saved.placed && typeof saved.placed === "object") {
       themeOverride = typeof saved.themeIdx === "number" ? saved.themeIdx : null;
       Object.entries(saved.placed).forEach(([id, info]) => {
         if (!FURNITURE_CATALOG.some((x) => x.id === id)) return;
@@ -573,6 +578,7 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
         placedMap.set(id, { group, rotIdx });
       });
     } else {
+      themeOverride = null;
       ["rug", "bed", "table", "lantern", "plant", "chest"].forEach((id) => {
         const meta = FURNITURE_CATALOG.find((x) => x.id === id);
         const group = buildFurnMesh(id);
@@ -812,10 +818,20 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
   const projVec = new THREE.Vector3();
   let lastRotBtnX = -9999;
   let lastRotBtnY = -9999;
+  function syncFromState() {
+    if (draggingId) return;
+    const nextSig = JSON.stringify(store.camp.tentLayout || null);
+    if (nextSig !== lastLoadedLayoutSig) {
+      loadInitialFurniture();
+      applyTheme(themeOverride !== null ? themeOverride : ROOM_LEVELS[currentLvIdx].theme);
+    }
+  }
+
   return {
     tentGroup,
     applyLevel,
     resetCamera,
+    syncFromState,
     setActive(val) {
       active = val;
       tentGroup.visible = val;
@@ -826,6 +842,7 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
       const hint = document.querySelector(".control-hint");
       if (hint) hint.style.display = val ? "none" : "";
       if (val) {
+        syncFromState();
         applyLevel(store.getTentLevel());
         resetCamera();
       } else {

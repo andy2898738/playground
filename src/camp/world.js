@@ -2922,7 +2922,10 @@ export class CampWorld {
         if (this.tentExteriors[lv]) this.tentExteriors[lv].visible = lv === tentLv;
       });
     }
-    if (this.tentCtrl) this.tentCtrl.applyLevel(tentLv);
+    if (this.tentCtrl) {
+      this.tentCtrl.syncFromState();
+      this.tentCtrl.applyLevel(tentLv);
+    }
     if (this.zoneLabels && this.zoneLabels.tent) {
       const names = { 1: "⛺ 帳篷儲物箱", 2: "⛺ Lv.2 雙層大帳篷", 3: "🪵 Lv.3 原木小屋", 4: "🏰 Lv.4 石砌宅邸" };
       const inc = this.store.getTentAccumulatedIncome ? this.store.getTentAccumulatedIncome(now) : { coins: 0 };
