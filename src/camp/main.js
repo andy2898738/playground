@@ -248,7 +248,7 @@ function openForestModal() {
       .map((t) => {
         const active = selectedSeedlingTreeId === t.id ? "active" : "";
         const ownQty = bag[`seedling_${t.id}`] || 0;
-        const ownBadge = ownQty > 0 ? `🎒×${ownQty}` : `💰${fmtCoins(t.seedlingPrice)}`;
+        const ownBadge = ownQty > 0 ? `🎒×${ownQty}` : `💰${fmtCoins(t.seedPrice)}`;
         return `
           <button type="button" class="seed-pill ${active}" data-ftree="${t.id}">
             <div class="seed-pill-icon">${renderItemIcon(`seedling_${t.id}`, t.icon, "lg")}</div>
@@ -659,7 +659,7 @@ function openMerchantModal() {
         id: `seedling_${t.id}`,
         icon: t.icon,
         name: t.seedlingName,
-        price: t.seedlingPrice,
+        price: t.seedPrice,
         desc: `熟成 ${formatDuration(t.growSec)} · 產 ${t.woodName}`
       }))
     ];

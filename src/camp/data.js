@@ -83,7 +83,7 @@ export const RECIPES = [
 export const TREES = {
   pine: {
     id: "pine", name: "松樹", seedlingName: "松樹苗", icon: "🌲",
-    seedPrice: 0, growSec: 12 * 60,
+    seedPrice: 12, growSec: 12 * 60,
     woodId: "wood_pine", woodName: "松木原木", woodIcon: "🪵", woodQty: 2,
     decorId: "decor_pine", decorName: "裝飾松樹", sellPrice: 12
   },
