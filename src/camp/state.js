@@ -151,15 +151,18 @@ export class CampStore {
           (Date.now() - (this._lastCampMutationAt || 0) < 2500)
         );
         if (!hasPendingLocalCamp) {
+          if (identityChanged) {
+            this._loadLocalFallback();
+          }
           if (pd.camp) {
             const incoming = mergeCampState(pd.camp);
             const localUpdatedAt = Number(this.camp && this.camp.updatedAt) || 0;
             const incomingUpdatedAt = Number(incoming.updatedAt) || 0;
-            if (identityChanged || incomingUpdatedAt >= localUpdatedAt) {
+            if (localUpdatedAt === 0 || incomingUpdatedAt >= localUpdatedAt) {
               this.camp = incoming;
+            } else if (this._hasAuthSnapshot) {
+              this._flushSync();
             }
-          } else if (identityChanged) {
-            this._loadLocalFallback();
           }
         }
         this._sessionInitialized = true;
@@ -174,8 +177,13 @@ export class CampStore {
     });
 
     if (this.isEmbedded) {
-      window.addEventListener("pagehide", () => {
+      const flushIfPending = () => {
         if (this._syncTimer) this._flushSync();
+      };
+      window.addEventListener("pagehide", flushIfPending);
+      window.addEventListener("beforeunload", flushIfPending);
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") flushIfPending();
       });
       try {
         window.parent.postMessage({ type: "TOWER_REQUEST_SESSION" }, "*");

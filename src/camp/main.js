@@ -919,10 +919,16 @@ window.addEventListener("DOMContentLoaded", () => {
       const selTitle = $("campBuildSelTitle");
       const rotBtn = $("btnBuildRotate");
       const chopBtn = $("btnBuildChop");
+      const rotSlider = $("campBuildRotSlider");
+      const rotDeg = $("campBuildRotDeg");
       if (selBar) selBar.classList.toggle("show", Boolean(sel));
       if (rotBtn) rotBtn.classList.toggle("show", Boolean(sel));
       if (chopBtn) chopBtn.style.display = sel && sel.isTree ? "" : "none";
       if (selTitle) selTitle.textContent = sel ? sel.label : "";
+      if (sel) {
+        if (rotSlider) rotSlider.value = String(sel.rotDeg || 0);
+        if (rotDeg) rotDeg.textContent = `${sel.rotDeg || 0}°`;
+      }
     }
   });
 
@@ -940,6 +946,12 @@ window.addEventListener("DOMContentLoaded", () => {
   const syncRestoreTreesBtn = () => {
     const btn = $("btnBuildRestoreTrees");
     if (btn && world) btn.style.display = world.hasRemovedTrees() ? "" : "none";
+  };
+  const syncBuildRotUI = (deg) => {
+    const rotSlider = $("campBuildRotSlider");
+    const rotDeg = $("campBuildRotDeg");
+    if (rotSlider && document.activeElement !== rotSlider) rotSlider.value = String(deg);
+    if (rotDeg) rotDeg.textContent = `${deg}°`;
   };
 
   $("btnBuildMode").onclick = () => {
@@ -964,8 +976,14 @@ window.addEventListener("DOMContentLoaded", () => {
     world.resetCampLayout();
     syncRestoreTreesBtn();
   };
-  $("btnBuildRotate").onclick = () => world.rotateSelectedBuildItem();
-  $("btnBuildRotateBar").onclick = () => world.rotateSelectedBuildItem();
+  $("btnBuildRotate").onclick = () => syncBuildRotUI(world.rotateSelectedBuildItem());
+  $("btnBuildRotateBar").onclick = () => syncBuildRotUI(world.rotateSelectedBuildItem());
+  const buildRotSlider = $("campBuildRotSlider");
+  if (buildRotSlider) {
+    buildRotSlider.addEventListener("pointerdown", (e) => e.stopPropagation());
+    buildRotSlider.addEventListener("input", () => syncBuildRotUI(world.setSelectedBuildRotationDeg(buildRotSlider.value, false)));
+    buildRotSlider.addEventListener("change", () => syncBuildRotUI(world.setSelectedBuildRotationDeg(buildRotSlider.value, true)));
+  }
   $("btnBuildChop").onclick = () => {
     world.removeSelectedBuildItem();
     syncRestoreTreesBtn();

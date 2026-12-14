@@ -457,14 +457,19 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
   let themeOverride = null;
   const placedMap = new Map();
 
-  function getEffectiveExtents(id, rotIdx) {
+  function getEffectiveExtents(id, rotRad = 0) {
     const meta = FURNITURE_CATALOG.find((x) => x.id === id);
     if (!meta) return { hw: 0.6, hd: 0.6 };
-    return (rotIdx % 2 === 1) ? { hw: meta.halfD, hd: meta.halfW } : { hw: meta.halfW, hd: meta.halfD };
+    const c = Math.abs(Math.cos(rotRad));
+    const s = Math.abs(Math.sin(rotRad));
+    return {
+      hw: meta.halfW * c + meta.halfD * s,
+      hd: meta.halfW * s + meta.halfD * c
+    };
   }
 
-  function clampToRoomBounds(id, rotIdx, x, z, snap = false) {
-    const { hw, hd } = getEffectiveExtents(id, rotIdx);
+  function clampToRoomBounds(id, rotRad, x, z, snap = false) {
+    const { hw, hd } = getEffectiveExtents(id, rotRad);
     const lv = ROOM_LEVELS[currentLvIdx];
     const wallPad = lv.showBaseboard ? 0.08 : 0.04;
     const minX = -HALF + wallPad + hw;
@@ -484,7 +489,11 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
   function persistLayout() {
     const placed = {};
     placedMap.forEach((v, id) => {
-      placed[id] = { x: v.group.position.x, z: v.group.position.z, rotIdx: v.rotIdx };
+      placed[id] = {
+        x: Math.round(v.group.position.x * 1000) / 1000,
+        z: Math.round(v.group.position.z * 1000) / 1000,
+        rotRad: Math.round((Number(v.rotRad) || 0) * 10000) / 10000
+      };
     });
     const nextLayout = { placed, themeIdx: themeOverride };
     lastLoadedLayoutSig = JSON.stringify(nextLayout);
@@ -497,7 +506,7 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
       return;
     }
     const item = placedMap.get(selectedId);
-    const { hw, hd } = getEffectiveExtents(selectedId, item.rotIdx);
+    const { hw, hd } = getEffectiveExtents(selectedId, item.rotRad);
     const w = hw * 2; const d = hd * 2;
     selBarN.scale.set(w + 0.08, 1, 1); selBarN.position.set(0, 0, -hd);
     selBarS.scale.set(w + 0.08, 1, 1); selBarS.position.set(0, 0, hd);
@@ -512,6 +521,16 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
   const selTitleEl = document.getElementById("tentSelTitle");
   const levelBadgeEl = document.getElementById("tentLevelBadge");
   const btnRotateFloat = document.getElementById("btnRotateFloat");
+  const rotSliderEl = document.getElementById("tentRotSlider");
+  const rotDegEl = document.getElementById("tentRotDeg");
+
+  function syncRotSliderUI() {
+    if (!selectedId || !placedMap.has(selectedId)) return;
+    const item = placedMap.get(selectedId);
+    const deg = ((Math.round((Number(item.rotRad) || 0) * 180 / Math.PI) % 360) + 360) % 360;
+    if (rotSliderEl && document.activeElement !== rotSliderEl) rotSliderEl.value = String(deg);
+    if (rotDegEl) rotDegEl.textContent = `${deg}°`;
+  }
 
   function renderUI() {
     if (!catalogEl) return;
@@ -526,7 +545,8 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
     if (selectedId && placedMap.has(selectedId)) {
       const meta = FURNITURE_CATALOG.find((x) => x.id === selectedId);
       selBarEl.classList.add("show");
-      selTitleEl.textContent = `${meta.icon} ${meta.name}（按住傢俱拖移）`;
+      selTitleEl.textContent = `${meta.icon} ${meta.name}`;
+      syncRotSliderUI();
     } else {
       selBarEl.classList.remove("show");
     }
@@ -551,7 +571,7 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
       group.position.set(pos.x, 0, pos.z);
       group.traverse((m) => { if (m.isMesh) m.userData.furnId = id; });
       tentGroup.add(group);
-      placedMap.set(id, { group, rotIdx: 0 });
+      placedMap.set(id, { group, rotRad: 0 });
       setSelected(id);
       persistLayout();
       store.toast(`已擺放「${meta.name}」`);
@@ -569,13 +589,15 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
       Object.entries(saved.placed).forEach(([id, info]) => {
         if (!FURNITURE_CATALOG.some((x) => x.id === id)) return;
         const group = buildFurnMesh(id);
-        const rotIdx = Number(info.rotIdx) || 0;
-        const pos = clampToRoomBounds(id, rotIdx, Number(info.x) || 0, Number(info.z) || 0, false);
+        const rotRad = Number.isFinite(Number(info.rotRad))
+          ? Number(info.rotRad)
+          : (Number(info.rotIdx) || 0) * (Math.PI / 2);
+        const pos = clampToRoomBounds(id, rotRad, Number(info.x) || 0, Number(info.z) || 0, false);
         group.position.set(pos.x, 0, pos.z);
-        group.rotation.y = rotIdx * (Math.PI / 2);
+        group.rotation.y = rotRad;
         group.traverse((m) => { if (m.isMesh) m.userData.furnId = id; });
         tentGroup.add(group);
-        placedMap.set(id, { group, rotIdx });
+        placedMap.set(id, { group, rotRad });
       });
     } else {
       themeOverride = null;
@@ -586,7 +608,7 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
         group.position.set(pos.x, 0, pos.z);
         group.traverse((m) => { if (m.isMesh) m.userData.furnId = id; });
         tentGroup.add(group);
-        placedMap.set(id, { group, rotIdx: 0 });
+        placedMap.set(id, { group, rotRad: 0 });
       });
     }
     renderUI();
@@ -662,7 +684,7 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
     tentGroup.add(gridHelper);
 
     placedMap.forEach((item, id) => {
-      const pos = clampToRoomBounds(id, item.rotIdx, item.group.position.x, item.group.position.z, false);
+      const pos = clampToRoomBounds(id, item.rotRad, item.group.position.x, item.group.position.z, false);
       item.group.position.set(pos.x, 0, pos.z);
     });
     updateSelectBox();
@@ -718,7 +740,7 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
     updatePtr(e);
     if (raycaster.ray.intersectPlane(dragPlane, dragHitPt)) {
       const item = placedMap.get(draggingId);
-      const pos = clampToRoomBounds(draggingId, item.rotIdx, dragHitPt.x + dragOffset.x, dragHitPt.z + dragOffset.z, true);
+      const pos = clampToRoomBounds(draggingId, item.rotRad, dragHitPt.x + dragOffset.x, dragHitPt.z + dragOffset.z, true);
       if (item.group.position.x !== pos.x || item.group.position.z !== pos.z) {
         item.group.position.set(pos.x, 0, pos.z);
         selectBoxGroup.position.set(pos.x, 0.065, pos.z);
@@ -765,22 +787,36 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
   });
 
   // UI 按鈕綁定
+  const applySelectedDeg = (deg, shouldPersist = true) => {
+    if (!selectedId || !placedMap.has(selectedId)) return;
+    const item = placedMap.get(selectedId);
+    const normDeg = ((Math.round(Number(deg) || 0) % 360) + 360) % 360;
+    item.rotRad = normDeg * (Math.PI / 180);
+    item.group.rotation.y = item.rotRad;
+    const pos = clampToRoomBounds(selectedId, item.rotRad, item.group.position.x, item.group.position.z, false);
+    item.group.position.set(pos.x, 0, pos.z);
+    updateSelectBox();
+    if (rotSliderEl && document.activeElement !== rotSliderEl) rotSliderEl.value = String(normDeg);
+    if (rotDegEl) rotDegEl.textContent = `${normDeg}°`;
+    if (shouldPersist) persistLayout();
+  };
+
   let lastRotateAt = 0;
   const doRotateSelected = (e) => {
     if (e) { e.stopPropagation(); e.preventDefault(); }
     const now = Date.now();
-    if (now - lastRotateAt < 180) return;
+    if (now - lastRotateAt < 140) return;
     lastRotateAt = now;
     if (!selectedId || !placedMap.has(selectedId)) return;
     const item = placedMap.get(selectedId);
-    item.rotIdx = (item.rotIdx + 1) % 4;
-    item.group.rotation.y = item.rotIdx * (Math.PI / 2);
-    const pos = clampToRoomBounds(selectedId, item.rotIdx, item.group.position.x, item.group.position.z, false);
-    item.group.position.set(pos.x, 0, pos.z);
-    updateSelectBox();
-    persistLayout();
-    store.toast(`已旋轉方向（${["朝前", "朝右", "朝後", "朝左"][item.rotIdx]}）`);
+    const curDeg = Math.round((Number(item.rotRad) || 0) * 180 / Math.PI);
+    applySelectedDeg(curDeg + 15, true);
   };
+  if (rotSliderEl) {
+    rotSliderEl.addEventListener("pointerdown", (e) => e.stopPropagation());
+    rotSliderEl.addEventListener("input", () => applySelectedDeg(rotSliderEl.value, false));
+    rotSliderEl.addEventListener("change", () => applySelectedDeg(rotSliderEl.value, true));
+  }
   if (btnRotateFloat) {
     btnRotateFloat.addEventListener("pointerdown", (e) => e.stopPropagation());
     btnRotateFloat.addEventListener("pointerup", doRotateSelected);

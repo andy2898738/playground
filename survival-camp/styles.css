@@ -1033,4 +1033,25 @@ body.in-build .control-hint {
   color: #ecfdf5;
   font-weight: 800;
 }
+.rot-slider-wrap {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 105px;
+  max-width: 145px;
+  flex: 1;
+}
+.rot-slider {
+  width: 100%;
+  accent-color: #2dd4bf;
+  cursor: pointer;
+}
+.rot-deg-badge {
+  font-size: 11px;
+  font-weight: 700;
+  color: #99f6e4;
+  min-width: 30px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
 

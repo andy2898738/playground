@@ -3291,17 +3291,31 @@ export class CampWorld {
     this.buildSelectedId = spec ? spec.id : null;
     this._updateBuildHighlight();
     if (this.callbacks.onBuildSelect) {
-      this.callbacks.onBuildSelect(spec ? { id: spec.id, label: spec.label, isTree: Boolean(spec.isTree) } : null);
+      const rotDeg = spec && spec.group
+        ? ((Math.round((Number(spec.group.rotation.y) || 0) * 180 / Math.PI) % 360) + 360) % 360
+        : 0;
+      this.callbacks.onBuildSelect(spec ? { id: spec.id, label: spec.label, isTree: Boolean(spec.isTree), rotDeg } : null);
     }
   }
 
-  rotateSelectedBuildItem() {
-    if (!this.buildSelectedId) return;
+  setSelectedBuildRotationDeg(deg, shouldPersist = true) {
+    if (!this.buildSelectedId) return 0;
     const specs = this.getBuildSpecs();
     const sp = specs[this.buildSelectedId];
-    if (!sp || !sp.group) return;
-    sp.group.rotation.y += Math.PI / 4;
-    this.saveCurrentCampLayout();
+    if (!sp || !sp.group) return 0;
+    const normDeg = ((Math.round(Number(deg) || 0) % 360) + 360) % 360;
+    sp.group.rotation.y = normDeg * (Math.PI / 180);
+    if (shouldPersist) this.saveCurrentCampLayout();
+    return normDeg;
+  }
+
+  rotateSelectedBuildItem() {
+    if (!this.buildSelectedId) return 0;
+    const specs = this.getBuildSpecs();
+    const sp = specs[this.buildSelectedId];
+    if (!sp || !sp.group) return 0;
+    const curDeg = Math.round((Number(sp.group.rotation.y) || 0) * 180 / Math.PI);
+    return this.setSelectedBuildRotationDeg(curDeg + 15, true);
   }
 
   removeSelectedBuildItem() {

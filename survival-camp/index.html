@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>求生營地碼頭｜《鬼島求生》2.5D 營地</title>
-  <link rel="stylesheet" href="styles.css?v=24" />
+  <link rel="stylesheet" href="styles.css?v=25" />
 </head>
 <body>
   <canvas id="campCanvas"></canvas>
@@ -51,6 +51,10 @@
     <div class="tent-bottom">
       <div id="tentSelBar" class="tent-sel-bar">
         <span id="tentSelTitle"></span>
+        <div class="rot-slider-wrap">
+          <input type="range" id="tentRotSlider" class="rot-slider" min="0" max="359" step="1" value="0" aria-label="旋轉角度" />
+          <span id="tentRotDeg" class="rot-deg-badge">0°</span>
+        </div>
         <button type="button" id="btnTentStore" class="tent-sel-btn">📦 收起</button>
         <button type="button" id="btnTentDone" class="tent-sel-btn close">✕</button>
       </div>
@@ -76,6 +80,10 @@
     <div class="tent-bottom">
       <div id="campBuildSelBar" class="tent-sel-bar">
         <span id="campBuildSelTitle"></span>
+        <div class="rot-slider-wrap">
+          <input type="range" id="campBuildRotSlider" class="rot-slider" min="0" max="359" step="1" value="0" aria-label="旋轉角度" />
+          <span id="campBuildRotDeg" class="rot-deg-badge">0°</span>
+        </div>
         <button type="button" id="btnBuildRotateBar" class="tent-sel-btn">🔄 旋轉</button>
         <button type="button" id="btnBuildChop" class="tent-sel-btn danger" style="display:none;">🪓 砍除</button>
         <button type="button" id="btnBuildDeselect" class="tent-sel-btn close">✕</button>
@@ -105,6 +113,6 @@
 
   <div id="toast" class="toast"></div>
 
-  <script src="camp.bundle.js?v=114" defer></script>
+  <script src="camp.bundle.js?v=115" defer></script>
 </body>
 </html>
