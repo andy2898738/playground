@@ -585,11 +585,45 @@ function buildAnimalMesh(animalId, isAdult) {
     const isCow = animalId === "cow";
     const isPig = animalId === "pig";
 
-    const body = new THREE.Mesh(new THREE.SphereGeometry(isCow ? 0.34 : 0.31, 14, 12), bodyM);
-    body.scale.set(0.92, 0.86, isCow ? 1.26 : 1.18);
-    body.position.set(0, 0.35, 0);
-    body.castShadow = true;
-    g.add(body);
+    if (isCow) {
+      // Real bovine silhouette: straight-backed, deep-chested barrel + distinct shoulders & hindquarters + neck
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.25, 0.52, 12), bodyM);
+      barrel.rotation.x = Math.PI / 2;
+      barrel.scale.set(0.95, 1.0, 1.12);
+      barrel.position.set(0, 0.41, 0);
+      barrel.castShadow = true;
+      g.add(barrel);
+
+      const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.245, 12, 10), bodyM);
+      shoulder.scale.set(0.92, 1.08, 0.9);
+      shoulder.position.set(0, 0.41, 0.22);
+      shoulder.castShadow = true;
+      g.add(shoulder);
+
+      const hip = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 10), bodyM);
+      hip.scale.set(0.96, 1.06, 0.92);
+      hip.position.set(0, 0.42, -0.22);
+      hip.castShadow = true;
+      g.add(hip);
+
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.18, 0.24, 10), bodyM);
+      neck.position.set(0, 0.47, 0.34);
+      neck.rotation.x = 0.62;
+      neck.castShadow = true;
+      g.add(neck);
+
+      const udderM = stdMat(0xfbcfe8, 0.68, 0.02);
+      const udder = new THREE.Mesh(new THREE.SphereGeometry(0.105, 10, 8), udderM);
+      udder.scale.set(1.0, 0.72, 1.08);
+      udder.position.set(0, 0.185, -0.15);
+      g.add(udder);
+    } else {
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.31, 14, 12), bodyM);
+      body.scale.set(0.92, 0.86, 1.18);
+      body.position.set(0, 0.35, 0);
+      body.castShadow = true;
+      g.add(body);
+    }
 
     if (isSheep) {
       const woolM = stdMat(0xfefefe, 0.92, 0.02);
@@ -609,22 +643,14 @@ function buildAnimalMesh(animalId, isAdult) {
       }
     }
 
-    if (isCow) {
-      const udderM = stdMat(0xfbcfe8, 0.68, 0.02);
-      const udder = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), udderM);
-      udder.scale.set(1.0, 0.72, 1.05);
-      udder.position.set(0, 0.14, -0.13);
-      g.add(udder);
-    }
-
     headGroup = new THREE.Group();
-    headGroup.position.set(0, 0.44, isCow ? 0.29 : 0.26);
+    headGroup.position.set(0, isCow ? 0.51 : 0.44, isCow ? 0.38 : 0.26);
     g.add(headGroup);
 
     const headMat = isSheep ? stdMat(0x334155, 0.76) : bodyM;
-    const head = new THREE.Mesh(new THREE.SphereGeometry(isSheep ? 0.17 : 0.205, 12, 10), headMat);
-    head.scale.set(0.95, 0.92, isCow ? 1.12 : 1.02);
-    head.position.set(0, 0.05, 0.12);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(isSheep ? 0.17 : isCow ? 0.175 : 0.205, 12, 10), headMat);
+    head.scale.set(isCow ? 0.86 : 0.95, isCow ? 0.9 : 0.92, isCow ? 1.24 : 1.02);
+    head.position.set(0, 0.04, 0.12);
     head.castShadow = true;
     headGroup.add(head);
 
@@ -649,13 +675,13 @@ function buildAnimalMesh(animalId, isAdult) {
         headGroup.add(nostril);
       }
     } else if (isCow) {
-      const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), stdMat(0xfbcfe8, 0.65, 0.02));
-      muzzle.scale.set(1.18, 0.74, 0.82);
-      muzzle.position.set(0, -0.03, 0.27);
+      const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.115, 10, 8), stdMat(0xfbcfe8, 0.65, 0.02));
+      muzzle.scale.set(1.12, 0.72, 0.84);
+      muzzle.position.set(0, -0.03, 0.28);
       headGroup.add(muzzle);
       for (const ns of [-1, 1]) {
-        const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 6), eyeM);
-        nostril.position.set(ns * 0.055, -0.01, 0.365);
+        const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.016, 6, 6), eyeM);
+        nostril.position.set(ns * 0.048, -0.01, 0.365);
         headGroup.add(nostril);
       }
     }
@@ -663,20 +689,20 @@ function buildAnimalMesh(animalId, isAdult) {
     for (const s of [-1, 1]) {
       const ear = new THREE.Mesh(new THREE.SphereGeometry(0.082, 8, 6), headMat);
       ear.scale.set(1.15, 0.55, 0.68);
-      ear.position.set(s * (isSheep ? 0.175 : 0.205), isPig ? 0.14 : 0.12, 0.1);
-      ear.rotation.z = s * (isSheep ? -0.62 : isPig ? -0.35 : -0.42);
+      ear.position.set(s * (isSheep ? 0.175 : isCow ? 0.18 : 0.205), isPig ? 0.14 : 0.11, 0.09);
+      ear.rotation.z = s * (isSheep ? -0.62 : isPig ? -0.35 : -0.45);
       ear.rotation.y = s * 0.22;
       headGroup.add(ear);
 
       if (isCow) {
-        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.145, 8), stdMat(0xfef3c7, 0.45));
-        horn.position.set(s * 0.125, 0.225, 0.12);
+        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.135, 8), stdMat(0xfef3c7, 0.45));
+        horn.position.set(s * 0.11, 0.2, 0.1);
         horn.rotation.z = s * -0.45;
         horn.rotation.x = 0.2;
         headGroup.add(horn);
       }
 
-      addEye(headGroup, s * (isSheep ? 0.092 : 0.105), 0.095, isCow ? 0.27 : 0.245, 0.025);
+      addEye(headGroup, s * (isSheep ? 0.092 : isCow ? 0.095 : 0.105), 0.085, isCow ? 0.255 : 0.245, 0.024);
       if (isPig) {
         const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.042, 6, 6), cheekM);
         cheek.scale.set(0.65, 0.75, 0.6);
@@ -686,13 +712,18 @@ function buildAnimalMesh(animalId, isAdult) {
 
       const legMat = isSheep ? stdMat(0x334155, 0.8) : bodyM;
       const hoofMat = stdMat(isPig ? 0x9f1239 : 0x1e293b, 0.55);
-      for (const lz of [-0.19, 0.19]) {
-        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.042, 0.21, 8), legMat);
-        leg.position.set(s * 0.145, 0.11, lz);
+      const legH = isCow ? 0.26 : 0.21;
+      const legY = isCow ? 0.135 : 0.11;
+      const legRTop = isCow ? 0.042 : 0.048;
+      const legRBot = isCow ? 0.035 : 0.042;
+      const legZs = isCow ? [-0.24, 0.23] : [-0.19, 0.19];
+      for (const lz of legZs) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(legRTop, legRBot, legH, 8), legMat);
+        leg.position.set(s * (isCow ? 0.14 : 0.145), legY, lz);
         leg.castShadow = true;
         g.add(leg);
-        const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.048, 0.045, 8), hoofMat);
-        hoof.position.set(s * 0.145, 0.023, lz);
+        const hoof = new THREE.Mesh(new THREE.CylinderGeometry(legRBot + 0.003, legRBot + 0.006, 0.045, 8), hoofMat);
+        hoof.position.set(s * (isCow ? 0.14 : 0.145), 0.023, lz);
         g.add(hoof);
       }
     }
@@ -710,7 +741,7 @@ function buildAnimalMesh(animalId, isAdult) {
       tailRef = puffTail;
     } else {
       const tailGroup = new THREE.Group();
-      tailGroup.position.set(0, 0.39, -0.39);
+      tailGroup.position.set(0, 0.48, -0.44);
       const tailStem = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.014, 0.24, 6), bodyM);
       tailStem.position.set(0, -0.09, -0.05);
       tailStem.rotation.x = 0.45;
