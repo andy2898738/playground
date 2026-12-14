@@ -1,6 +1,7 @@
 import {
   FURNITURE,
   CROPS,
+  TREES,
   ANIMALS,
   RECIPES,
   ITEMS,
@@ -231,6 +232,108 @@ function openFarmModal() {
         }
       }
       if (planted === 0) showToast("🌱 目前沒有空地或金幣不足");
+    };
+  });
+}
+
+let selectedSeedlingTreeId = "pine";
+
+function openForestModal() {
+  openModal("forest", () => `🌲 島嶼林場（${store.getUnlockedForestCount()}/9 格）`, () => {
+    const body = $("modalBody");
+    const now = Date.now();
+    const bag = store.camp.bag || {};
+
+    const treePickerHtml = Object.values(TREES)
+      .map((t) => {
+        const active = selectedSeedlingTreeId === t.id ? "active" : "";
+        const ownQty = bag[`seedling_${t.id}`] || 0;
+        const ownBadge = ownQty > 0 ? `🎒×${ownQty}` : `💰${fmtCoins(t.seedlingPrice)}`;
+        return `
+          <button type="button" class="seed-pill ${active}" data-ftree="${t.id}">
+            <div class="seed-pill-icon">${renderItemIcon(`seedling_${t.id}`, t.icon, "lg")}</div>
+            <div class="seed-pill-name">${t.name}</div>
+            <div class="seed-pill-meta">${formatDuration(t.growSec)} · ${ownBadge}</div>
+          </button>
+        `;
+      })
+      .join("");
+
+    const renderForestCell = (p, idx) => {
+      if (!store.isForestPlotUnlocked(idx)) {
+        return `<div class="plot-card locked"><div>🔒</div><small>林場擴建解鎖</small></div>`;
+      }
+      if (!p || !p.treeId) {
+        return `
+          <button type="button" class="plot-card empty" data-fplant="${idx}">
+            <div style="font-size:22px;">🌱</div>
+            <div class="plot-title">空林地</div>
+            <small>點此種植</small>
+          </button>
+        `;
+      }
+      const t = TREES[p.treeId] || TREES.pine;
+      const prog = store.getForestProgress(p, now);
+      if (prog.state === "ready") {
+        return `
+          <div class="plot-card ready">
+            <div style="font-size:24px;">${renderItemIcon(`decor_${t.id}`, t.icon, "md")}</div>
+            <div class="plot-title">${t.name}</div>
+            <div class="ranch-cell-actions" style="width:100%;margin-top:4px;">
+              <button type="button" class="btn-xs btn-gold" data-fchop="${idx}">🪓 砍伐</button>
+              <button type="button" class="btn-xs btn-primary" data-ftrans="${idx}">🌲 移植</button>
+            </div>
+          </div>
+        `;
+      }
+      return `
+        <div class="plot-card growing">
+          <div style="font-size:22px;">${renderItemIcon(`seedling_${t.id}`, t.icon, "md")}</div>
+          <div class="plot-title">${t.name}</div>
+          <div class="mini-bar"><span data-forest-bar="${idx}" style="width:${Math.round(prog.pct * 100)}%"></span></div>
+          <small data-forest-rem="${idx}">${formatDuration(prog.remSec)}</small>
+          ${p.watered ? `<span class="watered-badge">💧已加速</span>` : `<button type="button" class="btn-tiny" data-fwater="${idx}">💧澆水 -20%</button>`}
+        </div>
+      `;
+    };
+
+    const plotsHtml = (store.camp.forestPlots || []).map((p, idx) => renderForestCell(p, idx)).join("");
+
+    body.innerHTML = `
+      <div class="panel-tip">種植樹苗並等待熟成，可選擇 <b>🪓 砍伐成木材</b> 或 <b>🌲 移植成島嶼裝飾樹</b>！</div>
+      <div class="seed-picker">${treePickerHtml}</div>
+      <div class="action-bar">
+        <button type="button" class="btn-gold" id="btnChopAllForest">🪓 一鍵砍伐</button>
+        <button type="button" class="btn-secondary" id="btnPlantAllForest">🌲 空地全種「${TREES[selectedSeedlingTreeId].name}」</button>
+      </div>
+      <div class="plots-grid">${plotsHtml}</div>
+    `;
+
+    body.querySelectorAll("[data-ftree]").forEach((b) => {
+      b.onclick = () => { selectedSeedlingTreeId = b.dataset.ftree; refreshActiveModal(); };
+    });
+    body.querySelectorAll("[data-fplant]").forEach((b) => {
+      b.onclick = () => store.plantTree(Number(b.dataset.fplant), selectedSeedlingTreeId);
+    });
+    body.querySelectorAll("[data-fwater]").forEach((b) => {
+      b.onclick = () => store.waterForestPlot(Number(b.dataset.fwater));
+    });
+    body.querySelectorAll("[data-fchop]").forEach((b) => {
+      b.onclick = () => store.chopForestPlot(Number(b.dataset.fchop));
+    });
+    body.querySelectorAll("[data-ftrans]").forEach((b) => {
+      b.onclick = () => store.transplantForestPlot(Number(b.dataset.ftrans));
+    });
+    $("btnChopAllForest").onclick = () => store.chopAllForestReady();
+    $("btnPlantAllForest").onclick = () => {
+      let planted = 0;
+      for (let i = 0; i < 9; i++) {
+        if (store.isForestPlotUnlocked(i) && !store.camp.forestPlots[i]?.treeId) {
+          if (store.plantTree(i, selectedSeedlingTreeId)) planted++;
+          else break;
+        }
+      }
+      if (planted === 0) showToast("🌲 目前沒有空林地或金幣不足");
     };
   });
 }
@@ -551,6 +654,13 @@ function openMerchantModal() {
         name: c.seedName,
         price: c.seedPrice,
         desc: `熟成 ${formatDuration(c.growSec)} · 賣 💰${fmtCoins(store.getSellPriceWithBuff(c.sellPrice))}`
+      })),
+      ...Object.values(TREES).map((t) => ({
+        id: `seedling_${t.id}`,
+        icon: t.icon,
+        name: t.seedlingName,
+        price: t.seedlingPrice,
+        desc: `熟成 ${formatDuration(t.growSec)} · 產 ${t.woodName}`
       }))
     ];
 
@@ -904,6 +1014,7 @@ function openAirshipModal() {
 function handleZoneInteract(zoneId) {
   if (zoneId === "tent") openChestModal();
   else if (zoneId === "farm") openFarmModal();
+  else if (zoneId === "forest") openForestModal();
   else if (zoneId === "campfire") openCampfireModal();
   else if (zoneId === "animals") openAnimalsModal();
   else if (zoneId === "merchant") openMerchantModal();
@@ -918,12 +1029,14 @@ window.addEventListener("DOMContentLoaded", () => {
       const selBar = $("campBuildSelBar");
       const selTitle = $("campBuildSelTitle");
       const rotBtn = $("btnBuildRotate");
+      const storeBtn = $("btnBuildStore");
       const chopBtn = $("btnBuildChop");
       const rotSlider = $("campBuildRotSlider");
       const rotDeg = $("campBuildRotDeg");
       if (selBar) selBar.classList.toggle("show", Boolean(sel));
       if (rotBtn) rotBtn.classList.toggle("show", Boolean(sel));
-      if (chopBtn) chopBtn.style.display = sel && sel.isTree ? "" : "none";
+      if (storeBtn) storeBtn.style.display = sel && sel.isPlacedDecor ? "" : "none";
+      if (chopBtn) chopBtn.style.display = sel && (sel.isTree || sel.isPlacedDecor) ? "" : "none";
       if (selTitle) selTitle.textContent = sel ? sel.label : "";
       if (sel) {
         if (rotSlider) rotSlider.value = String(sel.rotDeg || 0);
@@ -943,9 +1056,31 @@ window.addEventListener("DOMContentLoaded", () => {
     });
   }, 500);
 
-  const syncRestoreTreesBtn = () => {
-    const btn = $("btnBuildRestoreTrees");
-    if (btn && world) btn.style.display = world.hasRemovedTrees() ? "" : "none";
+  const renderBuildCatalog = () => {
+    const cat = $("campBuildCatalog");
+    if (!cat) return;
+    const bag = store.camp.bag || {};
+    const decors = Object.entries(bag)
+      .filter(([id, qty]) => qty > 0 && ITEMS[id]?.category === "decor_tree")
+      .map(([id, qty]) => ({ id, qty, item: ITEMS[id] }));
+    if (decors.length === 0) {
+      cat.innerHTML = `<span class="tent-furn-empty">🌲 林場熟成樹木後點「🌲 移植」即可獲得裝飾樹</span>`;
+      return;
+    }
+    cat.innerHTML = decors
+      .map(({ id, qty, item }) => `
+        <button type="button" class="tent-furn-chip" data-place-decor="${id}">
+          <span class="chip-icon">${renderItemIcon(id, item.icon, "sm")}</span>
+          <span>${item.name} ×${qty}</span>
+        </button>
+      `)
+      .join("");
+    cat.querySelectorAll("[data-place-decor]").forEach((btn) => {
+      btn.onclick = () => {
+        world.placeDecorItemFromCatalog(btn.dataset.placeDecor);
+        renderBuildCatalog();
+      };
+    });
   };
   const syncBuildRotUI = (deg) => {
     const rotSlider = $("campBuildRotSlider");
@@ -959,7 +1094,7 @@ window.addEventListener("DOMContentLoaded", () => {
     document.body.classList.add("in-build");
     $("campBuildOverlay").classList.add("show");
     world.setBuildMode(true);
-    syncRestoreTreesBtn();
+    renderBuildCatalog();
     showToast("🛠️ 進入建造模式：點選設施或樹木即可移動、旋轉或砍除");
   };
   $("btnBuildDone").onclick = () => {
@@ -968,13 +1103,8 @@ window.addEventListener("DOMContentLoaded", () => {
     $("campBuildOverlay").classList.remove("show");
     showToast("✅ 已完成營地擺設");
   };
-  $("btnBuildRestoreTrees").onclick = () => {
-    world.restoreRemovedTrees();
-    syncRestoreTreesBtn();
-  };
   $("btnBuildReset").onclick = () => {
     world.resetCampLayout();
-    syncRestoreTreesBtn();
   };
   $("btnBuildRotate").onclick = () => syncBuildRotUI(world.rotateSelectedBuildItem());
   $("btnBuildRotateBar").onclick = () => syncBuildRotUI(world.rotateSelectedBuildItem());
@@ -984,9 +1114,15 @@ window.addEventListener("DOMContentLoaded", () => {
     buildRotSlider.addEventListener("input", () => syncBuildRotUI(world.setSelectedBuildRotationDeg(buildRotSlider.value, false)));
     buildRotSlider.addEventListener("change", () => syncBuildRotUI(world.setSelectedBuildRotationDeg(buildRotSlider.value, true)));
   }
+  const btnBuildStore = $("btnBuildStore");
+  if (btnBuildStore) {
+    btnBuildStore.onclick = () => {
+      world.storeSelectedBuildItem();
+      renderBuildCatalog();
+    };
+  }
   $("btnBuildChop").onclick = () => {
     world.removeSelectedBuildItem();
-    syncRestoreTreesBtn();
   };
   $("btnBuildDeselect").onclick = () => world.selectBuildItem(null);
 
@@ -1092,15 +1228,16 @@ window.addEventListener("DOMContentLoaded", () => {
   setInterval(() => {
     const now = Date.now();
     const readyPlots = store.camp.plots.filter((p) => store.isPlotUnlocked(p.index) && p.cropId && store.getPlotProgress(p, now).state === "ready").map((p) => p.index);
+    const readyForest = (store.camp.forestPlots || []).filter((p) => store.isForestPlotUnlocked(p.index) && p.treeId && store.getForestProgress(p, now).state === "ready").map((p) => p.index);
     const readyEggs = store.camp.incubators.filter((e) => store.getEggProgress(e, now).ready).map((e) => e.uid);
     const readyAnis = store.camp.animals.filter((a) => store.getAnimalProgress(a, now).ready).map((a) => a.uid);
     const readyProds = store.camp.animals.filter((a) => store.getByproductProgress(a, now)?.ready).map((a) => a.uid);
-    const readySig = `${readyPlots.join(",")}|${readyEggs.join(",")}|${readyAnis.join(",")}|${readyProds.join(",")}`;
+    const readySig = `${readyPlots.join(",")}|${readyForest.join(",")}|${readyEggs.join(",")}|${readyAnis.join(",")}|${readyProds.join(",")}`;
 
     if (readySig !== lastReadySig) {
       lastReadySig = readySig;
       if (world) world.syncFromState();
-      if (activeModal && ["farm", "animals"].includes(activeModal.type)) { refreshActiveModal(); return; }
+      if (activeModal && ["farm", "forest", "animals"].includes(activeModal.type)) { refreshActiveModal(); return; }
     }
 
     if (activeModal && activeModal.type === "farm") {
@@ -1110,6 +1247,16 @@ window.addEventListener("DOMContentLoaded", () => {
         if (!p || !p.cropId) continue;
         const prog = store.getPlotProgress(p, now);
         const bar = document.querySelector(`[data-plot-bar="${i}"]`), rem = document.querySelector(`[data-plot-rem="${i}"]`);
+        if (bar) bar.style.width = `${Math.round(prog.pct * 100)}%`;
+        if (rem) rem.textContent = formatDuration(prog.remSec);
+      }
+    } else if (activeModal && activeModal.type === "forest") {
+      for (let i = 0; i < 9; i++) {
+        if (!store.isForestPlotUnlocked(i)) continue;
+        const p = (store.camp.forestPlots || [])[i];
+        if (!p || !p.treeId) continue;
+        const prog = store.getForestProgress(p, now);
+        const bar = document.querySelector(`[data-forest-bar="${i}"]`), rem = document.querySelector(`[data-forest-rem="${i}"]`);
         if (bar) bar.style.width = `${Math.round(prog.pct * 100)}%`;
         if (rem) rem.textContent = formatDuration(prog.remSec);
       }

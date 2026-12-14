@@ -1,6 +1,7 @@
 import {
   FURNITURE,
   CROPS,
+  TREES,
   ANIMALS,
   RECIPES,
   ITEMS,
@@ -21,6 +22,13 @@ export function createDefaultCampState() {
       plantedAt: 0,
       watered: false
     })),
+    forestPlots: Array.from({ length: 9 }, (_, i) => ({
+      index: i,
+      treeId: null,
+      plantedAt: 0,
+      watered: false
+    })),
+    placedDecors: [],
     incubators: [],
     animals: [],
     bag: {
@@ -50,6 +58,27 @@ function mergeCampState(raw) {
       watered: Boolean(p && p.watered)
     };
   });
+  const forestPlots = Array.from({ length: 9 }, (_, i) => {
+    const p = Array.isArray(raw.forestPlots) && raw.forestPlots[i] ? raw.forestPlots[i] : null;
+    return {
+      index: i,
+      treeId: p && TREES[p.treeId] ? p.treeId : null,
+      plantedAt: p ? Number(p.plantedAt) || 0 : 0,
+      watered: Boolean(p && p.watered)
+    };
+  });
+  const placedDecors = Array.isArray(raw.placedDecors)
+    ? raw.placedDecors
+        .filter((d) => d && typeof d === "object" && d.uid && TREES[d.treeId])
+        .map((d) => ({
+          uid: String(d.uid),
+          itemId: String(d.itemId || TREES[d.treeId].decorId),
+          treeId: String(d.treeId),
+          x: Number(d.x) || 0,
+          z: Number(d.z) || 0,
+          rot: Number(d.rot) || 0
+        }))
+    : [];
   const ownedFurnSet = new Set([...def.ownedFurniture, ...(Array.isArray(raw.ownedFurniture) ? raw.ownedFurniture : [])]);
   const placedFurn = Array.isArray(raw.placedFurniture)
     ? [...new Set(raw.placedFurniture)].filter((id) => FURNITURE.some((f) => f.id === id))
@@ -61,6 +90,8 @@ function mergeCampState(raw) {
     placedFurniture: placedFurn,
     upgrades: Array.isArray(raw.upgrades) ? [...new Set(raw.upgrades)] : [],
     plots,
+    forestPlots,
+    placedDecors,
     incubators: Array.isArray(raw.incubators) ? raw.incubators.filter((e) => e && ANIMALS[e.animalId]) : [],
     animals: Array.isArray(raw.animals) ? raw.animals.filter((a) => a && ANIMALS[a.animalId]) : [],
     bag: raw.bag && typeof raw.bag === "object" ? { ...raw.bag } : { ...def.bag },
@@ -854,5 +885,174 @@ export class CampStore {
   resetCampLayout() {
     this.camp.campLayout = null;
     this.persist("恢復預設營地配置");
+  }
+
+  // === 林場與裝飾樹木系統 ===
+  getUnlockedForestCount() {
+    if (this.hasUpgrade("forest_9")) return 9;
+    if (this.hasUpgrade("forest_6")) return 6;
+    return 4;
+  }
+
+  isForestPlotUnlocked(idx) {
+    return idx >= 0 && idx < this.getUnlockedForestCount();
+  }
+
+  getForestProgress(p, now = Date.now()) {
+    if (!p || !p.treeId || !TREES[p.treeId]) return { state: "empty", pct: 0, remSec: 0 };
+    const t = TREES[p.treeId];
+    const effectiveGrowSec = t.growSec * (p.watered ? 0.8 : 1);
+    const elapsed = Math.max(0, (now - p.plantedAt) / 1000);
+    const pct = Math.min(1, elapsed / effectiveGrowSec);
+    return {
+      state: pct >= 1 ? "ready" : "growing",
+      pct,
+      remSec: Math.max(0, effectiveGrowSec - elapsed),
+      effectiveGrowSec
+    };
+  }
+
+  plantTree(idx, treeId) {
+    if (!this.isForestPlotUnlocked(idx)) return false;
+    const p = this.camp.forestPlots[idx];
+    const t = TREES[treeId];
+    if (!p || p.treeId || !t) return false;
+    const seedlingId = `seedling_${t.id}`;
+    if (this.getTotalItemCount(seedlingId) > 0) {
+      this.consumeItem(seedlingId, 1);
+    } else if (t.seedPrice > 0) {
+      if (this.coins < t.seedPrice) {
+        this.toast(`💰 金幣不足！需要 ${t.seedPrice.toLocaleString()} 幣購買${t.seedlingName}`);
+        return false;
+      }
+      this.mutateCoins(-t.seedPrice, `購買${t.seedlingName}`);
+    }
+    p.treeId = treeId;
+    p.plantedAt = Date.now();
+    p.watered = false;
+    this.persist(`林場栽種：${t.name}`);
+    return true;
+  }
+
+  waterForestPlot(idx) {
+    const p = this.camp.forestPlots[idx];
+    if (!p || !p.treeId || p.watered) return false;
+    p.watered = true;
+    this.persist("林場澆水");
+    return true;
+  }
+
+  chopForestPlot(idx, silent = false) {
+    const p = this.camp.forestPlots[idx];
+    if (!p || !p.treeId) return false;
+    const prog = this.getForestProgress(p);
+    if (prog.state !== "ready") return false;
+    const t = TREES[p.treeId];
+    this.addItem("bag", t.woodId, t.woodQty);
+    p.treeId = null;
+    p.plantedAt = 0;
+    p.watered = false;
+    if (!silent) {
+      this.persist(`砍伐${t.name}`);
+      this.toast(`🪓 砍伐完成！獲得 ${t.woodIcon} ${t.woodName} ×${t.woodQty}`);
+    }
+    return true;
+  }
+
+  transplantForestPlot(idx) {
+    const p = this.camp.forestPlots[idx];
+    if (!p || !p.treeId) return false;
+    const prog = this.getForestProgress(p);
+    if (prog.state !== "ready") return false;
+    const t = TREES[p.treeId];
+    this.addItem("bag", t.decorId, 1);
+    p.treeId = null;
+    p.plantedAt = 0;
+    p.watered = false;
+    this.persist(`移植裝飾樹：${t.decorName}`);
+    this.toast(`🌲 已移植「${t.decorName}」進背包，可於建造模式擺放！`);
+    return true;
+  }
+
+  chopAllForestReady() {
+    let count = 0;
+    const now = Date.now();
+    for (let i = 0; i < 9; i++) {
+      if (!this.isForestPlotUnlocked(i)) continue;
+      const p = this.camp.forestPlots[i];
+      if (p && p.treeId && this.getForestProgress(p, now).state === "ready") {
+        if (this.chopForestPlot(i, true)) count++;
+      }
+    }
+    if (count > 0) {
+      this.persist(`一鍵砍伐 ${count} 棵樹木`);
+      this.toast(`🪓 一鍵砍伐 ${count} 棵樹木，木材已存入背包！`);
+    } else {
+      this.toast("🌲 目前沒有成熟的樹木可砍伐");
+    }
+    return count;
+  }
+
+  chopNativePine() {
+    this.addItem("bag", "wood_pine", 2);
+    this.toast("🪓 已砍除松樹！獲得 🪵 松木原木 ×2");
+  }
+
+  placeDecorTree(itemId, x, z, rot = 0) {
+    const item = ITEMS[itemId];
+    if (!item || item.category !== "decor_tree" || !TREES[item.treeId]) return null;
+    if (this.getTotalItemCount(itemId) <= 0) {
+      this.toast(`背包沒有「${item.name}」，請先在林場種植並移植！`);
+      return null;
+    }
+    this.consumeItem(itemId, 1);
+    const uid = `decor_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const entry = {
+      uid,
+      itemId,
+      treeId: item.treeId,
+      x: Math.round(x * 100) / 100,
+      z: Math.round(z * 100) / 100,
+      rot: Math.round(rot * 1000) / 1000
+    };
+    if (!Array.isArray(this.camp.placedDecors)) this.camp.placedDecors = [];
+    this.camp.placedDecors.push(entry);
+    this.persist(`擺放裝飾：${item.name}`);
+    return entry;
+  }
+
+  updateDecorTreeTransform(uid, x, z, rot) {
+    const d = (this.camp.placedDecors || []).find((item) => item.uid === uid);
+    if (!d) return false;
+    d.x = Math.round(x * 100) / 100;
+    d.z = Math.round(z * 100) / 100;
+    d.rot = Math.round(rot * 1000) / 1000;
+    this.persist("調整裝飾樹位置");
+    return true;
+  }
+
+  storeDecorTree(uid) {
+    const idx = (this.camp.placedDecors || []).findIndex((item) => item.uid === uid);
+    if (idx < 0) return false;
+    const d = this.camp.placedDecors[idx];
+    this.camp.placedDecors.splice(idx, 1);
+    this.addItem("bag", d.itemId, 1);
+    this.persist(`收回裝飾：${ITEMS[d.itemId]?.name || "裝飾樹"}`);
+    this.toast(`📦 已將「${ITEMS[d.itemId]?.name || "裝飾樹"}」收回背包`);
+    return true;
+  }
+
+  chopDecorTree(uid) {
+    const idx = (this.camp.placedDecors || []).findIndex((item) => item.uid === uid);
+    if (idx < 0) return false;
+    const d = this.camp.placedDecors[idx];
+    const t = TREES[d.treeId];
+    this.camp.placedDecors.splice(idx, 1);
+    if (t) {
+      this.addItem("bag", t.woodId, t.woodQty);
+      this.persist(`砍伐裝飾樹：${t.name}`);
+      this.toast(`🪓 已砍除！獲得 ${t.woodIcon} ${t.woodName} ×${t.woodQty}`);
+    }
+    return true;
   }
 }

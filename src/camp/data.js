@@ -80,11 +80,38 @@ export const RECIPES = [
   { id: "dish_beef_tomato_stew", name: "紅酒番茄燉牛肉", icon: "🍅🥩", station: "kitchen", ingredients: { crop_tomato: 1, meat_cow: 1 }, sellPrice: 580, desc: "營地最高階料理！入口即化的極品燉肉。" }
 ];
 
+export const TREES = {
+  pine: {
+    id: "pine", name: "松樹", seedlingName: "松樹苗", icon: "🌲",
+    seedPrice: 0, growSec: 12 * 60,
+    woodId: "wood_pine", woodName: "松木原木", woodIcon: "🪵", woodQty: 2,
+    decorId: "decor_pine", decorName: "裝飾松樹", sellPrice: 12
+  },
+  oak: {
+    id: "oak", name: "橡樹", seedlingName: "橡樹苗", icon: "🌳",
+    seedPrice: 35, growSec: 35 * 60,
+    woodId: "wood_oak", woodName: "橡木厚板", woodIcon: "🪵", woodQty: 2,
+    decorId: "decor_oak", decorName: "裝飾橡樹", sellPrice: 35
+  },
+  sakura: {
+    id: "sakura", name: "櫻花樹", seedlingName: "櫻花樹苗", icon: "🌸",
+    seedPrice: 80, growSec: 90 * 60,
+    woodId: "wood_sakura", woodName: "珍稀櫻木", woodIcon: "🪵", woodQty: 2,
+    decorId: "decor_sakura", decorName: "裝飾櫻花樹", sellPrice: 75
+  }
+};
+
 export const ITEMS = {};
 
 Object.values(CROPS).forEach((c) => {
   ITEMS[`seed_${c.id}`] = { id: `seed_${c.id}`, name: c.seedName, icon: `${c.icon}🌱`, category: "seed", cropId: c.id, buyPrice: c.seedPrice, sellPrice: 0 };
   ITEMS[`crop_${c.id}`] = { id: `crop_${c.id}`, name: c.name, icon: c.icon, category: "crop", cropId: c.id, sellPrice: c.sellPrice, feedBoost: c.feedBoost };
+});
+
+Object.values(TREES).forEach((t) => {
+  ITEMS[`seedling_${t.id}`] = { id: `seedling_${t.id}`, name: t.seedlingName, icon: `${t.icon}🌱`, category: "seedling", treeId: t.id, buyPrice: t.seedPrice, sellPrice: 0 };
+  ITEMS[t.woodId] = { id: t.woodId, name: t.woodName, icon: t.woodIcon, category: "wood", treeId: t.id, sellPrice: t.sellPrice };
+  ITEMS[t.decorId] = { id: t.decorId, name: t.decorName, icon: t.icon, category: "decor_tree", treeId: t.id, sellPrice: t.sellPrice * 2 };
 });
 
 Object.values(ANIMALS).forEach((a) => {
@@ -108,6 +135,8 @@ export const UPGRADES = [
   { id: "farm2_9", name: "擴充第二農田（6 → 9 格）", icon: "🌾", price: 2200, requires: "farm2_unlock", desc: "開墾第二農田更多肥沃土地，擴充至 9 格作物。" },
   { id: "farm2_12", name: "擴充第二農田（9 → 12 格）", icon: "🌻", price: 3200, requires: "farm2_9", desc: "解鎖第二農田全部 12 格黃金農地。" },
   { id: "farm2_greenhouse", name: "晉級第二溫室農田（第二農田加速 35%）", icon: "🌿✨", price: 4500, requires: "farm2_12", desc: "為第二農田搭設恆溫玻璃溫室，第二農田作物成長加速 35%（可與澆水疊加）！" },
+  { id: "forest_6", name: "擴建林場（4 → 6 格）", icon: "🌲", price: 600, desc: "擴大島嶼林場面積，同時栽種最多 6 棵樹木。" },
+  { id: "forest_9", name: "晉級大型林場（6 → 9 格）", icon: "🌳", price: 1500, requires: "forest_6", desc: "將林場擴建至 9 格滿編，穩定產出大量高級木材與裝飾樹！" },
   { id: "pen_6", name: "擴充動物圍欄（3 → 6 隻）", icon: "🏡", price: 750, desc: "擴大第一牧場圍欄與設施，同時孵化與飼養最多 6 隻動物。" },
   { id: "pen_9", name: "晉級大型牧場（6 → 9 隻）", icon: "🌾🏡", price: 1800, requires: "pen_6", desc: "大幅擴建第一牧場草地與圍欄空間，最多同時飼養 9 隻動物！" },
   { id: "pen_nursery", name: "晉級恆溫生態牧場（第一牧場加速 35%）", icon: "🌟", price: 3500, requires: "pen_9", desc: "為第一牧場搭設恆溫育幼棚，第一牧場動物孵化與成長速度提升 35%！" },
@@ -129,6 +158,7 @@ export const UPGRADE_GROUPS = [
   { id: "kitchen_group", name: "料理台與鑄鐵鍋", icon: "🍲", steps: ["kitchen"] },
   { id: "farm_group", name: "第一農田擴充與溫室", icon: "🌾", steps: ["farm_9", "farm_12", "farm_greenhouse"] },
   { id: "farm2_group", name: "第二農田開發與溫室", icon: "🌾✨", steps: ["farm2_unlock", "farm2_9", "farm2_12", "farm2_greenhouse"] },
+  { id: "forest_group", name: "島嶼林場擴建", icon: "🌲", steps: ["forest_6", "forest_9"] },
   { id: "pen_group", name: "第一牧場擴建與恆溫", icon: "🏡", steps: ["pen_6", "pen_9", "pen_nursery"] },
   { id: "pen2_group", name: "第二牧場開發與恆溫", icon: "🏡✨", steps: ["pen2_unlock", "pen2_6", "pen2_9", "pen2_nursery"] },
   { id: "chest_group", name: "帳篷儲物箱擴容", icon: "📦", steps: ["chest_40", "chest_60", "chest_80", "chest_100"] }

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>求生營地碼頭｜《鬼島求生》2.5D 營地</title>
-  <link rel="stylesheet" href="styles.css?v=26" />
+  <link rel="stylesheet" href="styles.css?v=27" />
 </head>
 <body>
   <canvas id="campCanvas"></canvas>
@@ -71,7 +71,6 @@
       <button type="button" id="btnBuildDone" class="tent-pill-btn build-done-btn">✅ 完成建造</button>
       <div class="tent-level-badge">🛠️ 建造模式 · 點選設施或樹木拖移／旋轉</div>
       <div class="tent-top-actions">
-        <button type="button" id="btnBuildRestoreTrees" class="tent-pill-btn" style="display:none;">🌲 恢復樹木</button>
         <button type="button" id="btnBuildReset" class="tent-pill-btn">↺ 恢復預設</button>
       </div>
     </div>
@@ -89,9 +88,11 @@
           <span id="campBuildRotDeg" class="rot-deg-badge">0°</span>
         </div>
         <button type="button" id="btnBuildRotateBar" class="tent-sel-btn">🔄 旋轉</button>
+        <button type="button" id="btnBuildStore" class="tent-sel-btn" style="display:none;">📦 收起</button>
         <button type="button" id="btnBuildChop" class="tent-sel-btn danger" style="display:none;">🪓 砍除</button>
         <button type="button" id="btnBuildDeselect" class="tent-sel-btn close">✕</button>
       </div>
+      <div id="campBuildCatalog" class="tent-furn-catalog"></div>
     </div>
   </div>
 
@@ -117,6 +118,6 @@
 
   <div id="toast" class="toast"></div>
 
-  <script src="camp.bundle.js?v=118" defer></script>
+  <script src="camp.bundle.js?v=119" defer></script>
 </body>
 </html>

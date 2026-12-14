@@ -167,6 +167,7 @@ button { font-family: inherit; }
 .btn-primary, .btn-gold, .btn-secondary, .btn-tiny {
   border: none; border-radius: 10px; font-weight: 700; cursor: pointer;
   padding: 9px 13px; font-size: 13px; transition: transform 0.12s, opacity 0.15s;
+  white-space: nowrap;
 }
 .btn-primary { background: linear-gradient(135deg, #14b8a6, #0284c7); color: #fff; }
 .btn-gold { background: linear-gradient(135deg, #fbbf24, #d97706); color: #1e1b18; }
@@ -682,6 +683,7 @@ button:not(:disabled):active { transform: scale(0.96); }
   padding: 3px 7px;
   font-size: 10.5px;
   border-radius: 7px;
+  white-space: nowrap;
 }
 
 
@@ -728,6 +730,7 @@ button:not(:disabled):active { transform: scale(0.96); }
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
+  white-space: nowrap;
   box-shadow: 0 6px 18px rgba(0,0,0,0.32);
 }
 .tent-pill-btn:active { transform: scale(0.95); }
