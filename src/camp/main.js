@@ -913,7 +913,15 @@ function handleZoneInteract(zoneId) {
 window.addEventListener("DOMContentLoaded", () => {
   world = new CampWorld($("campCanvas"), $("worldLabels"), store, {
     onZoneInteract: handleZoneInteract,
-    onTentObjectClick: (obj) => { if (obj === "chest") openChestModal(); }
+    onTentObjectClick: (obj) => { if (obj === "chest") openChestModal(); },
+    onBuildSelect: (sel) => {
+      const selBar = $("campBuildSelBar");
+      const selTitle = $("campBuildSelTitle");
+      const rotBtn = $("btnBuildRotate");
+      if (selBar) selBar.classList.toggle("show", Boolean(sel));
+      if (rotBtn) rotBtn.classList.toggle("show", Boolean(sel));
+      if (selTitle) selTitle.textContent = sel ? sel.label : "";
+    }
   });
 
   updateTopHud();
@@ -926,6 +934,23 @@ window.addEventListener("DOMContentLoaded", () => {
       if (typeof img.decode === "function") img.decode().catch(() => {});
     });
   }, 500);
+
+  $("btnBuildMode").onclick = () => {
+    closeModal();
+    document.body.classList.add("in-build");
+    $("campBuildOverlay").classList.add("show");
+    world.setBuildMode(true);
+    showToast("🛠️ 進入建造模式：點選設施即可拖移或旋轉");
+  };
+  $("btnBuildDone").onclick = () => {
+    world.setBuildMode(false);
+    document.body.classList.remove("in-build");
+    $("campBuildOverlay").classList.remove("show");
+    showToast("✅ 已完成營地擺設");
+  };
+  $("btnBuildReset").onclick = () => world.resetCampLayout();
+  $("btnBuildRotate").onclick = () => world.rotateSelectedBuildItem();
+  $("btnBuildDeselect").onclick = () => world.selectBuildItem(null);
 
   $("btnOpenAccount").onclick = () => store.openHubModal("player");
   $("btnDailyClaim").onclick = () => store.claimDaily();

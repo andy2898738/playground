@@ -598,6 +598,12 @@ export class CampWorld {
     this.activeFestival = getActiveFestival();
     this.festivalSkyLanterns = [];
     this.festivalPoints = null;
+    this.festivalGroup = null;
+    this.buildSelectedId = null;
+    this.buildDragging = false;
+    this.buildDragLastValid = null;
+    this.buildGroundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    this.buildHighlightMesh = null;
 
     this._initRenderer();
     this._initLighting();
@@ -793,6 +799,8 @@ export class CampWorld {
     const pondCenterR = pondEdgeR - 1.35;
     const pondCX = Math.cos(pondAng) * pondCenterR;
     const pondCZ = Math.sin(pondAng) * pondCenterR;
+    this._islandScaleFn = islandScale;
+    this.pondMeta = { x: pondCX, z: pondCZ };
 
     const dockAng = -2.10;
     const dockEdgeR = ISLAND_R * islandScale(dockAng);
@@ -1282,6 +1290,7 @@ export class CampWorld {
     this._buildMerchantZone();
     this._buildAirshipDockZone();
     this._buildDistantIslands();
+    this.applyCampLayout();
     this._buildFestivalScenery();
   }
 
@@ -1610,25 +1619,21 @@ export class CampWorld {
     if (!this.activeFestival) return;
     const festId = this.activeFestival.id;
     const fg = new THREE.Group();
+    this.festivalGroup = fg;
     this.islandGroup.add(fg);
 
-    // 確認所有節慶造景都落在草地空地，絕不與帳篷、農田、牧場、營火、碼頭、水池或松樹重疊
+    // 確認所有節慶造景都落在草地空地，絕不與玩家擺設之設施、碼頭、水池或松樹重疊
     const dockMeta = this.airshipDockMeta || { x: -7.1, z: -12.1 };
-    const merchMeta = this.merchantMeta || { x: -9.8, z: -10.5 };
+    const pondMeta = this.pondMeta || { x: 8.2, z: 5.4 };
     const occupiedPads = [
-      { x: -4.8, z: -4.4, rx: 2.7, rz: 2.7 },
-      { x: 2.7, z: -2.9, rx: 3.2, rz: 2.7 },
-      { x: 3.38, z: -6.64, rx: 3.2, rz: 2.7 },
-      { x: 0.35, z: 2.25, rx: 2.5, rz: 1.9 },
-      { x: -6.3, z: 4.1, rx: 5.1, rz: 4.3 },
-      { x: 3.2, z: 9.5, rx: 5.1, rz: 4.3 },
-      { x: merchMeta.x, z: merchMeta.z, rx: 2.5, rz: 2.2 },
+      ...this.getBuildLayoutOccupiedPads(),
       { x: dockMeta.x, z: dockMeta.z, rx: 2.9, rz: 2.5 },
-      { x: -11.8, z: -0.6, rx: 1.5, rz: 1.5 },
-      { x: -2.6, z: -8.8, rx: 1.5, rz: 1.5 },
-      { x: 8.2, z: -1.2, rx: 1.5, rz: 1.5 },
-      { x: 9.0, z: 1.4, rx: 1.4, rz: 1.4 },
-      { x: 8.8, z: 8.2, rx: 1.5, rz: 1.5 }
+      { x: pondMeta.x, z: pondMeta.z, rx: 2.2, rz: 2.2 },
+      { x: -10.5, z: -4.5, rx: 1.5, rz: 1.5 },
+      { x: -10.5, z: 1.5, rx: 1.5, rz: 1.5 },
+      { x: 10.5, z: -3.2, rx: 1.5, rz: 1.5 },
+      { x: 10.5, z: 1.5, rx: 1.4, rz: 1.4 },
+      { x: 7.8, z: 11.4, rx: 1.5, rz: 1.5 }
     ];
     const isSpotClear = (x, z) => {
       if (Math.hypot(x, z) > 12.6) return false;
@@ -1865,7 +1870,8 @@ export class CampWorld {
   }
 
   _buildTentZone() {
-    const ext = buildTentExteriorLevels((m, z) => this._registerHit(m, z));
+    const ext = buildTentExteriorLevels((m, z) => this._registerHit(m, z, { buildId: "tent" }));
+    this.tentExtRoot = ext.group;
     this.tentExteriors = ext.levels;
     this.islandGroup.add(ext.group);
   }
@@ -1874,6 +1880,7 @@ export class CampWorld {
     const g = new THREE.Group();
     g.position.set(-2.4, 0, -1.8);
     g.rotation.y = 0;
+    this.farmGroup = g;
 
     const border = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.14, 3.8), stdMat(0x9a6b42, 0.9, 0.04, { map: TEX.wood }));
     border.position.y = 0.04;
@@ -1898,7 +1905,7 @@ export class CampWorld {
       cropHolder.position.y = 0.08;
       slotGroup.add(cropHolder);
 
-      this._registerHit(soil, "farm", { plotIndex: i });
+      this._registerHit(soil, "farm", { plotIndex: i, buildId: "farm1" });
       g.add(slotGroup);
       this.plotMeshes.push({ slotGroup, soil, cropHolder, index: i });
     }
@@ -2011,7 +2018,7 @@ export class CampWorld {
       cropHolder.position.y = 0.08;
       slotGroup.add(cropHolder);
 
-      this._registerHit(soil, "farm", { plotIndex: 12 + i });
+      this._registerHit(soil, "farm", { plotIndex: 12 + i, buildId: "farm2" });
       this.secondFarmGroup.add(slotGroup);
       this.plotMeshes.push({ slotGroup, soil, cropHolder, index: 12 + i });
     }
@@ -2026,6 +2033,7 @@ export class CampWorld {
   _buildCampfireZone() {
     const g = new THREE.Group();
     g.position.set(3.4, 0, -7.2);
+    this.campfireGroup = g;
 
     for (let i = 0; i < 7; i++) {
       const a = (i / 7) * Math.PI * 2;
@@ -2257,8 +2265,8 @@ export class CampWorld {
     const hit = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 1.2, 10), new THREE.MeshBasicMaterial({ visible: false }));
     hit.position.y = 0.6;
     g.add(hit);
-    this._registerHit(hit, "campfire");
-    this._registerHit(kitchenHit, "campfire");
+    this._registerHit(hit, "campfire", { buildId: "campfire" });
+    this._registerHit(kitchenHit, "campfire", { buildId: "campfire" });
 
     this.islandGroup.add(g);
   }
@@ -2399,7 +2407,7 @@ export class CampWorld {
     this._pastureTier = -1;
     this._applyPastureTier(0);
 
-    this._registerHit(pasture, "animals");
+    this._registerHit(pasture, "animals", { buildId: "pasture1" });
     this.islandGroup.add(g);
 
     // 第二牧場（解鎖 pen2_unlock 後顯示：與第一牧場擺正相連於南側草地，可依 pen2_6 / pen2_9 擴建至 8.0x6.6）
@@ -2458,7 +2466,7 @@ export class CampWorld {
     this._secondPastureTier = -1;
     this._applySecondPastureTier(0);
 
-    this._registerHit(secondPasture, "animals");
+    this._registerHit(secondPasture, "animals", { buildId: "pasture2" });
     this.secondPastureGroup.visible = false;
     this.islandGroup.add(this.secondPastureGroup);
   }
@@ -2505,7 +2513,10 @@ export class CampWorld {
     this.spTrough.position.set(hw - 0.55, 0, hd - 0.5);
     this.spFeederGroup.position.set(-(hw - 0.78), 0, hd - 0.54);
 
-    this.secondPastureGroup.position.set(0.0 + hw, 0, 5.2);
+    this.secondPastureDefaultPos = { x: 0.0 + hw, z: 5.2 };
+    if (!this.store?.camp?.campLayout?.pasture2) {
+      this.secondPastureGroup.position.set(0.0 + hw, 0, 5.2);
+    }
 
     if (this.secondPasturePathStones && this.secondPasturePathStones.length >= 2) {
       const px = this.secondPastureGroup.position.x;
@@ -2533,7 +2544,8 @@ export class CampWorld {
     const hw = dims.w * 0.5;
     const hd = dims.d * 0.5;
 
-    if (this.firstPastureGroup) {
+    this.firstPastureDefaultPos = { x: 0.0 - hw, z: 5.2 };
+    if (this.firstPastureGroup && !this.store?.camp?.campLayout?.pasture1) {
       this.firstPastureGroup.position.set(0.0 - hw, 0, 5.2);
       const az = ZONES.find((z) => z.id === "animals");
       if (az) az.pos.set(0.0 - hw, 0, 5.2);
@@ -2593,6 +2605,7 @@ export class CampWorld {
     const g = new THREE.Group();
     g.position.set(mMeta.x, 0, mMeta.z);
     g.rotation.y = 0.45;
+    this.merchantGroup = g;
 
     const woodMat = stdMat(0xd6a472, 0.86, 0.05, { map: TEX.wood });
     const darkWoodMat = stdMat(0x8d5b32, 0.88, 0.05, { map: TEX.wood });
@@ -2659,10 +2672,10 @@ export class CampWorld {
     signBoard.rotation.y = 0.25;
     g.add(signBoard);
 
-    this._registerHit(counter, "merchant");
-    this._registerHit(counterTop, "merchant");
-    this._registerHit(awning, "merchant");
-    this._registerHit(pier, "merchant");
+    this._registerHit(counter, "merchant", { buildId: "merchant" });
+    this._registerHit(counterTop, "merchant", { buildId: "merchant" });
+    this._registerHit(awning, "merchant", { buildId: "merchant" });
+    this._registerHit(pier, "merchant", { buildId: "merchant" });
     this.islandGroup.add(g);
   }
 
@@ -3145,6 +3158,191 @@ export class CampWorld {
       const totalReady = readyEggs + readyAnimals + readyByproducts;
       this.zoneLabels.animals.textContent = totalReady > 0 ? `${ranchName} (✨${totalReady}就緒)` : ranchName;
     }
+    this.applyCampLayout();
+  }
+
+  _getPastureHw(penNum) {
+    const tier = penNum === 2 ? (this._secondPastureTier >= 0 ? this._secondPastureTier : 0) : (this._pastureTier >= 0 ? this._pastureTier : 0);
+    const dims = [
+      { w: 4.8, d: 4.2 },
+      { w: 6.4, d: 5.4 },
+      { w: 8.0, d: 6.6 }
+    ][tier] || { w: 4.8, d: 4.2 };
+    return dims.w * 0.5;
+  }
+
+  getBuildSpecs() {
+    const mMeta = this.merchantMeta || { x: -9.8, z: -10.5 };
+    const p1x = this.firstPastureDefaultPos ? this.firstPastureDefaultPos.x : -this._getPastureHw(1);
+    const p2x = this.secondPastureDefaultPos ? this.secondPastureDefaultPos.x : this._getPastureHw(2);
+    return {
+      tent: { id: "tent", label: "⛺ 帳篷", group: this.tentExtRoot, radius: 2.15, defaultPos: { x: 1.2, z: -11.0, rot: 0 }, zoneId: "tent", visible: () => true },
+      campfire: { id: "campfire", label: "🔥 營火＆料理", group: this.campfireGroup, radius: 1.85, defaultPos: { x: 3.4, z: -7.2, rot: 0 }, zoneId: "campfire", visible: () => true },
+      merchant: { id: "merchant", label: "⚓ 碼頭商店", group: this.merchantGroup, radius: 1.85, defaultPos: { x: mMeta.x, z: mMeta.z, rot: 0.45 }, zoneId: "merchant", visible: () => true },
+      farm1: { id: "farm1", label: "🌱 第一農田", group: this.farmGroup, radius: 2.35, defaultPos: { x: -2.4, z: -1.8, rot: 0 }, zoneId: "farm", visible: () => true },
+      farm2: { id: "farm2", label: "🌾 第二農田", group: this.secondFarmGroup, radius: 2.35, defaultPos: { x: 2.4, z: -1.8, rot: 0 }, zoneId: null, visible: () => Boolean(this.store?.hasSecondFarm?.()) },
+      pasture1: { id: "pasture1", label: "🥚 第一牧場", group: this.firstPastureGroup, radius: 2.55, defaultPos: { x: p1x, z: 5.2, rot: 0 }, zoneId: "animals", visible: () => true },
+      pasture2: { id: "pasture2", label: "🏡 第二牧場", group: this.secondPastureGroup, radius: 2.55, defaultPos: { x: p2x, z: 5.2, rot: 0 }, zoneId: null, visible: () => Boolean(this.store?.hasSecondPen?.()) }
+    };
+  }
+
+  getBuildLayoutOccupiedPads() {
+    const specs = this.getBuildSpecs();
+    const layout = this.store?.camp?.campLayout || {};
+    const pads = [];
+    Object.values(specs).forEach((sp) => {
+      if (!sp.visible()) return;
+      const saved = layout[sp.id];
+      const x = saved && Number.isFinite(Number(saved.x)) ? Number(saved.x) : (sp.group ? sp.group.position.x : sp.defaultPos.x);
+      const z = saved && Number.isFinite(Number(saved.z)) ? Number(saved.z) : (sp.group ? sp.group.position.z : sp.defaultPos.z);
+      const r = sp.radius + 0.45;
+      pads.push({ x, z, rx: r, rz: r });
+    });
+    return pads;
+  }
+
+  applyCampLayout() {
+    const specs = this.getBuildSpecs();
+    const layout = this.store?.camp?.campLayout || {};
+    Object.values(specs).forEach((sp) => {
+      if (!sp.group) return;
+      const saved = layout[sp.id];
+      const x = saved && Number.isFinite(Number(saved.x)) ? Number(saved.x) : sp.defaultPos.x;
+      const z = saved && Number.isFinite(Number(saved.z)) ? Number(saved.z) : sp.defaultPos.z;
+      const rot = saved && Number.isFinite(Number(saved.rot)) ? Number(saved.rot) : sp.defaultPos.rot;
+      const y = this.getGrassHeight ? this.getGrassHeight(x, z) : 0;
+      sp.group.position.set(x, y, z);
+      sp.group.rotation.y = rot;
+      if (sp.zoneId) {
+        const zObj = ZONES.find((zn) => zn.id === sp.zoneId);
+        if (zObj) zObj.pos.set(x, y, z);
+      }
+      if (sp.id === "campfire" && this.fireLight) {
+        this.fireLight.position.set(x, y + 1.2, z);
+      }
+    });
+    if (this.buildSelectedId) this._updateBuildHighlight();
+  }
+
+  setBuildMode(enabled) {
+    this.mode = enabled ? "build" : "island";
+    this.buildDragging = false;
+    this.buildDragLastValid = null;
+    if (this.controls) this.controls.enabled = true;
+    this.selectBuildItem(null);
+    if (!enabled) {
+      this._rebuildFestivalScenery();
+    }
+  }
+
+  selectBuildItem(buildId) {
+    const specs = this.getBuildSpecs();
+    const spec = buildId && specs[buildId] && specs[buildId].visible() ? specs[buildId] : null;
+    this.buildSelectedId = spec ? spec.id : null;
+    this._updateBuildHighlight();
+    if (this.callbacks.onBuildSelect) {
+      this.callbacks.onBuildSelect(spec ? { id: spec.id, label: spec.label } : null);
+    }
+  }
+
+  rotateSelectedBuildItem() {
+    if (!this.buildSelectedId) return;
+    const specs = this.getBuildSpecs();
+    const sp = specs[this.buildSelectedId];
+    if (!sp || !sp.group) return;
+    sp.group.rotation.y += Math.PI / 4;
+    this.saveCurrentCampLayout();
+  }
+
+  resetCampLayout() {
+    this.store.resetCampLayout();
+    this.applyCampLayout();
+    this.selectBuildItem(null);
+    this._rebuildFestivalScenery();
+    this.store.toast("↺ 已恢復預設營地配置");
+  }
+
+  isBuildSpotValid(buildId, x, z) {
+    const specs = this.getBuildSpecs();
+    const sp = specs[buildId];
+    if (!sp) return false;
+    const ang = Math.atan2(z, x);
+    const scale = this._islandScaleFn ? this._islandScaleFn(ang) : 1.0;
+    const maxR = Math.max(4.0, 14.2 * scale - sp.radius * 0.45);
+    if (Math.hypot(x, z) > maxR) return false;
+
+    for (const other of Object.values(specs)) {
+      if (other.id === buildId || !other.visible() || !other.group) continue;
+      const minDist = (sp.radius + other.radius) * 0.88;
+      if (Math.hypot(x - other.group.position.x, z - other.group.position.z) < minDist) return false;
+    }
+
+    const dockMeta = this.airshipDockMeta || { x: -7.1, z: -12.1 };
+    if (Math.hypot(x - dockMeta.x, z - dockMeta.z) < sp.radius + 2.4) return false;
+
+    const pondMeta = this.pondMeta || { x: 8.2, z: 5.4 };
+    if (Math.hypot(x - pondMeta.x, z - pondMeta.z) < sp.radius + 1.9) return false;
+
+    const pines = [[-10.5, -4.5], [-10.5, 1.5], [10.5, -3.2], [10.5, 1.5], [7.8, 11.4]];
+    for (const [px, pz] of pines) {
+      if (Math.hypot(x - px, z - pz) < sp.radius + 0.9) return false;
+    }
+    return true;
+  }
+
+  saveCurrentCampLayout() {
+    const specs = this.getBuildSpecs();
+    const next = {};
+    Object.values(specs).forEach((sp) => {
+      if (!sp.group) return;
+      next[sp.id] = {
+        x: Math.round(sp.group.position.x * 100) / 100,
+        z: Math.round(sp.group.position.z * 100) / 100,
+        rot: Math.round(sp.group.rotation.y * 1000) / 1000
+      };
+    });
+    this.store.saveCampLayout(next);
+  }
+
+  _updateBuildHighlight(valid = true) {
+    if (!this.buildHighlightMesh) {
+      const geo = new THREE.RingGeometry(0.88, 1.0, 36);
+      geo.rotateX(-Math.PI / 2);
+      const mat = new THREE.MeshBasicMaterial({ color: 0x2dd4bf, side: THREE.DoubleSide, transparent: true, opacity: 0.9 });
+      this.buildHighlightMesh = new THREE.Mesh(geo, mat);
+      this.buildHighlightMesh.visible = false;
+      this.islandGroup.add(this.buildHighlightMesh);
+    }
+    if (this.mode !== "build" || !this.buildSelectedId) {
+      this.buildHighlightMesh.visible = false;
+      return;
+    }
+    const sp = this.getBuildSpecs()[this.buildSelectedId];
+    if (!sp || !sp.group) {
+      this.buildHighlightMesh.visible = false;
+      return;
+    }
+    this.buildHighlightMesh.visible = true;
+    this.buildHighlightMesh.position.set(sp.group.position.x, sp.group.position.y + 0.14, sp.group.position.z);
+    this.buildHighlightMesh.scale.setScalar(sp.radius);
+    this.buildHighlightMesh.material.color.setHex(valid ? 0x2dd4bf : 0xef4444);
+  }
+
+  _rebuildFestivalScenery() {
+    if (!this.activeFestival) return;
+    if (this.festivalGroup) {
+      clearGroupWithDispose(this.festivalGroup);
+      this.islandGroup.remove(this.festivalGroup);
+      this.festivalGroup = null;
+    }
+    if (this.festivalPoints) {
+      this.scene.remove(this.festivalPoints);
+      if (this.festivalPoints.geometry) this.festivalPoints.geometry.dispose();
+      if (this.festivalPoints.material) this.festivalPoints.material.dispose();
+      this.festivalPoints = null;
+    }
+    this.festivalSkyLanterns = [];
+    this._buildFestivalScenery();
   }
 
   _bindEvents() {
@@ -3152,12 +3350,102 @@ export class CampWorld {
 
     let downX = 0;
     let downY = 0;
+    const groundPt = new THREE.Vector3();
+
     this.canvas.addEventListener("pointerdown", (e) => {
       downX = e.clientX;
       downY = e.clientY;
+      if (this.mode !== "build") return;
+      const rect = this.canvas.getBoundingClientRect();
+      this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      this.raycaster.setFromCamera(this.pointer, this.camera);
+      const zoneHits = this.raycaster.intersectObjects(this.zoneHitMeshes, false);
+      const hitBuildId = zoneHits.find((h) => h.object.userData.buildId)?.object.userData.buildId || null;
+      if (hitBuildId) {
+        if (this.buildSelectedId !== hitBuildId) {
+          this.selectBuildItem(hitBuildId);
+        }
+        const sp = this.getBuildSpecs()[hitBuildId];
+        if (sp && sp.group) {
+          this.buildDragging = true;
+          this.buildDragLastValid = { x: sp.group.position.x, z: sp.group.position.z };
+          if (this.controls) this.controls.enabled = false;
+        }
+      }
+    });
+
+    this.canvas.addEventListener("pointermove", (e) => {
+      if (this.mode !== "build" || !this.buildDragging || !this.buildSelectedId) return;
+      const rect = this.canvas.getBoundingClientRect();
+      this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      this.raycaster.setFromCamera(this.pointer, this.camera);
+      if (!this.raycaster.ray.intersectPlane(this.buildGroundPlane, groundPt)) return;
+
+      const sp = this.getBuildSpecs()[this.buildSelectedId];
+      if (!sp || !sp.group) return;
+      const ang = Math.atan2(groundPt.z, groundPt.x);
+      const scale = this._islandScaleFn ? this._islandScaleFn(ang) : 1.0;
+      const maxR = Math.max(4.0, 14.2 * scale - sp.radius * 0.45);
+      const dist = Math.hypot(groundPt.x, groundPt.z);
+      const nx = dist > maxR ? (groundPt.x / dist) * maxR : groundPt.x;
+      const nz = dist > maxR ? (groundPt.z / dist) * maxR : groundPt.z;
+      const ny = this.getGrassHeight ? this.getGrassHeight(nx, nz) : 0;
+
+      sp.group.position.set(nx, ny, nz);
+      if (sp.zoneId) {
+        const zObj = ZONES.find((zn) => zn.id === sp.zoneId);
+        if (zObj) zObj.pos.set(nx, ny, nz);
+      }
+      if (sp.id === "campfire" && this.fireLight) {
+        this.fireLight.position.set(nx, ny + 1.2, nz);
+      }
+      const valid = this.isBuildSpotValid(sp.id, nx, nz);
+      this._updateBuildHighlight(valid);
     });
 
     this.canvas.addEventListener("pointerup", (e) => {
+      if (this.mode === "build") {
+        if (this.buildDragging && this.buildSelectedId) {
+          const sp = this.getBuildSpecs()[this.buildSelectedId];
+          this.buildDragging = false;
+          if (this.controls) this.controls.enabled = true;
+          if (sp && sp.group) {
+            const valid = this.isBuildSpotValid(sp.id, sp.group.position.x, sp.group.position.z);
+            if (!valid && this.buildDragLastValid) {
+              const lx = this.buildDragLastValid.x;
+              const lz = this.buildDragLastValid.z;
+              const ly = this.getGrassHeight ? this.getGrassHeight(lx, lz) : 0;
+              sp.group.position.set(lx, ly, lz);
+              if (sp.zoneId) {
+                const zObj = ZONES.find((zn) => zn.id === sp.zoneId);
+                if (zObj) zObj.pos.set(lx, ly, lz);
+              }
+              if (sp.id === "campfire" && this.fireLight) {
+                this.fireLight.position.set(lx, ly + 1.2, lz);
+              }
+              this.store.toast("⚠️ 此處與其他設施或邊界重疊");
+            } else {
+              this.saveCurrentCampLayout();
+            }
+            this._updateBuildHighlight(true);
+          }
+          this.buildDragLastValid = null;
+          return;
+        }
+        if (Math.hypot(e.clientX - downX, e.clientY - downY) <= 8) {
+          const rect = this.canvas.getBoundingClientRect();
+          this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+          this.raycaster.setFromCamera(this.pointer, this.camera);
+          const zoneHits = this.raycaster.intersectObjects(this.zoneHitMeshes, false);
+          const hitBuildId = zoneHits.find((h) => h.object.userData.buildId)?.object.userData.buildId || null;
+          this.selectBuildItem(hitBuildId);
+        }
+        return;
+      }
+
       if (Math.hypot(e.clientX - downX, e.clientY - downY) > 8) return;
       const rect = this.canvas.getBoundingClientRect();
       this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;

@@ -68,6 +68,7 @@ function mergeCampState(raw) {
     stats: { ...def.stats, ...(raw.stats || {}) },
     lastTentClaimAt: Number(raw.lastTentClaimAt) || 0,
     tentLayout: raw.tentLayout && typeof raw.tentLayout === "object" ? raw.tentLayout : null,
+    campLayout: raw.campLayout && typeof raw.campLayout === "object" ? raw.campLayout : null,
     updatedAt: Number(raw.updatedAt) || 0
   };
 }
@@ -835,5 +836,15 @@ export class CampStore {
     this.addItem("bag", itemId, qty);
     this.persist("取出儲物箱");
     return true;
+  }
+
+  saveCampLayout(layout) {
+    this.camp.campLayout = layout && typeof layout === "object" ? JSON.parse(JSON.stringify(layout)) : null;
+    this.persist("調整營地配置");
+  }
+
+  resetCampLayout() {
+    this.camp.campLayout = null;
+    this.persist("恢復預設營地配置");
   }
 }

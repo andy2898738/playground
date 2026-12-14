@@ -990,3 +990,16 @@ button:not(:disabled):active { transform: scale(0.96); }
 .btn-act:active:not(:disabled) {
   transform: scale(0.96);
 }
+
+/* === 營地建造模式 === */
+body.in-build .top-hud,
+body.in-build .control-hint {
+  display: none;
+}
+.build-done-btn {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.92), rgba(5, 150, 105, 0.92));
+  border-color: rgba(110, 231, 183, 0.65);
+  color: #ecfdf5;
+  font-weight: 800;
+}
+
