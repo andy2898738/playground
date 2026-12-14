@@ -678,30 +678,33 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
   }
 
   function renderUI() {
-    if (!catalogEl) return;
-    const baseChips = FURNITURE_CATALOG.map((f) => {
-      const placed = placedMap.has(f.id);
-      const sel = selectedId === f.id;
-      return `<button type="button" class="tent-furn-chip ${placed ? "placed" : ""} ${sel ? "selected" : ""}" data-fid="${f.id}"><span>${f.icon}</span><small>${f.name}</small></button>`;
-    }).join("");
-    const bag = store.camp?.bag || {};
-    const craftChips = ALL_PLACEABLE_FURNITURE.filter((f) => (bag[f.id] || 0) > 0).map((f) => {
-      return `<button type="button" class="tent-furn-chip" data-cfurn="${f.id}"><span>${f.icon}</span><small>${f.name} ×${bag[f.id]}</small></button>`;
-    }).join("");
-    catalogEl.innerHTML = baseChips + craftChips;
-    catalogEl.querySelectorAll("[data-fid]").forEach((b) => {
-      b.onclick = () => togglePlaceFurniture(b.dataset.fid);
-    });
-    catalogEl.querySelectorAll("[data-cfurn]").forEach((b) => {
-      b.onclick = () => placeCraftFurnitureInTent(b.dataset.cfurn);
-    });
-    if (selectedId && placedMap.has(selectedId)) {
-      const meta = getFurnMetaById(selectedId);
-      selBarEl.classList.add("show");
-      selTitleEl.textContent = meta ? `${meta.icon} ${meta.name}` : "家具";
-      syncRotSliderUI();
-    } else {
-      selBarEl.classList.remove("show");
+    if (catalogEl) {
+      const baseChips = FURNITURE_CATALOG.map((f) => {
+        const placed = placedMap.has(f.id);
+        const sel = selectedId === f.id;
+        return `<button type="button" class="tent-furn-chip ${placed ? "placed" : ""} ${sel ? "selected" : ""}" data-fid="${f.id}"><span>${f.icon}</span><small>${f.name}</small></button>`;
+      }).join("");
+      const bag = store.camp?.bag || {};
+      const craftChips = ALL_PLACEABLE_FURNITURE.filter((f) => (bag[f.id] || 0) > 0).map((f) => {
+        return `<button type="button" class="tent-furn-chip" data-cfurn="${f.id}"><span>${f.icon}</span><small>${f.name} ×${bag[f.id]}</small></button>`;
+      }).join("");
+      catalogEl.innerHTML = baseChips + craftChips;
+      catalogEl.querySelectorAll("[data-fid]").forEach((b) => {
+        b.onclick = () => togglePlaceFurniture(b.dataset.fid);
+      });
+      catalogEl.querySelectorAll("[data-cfurn]").forEach((b) => {
+        b.onclick = () => placeCraftFurnitureInTent(b.dataset.cfurn);
+      });
+    }
+    if (selBarEl) {
+      if (selectedId && placedMap.has(selectedId)) {
+        const meta = getFurnMetaById(selectedId);
+        selBarEl.classList.add("show");
+        if (selTitleEl) selTitleEl.textContent = meta ? `${meta.icon} ${meta.name}` : "家具";
+        syncRotSliderUI();
+      } else {
+        selBarEl.classList.remove("show");
+      }
     }
   }
 
