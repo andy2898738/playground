@@ -1889,23 +1889,48 @@ export class CampWorld {
     this.festivalGroup = fg;
     this.islandGroup.add(fg);
 
-    // 確認所有節慶造景都落在草地空地，絕不與玩家擺設之設施、碼頭或松樹重疊
+    const specs = this.getBuildSpecs();
     const dockMeta = this.airshipDockMeta || { x: -7.1, z: -12.1 };
     const occupiedPads = [
       ...this.getBuildLayoutOccupiedPads(),
       { x: dockMeta.x, z: dockMeta.z, rx: 2.9, rz: 2.5 }
     ];
     const isSpotClear = (x, z) => {
-      if (Math.hypot(x, z) > 12.6) return false;
+      if (Math.hypot(x, z) > 13.0) return false;
       for (const p of occupiedPads) {
-        if (Math.hypot((x - p.x) / p.rx, (z - p.z) / p.rz) < 1.0) return false;
+        if (Math.hypot((x - p.x) / p.rx, (z - p.z) / p.rz) < 0.92) return false;
       }
+      return true;
+    };
+
+    // 依設施目前實際位置與旋轉角度放置節慶裝飾，玩家移動或旋轉設施時節慶裝飾會跟著移動
+    const placeRelTo = (sp, lx, lz, obj, localRotY = 0) => {
+      if (!sp || !sp.group || !sp.visible()) return false;
+      const rot = sp.group.rotation.y || 0;
+      const wx = sp.group.position.x + lx * Math.cos(rot) + lz * Math.sin(rot);
+      const wz = sp.group.position.z - lx * Math.sin(rot) + lz * Math.cos(rot);
+      const ang = Math.atan2(wz, wx);
+      const scale = this._islandScaleFn ? this._islandScaleFn(ang) : 1.0;
+      if (Math.hypot(wx, wz) > 13.6 * scale) return false;
+      const wy = this.getGrassHeight ? this.getGrassHeight(wx, wz) : 0;
+      obj.position.set(wx, wy, wz);
+      obj.rotation.y = rot + localRotY;
+      fg.add(obj);
+      return true;
+    };
+
+    const placeOnGround = (x, z, obj, rotY = 0) => {
+      if (!isSpotClear(x, z)) return false;
+      const wy = this.getGrassHeight ? this.getGrassHeight(x, z) : 0;
+      obj.position.set(x, wy, z);
+      obj.rotation.y = rotY;
+      fg.add(obj);
       return true;
     };
 
     if (festId === "christmas") {
       // 1. 飄雪粒子
-      const count = 210;
+      const count = 240;
       const pos = new Float32Array(count * 3);
       const speeds = new Float32Array(count);
       for (let i = 0; i < count; i++) {
@@ -1916,98 +1941,184 @@ export class CampWorld {
       }
       const geo = new THREE.BufferGeometry();
       geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-      const mat = new THREE.PointsMaterial({
-        color: 0xffffff,
-        size: 0.28,
-        transparent: true,
-        opacity: 0.88,
-        depthWrite: false
-      });
+      const mat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.28, transparent: true, opacity: 0.9, depthWrite: false });
       this.festivalPoints = new THREE.Points(geo, mat);
       this.festivalPoints.userData = { mode: "fall", speeds, count };
       this.scene.add(this.festivalPoints);
 
-      // 2. 空地雪人（中央草地 + 東南草地）
-      const makeSnowman = (sx, sz, rotY, sc = 1) => {
-        if (!isSpotClear(sx, sz)) return;
+      // 2. 精緻雪人（三層雪球＋煤球眼嘴鈕扣＋樹枝雙手＋雙尾紅圍巾＋禮帽冬青葉）
+      const makeSnowman = (sc = 1) => {
         const sm = new THREE.Group();
         const snowMat = stdMat(0xf8fafc, 0.85, 0.02);
-        const body = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), snowMat);
-        body.position.y = 0.36;
-        body.castShadow = true;
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 10), snowMat);
-        head.position.y = 0.88;
-        head.castShadow = true;
-        const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.06, 6, 12), stdMat(0xef4444, 0.7));
-        scarf.rotation.x = Math.PI * 0.5;
-        scarf.position.y = 0.66;
-        const nose = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.22, 6), stdMat(0xf97316, 0.6));
-        nose.rotation.x = Math.PI * 0.5;
-        nose.position.set(0, 0.88, 0.31);
-        const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.04, 12), stdMat(0x1e293b, 0.7));
-        hatBrim.position.y = 1.12;
-        const hatTop = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.26, 12), stdMat(0x1e293b, 0.7));
-        hatTop.position.y = 1.26;
-        sm.add(body, head, scarf, nose, hatBrim, hatTop);
-        sm.position.set(sx, 0.02, sz);
-        sm.rotation.y = rotY;
+        const coalMat = stdMat(0x0f172a, 0.6);
+        const redMat = stdMat(0xdc2626, 0.65);
+        const twigMat = stdMat(0x5c3a21, 0.9);
+
+        const base = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 12), snowMat);
+        base.position.y = 0.34; base.castShadow = true;
+        const torso = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 12), snowMat);
+        torso.position.y = 0.8; torso.castShadow = true;
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 12), snowMat);
+        head.position.y = 1.22; head.castShadow = true;
+
+        // 煤球五官與鈕扣
+        [-0.08, 0.08].forEach((ex) => {
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.028, 6, 6), coalMat);
+          eye.position.set(ex, 1.26, 0.21);
+          sm.add(eye);
+        });
+        [0.9, 0.78, 0.66].forEach((by) => {
+          const btn = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 6), coalMat);
+          btn.position.set(0, by, 0.3);
+          sm.add(btn);
+        });
+        const nose = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.2, 8), stdMat(0xf97316, 0.55));
+        nose.rotation.x = Math.PI * 0.5; nose.position.set(0, 1.21, 0.28);
+
+        // 圍巾＋垂墜兩端
+        const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.055, 8, 16), redMat);
+        scarf.rotation.x = Math.PI * 0.5; scarf.position.y = 1.03;
+        const tail1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.26, 0.04), redMat);
+        tail1.position.set(0.11, 0.9, 0.22); tail1.rotation.z = -0.18;
+        const tail2 = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.2, 0.04), redMat);
+        tail2.position.set(0.17, 0.92, 0.19); tail2.rotation.z = -0.32;
+
+        // 樹枝雙臂＋分叉手指
+        [-1, 1].forEach((side) => {
+          const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.028, 0.44, 6), twigMat);
+          arm.position.set(side * 0.4, 0.88, 0.04);
+          arm.rotation.z = side * 0.95;
+          const finger = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.014, 0.14, 5), twigMat);
+          finger.position.set(side * 0.56, 0.98, 0.04);
+          finger.rotation.z = side * 0.35;
+          sm.add(arm, finger);
+        });
+
+        // 黑色高禮帽＋紅緞帶＋冬青果
+        const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.035, 14), coalMat);
+        brim.position.y = 1.42;
+        const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.19, 0.26, 14), coalMat);
+        hat.position.y = 1.56;
+        const band = new THREE.Mesh(new THREE.CylinderGeometry(0.192, 0.196, 0.055, 14), redMat);
+        band.position.y = 1.46;
+        const holly = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 6), redMat);
+        holly.position.set(0.17, 1.47, 0.12);
+
+        sm.add(base, torso, head, nose, scarf, tail1, tail2, brim, hat, band, holly);
         sm.scale.setScalar(sc);
-        fg.add(sm);
+        return sm;
       };
-      makeSnowman(-1.3, -1.4, 0.35, 1.0);
-      makeSnowman(5.4, 2.3, -0.55, 0.92);
 
-      // 3. 空地聖誕禮物堆
-      const gifts = [
-        { x: -1.85, z: -1.85, s: 0.40, box: 0xef4444, rib: 0xfde047, r: 0.3 },
-        { x: -0.78, z: -1.95, s: 0.32, box: 0x2563eb, rib: 0xf8fafc, r: -0.4 },
-        { x: -1.35, z: -5.8, s: 0.42, box: 0x10b981, rib: 0xfef08a, r: 0.6 },
-        { x: -1.85, z: -5.5, s: 0.30, box: 0xef4444, rib: 0xf8fafc, r: -0.2 },
-        { x: 0.4, z: -10.4, s: 0.44, box: 0x2563eb, rib: 0xfde047, r: 0.45 },
-        { x: 0.95, z: -10.1, s: 0.32, box: 0xf59e0b, rib: 0xffffff, r: -0.5 }
-      ];
-      gifts.forEach((gf) => {
-        if (!isSpotClear(gf.x, gf.z)) return;
+      // 3. 茂密松葉聖誕花圈立架（72片 InstancedMesh 松葉＋冬青紅果＋立體蝴蝶結）
+      const makeWreathStand = () => {
+        const wg = new THREE.Group();
+        const woodMat = stdMat(0x6b3e21, 0.88);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.055, 1.05, 8), woodMat);
+        post.position.y = 0.52; post.castShadow = true;
+        wg.add(post);
+
+        const wreathCenterY = 0.96;
+        const leafCount = 72;
+        const leafGeo = new THREE.ConeGeometry(0.06, 0.17, 5);
+        const leafMat = stdMat(0xffffff, 0.78, 0.03);
+        const inst = new THREE.InstancedMesh(leafGeo, leafMat, leafCount);
+        const dummy = new THREE.Object3D();
+        const c1 = new THREE.Color(0x14532d);
+        const c2 = new THREE.Color(0x22c55e);
+        const tmp = new THREE.Color();
+        for (let i = 0; i < leafCount; i++) {
+          const a = (i / leafCount) * Math.PI * 2;
+          const r = 0.28 + (i % 3) * 0.035;
+          dummy.position.set(Math.cos(a) * r, wreathCenterY + Math.sin(a) * r, (i % 2 === 0 ? 0.04 : 0.07));
+          dummy.rotation.set((i % 3 - 1) * 0.25, 0, a - Math.PI * 0.35);
+          dummy.scale.set(1, 1, 0.55);
+          dummy.updateMatrix();
+          inst.setMatrixAt(i, dummy.matrix);
+          tmp.lerpColors(c1, c2, (i % 5) / 4);
+          inst.setColorAt(i, tmp);
+        }
+        inst.instanceMatrix.needsUpdate = true;
+        if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+        wg.add(inst);
+
+        const berryMat = stdMat(0xef4444, 0.35, 0.15);
+        for (let b = 0; b < 10; b++) {
+          const a = (b / 10) * Math.PI * 2;
+          const berry = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), berryMat);
+          berry.position.set(Math.cos(a) * 0.3, wreathCenterY + Math.sin(a) * 0.3, 0.09);
+          wg.add(berry);
+        }
+        // 頂部紅緞帶蝴蝶結
+        [-0.09, 0.09].forEach((bx) => {
+          const loop = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.024, 6, 12), berryMat);
+          loop.position.set(bx, wreathCenterY + 0.32, 0.09);
+          loop.rotation.z = bx < 0 ? 0.35 : -0.35;
+          wg.add(loop);
+        });
+        return wg;
+      };
+
+      // 4. 蝴蝶結禮物盒
+      const makeGift = (s, boxCol, ribCol) => {
         const gg = new THREE.Group();
-        const box = new THREE.Mesh(new THREE.BoxGeometry(gf.s, gf.s * 0.85, gf.s), stdMat(gf.box, 0.5, 0.1));
-        box.position.y = gf.s * 0.425;
-        box.castShadow = true;
-        const r1 = new THREE.Mesh(new THREE.BoxGeometry(gf.s * 1.05, gf.s * 0.88, gf.s * 0.18), stdMat(gf.rib, 0.35, 0.25));
-        r1.position.y = gf.s * 0.425;
-        const r2 = new THREE.Mesh(new THREE.BoxGeometry(gf.s * 0.18, gf.s * 0.88, gf.s * 1.05), stdMat(gf.rib, 0.35, 0.25));
-        r2.position.y = gf.s * 0.425;
-        gg.add(box, r1, r2);
-        gg.position.set(gf.x, 0.02, gf.z);
-        gg.rotation.y = gf.r;
-        fg.add(gg);
-      });
-
-      // 4. 空地拐杖糖暖光路燈
-      const makeCandyLamp = (lx, lz) => {
-        if (!isSpotClear(lx, lz)) return;
-        const cl = new THREE.Group();
-        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.5, 8), stdMat(0xffffff, 0.5));
-        post.position.y = 0.75;
-        post.castShadow = true;
-        const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.35, 8), stdMat(0xef4444, 0.5));
-        stripe.position.y = 0.95;
-        const stripe2 = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.28, 8), stdMat(0xef4444, 0.5));
-        stripe2.position.y = 0.42;
-        const bulb = new THREE.Mesh(
-          new THREE.SphereGeometry(0.17, 10, 8),
-          new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfbbf24, emissiveIntensity: 1.0, roughness: 0.25 })
-        );
-        bulb.position.y = 1.62;
-        cl.add(post, stripe, stripe2, bulb);
-        cl.position.set(lx, 0.02, lz);
-        fg.add(cl);
+        const box = new THREE.Mesh(new THREE.BoxGeometry(s, s * 0.84, s), stdMat(boxCol, 0.45, 0.12));
+        box.position.y = s * 0.42; box.castShadow = true;
+        const lid = new THREE.Mesh(new THREE.BoxGeometry(s * 1.06, s * 0.16, s * 1.06), stdMat(boxCol, 0.42, 0.12));
+        lid.position.y = s * 0.82;
+        const rMat = stdMat(ribCol, 0.32, 0.3);
+        const r1 = new THREE.Mesh(new THREE.BoxGeometry(s * 1.08, s * 0.92, s * 0.16), rMat);
+        r1.position.y = s * 0.46;
+        const r2 = new THREE.Mesh(new THREE.BoxGeometry(s * 0.16, s * 0.92, s * 1.08), rMat);
+        r2.position.y = s * 0.46;
+        [-0.08, 0.08].forEach((bx) => {
+          const bow = new THREE.Mesh(new THREE.TorusGeometry(s * 0.16, s * 0.045, 6, 10), rMat);
+          bow.position.set(bx * s * 2.2, s * 0.98, 0);
+          bow.rotation.y = Math.PI * 0.25;
+          gg.add(bow);
+        });
+        gg.add(box, lid, r1, r2);
+        return gg;
       };
-      makeCandyLamp(-8.4, -5.6);
-      makeCandyLamp(6.4, 4.4);
-      makeCandyLamp(-4.2, 10.6);
+
+      // 5. 拐杖糖弧形暖光路燈
+      const makeCandyLamp = () => {
+        const cl = new THREE.Group();
+        const whiteM = stdMat(0xffffff, 0.45);
+        const redM = stdMat(0xef4444, 0.45);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.08, 1.48, 10), whiteM);
+        post.position.y = 0.74; post.castShadow = true;
+        [0.35, 0.75, 1.15].forEach((sy) => {
+          const st = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.064, 0.18, 10), redM);
+          st.position.y = sy;
+          cl.add(st);
+        });
+        const crook = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.045, 8, 14, Math.PI), redM);
+        crook.position.set(0.18, 1.48, 0);
+        const bulb = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.11, 0.09, 0.22, 6),
+          new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfbbf24, emissiveIntensity: 1.1, roughness: 0.22 })
+        );
+        bulb.position.set(0.36, 1.36, 0);
+        cl.add(post, crook, bulb);
+        return cl;
+      };
+
+      // 依附於玩家擺設的設施周邊進行節慶佈置
+      placeRelTo(specs.tent, -1.9, 1.6, makeSnowman(0.95), 0.25);
+      placeRelTo(specs.tent, 1.9, 1.6, makeWreathStand(), -0.2);
+      placeRelTo(specs.tent, 1.4, 1.9, makeGift(0.42, 0xef4444, 0xfde047), 0.35);
+      placeRelTo(specs.tent, 1.95, 2.05, makeGift(0.3, 0x2563eb, 0xf8fafc), -0.4);
+      placeRelTo(specs.merchant, -1.8, 1.5, makeCandyLamp(), 0.3);
+      placeRelTo(specs.merchant, 1.7, 1.4, makeGift(0.38, 0x10b981, 0xfef08a), 0.2);
+      placeRelTo(specs.campfire, -1.7, 1.3, makeSnowman(0.85), 0.4);
+      placeRelTo(specs.farm1, -2.5, -2.0, makeCandyLamp(), 0);
+      placeRelTo(specs.pasture1, 2.7, 2.1, makeCandyLamp(), Math.PI);
+      placeRelTo(specs.forest, -2.4, 2.1, makeWreathStand(), 0.2);
+      placeOnGround(-1.3, -1.4, makeSnowman(0.95), 0.35);
+      placeOnGround(5.4, 2.3, makeCandyLamp(), -0.5);
     } else if (festId === "lunar_new_year") {
-      // 金色喜氣星塵粒子
-      const count = 140;
+      // 1. 金色喜氣星塵粒子
+      const count = 150;
       const pos = new Float32Array(count * 3);
       const speeds = new Float32Array(count);
       for (let i = 0; i < count; i++) {
@@ -2018,39 +2129,93 @@ export class CampWorld {
       }
       const geo = new THREE.BufferGeometry();
       geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-      const mat = new THREE.PointsMaterial({
-        color: 0xfbbf24,
-        size: 0.25,
-        transparent: true,
-        opacity: 0.85,
-        depthWrite: false
-      });
+      const mat = new THREE.PointsMaterial({ color: 0xfbbf24, size: 0.25, transparent: true, opacity: 0.85, depthWrite: false });
       this.festivalPoints = new THREE.Points(geo, mat);
       this.festivalPoints.userData = { mode: "fall", speeds, count };
       this.scene.add(this.festivalPoints);
 
-      // 空地紅燈籠燈柱
-      const postMat = stdMat(0x991b1b, 0.75);
-      const lanMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, emissive: 0xef4444, emissiveIntensity: 0.85, roughness: 0.35 });
-      const capMat = stdMat(0xfbbf24, 0.4, 0.4);
-      [[-1.3, -1.6], [5.3, 2.2], [-8.4, -5.6], [-4.2, 10.6], [0.4, -10.4]].forEach(([lx, lz]) => {
-        if (!isSpotClear(lx, lz)) return;
+      // 2. 精緻雕花紅燈籠燈柱（石墩＋挑臂＋多骨紅燈籠＋金流蘇）
+      const makeLanternPost = () => {
         const lg = new THREE.Group();
-        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.65, 8), postMat);
-        post.position.y = 0.825;
-        post.castShadow = true;
-        const lan = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), lanMat);
-        lan.scale.set(1.05, 1.25, 1.05);
-        lan.position.y = 1.75;
-        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.06, 8), capMat);
-        cap.position.y = 2.02;
-        lg.add(post, lan, cap);
-        lg.position.set(lx, 0.02, lz);
-        fg.add(lg);
-      });
+        const postMat = stdMat(0x7f1d1d, 0.75);
+        const lanMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, emissive: 0xef4444, emissiveIntensity: 0.9, roughness: 0.32 });
+        const goldMat = stdMat(0xfbbf24, 0.32, 0.55);
+
+        const stone = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.16, 8), stdMat(0x64748b, 0.85));
+        stone.position.y = 0.08;
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.07, 1.75, 8), postMat);
+        post.position.y = 0.95; post.castShadow = true;
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, 0.06), postMat);
+        arm.position.set(0.18, 1.78, 0);
+        const lan = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 10), lanMat);
+        lan.scale.set(1.05, 1.28, 1.05); lan.position.set(0.34, 1.48, 0);
+        const capTop = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.05, 10), goldMat);
+        capTop.position.set(0.34, 1.75, 0);
+        const capBot = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.1, 0.05, 10), goldMat);
+        capBot.position.set(0.34, 1.2, 0);
+        const tassel = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.055, 0.24, 8), goldMat);
+        tassel.position.set(0.34, 1.05, 0);
+        lg.add(stone, post, arm, lan, capTop, capBot, tassel);
+        return lg;
+      };
+
+      // 3. 大吉金橘樹盆栽（42片 InstancedMesh 橘葉＋9顆金橘＋3顆金元寶）
+      const makeCitrusPot = () => {
+        const cg = new THREE.Group();
+        const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.2, 0.34, 12), stdMat(0xb91c1c, 0.55));
+        pot.position.y = 0.17; pot.castShadow = true;
+        const goldRim = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.29, 0.05, 12), stdMat(0xfbbf24, 0.35, 0.5));
+        goldRim.position.y = 0.34;
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.45, 7), stdMat(0x5c3a21, 0.9));
+        stem.position.y = 0.54;
+        cg.add(pot, goldRim, stem);
+
+        const leafCount = 42;
+        const leafGeo = new THREE.DodecahedronGeometry(0.085, 0);
+        const leafMat = stdMat(0xffffff, 0.78);
+        const inst = new THREE.InstancedMesh(leafGeo, leafMat, leafCount);
+        const dummy = new THREE.Object3D();
+        const c1 = new THREE.Color(0x15803d);
+        const c2 = new THREE.Color(0x4ade80);
+        const tmp = new THREE.Color();
+        for (let i = 0; i < leafCount; i++) {
+          const a = i * 2.39996;
+          const r = 0.08 + ((i % 7) / 6) * 0.24;
+          const y = 0.64 + (i / leafCount) * 0.36;
+          dummy.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
+          dummy.rotation.set(i * 0.4, a, 0);
+          dummy.scale.set(1.2, 0.75, 1.2);
+          dummy.updateMatrix();
+          inst.setMatrixAt(i, dummy.matrix);
+          tmp.lerpColors(c1, c2, i / leafCount);
+          inst.setColorAt(i, tmp);
+        }
+        inst.instanceMatrix.needsUpdate = true;
+        if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+        cg.add(inst);
+
+        const orangeMat = stdMat(0xf97316, 0.45);
+        for (let o = 0; o < 9; o++) {
+          const a = o * 2.1;
+          const org = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), orangeMat);
+          org.position.set(Math.cos(a) * 0.24, 0.68 + (o % 3) * 0.11, Math.sin(a) * 0.24);
+          cg.add(org);
+        }
+        return cg;
+      };
+
+      placeRelTo(specs.tent, -1.9, 1.6, makeLanternPost(), 0.2);
+      placeRelTo(specs.tent, 1.9, 1.6, makeLanternPost(), Math.PI - 0.2);
+      placeRelTo(specs.tent, 1.35, 1.75, makeCitrusPot(), 0);
+      placeRelTo(specs.merchant, -1.8, 1.5, makeLanternPost(), 0.4);
+      placeRelTo(specs.merchant, 1.7, 1.4, makeCitrusPot(), 0);
+      placeRelTo(specs.farm1, -2.5, -2.0, makeLanternPost(), 0);
+      placeRelTo(specs.pasture1, 2.7, 2.1, makeLanternPost(), Math.PI);
+      placeRelTo(specs.forest, -2.4, 2.1, makeCitrusPot(), 0);
+      placeOnGround(-1.3, -1.6, makeLanternPost(), 0);
     } else if (festId === "halloween") {
-      // 紫橘幽靈螢火＋空地發光南瓜燈
-      const count = 110;
+      // 1. 紫橘幽靈螢火粒子
+      const count = 120;
       const pos = new Float32Array(count * 3);
       const speeds = new Float32Array(count);
       for (let i = 0; i < count; i++) {
@@ -2061,66 +2226,177 @@ export class CampWorld {
       }
       const geo = new THREE.BufferGeometry();
       geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-      const mat = new THREE.PointsMaterial({
-        color: 0xc084fc,
-        size: 0.26,
-        transparent: true,
-        opacity: 0.82,
-        depthWrite: false
-      });
+      const mat = new THREE.PointsMaterial({ color: 0xc084fc, size: 0.26, transparent: true, opacity: 0.85, depthWrite: false });
       this.festivalPoints = new THREE.Points(geo, mat);
       this.festivalPoints.userData = { mode: "rise", speeds, count };
       this.scene.add(this.festivalPoints);
 
-      const pumpMat = new THREE.MeshStandardMaterial({ color: 0xea580c, emissive: 0xf97316, emissiveIntensity: 0.55, roughness: 0.55 });
-      const stemMat = stdMat(0x166534, 0.85);
-      [[-1.3, -1.6], [5.3, 2.2], [-8.4, -5.6], [-1.4, -5.8], [-4.2, 10.6], [0.4, -10.4]].forEach(([px, pz]) => {
-        if (!isSpotClear(px, pz)) return;
+      // 2. 精雕 10 瓣瓜稜發光傑克南瓜燈＋秋葉環繞
+      const makeJackOLantern = (sc = 1) => {
         const pg = new THREE.Group();
-        const body = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), pumpMat);
-        body.scale.set(1.15, 0.82, 1.15);
-        body.position.y = 0.24;
-        body.castShadow = true;
-        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.055, 0.16, 6), stemMat);
-        stem.position.y = 0.5;
-        pg.add(body, stem);
-        pg.position.set(px, 0.02, pz);
-        fg.add(pg);
-      });
+        const pumpMat = stdMat(0xea580c, 0.55, 0.05);
+        const glowMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfbbf24, emissiveIntensity: 1.5, roughness: 0.2 });
+        const stemMat = stdMat(0x166534, 0.85);
+
+        // 10 瓣瓜稜
+        for (let r = 0; r < 10; r++) {
+          const a = (r / 10) * Math.PI * 2;
+          const rib = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), pumpMat);
+          rib.scale.set(0.62, 0.88, 0.95);
+          rib.position.set(Math.cos(a) * 0.13, 0.21, Math.sin(a) * 0.13);
+          rib.rotation.y = -a;
+          rib.castShadow = true;
+          pg.add(rib);
+        }
+        // 發光雙眼＋鼻子＋鋸齒嘴巴
+        [-0.09, 0.09].forEach((ex) => {
+          const eye = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.06, 3), glowMat);
+          eye.position.set(ex, 0.25, 0.28);
+          eye.rotation.x = Math.PI * 0.45;
+          pg.add(eye);
+        });
+        const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.045, 0.04), glowMat);
+        mouth.position.set(0, 0.14, 0.29);
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.055, 0.16, 6), stemMat);
+        stem.position.set(0, 0.42, -0.02); stem.rotation.z = 0.25;
+
+        // 底座枯黃秋葉
+        const leafMat = stdMat(0xd97706, 0.85);
+        for (let l = 0; l < 6; l++) {
+          const a = (l / 6) * Math.PI * 2;
+          const lf = new THREE.Mesh(new THREE.CircleGeometry(0.08, 5), leafMat);
+          lf.rotation.x = -Math.PI / 2;
+          lf.position.set(Math.cos(a) * 0.36, 0.02, Math.sin(a) * 0.36);
+          pg.add(lf);
+        }
+        pg.add(mouth, stem);
+        pg.scale.setScalar(sc);
+        return pg;
+      };
+
+      // 3. 幽靈紫火古木燈柱
+      const makeSpookyLamp = () => {
+        const sg = new THREE.Group();
+        const woodMat = stdMat(0x3f2e21, 0.92);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 1.6, 7), woodMat);
+        post.position.y = 0.8; post.rotation.z = 0.06; post.castShadow = true;
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.055, 0.055), woodMat);
+        arm.position.set(0.16, 1.56, 0); arm.rotation.z = -0.1;
+        const orb = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.14, 0),
+          new THREE.MeshStandardMaterial({ color: 0xe9d5ff, emissive: 0xa855f7, emissiveIntensity: 1.5, roughness: 0.2 })
+        );
+        orb.position.set(0.32, 1.32, 0);
+        sg.add(post, arm, orb);
+        return sg;
+      };
+
+      placeRelTo(specs.tent, -1.75, 1.65, makeJackOLantern(1.05), 0.2);
+      placeRelTo(specs.tent, 1.75, 1.65, makeJackOLantern(0.9), -0.25);
+      placeRelTo(specs.merchant, -1.8, 1.5, makeSpookyLamp(), 0.3);
+      placeRelTo(specs.campfire, -1.65, 1.3, makeJackOLantern(0.95), 0.4);
+      placeRelTo(specs.farm1, -2.5, -2.0, makeSpookyLamp(), 0);
+      placeRelTo(specs.pasture1, 2.7, 2.1, makeSpookyLamp(), Math.PI);
+      placeRelTo(specs.forest, -2.3, 2.0, makeJackOLantern(1.0), 0.1);
+      placeOnGround(-1.3, -1.6, makeJackOLantern(1.0), 0.3);
     } else if (festId === "mid_autumn") {
-      // 緩緩升空的天燈＋空地玉兔與月光燈
+      // 1. 緩緩升空的精緻天燈（木框＋暖橘燈罩＋底部火芯）
       const lanMat = new THREE.MeshStandardMaterial({
         color: 0xfbbf24,
         emissive: 0xf97316,
         emissiveIntensity: 0.95,
-        roughness: 0.4
+        roughness: 0.38
       });
-      for (let i = 0; i < 12; i++) {
-        const m = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.14, 0.34, 6), lanMat);
-        m.position.set((Math.random() - 0.5) * 24, 1 + Math.random() * 14, -14 + Math.random() * 22);
-        m.userData = { speed: 0.55 + Math.random() * 0.5, phase: Math.random() * Math.PI * 2, baseX: m.position.x };
-        this.scene.add(m);
-        this.festivalSkyLanterns.push(m);
+      for (let i = 0; i < 14; i++) {
+        const skyL = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.14, 0.36, 6), lanMat);
+        const flame = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 6), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+        flame.position.y = -0.14;
+        skyL.add(body, flame);
+        skyL.position.set((Math.random() - 0.5) * 24, 1 + Math.random() * 14, -14 + Math.random() * 22);
+        skyL.userData = { speed: 0.55 + Math.random() * 0.5, phase: Math.random() * Math.PI * 2, baseX: skyL.position.x };
+        this.scene.add(skyL);
+        this.festivalSkyLanterns.push(skyL);
       }
-      const rabbitMat = stdMat(0xf8fafc, 0.85);
-      const moonMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfde047, emissiveIntensity: 0.8, roughness: 0.3 });
-      [[-1.3, -1.6], [5.3, 2.2], [-4.2, 10.6]].forEach(([rx, rz]) => {
-        if (!isSpotClear(rx, rz)) return;
+
+      // 2. 精緻玉兔＋搗藥臼＋發光滿月燈
+      const makeJadeRabbit = () => {
         const rg = new THREE.Group();
-        const body = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), rabbitMat);
-        body.position.y = 0.2;
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), rabbitMat);
-        head.position.set(0, 0.42, 0.08);
-        const earL = new THREE.Mesh(new THREE.CapsuleGeometry ? new THREE.CylinderGeometry(0.03, 0.04, 0.2, 6) : new THREE.CylinderGeometry(0.03, 0.04, 0.2, 6), rabbitMat);
-        earL.position.set(-0.06, 0.6, 0.06);
-        const earR = earL.clone();
-        earR.position.x = 0.06;
-        const orb = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), moonMat);
-        orb.position.set(0.36, 0.18, 0.1);
-        rg.add(body, head, earL, earR, orb);
-        rg.position.set(rx, 0.02, rz);
-        fg.add(rg);
-      });
+        const rabbitMat = stdMat(0xf8fafc, 0.85);
+        const pinkMat = stdMat(0xf9a8d4, 0.8);
+        const eyeMat = stdMat(0xdc2626, 0.4);
+        const moonMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfde047, emissiveIntensity: 0.9, roughness: 0.25 });
+
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.23, 12, 10), rabbitMat);
+        body.scale.set(0.95, 1.1, 1.15); body.position.y = 0.21; body.castShadow = true;
+        const tail = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), rabbitMat);
+        tail.position.set(0, 0.14, -0.24);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), rabbitMat);
+        head.position.set(0, 0.44, 0.1); head.castShadow = true;
+        [-0.06, 0.06].forEach((ex) => {
+          const ear = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.24, 8), rabbitMat);
+          ear.position.set(ex, 0.64, 0.06); ear.rotation.z = ex < 0 ? 0.15 : -0.15;
+          const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.02, 0.18, 6), pinkMat);
+          inner.position.set(ex, 0.64, 0.08); inner.rotation.z = ear.rotation.z;
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.02, 6, 6), eyeMat);
+          eye.position.set(ex * 1.1, 0.47, 0.24);
+          rg.add(ear, inner, eye);
+        });
+        const mortar = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.08, 0.16, 10), stdMat(0x94a3b8, 0.85));
+        mortar.position.set(-0.26, 0.08, 0.2);
+        const orb = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 12), moonMat);
+        orb.position.set(0.36, 0.2, 0.1);
+        rg.add(body, tail, head, mortar, orb);
+        return rg;
+      };
+
+      // 3. 桂花盆景（54片 InstancedMesh 桂葉＋20朵金桂花）
+      const makeOsmanthusPot = () => {
+        const og = new THREE.Group();
+        const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.19, 0.3, 12), stdMat(0x52331b, 0.85));
+        pot.position.y = 0.15; pot.castShadow = true;
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.055, 0.5, 8), stdMat(0x5c3a21, 0.9));
+        stem.position.y = 0.5;
+        og.add(pot, stem);
+
+        const leafCount = 54;
+        const inst = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.08, 0), stdMat(0xffffff, 0.8), leafCount);
+        const dummy = new THREE.Object3D();
+        const c1 = new THREE.Color(0x166534);
+        const c2 = new THREE.Color(0x4ade80);
+        const tmp = new THREE.Color();
+        for (let i = 0; i < leafCount; i++) {
+          const a = i * 2.39996;
+          const r = 0.06 + ((i % 7) / 6) * 0.28;
+          const y = 0.65 + (i / leafCount) * 0.38;
+          dummy.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
+          dummy.rotation.set(i * 0.35, a, 0);
+          dummy.scale.set(1.2, 0.72, 1.2);
+          dummy.updateMatrix();
+          inst.setMatrixAt(i, dummy.matrix);
+          tmp.lerpColors(c1, c2, i / leafCount);
+          inst.setColorAt(i, tmp);
+        }
+        inst.instanceMatrix.needsUpdate = true;
+        if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+        og.add(inst);
+
+        const flMat = stdMat(0xfde047, 0.45);
+        for (let f = 0; f < 16; f++) {
+          const a = f * 1.95;
+          const fl = new THREE.Mesh(new THREE.SphereGeometry(0.034, 6, 6), flMat);
+          fl.position.set(Math.cos(a) * 0.28, 0.7 + (f % 4) * 0.08, Math.sin(a) * 0.28);
+          og.add(fl);
+        }
+        return og;
+      };
+
+      placeRelTo(specs.tent, -1.85, 1.6, makeJadeRabbit(), 0.25);
+      placeRelTo(specs.tent, 1.85, 1.6, makeOsmanthusPot(), 0);
+      placeRelTo(specs.merchant, -1.75, 1.5, makeOsmanthusPot(), 0);
+      placeRelTo(specs.campfire, -1.65, 1.3, makeJadeRabbit(), 0.4);
+      placeRelTo(specs.forest, -2.3, 2.0, makeOsmanthusPot(), 0);
+      placeOnGround(-1.3, -1.6, makeJadeRabbit(), 0.2);
     }
   }
 
@@ -3682,6 +3958,13 @@ export class CampWorld {
       }
     });
     if (this.buildSelectedId) this._updateBuildHighlight();
+    if (this.activeFestival && this.mode !== "build") {
+      const sig = JSON.stringify(layout);
+      if (this._lastFestLayoutSig !== sig) {
+        this._lastFestLayoutSig = sig;
+        this._rebuildFestivalScenery();
+      }
+    }
   }
 
   setBuildMode(enabled) {
