@@ -1613,7 +1613,7 @@ export class CampWorld {
     const g = new THREE.Group();
     const barkMat = stdMat(0x4a2c2a, 0.9, 0.04, { map: TEX.bark });
 
-    // 優雅雙段曲折樹幹（非筆直圓柱）
+    // 優雅雙段曲折樹幹
     const trunkLow = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.26, 0.72, 10), barkMat);
     trunkLow.position.set(-0.04, 0.35, 0); trunkLow.rotation.z = -0.14;
     trunkLow.castShadow = true;
@@ -1636,25 +1636,48 @@ export class CampWorld {
       g.add(br);
     });
 
-    const pinkDeep = stdMat(0xf472b6, 0.78, 0.03);
-    const pinkMid = stdMat(0xf9a8d4, 0.74, 0.03);
-    const pinkLight = stdMat(0xfdf2f8, 0.7, 0.03);
+    // 柔和櫻花漸層貼圖（上方粉白 → 中層櫻粉 → 底部深玫紅，無色塊斷層）
+    if (!this._sakuraGradMat) {
+      const c = document.createElement("canvas");
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext("2d");
+      const grad = ctx.createLinearGradient(0, 0, 0, 256);
+      grad.addColorStop(0.0, "#fff5f9");
+      grad.addColorStop(0.35, "#fbcfe8");
+      grad.addColorStop(0.72, "#f472b6");
+      grad.addColorStop(1.0, "#db2777");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 256, 256);
+      // 柔和花瓣光斑微調，讓漸層更自然
+      for (let i = 0; i < 90; i++) {
+        const sx = (i * 73) % 256;
+        const sy = (i * 47) % 256;
+        const sr = 8 + (i % 14);
+        ctx.fillStyle = i % 2 === 0 ? "rgba(255,255,255,0.08)" : "rgba(244,114,182,0.08)";
+        ctx.beginPath();
+        ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      this._sakuraGradMat = stdMat(0xffffff, 0.72, 0.02, { map: tex });
+    }
 
-    // 雲朵狀扁平花叢＋低垂花瀑
+    // 平滑高細分花雲（無三角面塊狀感）
     const clouds = [
-      [0.12, 1.82, 0.04, 0.76, 0.46, pinkMid],
-      [-0.62, 1.48, 0.28, 0.56, 0.44, pinkDeep],
-      [0.72, 1.56, -0.18, 0.58, 0.44, pinkMid],
-      [0.24, 1.54, 0.64, 0.52, 0.44, pinkLight],
-      [-0.26, 1.62, -0.58, 0.54, 0.45, pinkDeep],
-      [-0.38, 1.88, 0.12, 0.48, 0.46, pinkLight],
-      [0.44, 1.9, 0.18, 0.46, 0.46, pinkLight],
-      // 外側低垂花叢
-      [-0.86, 1.24, 0.36, 0.3, 0.68, pinkLight],
-      [0.92, 1.3, -0.22, 0.32, 0.68, pinkMid]
+      [0.12, 1.82, 0.04, 0.78, 0.46],
+      [-0.62, 1.48, 0.28, 0.56, 0.44],
+      [0.72, 1.56, -0.18, 0.58, 0.44],
+      [0.24, 1.54, 0.64, 0.52, 0.44],
+      [-0.26, 1.62, -0.58, 0.54, 0.45],
+      [-0.38, 1.88, 0.12, 0.48, 0.46],
+      [0.44, 1.9, 0.18, 0.46, 0.46],
+      [-0.86, 1.24, 0.36, 0.3, 0.68],
+      [0.92, 1.3, -0.22, 0.32, 0.68]
     ];
-    clouds.forEach(([px, py, pz, r, sy, mat]) => {
-      const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), mat);
+    clouds.forEach(([px, py, pz, r, sy]) => {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 12), this._sakuraGradMat);
       m.scale.set(1.22, sy, 1.22);
       m.position.set(px, py, pz);
       m.castShadow = true;
@@ -1663,13 +1686,15 @@ export class CampWorld {
     });
 
     // 樹下飄落櫻花瓣點綴
-    const petalGeo = new THREE.CircleGeometry(0.085, 6);
+    const petalGeo = new THREE.CircleGeometry(0.085, 8);
     petalGeo.rotateX(-Math.PI / 2);
+    const petalMatA = stdMat(0xfbcfe8, 0.72, 0.02);
+    const petalMatB = stdMat(0xfdf2f8, 0.72, 0.02);
     [
       [-0.5, 0.03, 0.45], [0.55, 0.03, 0.35], [-0.35, 0.03, -0.55],
       [0.4, 0.03, -0.48], [0.1, 0.03, 0.68], [-0.72, 0.03, -0.12]
     ].forEach(([px, py, pz], i) => {
-      const p = new THREE.Mesh(petalGeo, i % 2 === 0 ? pinkMid : pinkLight);
+      const p = new THREE.Mesh(petalGeo, i % 2 === 0 ? petalMatA : petalMatB);
       p.position.set(px, py, pz);
       g.add(p);
     });
