@@ -1443,59 +1443,116 @@ export class CampWorld {
   _makePineTree() {
     const festId = this.activeFestival ? this.activeFestival.id : null;
     const g = new THREE.Group();
-    const trunk = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.13, 0.24, 0.95, 10),
-      stdMat(0x9a5b32, 0.9, 0.04, { map: TEX.bark })
-    );
-    trunk.position.y = 0.48;
+    const barkMat = stdMat(0x7c4828, 0.92, 0.04, { map: TEX.bark });
+
+    // 1. 抓地樹根 + 筆直高聳松樹主幹
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + 0.25;
+      const root = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.11, 0.34, 7), barkMat);
+      root.position.set(Math.cos(a) * 0.15, 0.09, Math.sin(a) * 0.15);
+      root.rotation.z = -Math.cos(a) * 0.65;
+      root.rotation.x = Math.sin(a) * 0.65;
+      g.add(root);
+    }
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.22, 2.48, 10), barkMat);
+    trunk.position.y = 1.24;
     trunk.castShadow = true;
+    trunk.receiveShadow = true;
     g.add(trunk);
 
-    // 連續平滑雕塑樹冠（無圓錐堆疊斷層，帶上下深淺漸層色）
-    const canopyGeo = new THREE.IcosahedronGeometry(1.0, 2);
-    const cp = canopyGeo.attributes.position;
-    const cols = new Float32Array(cp.count * 3);
-    const cv = new THREE.Vector3();
+    // 2. 五層輪生松枝（由下而上漸短）
+    const boughTips = [];
+    const upVec = new THREE.Vector3(0, 1, 0);
+    const tiers = [
+      { y: 0.84, count: 6, len: 0.92, droop: -0.14, r: 0.042 },
+      { y: 1.2, count: 6, len: 0.76, droop: -0.06, r: 0.036 },
+      { y: 1.54, count: 5, len: 0.58, droop: 0.06, r: 0.03 },
+      { y: 1.86, count: 5, len: 0.42, droop: 0.16, r: 0.025 },
+      { y: 2.16, count: 4, len: 0.26, droop: 0.28, r: 0.02 }
+    ];
+    tiers.forEach((tier, ti) => {
+      for (let i = 0; i < tier.count; i++) {
+        const ang = (i / tier.count) * Math.PI * 2 + ti * 0.52;
+        const dir = new THREE.Vector3(Math.cos(ang), tier.droop, Math.sin(ang)).normalize();
+        const start = new THREE.Vector3(0, tier.y, 0);
+        const end = start.clone().addScaledVector(dir, tier.len);
+        const br = new THREE.Mesh(new THREE.CylinderGeometry(tier.r * 0.45, tier.r, tier.len, 6), barkMat);
+        br.position.copy(start).lerp(end, 0.5);
+        br.quaternion.setFromUnitVectors(upVec, dir);
+        br.castShadow = true;
+        g.add(br);
+        boughTips.push({ pos: start.clone().lerp(end, 0.55), tier: ti });
+        boughTips.push({ pos: end, tier: ti });
+      }
+    });
+    boughTips.push({ pos: new THREE.Vector3(0, 2.44, 0), tier: 4 });
+
+    // 3. InstancedMesh 細緻松針簇（非大圓錐一坨）
+    const needles = [];
+    let seed = 211;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+
+    boughTips.forEach(({ pos, tier }) => {
+      const countHere = tier >= 4 ? 10 : 7;
+      for (let k = 0; k < countHere; k++) {
+        const a = rand() * Math.PI * 2;
+        const rad = 0.04 + rand() * (0.24 - tier * 0.025);
+        const dy = (rand() - 0.45) * 0.14;
+        const sc = 0.085 + rand() * 0.065;
+        needles.push({
+          x: pos.x + Math.cos(a) * rad,
+          y: pos.y + dy,
+          z: pos.z + Math.sin(a) * rad,
+          sc,
+          rx: (rand() - 0.5) * 0.8,
+          ry: rand() * Math.PI * 2,
+          rz: (rand() - 0.5) * 0.8
+        });
+      }
+    });
+
+    const needleGeo = new THREE.ConeGeometry(0.85, 1.9, 5);
+    const needleMat = stdMat(0xffffff, 0.84, 0.03);
+    const inst = new THREE.InstancedMesh(needleGeo, needleMat, needles.length);
+    inst.castShadow = true;
+    inst.receiveShadow = true;
+
+    const dummy = new THREE.Object3D();
     const lowC = new THREE.Color(
-      festId === "halloween" ? 0x3b1d52 : festId === "christmas" ? 0x1a4d36 : 0x245840
+      festId === "halloween" ? 0x3b1d52 : festId === "christmas" ? 0x16422e : 0x1b4332
+    );
+    const midC = new THREE.Color(
+      festId === "halloween" ? 0x9a3412 : festId === "christmas" ? 0x226846 : 0x2d6a4f
     );
     const highC = new THREE.Color(
-      festId === "halloween" ? 0xc2410c : festId === "christmas" ? 0x2e7d55 : 0x4ca979
+      festId === "halloween" ? 0xea580c : festId === "christmas" ? 0x3a8f63 : 0x52b788
     );
     const snowC = new THREE.Color(0xf1f5f9);
     const tmpC = new THREE.Color();
 
-    for (let i = 0; i < cp.count; i++) {
-      cv.fromBufferAttribute(cp, i);
-      const hNorm = THREE.MathUtils.clamp((cv.y + 1.0) * 0.5, 0, 1); // 0 bottom .. 1 top
-      const taper = 1.15 - hNorm * 0.88;
-      const wave = 1.0 + Math.sin(Math.atan2(cv.z, cv.x) * 4.0 + hNorm * 3.0) * 0.08;
-      cv.x *= taper * wave;
-      cv.z *= taper * wave;
-      cv.y = (cv.y + 0.5) * 1.35 + 0.55;
-      cp.setXYZ(i, cv.x, cv.y, cv.z);
+    needles.forEach((nd, idx) => {
+      dummy.position.set(nd.x, nd.y, nd.z);
+      dummy.rotation.set(nd.rx, nd.ry, nd.rz);
+      dummy.scale.set(nd.sc * 1.2, nd.sc * 0.9, nd.sc * 1.2);
+      dummy.updateMatrix();
+      inst.setMatrixAt(idx, dummy.matrix);
 
-      tmpC.copy(lowC).lerp(highC, hNorm);
+      const hNorm = THREE.MathUtils.clamp((nd.y - 0.72) / 1.8, 0, 1);
+      if (hNorm < 0.5) tmpC.lerpColors(lowC, midC, hNorm * 2);
+      else tmpC.lerpColors(midC, highC, (hNorm - 0.5) * 2);
       if (festId === "christmas" && hNorm > 0.68) {
-        tmpC.lerp(snowC, (hNorm - 0.68) / 0.32 * 0.72);
+        tmpC.lerp(snowC, ((hNorm - 0.68) / 0.32) * 0.72);
       }
-      cols[i * 3] = tmpC.r;
-      cols[i * 3 + 1] = tmpC.g;
-      cols[i * 3 + 2] = tmpC.b;
-    }
-    canopyGeo.setAttribute("color", new THREE.BufferAttribute(cols, 3));
-    canopyGeo.computeVertexNormals();
-    const canopy = new THREE.Mesh(
-      canopyGeo,
-      stdMat(0xffffff, 0.86, 0.03, { map: TEX.foliage, vertexColors: true })
-    );
-    canopy.castShadow = true;
-    canopy.receiveShadow = true;
-    addToonOutline(canopy, 1.032, 0x1d3528);
-    g.add(canopy);
+      inst.setColorAt(idx, tmpC);
+    });
+    inst.instanceMatrix.needsUpdate = true;
+    if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+    g.add(inst);
 
     if (festId === "christmas") {
-      // 樹頂發光金星
       const starMat = new THREE.MeshStandardMaterial({
         color: 0xfde047,
         emissive: 0xf59e0b,
@@ -1508,16 +1565,15 @@ export class CampWorld {
       star.scale.set(1, 1.2, 0.5);
       g.add(star);
 
-      // 環繞樹冠的彩色聖誕球掛飾
       const orbColors = [0xef4444, 0xfbbf24, 0x38bdf8, 0xf472b6];
       for (let k = 0; k < 8; k++) {
         const hNorm = 0.22 + (k / 7) * 0.56;
         const ang = k * 2.35;
-        const rad = (1.15 - hNorm * 0.88) * 1.02;
-        const y = (hNorm * 2 - 0.5) * 1.35 + 0.55;
+        const rad = (1.05 - hNorm * 0.75);
+        const y = 0.88 + hNorm * 1.35;
         const col = orbColors[k % orbColors.length];
         const orb = new THREE.Mesh(
-          new THREE.SphereGeometry(0.095, 8, 8),
+          new THREE.SphereGeometry(0.09, 8, 8),
           new THREE.MeshStandardMaterial({
             color: col,
             emissive: col,
@@ -1530,7 +1586,6 @@ export class CampWorld {
         g.add(orb);
       }
     } else if (festId === "lunar_new_year") {
-      // 樹上掛紅燈籠
       const lanMat = new THREE.MeshStandardMaterial({
         color: 0xdc2626,
         emissive: 0xef4444,
@@ -1540,8 +1595,8 @@ export class CampWorld {
       for (let k = 0; k < 4; k++) {
         const hNorm = 0.28 + (k % 2) * 0.22;
         const ang = k * (Math.PI * 0.5) + 0.4;
-        const rad = (1.15 - hNorm * 0.88) * 1.06;
-        const y = (hNorm * 2 - 0.5) * 1.35 + 0.55;
+        const rad = 1.0 - hNorm * 0.65;
+        const y = 0.92 + hNorm * 1.2;
         const lan = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), lanMat);
         lan.scale.set(1, 1.25, 1);
         lan.position.set(Math.cos(ang) * rad, y, Math.sin(ang) * rad);
@@ -1556,56 +1611,118 @@ export class CampWorld {
     const g = new THREE.Group();
     const barkMat = stdMat(0x6b3e21, 0.92, 0.04, { map: TEX.bark });
 
-    // 粗壯樹根與寬闊主幹
+    // 1. 粗壯抓地樹根 + 寬厚老橡樹主幹
     for (let i = 0; i < 4; i++) {
       const a = (i / 4) * Math.PI * 2 + 0.3;
-      const root = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.18, 0.45, 7), barkMat);
-      root.position.set(Math.cos(a) * 0.22, 0.14, Math.sin(a) * 0.22);
-      root.rotation.z = -Math.cos(a) * 0.55;
-      root.rotation.x = Math.sin(a) * 0.55;
+      const root = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.17, 0.44, 7), barkMat);
+      root.position.set(Math.cos(a) * 0.2, 0.13, Math.sin(a) * 0.2);
+      root.rotation.z = -Math.cos(a) * 0.58;
+      root.rotation.x = Math.sin(a) * 0.58;
       root.castShadow = true;
       g.add(root);
     }
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.34, 1.18, 10), barkMat);
-    trunk.position.y = 0.59; trunk.castShadow = true; trunk.receiveShadow = true;
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.32, 1.15, 10), barkMat);
+    trunk.position.y = 0.58;
+    trunk.castShadow = true;
+    trunk.receiveShadow = true;
     g.add(trunk);
 
-    // 三向粗枝幹撐起寬大傘狀樹冠
-    [
-      [-0.28, 1.15, 0.14, 0.42, -0.25],
-      [0.3, 1.18, -0.1, -0.45, 0.2],
-      [0.04, 1.2, 0.28, 0.1, 0.48]
-    ].forEach(([bx, by, bz, rz, rx]) => {
-      const br = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 0.65, 8), barkMat);
-      br.position.set(bx, by, bz);
-      br.rotation.z = rz; br.rotation.x = rx;
+    // 2. 五向粗枝幹再分細枝，枝葉間透出自然空隙
+    const branchTips = [];
+    const forkOrigin = new THREE.Vector3(0, 1.08, 0);
+    const upVec = new THREE.Vector3(0, 1, 0);
+    const primarySpecs = [
+      { dir: new THREE.Vector3(-0.98, 0.62, 0.3), len: 0.96, r: 0.095 },
+      { dir: new THREE.Vector3(0.96, 0.66, -0.26), len: 0.98, r: 0.095 },
+      { dir: new THREE.Vector3(0.22, 0.68, 0.95), len: 0.92, r: 0.09 },
+      { dir: new THREE.Vector3(-0.26, 0.7, -0.94), len: 0.92, r: 0.09 },
+      { dir: new THREE.Vector3(0.04, 1.0, 0.04), len: 0.78, r: 0.085 }
+    ];
+
+    primarySpecs.forEach((sp, bi) => {
+      const dirN = sp.dir.clone().normalize();
+      const endPt = forkOrigin.clone().addScaledVector(dirN, sp.len);
+      const br = new THREE.Mesh(new THREE.CylinderGeometry(sp.r * 0.55, sp.r, sp.len, 7), barkMat);
+      br.position.copy(forkOrigin).lerp(endPt, 0.5);
+      br.quaternion.setFromUnitVectors(upVec, dirN);
       br.castShadow = true;
       g.add(br);
+      branchTips.push(endPt);
+
+      for (let ti = 0; ti < 3; ti++) {
+        const startPt = forkOrigin.clone().lerp(endPt, 0.52 + ti * 0.22);
+        const ang = bi * 2.1 + ti * 2.09;
+        const twigDir = new THREE.Vector3(
+          dirN.x * 0.72 + Math.cos(ang) * 0.55,
+          0.24 + (ti === 1 ? 0.34 : 0.1),
+          dirN.z * 0.72 + Math.sin(ang) * 0.55
+        ).normalize();
+        const twigLen = 0.4 + (ti % 2) * 0.12;
+        const twigEnd = startPt.clone().addScaledVector(twigDir, twigLen);
+        const twig = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.042, twigLen, 6), barkMat);
+        twig.position.copy(startPt).lerp(twigEnd, 0.5);
+        twig.quaternion.setFromUnitVectors(upVec, twigDir);
+        twig.castShadow = true;
+        g.add(twig);
+        branchTips.push(twigEnd);
+        branchTips.push(startPt.clone().lerp(twigEnd, 0.55));
+      }
     });
 
-    const leafDark = stdMat(0x2d6a3e, 0.88, 0.03, { map: TEX.foliage });
-    const leafMid = stdMat(0x3f8f4e, 0.85, 0.03, { map: TEX.foliage });
-    const leafLight = stdMat(0x65b868, 0.82, 0.03, { map: TEX.foliage });
-
-    // 寬闊扁平的層次樹冠
-    const puffs = [
-      [0, 1.72, 0, 0.82, 0.72, leafMid],
-      [-0.62, 1.46, 0.24, 0.58, 0.75, leafDark],
-      [0.62, 1.5, -0.2, 0.6, 0.75, leafDark],
-      [0.14, 1.48, 0.58, 0.56, 0.74, leafMid],
-      [-0.18, 1.52, -0.56, 0.54, 0.75, leafDark],
-      [-0.36, 1.88, -0.16, 0.52, 0.78, leafLight],
-      [0.32, 1.86, 0.22, 0.5, 0.78, leafLight],
-      [0, 2.04, 0, 0.46, 0.76, leafLight]
-    ];
-    puffs.forEach(([px, py, pz, r, sy, mat]) => {
-      const m = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 1), mat);
-      m.scale.set(1.08, sy, 1.08);
-      m.position.set(px, py, pz);
-      m.castShadow = true;
-      m.receiveShadow = true;
-      g.add(m);
+    // 3. InstancedMesh 細緻橡樹葉簇（非大圓球一坨坨）
+    const leaves = [];
+    let seed = 313;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+    branchTips.forEach((tip) => {
+      for (let k = 0; k < 14; k++) {
+        const a = rand() * Math.PI * 2;
+        const rad = 0.05 + Math.pow(rand(), 0.75) * 0.34;
+        const dy = (rand() - 0.38) * 0.24;
+        const sc = 0.08 + rand() * 0.07;
+        leaves.push({
+          x: tip.x + Math.cos(a) * rad,
+          y: tip.y + dy,
+          z: tip.z + Math.sin(a) * rad,
+          sc,
+          rx: rand() * Math.PI,
+          ry: rand() * Math.PI
+        });
+      }
     });
+
+    const leafGeo = new THREE.DodecahedronGeometry(1, 0);
+    const leafMat = stdMat(0xffffff, 0.84, 0.03);
+    const inst = new THREE.InstancedMesh(leafGeo, leafMat, leaves.length);
+    inst.castShadow = true;
+    inst.receiveShadow = true;
+
+    const dummy = new THREE.Object3D();
+    const colDark = new THREE.Color(0x245832);
+    const colMid = new THREE.Color(0x3f8f4e);
+    const colTip = new THREE.Color(0x74c668);
+    const tmpCol = new THREE.Color();
+
+    leaves.forEach((lf, idx) => {
+      dummy.position.set(lf.x, lf.y, lf.z);
+      dummy.rotation.set(lf.rx, lf.ry, 0);
+      dummy.scale.set(lf.sc * 1.2, lf.sc * 0.85, lf.sc * 1.2);
+      dummy.updateMatrix();
+      inst.setMatrixAt(idx, dummy.matrix);
+
+      const hNorm = THREE.MathUtils.clamp((lf.y - 1.15) / 1.1, 0, 1);
+      const rNorm = THREE.MathUtils.clamp(Math.hypot(lf.x, lf.z) / 1.4, 0, 1);
+      const t = THREE.MathUtils.clamp(hNorm * 0.65 + rNorm * 0.35, 0, 1);
+      if (t < 0.5) tmpCol.lerpColors(colDark, colMid, t * 2);
+      else tmpCol.lerpColors(colMid, colTip, (t - 0.5) * 2);
+      inst.setColorAt(idx, tmpCol);
+    });
+    inst.instanceMatrix.needsUpdate = true;
+    if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+    g.add(inst);
+
     return g;
   }
 
