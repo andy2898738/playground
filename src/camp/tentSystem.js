@@ -393,59 +393,186 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
     const oak = std(0x8d5b32, { roughness: 0.85 });
     const darkOak = std(0x52331b, { roughness: 0.88 });
     const iron = std(0x475569, { roughness: 0.35, metalness: 0.8 });
+    const brass = std(0xfbbf24, { roughness: 0.25, metalness: 0.78 });
+    const cream = std(0xfef9ef, { roughness: 0.92 });
+
     if (id === "bed") {
-      const frame = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.26, 2.1), darkOak); frame.position.y = 0.2; frame.castShadow = true;
-      const head = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.72, 0.14), darkOak); head.position.set(0, 0.52, -0.98); head.castShadow = true;
-      const matt = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.2, 1.92), std(0xf8fafc)); matt.position.y = 0.4;
-      const quilt = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.22, 1.3), std(0x0284c7, { roughness: 0.85 })); quilt.position.set(0, 0.42, 0.32); quilt.castShadow = true;
-      const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.14, 0.42), std(0xfef3c7)); pillow.position.set(0, 0.54, -0.68);
-      g.add(frame, head, matt, quilt, pillow);
+      // 四柱實木床架 + 床頭格柵 + 雙枕頭 + 摺疊被單
+      [[-0.7, -0.98], [0.7, -0.98], [-0.7, 0.98], [0.7, 0.98]].forEach(([px, pz]) => {
+        const isHead = pz < 0;
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, isHead ? 0.96 : 0.56, 8), darkOak);
+        post.position.set(px, isHead ? 0.48 : 0.28, pz); post.castShadow = true;
+        const finial = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), oak);
+        finial.position.set(px, isHead ? 0.98 : 0.58, pz);
+        g.add(post, finial);
+      });
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.18, 1.98), darkOak);
+      frame.position.y = 0.22; frame.castShadow = true;
+      const headTop = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.1, 0.08), darkOak);
+      headTop.position.set(0, 0.84, -0.98);
+      for (let sx = -0.45; sx <= 0.46; sx += 0.225) {
+        const slat = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.46, 0.04), oak);
+        slat.position.set(sx, 0.58, -0.98);
+        g.add(slat);
+      }
+      const footBoard = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.22, 0.07), darkOak);
+      footBoard.position.set(0, 0.4, 0.98);
+      const matt = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.18, 1.88), std(0xf8fafc, { roughness: 0.9 }));
+      matt.position.y = 0.38;
+      const quilt = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.2, 1.24), std(0x0284c7, { roughness: 0.85 }));
+      quilt.position.set(0, 0.4, 0.34); quilt.castShadow = true;
+      const fold = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.06, 0.22), std(0xbae6fd, { roughness: 0.88 }));
+      fold.position.set(0, 0.49, -0.2);
+      const pL = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.13, 0.36), cream);
+      pL.position.set(-0.34, 0.52, -0.7); pL.rotation.x = 0.16;
+      const pR = pL.clone(); pR.position.x = 0.34;
+      g.add(frame, headTop, footBoard, matt, quilt, fold, pL, pR);
     } else if (id === "rug") {
-      const r = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.03, 2.0), std(0xffffff, { map: TEX.rug, roughness: 0.95 }));
-      r.position.y = 0.045; r.receiveShadow = true; g.add(r);
+      const r = new THREE.Mesh(new THREE.BoxGeometry(2.56, 0.03, 1.96), std(0xffffff, { map: TEX.rug, roughness: 0.95 }));
+      r.position.y = 0.045; r.receiveShadow = true;
+      g.add(r);
+      for (let z = -0.84; z <= 0.86; z += 0.18) {
+        [-1.33, 1.33].forEach((x) => {
+          const tassel = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.11, 6), cream);
+          tassel.rotation.z = Math.PI / 2;
+          tassel.position.set(x, 0.04, z);
+          g.add(tassel);
+        });
+      }
     } else if (id === "lantern") {
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 0.14, 8), darkOak); base.position.y = 0.1;
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.7, 8), darkOak); pole.position.y = 0.95; pole.castShadow = true;
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.06, 0.06), darkOak); arm.position.set(0.18, 1.75, 0);
-      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), std(0x5eead4, { emissive: 0x14b8a6, emissiveIntensity: 1.8, roughness: 0.2 }));
-      orb.position.set(0.36, 1.52, 0);
-      g.add(base, pole, arm, orb);
+      const base1 = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 0.1, 8), darkOak);
+      base1.position.y = 0.05;
+      const base2 = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 0.1, 8), iron);
+      base2.position.y = 0.14;
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.055, 1.72, 10), iron);
+      pole.position.y = 1.0; pole.castShadow = true;
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.05, 0.05), iron);
+      arm.position.set(0.2, 1.82, 0);
+      const brace = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.035, 0.035), iron);
+      brace.position.set(0.12, 1.7, 0); brace.rotation.z = 0.72;
+      // 懸吊六角燈籠籠框 + 魔晶
+      const hook = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.14, 6), iron);
+      hook.position.set(0.38, 1.74, 0);
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.12, 6), iron);
+      cap.position.set(0.38, 1.66, 0);
+      const bot = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.12, 0.05, 6), iron);
+      bot.position.set(0.38, 1.34, 0);
+      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.12, 0), std(0x5eead4, { emissive: 0x14b8a6, emissiveIntensity: 1.8, roughness: 0.15 }));
+      orb.position.set(0.38, 1.5, 0);
+      g.add(base1, base2, pole, arm, brace, hook, cap, bot, orb);
       animatedProps.push({ type: "spin", mesh: orb });
     } else if (id === "table") {
-      const top = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 0.08, 16), oak); top.position.y = 0.62; top.castShadow = true;
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 0.58, 8), darkOak); leg.position.y = 0.31; leg.castShadow = true;
-      const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.16, 10), std(0x38bdf8)); mug.position.set(0.18, 0.74, 0.12);
-      const book = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.06, 0.24), std(0xb45309)); book.position.set(-0.18, 0.69, -0.08); book.rotation.y = 0.35;
-      g.add(top, leg, mug, book);
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.65, 0.08, 24), oak);
+      top.position.y = 0.62; top.castShadow = true; top.receiveShadow = true;
+      const apron = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.06, 20), darkOak);
+      apron.position.y = 0.56;
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 0.48, 12), darkOak);
+      leg.position.y = 0.32; leg.castShadow = true;
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.07, 0.34), darkOak);
+        foot.position.set(Math.cos(a) * 0.2, 0.04, Math.sin(a) * 0.2);
+        foot.rotation.y = -a + Math.PI / 2;
+        g.add(foot);
+      }
+      // 馬克杯 + 托盤 + 兩本精裝書 + 小蠟燭
+      const saucer = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.08, 0.02, 12), cream);
+      saucer.position.set(0.22, 0.67, 0.14);
+      const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.06, 0.12, 10), std(0x38bdf8));
+      mug.position.set(0.22, 0.73, 0.14);
+      const book1 = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.05, 0.22), std(0xb45309));
+      book1.position.set(-0.2, 0.685, -0.08); book1.rotation.y = 0.35;
+      const book2 = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.04, 0.2), std(0x1d4ed8));
+      book2.position.set(-0.18, 0.73, -0.06); book2.rotation.y = 0.18;
+      const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.12, 8), cream);
+      candle.position.set(0.05, 0.72, -0.22);
+      const flame = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.06, 6), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
+      flame.position.set(0.05, 0.8, -0.22);
+      g.add(top, apron, leg, saucer, mug, book1, book2, candle, flame);
     } else if (id === "plant") {
-      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.2, 0.36, 12), std(0xb45309)); pot.position.y = 0.21; pot.castShadow = true;
-      g.add(pot);
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2;
-        const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.56, 5), std(i % 2 === 0 ? 0x22c55e : 0x16a34a));
-        leaf.position.set(Math.cos(a) * 0.12, 0.54, Math.sin(a) * 0.12);
-        leaf.rotation.z = -Math.cos(a) * 0.45; leaf.rotation.x = Math.sin(a) * 0.45; leaf.castShadow = true;
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.19, 0.34, 14), std(0xb45309, { roughness: 0.78 }));
+      pot.position.y = 0.17; pot.castShadow = true;
+      const potRim = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.28, 0.07, 14), std(0xc2410c, { roughness: 0.75 }));
+      potRim.position.y = 0.35;
+      const soil = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.04, 12), std(0x3f2314, { roughness: 0.95 }));
+      soil.position.y = 0.36;
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.28, 8), std(0x4d7c0f));
+      stem.position.y = 0.48;
+      g.add(pot, potRim, soil, stem);
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), std(i % 2 === 0 ? 0x22c55e : 0x16a34a, { roughness: 0.75 }));
+        leaf.scale.set(0.75, 0.22, 1.75);
+        leaf.position.set(Math.cos(a) * 0.2, 0.56 + (i % 2) * 0.12, Math.sin(a) * 0.2);
+        leaf.rotation.y = -a + Math.PI / 2;
+        leaf.rotation.x = i % 2 === 0 ? 0.45 : 0.25;
+        leaf.castShadow = true;
         g.add(leaf);
       }
     } else if (id === "trophy") {
-      const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.62, 8), std(0x475569)); ped.position.y = 0.33; ped.castShadow = true;
-      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), std(0xfacc15, { emissive: 0xf59e0b, emissiveIntensity: 1.2, metalness: 0.4, roughness: 0.18 }));
-      gem.position.y = 0.94;
-      g.add(ped, gem);
+      const pedBase = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.12, 8), std(0x334155));
+      pedBase.position.y = 0.06;
+      const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.5, 8), std(0x475569));
+      ped.position.y = 0.36; ped.castShadow = true;
+      const pedTop = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.26, 0.08, 8), brass);
+      pedTop.position.y = 0.64;
+      const plaque = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 0.03), brass);
+      plaque.position.set(0, 0.36, 0.26);
+      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), std(0xfacc15, { emissive: 0xf59e0b, emissiveIntensity: 1.25, metalness: 0.4, roughness: 0.15 }));
+      gem.position.y = 0.96;
+      g.add(pedBase, ped, pedTop, plaque, gem);
       animatedProps.push({ type: "spin", mesh: gem });
     } else if (id === "hearth") {
       const stone = std(0x64748b, { roughness: 0.92, flatShading: true });
-      const base = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.35, 0.72), stone); base.position.y = 0.7; base.castShadow = true;
-      const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.75, 2.1, 0.55), stone); chimney.position.y = 2.3; chimney.castShadow = true;
-      const firebox = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.65, 0.25), std(0x0f172a)); firebox.position.set(0, 0.42, 0.28);
-      const flame = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.46, 7), new THREE.MeshBasicMaterial({ color: 0xff8a1f })); flame.position.set(0, 0.36, 0.32);
-      g.add(base, chimney, firebox, flame);
+      const darkStone = std(0x475569, { roughness: 0.94, flatShading: true });
+      const hearthPad = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.12, 0.92), darkStone);
+      hearthPad.position.set(0, 0.06, 0.06); hearthPad.receiveShadow = true;
+      const base = new THREE.Mesh(new THREE.BoxGeometry(1.48, 1.18, 0.7), stone);
+      base.position.y = 0.68; base.castShadow = true;
+      const mantle = new THREE.Mesh(new THREE.BoxGeometry(1.64, 0.12, 0.8), darkOak);
+      mantle.position.set(0, 1.32, 0.02); mantle.castShadow = true;
+      const chimney = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.52, 2.0, 4), stone);
+      chimney.rotation.y = Math.PI / 4; chimney.position.y = 2.34; chimney.castShadow = true;
+      const firebox = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.62, 0.26), std(0x0f172a));
+      firebox.position.set(0, 0.44, 0.26);
+      const log1 = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.56, 8), darkOak);
+      log1.rotation.z = Math.PI / 2; log1.position.set(0, 0.18, 0.3);
+      const flame = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.44, 7), new THREE.MeshBasicMaterial({ color: 0xff8a1f }));
+      flame.position.set(0, 0.4, 0.32);
+      // 壁爐架上的燭台與小畫框
+      [-0.52, 0.52].forEach((cx) => {
+        const cs = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.14, 8), brass);
+        cs.position.set(cx, 1.45, 0.1);
+        g.add(cs);
+      });
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.28, 0.04), darkOak);
+      frame.position.set(0, 1.54, 0.12);
+      g.add(hearthPad, base, mantle, chimney, firebox, log1, flame, frame);
       animatedProps.push({ type: "flame", mesh: flame });
     } else if (id === "chest") {
-      const box = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.56, 0.62), darkOak); box.position.y = 0.31; box.castShadow = true;
-      const band1 = new THREE.Mesh(new THREE.BoxGeometry(0.97, 0.1, 0.64), iron); band1.position.y = 0.44;
-      const lock = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.18, 0.06), std(0xfacc15, { metalness: 0.7, roughness: 0.3 })); lock.position.set(0, 0.42, 0.32);
-      g.add(box, band1, lock);
+      [[-0.4, -0.24], [0.4, -0.24], [-0.4, 0.24], [0.4, 0.24]].forEach(([fx, fz]) => {
+        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.06, 0.1), iron);
+        foot.position.set(fx, 0.03, fz);
+        g.add(foot);
+      });
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.44, 0.6), darkOak);
+      box.position.y = 0.28; box.castShadow = true;
+      const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.94, 12, 1, false, 0, Math.PI), oak);
+      lid.rotation.z = Math.PI / 2; lid.rotation.y = Math.PI / 2;
+      lid.position.y = 0.5; lid.castShadow = true;
+      [-0.28, 0.28].forEach((bx) => {
+        const strap = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.48, 0.62), iron);
+        strap.position.set(bx, 0.3, 0);
+        const lidStrap = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.31, 0.08, 12, 1, false, 0, Math.PI), iron);
+        lidStrap.rotation.z = Math.PI / 2; lidStrap.rotation.y = Math.PI / 2;
+        lidStrap.position.set(bx, 0.5, 0);
+        g.add(strap, lidStrap);
+      });
+      const rim = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.06, 0.62), iron);
+      rim.position.y = 0.49;
+      const lock = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 0.06), brass);
+      lock.position.set(0, 0.46, 0.32);
+      g.add(box, lid, rim, lock);
     }
     return g;
   }
