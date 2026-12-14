@@ -937,11 +937,17 @@ window.addEventListener("DOMContentLoaded", () => {
     });
   }, 500);
 
+  const syncRestoreTreesBtn = () => {
+    const btn = $("btnBuildRestoreTrees");
+    if (btn && world) btn.style.display = world.hasRemovedTrees() ? "" : "none";
+  };
+
   $("btnBuildMode").onclick = () => {
     closeModal();
     document.body.classList.add("in-build");
     $("campBuildOverlay").classList.add("show");
     world.setBuildMode(true);
+    syncRestoreTreesBtn();
     showToast("🛠️ 進入建造模式：點選設施或樹木即可移動、旋轉或砍除");
   };
   $("btnBuildDone").onclick = () => {
@@ -950,10 +956,20 @@ window.addEventListener("DOMContentLoaded", () => {
     $("campBuildOverlay").classList.remove("show");
     showToast("✅ 已完成營地擺設");
   };
-  $("btnBuildReset").onclick = () => world.resetCampLayout();
+  $("btnBuildRestoreTrees").onclick = () => {
+    world.restoreRemovedTrees();
+    syncRestoreTreesBtn();
+  };
+  $("btnBuildReset").onclick = () => {
+    world.resetCampLayout();
+    syncRestoreTreesBtn();
+  };
   $("btnBuildRotate").onclick = () => world.rotateSelectedBuildItem();
   $("btnBuildRotateBar").onclick = () => world.rotateSelectedBuildItem();
-  $("btnBuildChop").onclick = () => world.removeSelectedBuildItem();
+  $("btnBuildChop").onclick = () => {
+    world.removeSelectedBuildItem();
+    syncRestoreTreesBtn();
+  };
   $("btnBuildDeselect").onclick = () => world.selectBuildItem(null);
 
   $("btnOpenAccount").onclick = () => store.openHubModal("player");

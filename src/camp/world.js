@@ -3252,10 +3252,34 @@ export class CampWorld {
     this.buildDragging = false;
     this.buildDragLastValid = null;
     if (this.controls) this.controls.enabled = true;
+    if (this.labelsContainer) this.labelsContainer.style.display = enabled ? "none" : "block";
     this.selectBuildItem(null);
     if (!enabled) {
       this._rebuildFestivalScenery();
     }
+  }
+
+  hasRemovedTrees() {
+    const layout = this.store?.camp?.campLayout || {};
+    return (this.pineTrees || []).some((tr) => Boolean(layout[tr.id]?.removed));
+  }
+
+  restoreRemovedTrees() {
+    const layout = this.store?.camp?.campLayout ? JSON.parse(JSON.stringify(this.store.camp.campLayout)) : {};
+    let changed = false;
+    (this.pineTrees || []).forEach((tr) => {
+      if (layout[tr.id]?.removed) {
+        delete layout[tr.id].removed;
+        changed = true;
+      }
+      tr.group.visible = true;
+    });
+    if (changed) {
+      this.store.saveCampLayout(layout);
+    }
+    this.applyCampLayout();
+    this._rebuildFestivalScenery();
+    this.store.toast("🌲 已恢復所有砍除的松樹");
   }
 
   selectBuildItem(buildId) {
@@ -3285,7 +3309,7 @@ export class CampWorld {
     sp.group.visible = false;
     this.saveCurrentCampLayout(sp.id);
     this.selectBuildItem(null);
-    this.store.toast("🪓 已砍除松樹（可點「↺ 恢復預設」復原）");
+    this.store.toast("🪓 已砍除松樹（可點「🌲 恢復樹木」復原）");
   }
 
   resetCampLayout() {
