@@ -197,16 +197,67 @@ export function buildCraftFurnitureMesh(furnId) {
     horn.rotation.z = -0.35;
     g.add(base, disc, neck, horn);
   } else if (furnId === "shop_coffee") {
-    const counter = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.52, 0.54), oakMat);
-    counter.position.y = 0.26; counter.castShadow = true;
-    const machine = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.44, 0.38), std(0xd1d5db, { metalness: 0.68, roughness: 0.28 }));
-    machine.position.y = 0.74; machine.castShadow = true;
-    const topBar = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, 0.4), std(0x991b1b, { roughness: 0.4 }));
-    topBar.position.y = 0.96;
-    const cup1 = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.1, 8), woolCream);
-    cup1.position.set(-0.1, 0.57, 0.16);
-    const cup2 = cup1.clone(); cup2.position.x = 0.1;
-    g.add(counter, machine, topBar, cup1, cup2);
+    const chrome = std(0xe2e8f0, { metalness: 0.82, roughness: 0.2 });
+    const darkMetal = std(0x1e293b, { metalness: 0.55, roughness: 0.35 });
+    const espressoRed = std(0xb91c1c, { metalness: 0.25, roughness: 0.32 });
+    const coffeeMat = std(0x3f2314, { roughness: 0.45 });
+
+    // 木質吧台底座
+    const counter = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.46, 0.58), oakMat);
+    counter.position.y = 0.23; counter.castShadow = true; counter.receiveShadow = true;
+    const counterTop = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.05, 0.62), std(0x5c3a21, { roughness: 0.72 }));
+    counterTop.position.y = 0.47; counterTop.castShadow = true;
+
+    // 咖啡機背板與不鏽鋼瀝水盤（做出內凹沖煮空間）
+    const backBody = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.44, 0.22), espressoRed);
+    backBody.position.set(0, 0.71, -0.09); backBody.castShadow = true;
+    const dripTray = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.06, 0.24), chrome);
+    dripTray.position.set(0, 0.52, 0.12); dripTray.castShadow = true;
+    const grate = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.015, 0.18), darkMetal);
+    grate.position.set(0, 0.555, 0.12);
+
+    // 上方突出沖煮頭外殼＋溫杯護欄
+    const upperHead = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.14, 0.4), chrome);
+    upperHead.position.set(0, 0.9, 0.0); upperHead.castShadow = true;
+    const topCap = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.05, 0.36), espressoRed);
+    topCap.position.set(0, 0.98, 0.0);
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.025, 0.02), chrome);
+    rail.position.set(0, 1.03, 0.16);
+
+    // 雙沖煮頭 + 把手 (Portafilter)
+    [-0.14, 0.14].forEach((gx) => {
+      const grp = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.05, 12), chrome);
+      grp.position.set(gx, 0.81, 0.1);
+      const basket = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.04, 12), darkMetal);
+      basket.position.set(gx, 0.77, 0.1);
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.022, 0.14, 8), darkMetal);
+      handle.rotation.x = Math.PI / 2;
+      handle.position.set(gx, 0.77, 0.19);
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.036, 0.08, 10), woolCream);
+      cup.position.set(gx, 0.6, 0.11);
+      const crema = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.01, 10), coffeeMat);
+      crema.position.set(gx, 0.64, 0.11);
+      g.add(grp, basket, handle, cup, crema);
+    });
+
+    // 正面壓力錶 + 右側蒸汽奶泡管
+    const bezel = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.02, 14), std(0xfbbf24, { metalness: 0.75 }));
+    bezel.rotation.x = Math.PI / 2; bezel.position.set(0, 0.9, 0.205);
+    const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.024, 14), woolCream);
+    dial.rotation.x = Math.PI / 2; dial.position.set(0, 0.9, 0.207);
+    const wand = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.2, 8), chrome);
+    wand.position.set(0.25, 0.73, 0.14); wand.rotation.z = -0.35; wand.rotation.x = 0.2;
+
+    // 頂部透明豆槽 (Bean Hopper)
+    const hopper = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.085, 0.045, 0.16, 12),
+      std(0x78350f, { transparent: true, opacity: 0.85, roughness: 0.25 })
+    );
+    hopper.position.set(-0.18, 1.08, -0.06);
+    const hopperLid = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.02, 12), darkMetal);
+    hopperLid.position.set(-0.18, 1.17, -0.06);
+
+    g.add(counter, counterTop, backBody, dripTray, grate, upperHead, topCap, rail, bezel, dial, wand, hopper, hopperLid);
   } else if (furnId === "shop_arcade") {
     const body = new THREE.Mesh(new THREE.BoxGeometry(0.74, 1.42, 0.72), std(0x312e81, { roughness: 0.5 }));
     body.position.y = 0.71; body.castShadow = true;
