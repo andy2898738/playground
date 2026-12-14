@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>求生營地碼頭｜《鬼島求生》2.5D 營地</title>
-  <link rel="stylesheet" href="styles.css?v=27" />
+  <link rel="stylesheet" href="styles.css?v=28" />
 </head>
 <body>
   <canvas id="campCanvas"></canvas>
@@ -116,8 +116,25 @@
     </div>
   </div>
 
+  <div id="furnPreviewBackdrop" class="modal-backdrop feed-prompt-backdrop">
+    <div class="modal-sheet feed-prompt-sheet">
+      <div class="modal-header">
+        <h2 id="furnPreviewTitle">🪑 家具實景預覽</h2>
+        <button type="button" id="furnPreviewClose" class="modal-close" aria-label="關閉">✕</button>
+      </div>
+      <div class="modal-body">
+        <canvas id="furnPreviewCanvas" class="furn-preview-canvas"></canvas>
+        <div class="furn-preview-tip">🔄 可左右拖曳旋轉檢視 360° 實景外觀</div>
+        <div id="furnPreviewDesc" class="furn-preview-desc"></div>
+        <div class="feed-prompt-actions">
+          <button type="button" id="furnPreviewOk" class="btn-primary btn-sm">關閉預覽</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
-  <script src="camp.bundle.js?v=119" defer></script>
+  <script src="camp.bundle.js?v=120" defer></script>
 </body>
 </html>

@@ -1,9 +1,11 @@
+import * as THREE from "three";
 import {
   FURNITURE,
   CROPS,
   TREES,
   CRAFT_FURNITURE,
   SHOP_FURNITURE,
+  ALL_PLACEABLE_FURNITURE,
   ANIMALS,
   RECIPES,
   ITEMS,
@@ -14,6 +16,7 @@ import {
 import { CampStore } from "./state.js";
 import { CampWorld } from "./world.js";
 import { renderItemIcon } from "./itemIcons.js";
+import { buildCraftFurnitureMesh } from "./furnMeshes.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -342,6 +345,123 @@ function openForestModal() {
   });
 }
 
+let furnPrevState = null;
+
+function closeFurniturePreviewModal() {
+  const bd = $("furnPreviewBackdrop");
+  if (bd) bd.classList.remove("active");
+  if (furnPrevState) {
+    furnPrevState.active = false;
+    if (furnPrevState.raf) {
+      cancelAnimationFrame(furnPrevState.raf);
+      furnPrevState.raf = 0;
+    }
+  }
+}
+
+function openFurniturePreviewModal(furnId) {
+  const meta = ALL_PLACEABLE_FURNITURE.find((f) => f.id === furnId);
+  if (!meta) return;
+  const bd = $("furnPreviewBackdrop");
+  const canvas = $("furnPreviewCanvas");
+  const titleEl = $("furnPreviewTitle");
+  const descEl = $("furnPreviewDesc");
+  if (!bd || !canvas) return;
+
+  if (titleEl) titleEl.textContent = `${meta.icon} ${meta.name}`;
+  if (descEl) descEl.textContent = meta.desc || "";
+  bd.classList.add("active");
+
+  if (!furnPrevState) {
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(36, 1.5, 0.1, 40);
+    const amb = new THREE.AmbientLight(0xffffff, 0.9);
+    const dir = new THREE.DirectionalLight(0xfff7ed, 1.25);
+    dir.position.set(4, 7, 5);
+    const rim = new THREE.DirectionalLight(0x7dd3fc, 0.55);
+    rim.position.set(-4, 3, -4);
+    scene.add(amb, dir, rim);
+
+    const pedestal = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.45, 1.55, 0.12, 28),
+      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.75, metalness: 0.15 })
+    );
+    pedestal.position.y = -0.06;
+    scene.add(pedestal);
+
+    const pivot = new THREE.Group();
+    scene.add(pivot);
+
+    furnPrevState = { renderer, scene, camera, pivot, active: false, raf: 0, dragging: false, lastX: 0 };
+
+    canvas.addEventListener("pointerdown", (e) => {
+      furnPrevState.dragging = true;
+      furnPrevState.lastX = e.clientX;
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+    canvas.addEventListener("pointermove", (e) => {
+      if (!furnPrevState.dragging) return;
+      const dx = e.clientX - furnPrevState.lastX;
+      furnPrevState.lastX = e.clientX;
+      furnPrevState.pivot.rotation.y += dx * 0.015;
+    });
+    const endDrag = (e) => {
+      furnPrevState.dragging = false;
+      try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+    };
+    canvas.addEventListener("pointerup", endDrag);
+    canvas.addEventListener("pointercancel", endDrag);
+
+    const closeBtn = $("furnPreviewClose");
+    const okBtn = $("furnPreviewOk");
+    if (closeBtn) closeBtn.onclick = closeFurniturePreviewModal;
+    if (okBtn) okBtn.onclick = closeFurniturePreviewModal;
+    let bdDown = false;
+    bd.addEventListener("pointerdown", (e) => { bdDown = e.target === bd; });
+    bd.addEventListener("click", (e) => {
+      if (bdDown && e.target === bd) closeFurniturePreviewModal();
+      bdDown = false;
+    });
+  }
+
+  const { renderer, scene, camera, pivot } = furnPrevState;
+  while (pivot.children.length > 0) {
+    const ch = pivot.children[0];
+    pivot.remove(ch);
+  }
+  const mesh = buildCraftFurnitureMesh(furnId);
+  pivot.add(mesh);
+  pivot.rotation.y = 0.55;
+
+  const box = new THREE.Box3().setFromObject(mesh);
+  const size = new THREE.Vector3();
+  const center = new THREE.Vector3();
+  box.getSize(size);
+  box.getCenter(center);
+  const maxDim = Math.max(size.x, size.y, size.z, 0.8);
+  const dist = maxDim * 2.15 + 0.5;
+  camera.position.set(0, center.y + maxDim * 0.65, dist);
+  camera.lookAt(0, center.y, 0);
+
+  const w = Math.max(260, canvas.clientWidth || 320);
+  const h = Math.max(180, canvas.clientHeight || 220);
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+
+  furnPrevState.active = true;
+  if (furnPrevState.raf) cancelAnimationFrame(furnPrevState.raf);
+  const tick = () => {
+    if (!furnPrevState.active) return;
+    if (!furnPrevState.dragging) pivot.rotation.y += 0.01;
+    renderer.render(scene, camera);
+    furnPrevState.raf = requestAnimationFrame(tick);
+  };
+  furnPrevState.raf = requestAnimationFrame(tick);
+}
+
 function openCraftModal() {
   openModal("craft", "🔨 木工與織布坊", () => {
     const body = $("modalBody");
@@ -363,7 +483,7 @@ function openCraftModal() {
             <span class="badge-price">可賣 💰${fmtCoins(f.sellPrice)}</span>
           </div>
           <div class="card-mid">
-            <div class="card-icon">${renderItemIcon(f.id, f.icon)}</div>
+            <div class="card-icon is-previewable" data-preview-furn="${f.id}" title="點擊檢視 3D 實景外觀">${renderItemIcon(f.id, f.icon)}</div>
             <div class="card-name">${f.name}</div>
             <div class="card-sub">${ingHtml}</div>
           </div>
@@ -375,9 +495,12 @@ function openCraftModal() {
     }).join("");
 
     body.innerHTML = `
-      <div class="panel-tip">使用林場<b>木材</b>與牧場<b>羊毛</b>打造手工家具，完成後可擺在<b>營地島上</b>或<b>帳篷內部</b>！</div>
+      <div class="panel-tip">使用林場<b>木材</b>與牧場<b>羊毛</b>打造手工家具，點擊圖示可預覽 3D 實景！</div>
       <div class="shop-card-grid">${cardsHtml}</div>
     `;
+    body.querySelectorAll("[data-preview-furn]").forEach((el) => {
+      el.onclick = () => openFurniturePreviewModal(el.dataset.previewFurn);
+    });
     body.querySelectorAll("[data-craft]").forEach((b) => {
       b.onclick = () => store.craftFurniture(b.dataset.craft);
     });
@@ -754,7 +877,7 @@ function openMerchantModal() {
                     <span class="badge-price">${e.price === 0 ? "免費" : `💰 ${fmtCoins(e.price)}`}</span>
                   </div>
                   <div class="card-mid">
-                    <div class="card-icon">${renderItemIcon(e.id, e.icon)}</div>
+                    <div class="card-icon ${activeBuyCategory === "furniture" ? "is-previewable" : ""}" ${activeBuyCategory === "furniture" ? `data-preview-furn="${e.id}" title="點擊檢視 3D 實景外觀"` : ""}>${renderItemIcon(e.id, e.icon)}</div>
                     <div class="card-name">${e.name}</div>
                     <div class="card-sub">${e.desc}</div>
                   </div>
@@ -788,6 +911,7 @@ function openMerchantModal() {
                     const q = getCardQty(e.id, e.maxQty);
                     const subTotal = e.price * q;
                     const allVal = e.price * e.maxQty;
+                    const isFurn = ITEMS[e.id]?.category === "craft_furn" || ITEMS[e.id]?.category === "shop_furn";
                     return `
                       <div class="shop-card">
                         <div class="card-top-badges">
@@ -795,7 +919,7 @@ function openMerchantModal() {
                           <span class="badge-price">💰 ${fmtCoins(e.price)}</span>
                         </div>
                         <div class="card-mid">
-                          <div class="card-icon">${renderItemIcon(e.id, e.icon)}</div>
+                          <div class="card-icon ${isFurn ? "is-previewable" : ""}" ${isFurn ? `data-preview-furn="${e.id}" title="點擊檢視 3D 實景外觀"` : ""}>${renderItemIcon(e.id, e.icon)}</div>
                           <div class="card-name">${e.name}</div>
                         </div>
                         <div class="card-qty-row">
@@ -872,6 +996,9 @@ function openMerchantModal() {
         activeBuyCategory = b.dataset.bcat;
         refreshActiveModal();
       };
+    });
+    body.querySelectorAll("[data-preview-furn]").forEach((el) => {
+      el.onclick = () => openFurniturePreviewModal(el.dataset.previewFurn);
     });
 
     const bindCardHold = (btn, onStep) => {
