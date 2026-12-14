@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { OrbitControls } from "../../vendor/OrbitControls.js";
-import { CROPS, TREES, CRAFT_FURNITURE, ANIMALS, ITEMS } from "./data.js";
+import { CROPS, TREES, ALL_PLACEABLE_FURNITURE, ANIMALS, ITEMS } from "./data.js";
 import { getActiveFestival } from "../festival.js";
 import { buildTentExteriorLevels, createTentInteriorController } from "./tentSystem.js";
 import { buildCraftFurnitureMesh, CRAFT_FURN_BOUNDS } from "./furnMeshes.js";
@@ -3332,7 +3332,7 @@ export class CampWorld {
     });
     this.placedDecorGroups.forEach((entry, uid) => {
       if (entry.furnId) {
-        const fMeta = CRAFT_FURNITURE.find((f) => f.id === entry.furnId);
+        const fMeta = ALL_PLACEABLE_FURNITURE.find((f) => f.id === entry.furnId);
         const radius = CRAFT_FURN_BOUNDS[entry.furnId]?.radius || 0.95;
         specs[uid] = {
           id: uid,

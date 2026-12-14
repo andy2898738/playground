@@ -111,6 +111,17 @@ export const CRAFT_FURNITURE = [
   { id: "craft_gazebo", name: "櫻木和風涼亭", icon: "🏮", ingredients: { wood_sakura: 3, wood_oak: 2, prod_wool: 2 }, sellPrice: 520, desc: "珍稀櫻木與羊毛織帳打造的奢華海島涼亭！" }
 ];
 
+export const SHOP_FURNITURE = [
+  { id: "shop_tv", name: "復古映像管電視", icon: "📺", price: 680, desc: "商船帶來的彩色電視，天線還收得到海島頻道！" },
+  { id: "shop_fridge", name: "雙門小冰箱", icon: "🧊", price: 850, desc: "復古薄荷綠電冰箱，冰鎮果汁與食材必備。" },
+  { id: "shop_gramophone", name: "黑膠留聲機", icon: "📻", price: 520, desc: "黃銅喇叭留聲機，為營地與小屋播放爵士樂。" },
+  { id: "shop_coffee", name: "義式咖啡機", icon: "☕", price: 760, desc: "不鏽鋼濃縮咖啡機，早晨來杯香醇海島拿鐵。" },
+  { id: "shop_arcade", name: "迷你街機台", icon: "🕹️", price: 1200, desc: "懷舊像素風遊戲機台，螢幕閃爍霓虹光彩！" },
+  { id: "shop_aquarium", name: "珊瑚熱帶魚缸", icon: "🐠", price: 1500, desc: "發光藍海玻璃水族箱，裡面有熱帶魚悠游。" }
+];
+
+export const ALL_PLACEABLE_FURNITURE = [...CRAFT_FURNITURE, ...SHOP_FURNITURE];
+
 export const ITEMS = {};
 
 Object.values(CROPS).forEach((c) => {
@@ -126,6 +137,10 @@ Object.values(TREES).forEach((t) => {
 
 CRAFT_FURNITURE.forEach((f) => {
   ITEMS[f.id] = { id: f.id, name: f.name, icon: f.icon, category: "craft_furn", furnId: f.id, sellPrice: f.sellPrice };
+});
+
+SHOP_FURNITURE.forEach((f) => {
+  ITEMS[f.id] = { id: f.id, name: f.name, icon: f.icon, category: "shop_furn", furnId: f.id, buyPrice: f.price, sellPrice: Math.floor(f.price * 0.5) };
 });
 
 Object.values(ANIMALS).forEach((a) => {

@@ -15,7 +15,13 @@ export const CRAFT_FURN_BOUNDS = {
   craft_carpet: { halfW: 1.05, halfD: 0.82, radius: 1.15 },
   craft_table: { halfW: 0.68, halfD: 0.68, radius: 0.92 },
   craft_swing: { halfW: 0.95, halfD: 0.62, radius: 1.15 },
-  craft_gazebo: { halfW: 1.25, halfD: 1.25, radius: 1.55 }
+  craft_gazebo: { halfW: 1.25, halfD: 1.25, radius: 1.55 },
+  shop_tv: { halfW: 0.48, halfD: 0.36, radius: 0.72 },
+  shop_fridge: { halfW: 0.42, halfD: 0.4, radius: 0.72 },
+  shop_gramophone: { halfW: 0.36, halfD: 0.36, radius: 0.62 },
+  shop_coffee: { halfW: 0.38, halfD: 0.34, radius: 0.62 },
+  shop_arcade: { halfW: 0.44, halfD: 0.44, radius: 0.75 },
+  shop_aquarium: { halfW: 0.68, halfD: 0.38, radius: 0.88 }
 };
 
 export function buildCraftFurnitureMesh(furnId) {
@@ -147,6 +153,93 @@ export function buildCraftFurnitureMesh(furnId) {
     const drape = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.95, 0.24, 8, 1, true), woolCream);
     drape.position.y = 1.62;
     g.add(roof, finial, drape);
+  } else if (furnId === "shop_tv") {
+    const stand = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.3, 0.5), oakMat);
+    stand.position.y = 0.15; stand.castShadow = true;
+    const cabinet = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.56, 0.44), std(0x7c2d12, { roughness: 0.7 }));
+    cabinet.position.y = 0.58; cabinet.castShadow = true;
+    const screen = new THREE.Mesh(
+      new THREE.BoxGeometry(0.54, 0.4, 0.04),
+      std(0x0f172a, { emissive: 0x38bdf8, emissiveIntensity: 0.7, roughness: 0.2 })
+    );
+    screen.position.set(-0.06, 0.59, 0.21);
+    const dial1 = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.04, 8), std(0xfbbf24, { metalness: 0.6 }));
+    dial1.rotation.x = Math.PI / 2; dial1.position.set(0.29, 0.68, 0.22);
+    const dial2 = dial1.clone(); dial2.position.y = 0.54;
+    const antL = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.42, 6), std(0xcbd5e1, { metalness: 0.8 }));
+    antL.position.set(-0.1, 1.02, 0); antL.rotation.z = 0.45;
+    const antR = antL.clone(); antR.position.x = 0.1; antR.rotation.z = -0.45;
+    g.add(stand, cabinet, screen, dial1, dial2, antL, antR);
+  } else if (furnId === "shop_fridge") {
+    const mintMat = std(0x6ee7b7, { roughness: 0.38, metalness: 0.15 });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1.32, 0.66), mintMat);
+    body.position.y = 0.68; body.castShadow = true;
+    const seam = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.03, 0.68), std(0x334155));
+    seam.position.y = 0.92;
+    const hTop = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.22, 0.06), std(0xe2e8f0, { metalness: 0.7 }));
+    hTop.position.set(0.24, 1.12, 0.35);
+    const hBot = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.34, 0.06), std(0xe2e8f0, { metalness: 0.7 }));
+    hBot.position.set(0.24, 0.62, 0.35);
+    g.add(body, seam, hTop, hBot);
+  } else if (furnId === "shop_gramophone") {
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.34, 0.56), oakMat);
+    base.position.y = 0.17; base.castShadow = true;
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.03, 16), std(0x0f172a, { roughness: 0.35 }));
+    disc.position.set(0, 0.355, 0);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.32, 8), std(0xd97706, { metalness: 0.75, roughness: 0.3 }));
+    neck.position.set(-0.14, 0.5, -0.14);
+    const horn = new THREE.Mesh(
+      new THREE.ConeGeometry(0.24, 0.38, 14, 1, true),
+      std(0xfbbf24, { metalness: 0.72, roughness: 0.28, side: THREE.DoubleSide })
+    );
+    horn.position.set(-0.02, 0.74, -0.02);
+    horn.rotation.x = Math.PI * 0.62;
+    horn.rotation.z = -0.35;
+    g.add(base, disc, neck, horn);
+  } else if (furnId === "shop_coffee") {
+    const counter = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.52, 0.54), oakMat);
+    counter.position.y = 0.26; counter.castShadow = true;
+    const machine = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.44, 0.38), std(0xd1d5db, { metalness: 0.68, roughness: 0.28 }));
+    machine.position.y = 0.74; machine.castShadow = true;
+    const topBar = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, 0.4), std(0x991b1b, { roughness: 0.4 }));
+    topBar.position.y = 0.96;
+    const cup1 = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.1, 8), woolCream);
+    cup1.position.set(-0.1, 0.57, 0.16);
+    const cup2 = cup1.clone(); cup2.position.x = 0.1;
+    g.add(counter, machine, topBar, cup1, cup2);
+  } else if (furnId === "shop_arcade") {
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.74, 1.42, 0.72), std(0x312e81, { roughness: 0.5 }));
+    body.position.y = 0.71; body.castShadow = true;
+    const screen = new THREE.Mesh(
+      new THREE.BoxGeometry(0.56, 0.44, 0.04),
+      std(0x020617, { emissive: 0xec4899, emissiveIntensity: 0.85, roughness: 0.2 })
+    );
+    screen.position.set(0, 1.04, 0.35); screen.rotation.x = -0.18;
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.1, 0.32), std(0x4f46e5, { roughness: 0.45 }));
+    deck.position.set(0, 0.78, 0.44);
+    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.1, 6), std(0xe2e8f0));
+    stick.position.set(-0.14, 0.87, 0.46);
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), std(0xef4444));
+    knob.position.set(-0.14, 0.93, 0.46);
+    const marquee = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.16, 0.06), std(0xfacc15, { emissive: 0xf59e0b, emissiveIntensity: 0.6 }));
+    marquee.position.set(0, 1.35, 0.36);
+    g.add(body, screen, deck, stick, knob, marquee);
+  } else if (furnId === "shop_aquarium") {
+    const stand = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.48, 0.6), oakMat);
+    stand.position.y = 0.24; stand.castShadow = true;
+    const tank = new THREE.Mesh(
+      new THREE.BoxGeometry(1.12, 0.68, 0.54),
+      std(0x0284c7, { emissive: 0x0ea5e9, emissiveIntensity: 0.42, transparent: true, opacity: 0.72, roughness: 0.15 })
+    );
+    tank.position.y = 0.82;
+    const coral = new THREE.Mesh(new THREE.DodecahedronGeometry(0.14, 0), woolCoral);
+    coral.position.set(-0.28, 0.62, 0);
+    const fish1 = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), std(0xf97316, { emissive: 0xea580c, emissiveIntensity: 0.35 }));
+    fish1.scale.set(1.4, 0.8, 0.6); fish1.position.set(0.18, 0.88, 0.05);
+    const fish2 = fish1.clone(); fish2.position.set(-0.08, 0.96, -0.06);
+    const rim = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.07, 0.58), std(0x1e293b));
+    rim.position.y = 1.18;
+    g.add(stand, tank, coral, fish1, fish2, rim);
   }
 
   return g;

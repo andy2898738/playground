@@ -3,6 +3,7 @@ import {
   CROPS,
   TREES,
   CRAFT_FURNITURE,
+  ALL_PLACEABLE_FURNITURE,
   ANIMALS,
   RECIPES,
   ITEMS,
@@ -70,7 +71,7 @@ function mergeCampState(raw) {
   });
   const placedDecors = Array.isArray(raw.placedDecors)
     ? raw.placedDecors
-        .filter((d) => d && typeof d === "object" && d.uid && (TREES[d.treeId] || CRAFT_FURNITURE.some((f) => f.id === d.furnId)))
+        .filter((d) => d && typeof d === "object" && d.uid && (TREES[d.treeId] || ALL_PLACEABLE_FURNITURE.some((f) => f.id === d.furnId)))
         .map((d) => {
           const isTree = Boolean(TREES[d.treeId]);
           return {
@@ -1026,7 +1027,7 @@ export class CampStore {
   placeDecorTree(itemId, x, z, rot = 0) {
     const item = ITEMS[itemId];
     const isTree = Boolean(item && item.category === "decor_tree" && TREES[item.treeId]);
-    const isFurn = Boolean(item && item.category === "craft_furn" && item.furnId);
+    const isFurn = Boolean(item && (item.category === "craft_furn" || item.category === "shop_furn") && item.furnId);
     if (!isTree && !isFurn) return null;
     if ((this.camp.placedDecors || []).length >= 50) {
       this.toast("⚠️ 島上裝飾物與家具已達上限（50 件），請先收起部分擺設");

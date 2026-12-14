@@ -3,6 +3,7 @@ import {
   CROPS,
   TREES,
   CRAFT_FURNITURE,
+  SHOP_FURNITURE,
   ANIMALS,
   RECIPES,
   ITEMS,
@@ -679,20 +680,14 @@ function openFeedPrompt(uid) {
 const shopCardQty = {};
 const getCardQty = (id, max = 99) => Math.max(1, Math.min(max, shopCardQty[id] || 1));
 const fmtCoins = (n) => Number(n || 0).toLocaleString("en-US");
+let activeBuyCategory = "seeds";
 
 function openMerchantModal() {
   openModal("merchant", () => `⚓ 碼頭商店 · 💰 ${fmtCoins(store.coins)}`, () => {
     const body = $("modalBody");
     let contentHtml = "";
 
-    const buyEntries = [
-      ...Object.values(ANIMALS).map((a) => ({
-        id: `egg_${a.id}`,
-        icon: a.icon,
-        name: a.eggName,
-        price: a.eggPrice,
-        desc: `孵 ${formatDuration(a.hatchSec * (store.hasNursery() ? 0.65 : 1))} · 產 ${a.meatName}`
-      })),
+    const seedEntries = [
       ...Object.values(CROPS).map((c) => ({
         id: `seed_${c.id}`,
         icon: c.icon,
@@ -709,6 +704,27 @@ function openMerchantModal() {
       }))
     ];
 
+    const animalEntries = Object.values(ANIMALS).map((a) => ({
+      id: `egg_${a.id}`,
+      icon: a.icon,
+      name: a.eggName,
+      price: a.eggPrice,
+      desc: `孵 ${formatDuration(a.hatchSec * (store.hasNursery() ? 0.65 : 1))} · 產 ${a.meatName}`
+    }));
+
+    const furnEntries = SHOP_FURNITURE.map((f) => ({
+      id: f.id,
+      icon: f.icon,
+      name: f.name,
+      price: f.price,
+      desc: f.desc
+    }));
+
+    const buyEntries =
+      activeBuyCategory === "animals" ? animalEntries
+      : activeBuyCategory === "furniture" ? furnEntries
+      : seedEntries;
+
     const sellEntries = Object.entries(store.camp.bag)
       .filter(([id, qty]) => qty > 0 && ITEMS[id] && ITEMS[id].sellPrice > 0)
       .map(([id, qty]) => ({
@@ -721,6 +737,11 @@ function openMerchantModal() {
 
     if (activeMerchantTab === "buy") {
       contentHtml = `
+        <div class="subtabs" style="margin-bottom:10px;">
+          <button type="button" class="subtab ${activeBuyCategory === "seeds" ? "active" : ""}" data-bcat="seeds">🌱 種子</button>
+          <button type="button" class="subtab ${activeBuyCategory === "animals" ? "active" : ""}" data-bcat="animals">🥚 動物</button>
+          <button type="button" class="subtab ${activeBuyCategory === "furniture" ? "active" : ""}" data-bcat="furniture">🛋️ 傢俱</button>
+        </div>
         <div class="shop-card-grid">
           ${buyEntries
             .map((e) => {
@@ -843,6 +864,12 @@ function openMerchantModal() {
     body.querySelectorAll("[data-mtab]").forEach((b) => {
       b.onclick = () => {
         activeMerchantTab = b.dataset.mtab;
+        refreshActiveModal();
+      };
+    });
+    body.querySelectorAll("[data-bcat]").forEach((b) => {
+      b.onclick = () => {
+        activeBuyCategory = b.dataset.bcat;
         refreshActiveModal();
       };
     });
@@ -1106,7 +1133,7 @@ window.addEventListener("DOMContentLoaded", () => {
     if (!cat) return;
     const bag = store.camp.bag || {};
     const decors = Object.entries(bag)
-      .filter(([id, qty]) => qty > 0 && (ITEMS[id]?.category === "decor_tree" || ITEMS[id]?.category === "craft_furn"))
+      .filter(([id, qty]) => qty > 0 && (ITEMS[id]?.category === "decor_tree" || ITEMS[id]?.category === "craft_furn" || ITEMS[id]?.category === "shop_furn"))
       .map(([id, qty]) => ({ id, qty, item: ITEMS[id] }));
     const craftBtnHtml = `
       <button type="button" class="tent-furn-chip" id="btnBuildOpenCraft">

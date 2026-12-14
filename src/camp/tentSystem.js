@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { CRAFT_FURNITURE } from "./data.js";
+import { ALL_PLACEABLE_FURNITURE } from "./data.js";
 import { buildCraftFurnitureMesh, CRAFT_FURN_BOUNDS } from "./furnMeshes.js";
 
 function makeProcCanvasTex(drawFn, rx = 1, ry = 1) {
@@ -462,7 +462,7 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
   function getFurnMetaById(id) {
     const placedItem = placedMap.get(id);
     if (placedItem && placedItem.customFurnId) {
-      const f = CRAFT_FURNITURE.find((x) => x.id === placedItem.customFurnId);
+      const f = ALL_PLACEABLE_FURNITURE.find((x) => x.id === placedItem.customFurnId);
       const b = CRAFT_FURN_BOUNDS[placedItem.customFurnId] || { halfW: 0.6, halfD: 0.6 };
       return f ? { id: f.id, name: f.name, icon: f.icon, halfW: b.halfW, halfD: b.halfD } : null;
     }
@@ -558,7 +558,7 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
       return `<button type="button" class="tent-furn-chip ${placed ? "placed" : ""} ${sel ? "selected" : ""}" data-fid="${f.id}"><span>${f.icon}</span><small>${f.name}</small></button>`;
     }).join("");
     const bag = store.camp?.bag || {};
-    const craftChips = CRAFT_FURNITURE.filter((f) => (bag[f.id] || 0) > 0).map((f) => {
+    const craftChips = ALL_PLACEABLE_FURNITURE.filter((f) => (bag[f.id] || 0) > 0).map((f) => {
       return `<button type="button" class="tent-furn-chip" data-cfurn="${f.id}"><span>${f.icon}</span><small>${f.name} ×${bag[f.id]}</small></button>`;
     }).join("");
     catalogEl.innerHTML = baseChips + craftChips;
@@ -586,7 +586,7 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
   }
 
   function placeCraftFurnitureInTent(furnId) {
-    const meta = CRAFT_FURNITURE.find((x) => x.id === furnId);
+    const meta = ALL_PLACEABLE_FURNITURE.find((x) => x.id === furnId);
     if (!meta) return;
     if (store.getTotalItemCount(furnId) <= 0) {
       store.toast(`背包沒有「${meta.name}」`);
