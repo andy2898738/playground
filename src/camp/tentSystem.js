@@ -550,29 +550,50 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
       g.add(hearthPad, base, mantle, chimney, firebox, log1, flame, frame);
       animatedProps.push({ type: "flame", mesh: flame });
     } else if (id === "chest") {
-      [[-0.4, -0.24], [0.4, -0.24], [-0.4, 0.24], [0.4, 0.24]].forEach(([fx, fz]) => {
-        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.06, 0.1), iron);
-        foot.position.set(fx, 0.03, fz);
+      // 4個鐵包角底座
+      [[-0.42, -0.24], [0.42, -0.24], [-0.42, 0.24], [0.42, 0.24]].forEach(([fx, fz]) => {
+        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 0.11), iron);
+        foot.position.set(fx, 0.04, fz);
         g.add(foot);
       });
-      const box = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.44, 0.6), darkOak);
-      box.position.y = 0.28; box.castShadow = true;
-      const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.94, 12, 1, false, 0, Math.PI), oak);
-      lid.rotation.z = Math.PI / 2; lid.rotation.y = Math.PI / 2;
-      lid.position.y = 0.5; lid.castShadow = true;
-      [-0.28, 0.28].forEach((bx) => {
-        const strap = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.48, 0.62), iron);
-        strap.position.set(bx, 0.3, 0);
-        const lidStrap = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.31, 0.08, 12, 1, false, 0, Math.PI), iron);
-        lidStrap.rotation.z = Math.PI / 2; lidStrap.rotation.y = Math.PI / 2;
-        lidStrap.position.set(bx, 0.5, 0);
-        g.add(strap, lidStrap);
+      // 箱體主體 + 木板橫紋飾條
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.42, 0.58), darkOak);
+      box.position.y = 0.27; box.castShadow = true; box.receiveShadow = true;
+      const plankTrim = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.04, 0.6), oak);
+      plankTrim.position.y = 0.27;
+      // 圓弧拱頂箱蓋（軸向沿 X、弧頂朝 +Y）
+      const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.92, 16, 1, false, 0, Math.PI), oak);
+      lid.rotation.z = Math.PI / 2;
+      lid.position.y = 0.48; lid.castShadow = true;
+      // 兩道鐵箍＋弧頂鐵帶＋黃銅鉚釘
+      [-0.27, 0.27].forEach((bx) => {
+        const strap = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.44, 0.61), iron);
+        strap.position.set(bx, 0.28, 0);
+        const lidStrap = new THREE.Mesh(new THREE.CylinderGeometry(0.302, 0.302, 0.075, 16, 1, false, 0, Math.PI), iron);
+        lidStrap.rotation.z = Math.PI / 2;
+        lidStrap.position.set(bx, 0.48, 0);
+        const rivetF = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 6), brass);
+        rivetF.position.set(bx, 0.32, 0.31);
+        const rivetB = rivetF.clone(); rivetB.position.z = -0.31;
+        g.add(strap, lidStrap, rivetF, rivetB);
       });
-      const rim = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.06, 0.62), iron);
-      rim.position.y = 0.49;
-      const lock = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 0.06), brass);
-      lock.position.set(0, 0.46, 0.32);
-      g.add(box, lid, rim, lock);
+      // 兩側鐵環提把
+      [-0.47, 0.47].forEach((sx) => {
+        const plate = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.14, 0.14), iron);
+        plate.position.set(sx, 0.3, 0);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.014, 6, 12), brass);
+        ring.rotation.y = Math.PI / 2;
+        ring.position.set(sx + (sx < 0 ? -0.02 : 0.02), 0.26, 0);
+        g.add(plate, ring);
+      });
+      // 中央鐵框緣與黃銅鎖扣
+      const rim = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.055, 0.61), iron);
+      rim.position.y = 0.48;
+      const lockPlate = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.18, 0.04), brass);
+      lockPlate.position.set(0, 0.45, 0.31);
+      const keyhole = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.06, 0.02), std(0x0f172a));
+      keyhole.position.set(0, 0.43, 0.33);
+      g.add(box, plankTrim, lid, rim, lockPlate, keyhole);
     }
     return g;
   }
