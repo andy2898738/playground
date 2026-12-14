@@ -805,14 +805,22 @@ export class CampWorld {
       az.labelY = 8.8;
     }
 
+    const merchantX = dockCX - Math.cos(dockAng) * 2.2 + Math.sin(dockAng) * 3.1;
+    const merchantZ = dockCZ - Math.sin(dockAng) * 2.2 - Math.cos(dockAng) * 3.1;
+    this.merchantMeta = { x: merchantX, z: merchantZ };
+    const mz = ZONES.find((z) => z.id === "merchant");
+    if (mz) {
+      mz.pos.set(merchantX, 0, merchantZ);
+    }
+
     // 安全平坦區遮罩（確保所有互動設施、步道、水池與樹木底座維持水平 y=0，僅開闊草地柔和起伏）
     const flatPads = [
-      { x: 1.2, z: -11.0, rx: 2.3, rz: 2.3 },    // 帳篷（緊鄰碼頭商店）
+      { x: 1.2, z: -11.0, rx: 2.3, rz: 2.3 },    // 帳篷
       { x: 4.1, z: -7.2, rx: 2.4, rz: 1.6 },     // 營火＆行動廚房（帳篷右前方）
       { x: -2.4, z: -1.8, rx: 2.9, rz: 2.4 },    // 第一農地／溫室
       { x: 2.4, z: -1.8, rx: 2.9, rz: 2.4 },     // 第二農地／溫室（橫向一列）
       { x: 0.0, z: 5.2, rx: 8.4, rz: 3.8 },      // 第一＆第二牧場（橫向一列擺正相連）
-      { x: -2.8, z: -12.8, rx: 2.2, rz: 2.0 },   // 碼頭商店（緊鄰飛艇碼頭）
+      { x: merchantX, z: merchantZ, rx: 2.2, rz: 2.0 }, // 碼頭商店（碼頭入口左手邊）
       { x: dockCX, z: dockCZ, rx: 2.6, rz: 2.2 }, // 飛艇碼頭邊緣
       { x: pondCX, z: pondCZ, rx: 1.8, rz: 1.8 }, // 東南景觀水池
       { x: -10.5, z: -4.5, rx: 1.1, rz: 1.1 },   // 松樹 1
@@ -1606,6 +1614,7 @@ export class CampWorld {
 
     // 確認所有節慶造景都落在草地空地，絕不與帳篷、農田、牧場、營火、碼頭、水池或松樹重疊
     const dockMeta = this.airshipDockMeta || { x: -7.1, z: -12.1 };
+    const merchMeta = this.merchantMeta || { x: -9.8, z: -10.5 };
     const occupiedPads = [
       { x: -4.8, z: -4.4, rx: 2.7, rz: 2.7 },
       { x: 2.7, z: -2.9, rx: 3.2, rz: 2.7 },
@@ -1613,7 +1622,7 @@ export class CampWorld {
       { x: 0.35, z: 2.25, rx: 2.5, rz: 1.9 },
       { x: -6.3, z: 4.1, rx: 5.1, rz: 4.3 },
       { x: 3.2, z: 9.5, rx: 5.1, rz: 4.3 },
-      { x: -3.2, z: -14.9, rx: 2.5, rz: 2.2 },
+      { x: merchMeta.x, z: merchMeta.z, rx: 2.5, rz: 2.2 },
       { x: dockMeta.x, z: dockMeta.z, rx: 2.9, rz: 2.5 },
       { x: -11.8, z: -0.6, rx: 1.5, rz: 1.5 },
       { x: -2.6, z: -8.8, rx: 1.5, rz: 1.5 },
@@ -2580,9 +2589,10 @@ export class CampWorld {
   }
 
   _buildMerchantZone() {
+    const mMeta = this.merchantMeta || { x: -9.8, z: -10.5 };
     const g = new THREE.Group();
-    g.position.set(-2.8, 0, -12.8);
-    g.rotation.y = 0;
+    g.position.set(mMeta.x, 0, mMeta.z);
+    g.rotation.y = 0.45;
 
     const woodMat = stdMat(0xd6a472, 0.86, 0.05, { map: TEX.wood });
     const darkWoodMat = stdMat(0x8d5b32, 0.88, 0.05, { map: TEX.wood });
