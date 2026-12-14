@@ -8,7 +8,7 @@ import { buildTentExteriorLevels, createTentInteriorController } from "./tentSys
 export const ZONES = [
   { id: "tent", label: "⛺ 帳篷儲物箱", pos: new THREE.Vector3(1.2, 0, -11.0), labelY: 2.8 },
   { id: "farm", label: "🌱 戶外農地", pos: new THREE.Vector3(-2.4, 0, -1.8), labelY: 3.3 },
-  { id: "campfire", label: "🔥 營火＆料理", pos: new THREE.Vector3(0.6, 0, -7.2), labelY: 2.2 },
+  { id: "campfire", label: "🔥 營火＆料理", pos: new THREE.Vector3(3.4, 0, -7.2), labelY: 2.2 },
   { id: "animals", label: "🥚 孵蛋與牧場", pos: new THREE.Vector3(-2.4, 0, 5.2), labelY: 0.7 },
   { id: "merchant", label: "⚓ 碼頭商店", pos: new THREE.Vector3(-2.8, 0, -12.8), labelY: 2.3 },
   { id: "airship", label: "🎈 飛艇碼頭", pos: new THREE.Vector3(7.5, 0.2, -1.6), labelY: 2.9 }
@@ -711,7 +711,7 @@ export class CampWorld {
     this.scene.add(this.sunLight);
 
     this.fireLight = new THREE.PointLight(0xff8c24, 2.4, 9);
-    this.fireLight.position.set(0.6, 1.2, -7.2);
+    this.fireLight.position.set(3.4, 1.2, -7.2);
     this.scene.add(this.fireLight);
 
     const starGeo = new THREE.BufferGeometry();
@@ -808,7 +808,7 @@ export class CampWorld {
     // 安全平坦區遮罩（確保所有互動設施、步道、水池與樹木底座維持水平 y=0，僅開闊草地柔和起伏）
     const flatPads = [
       { x: 1.2, z: -11.0, rx: 2.3, rz: 2.3 },    // 帳篷（緊鄰碼頭商店）
-      { x: 1.3, z: -7.2, rx: 2.4, rz: 1.6 },     // 營火＆行動廚房（帳篷前方）
+      { x: 4.1, z: -7.2, rx: 2.4, rz: 1.6 },     // 營火＆行動廚房（帳篷右前方）
       { x: -2.4, z: -1.8, rx: 2.9, rz: 2.4 },    // 第一農地／溫室
       { x: 2.4, z: -1.8, rx: 2.9, rz: 2.4 },     // 第二農地／溫室（橫向一列）
       { x: 0.0, z: 5.2, rx: 8.4, rz: 3.8 },      // 第一＆第二牧場（橫向一列擺正相連）
@@ -1034,65 +1034,10 @@ export class CampWorld {
       this.crystals.push(cry);
     }
 
-    // 石板步道：橫平豎直的井字格步道，串聯碼頭商店、帳篷、營火、農地列與牧場列
-    const pathPts = [
-      [-1.0, -11.6], [-4.8, -11.8], [-6.2, -12.4],
-      [0.9, -8.8], [0.6, -5.6], [0.0, -4.6],
-      [-2.4, 1.2], [0.0, 1.2], [2.4, 1.2],
-      [-2.4, 2.0], [-2.4, 2.7]
-    ];
-    const secondPasturePathPts = [
-      [2.4, 1.2], [2.4, 2.0], [2.4, 2.7], [2.4, 3.1]
-    ];
     this.getGrassHeight = getGrassHeight;
     this.pasturePathStones = [];
     this.secondPasturePathStones = [];
-    const stepStoneMat = stdMat(0xbac6d4, 0.88, 0.04, { map: TEX.rock });
-    const makeSteppingStone = (x, z, idx) => {
-      const rTop = 0.4 + (idx % 2) * 0.07;
-      const rBot = 0.56 + (idx % 2) * 0.08;
-      const sGeo = new THREE.CylinderGeometry(rTop, rBot, 0.18, 9, 2);
-      const sp = sGeo.attributes.position;
-      const sv = new THREE.Vector3();
-      for (let i = 0; i < sp.count; i++) {
-        sv.fromBufferAttribute(sp, i);
-        const rad = Math.hypot(sv.x, sv.z);
-        if (rad > 0.05) {
-          const ang = Math.atan2(sv.z, sv.x);
-          const wobble = 1.0 + 0.08 * Math.sin(ang * 3.0 + idx * 1.3) + 0.05 * Math.cos(ang * 5.0 - idx);
-          sv.x *= wobble;
-          sv.z *= wobble;
-        }
-        if (sv.y > 0.05) {
-          const rNorm = Math.min(1, rad / rTop);
-          sv.y += 0.035 * (1.0 - rNorm * rNorm);
-        }
-        sp.setXYZ(i, sv.x, sv.y, sv.z);
-      }
-      sGeo.computeVertexNormals();
-      const stone = new THREE.Mesh(sGeo, stepStoneMat);
-      const baseY = getGrassHeight(x, z);
-      stone.position.set(x, baseY + 0.03, z);
-      stone.rotation.y = idx * 0.85;
-      stone.castShadow = true;
-      stone.receiveShadow = true;
-      return stone;
-    };
-
-    pathPts.forEach(([x, z], idx) => {
-      const stone = makeSteppingStone(x, z, idx);
-      this.islandGroup.add(stone);
-      if (idx === 6 || idx === 7) this.pasturePathStones.push(stone);
-    });
-
-    this.secondPasturePathGroup = new THREE.Group();
-    secondPasturePathPts.forEach(([x, z], idx) => {
-      const stone = makeSteppingStone(x, z, 30 + idx);
-      this.secondPasturePathGroup.add(stone);
-      if (idx >= 2) this.secondPasturePathStones.push(stone);
-    });
-    this.secondPasturePathGroup.visible = false;
-    this.islandGroup.add(this.secondPasturePathGroup);
+    this.secondPasturePathGroup = null;
 
     // 自然雜草堆與野生花叢（多層寬葉扇形叢生＋葉墊底座＋多朵高低錯落花簇）
     this.swayingFlora = [];
@@ -1102,7 +1047,7 @@ export class CampWorld {
     const flowerColors = [0xfef08a, 0xfda4af, 0xf8fafc, 0xd8b4fe];
     const flowerMats = flowerColors.map((col) => stdMat(col, 0.68, 0.02));
     const placedFlora = [];
-    const allPathPts = [...pathPts, ...secondPasturePathPts];
+    const allPathPts = [];
 
     const isClearForFlora = (x, z) => {
       const ang = Math.atan2(z, x);
@@ -2071,7 +2016,7 @@ export class CampWorld {
 
   _buildCampfireZone() {
     const g = new THREE.Group();
-    g.position.set(0.6, 0, -7.2);
+    g.position.set(3.4, 0, -7.2);
 
     for (let i = 0; i < 7; i++) {
       const a = (i / 7) * Math.PI * 2;
