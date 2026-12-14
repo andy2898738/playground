@@ -3207,10 +3207,10 @@ export class CampWorld {
       tent: { id: "tent", label: "⛺ 帳篷", group: this.tentExtRoot, radius: 2.15, defaultPos: { x: 1.2, z: -11.0, rot: 0 }, zoneId: "tent", visible: () => true },
       campfire: { id: "campfire", label: "🔥 營火＆料理", group: this.campfireGroup, radius: 1.85, defaultPos: { x: 3.4, z: -7.2, rot: 0 }, zoneId: "campfire", visible: () => true },
       merchant: { id: "merchant", label: "⚓ 碼頭商店", group: this.merchantGroup, radius: 1.85, defaultPos: { x: mMeta.x, z: mMeta.z, rot: 0.45 }, zoneId: "merchant", visible: () => true },
-      farm1: { id: "farm1", label: "🌱 第一農田", group: this.farmGroup, radius: 2.35, defaultPos: { x: -2.4, z: -1.8, rot: 0 }, zoneId: "farm", visible: () => true },
-      farm2: { id: "farm2", label: "🌾 第二農田", group: this.secondFarmGroup, radius: 2.35, defaultPos: { x: 2.4, z: -1.8, rot: 0 }, zoneId: null, visible: () => Boolean(this.store?.hasSecondFarm?.()) },
-      pasture1: { id: "pasture1", label: "🥚 第一牧場", group: this.firstPastureGroup, radius: 2.55, defaultPos: { x: p1x, z: 5.2, rot: 0 }, zoneId: "animals", visible: () => true },
-      pasture2: { id: "pasture2", label: "🏡 第二牧場", group: this.secondPastureGroup, radius: 2.55, defaultPos: { x: p2x, z: 5.2, rot: 0 }, zoneId: null, visible: () => Boolean(this.store?.hasSecondPen?.()) }
+      farm1: { id: "farm1", label: "🌱 第一農田", group: this.farmGroup, radius: 2.35, pairGroup: "farm", snapStepX: 4.8, snapStepZ: 3.85, defaultPos: { x: -2.4, z: -1.8, rot: 0 }, zoneId: "farm", visible: () => true },
+      farm2: { id: "farm2", label: "🌾 第二農田", group: this.secondFarmGroup, radius: 2.35, pairGroup: "farm", snapStepX: 4.8, snapStepZ: 3.85, defaultPos: { x: 2.4, z: -1.8, rot: 0 }, zoneId: null, visible: () => Boolean(this.store?.hasSecondFarm?.()) },
+      pasture1: { id: "pasture1", label: "🥚 第一牧場", group: this.firstPastureGroup, radius: 2.55, pairGroup: "pasture", snapStepX: this._getPastureHw(1) + this._getPastureHw(2), snapStepZ: 4.5, defaultPos: { x: p1x, z: 5.2, rot: 0 }, zoneId: "animals", visible: () => true },
+      pasture2: { id: "pasture2", label: "🏡 第二牧場", group: this.secondPastureGroup, radius: 2.55, pairGroup: "pasture", snapStepX: this._getPastureHw(1) + this._getPastureHw(2), snapStepZ: 4.5, defaultPos: { x: p2x, z: 5.2, rot: 0 }, zoneId: null, visible: () => Boolean(this.store?.hasSecondPen?.()) }
     };
     (this.pineTrees || []).forEach((tr) => {
       specs[tr.id] = {
@@ -3218,6 +3218,9 @@ export class CampWorld {
         label: tr.label,
         group: tr.group,
         radius: 1.05,
+        pairGroup: "tree",
+        snapStepX: 2.25,
+        snapStepZ: 2.25,
         defaultPos: tr.defaultPos,
         zoneId: null,
         isTree: true,
@@ -3356,6 +3359,56 @@ export class CampWorld {
     this.store.toast("↺ 已恢復預設營地配置");
   }
 
+  _applyBuildSnap(sp, nx, nz) {
+    const specs = this.getBuildSpecs();
+    let sx = nx;
+    let sz = nz;
+    let snappedRot = null;
+
+    if (sp.pairGroup) {
+      let bestDist = 1.05;
+      for (const other of Object.values(specs)) {
+        if (other.id === sp.id || !other.visible() || !other.group || other.pairGroup !== sp.pairGroup) continue;
+        const ox = other.group.position.x;
+        const oz = other.group.position.z;
+        const stepX = sp.snapStepX || (sp.radius + other.radius);
+        const stepZ = sp.snapStepZ || (sp.radius + other.radius);
+        if (Math.hypot(nx - ox, nz - oz) > Math.max(stepX, stepZ) + 1.6) continue;
+        const oRot = other.group.rotation.y;
+        const c = Math.cos(oRot);
+        const s = Math.sin(oRot);
+        const candidates = [
+          [ox + stepX * c, oz - stepX * s],
+          [ox - stepX * c, oz + stepX * s],
+          [ox + stepZ * s, oz + stepZ * c],
+          [ox - stepZ * s, oz - stepZ * c]
+        ];
+        for (const [cx, cz] of candidates) {
+          const d = Math.hypot(nx - cx, nz - cz);
+          if (d < bestDist) {
+            bestDist = d;
+            sx = cx;
+            sz = cz;
+            snappedRot = oRot;
+          }
+        }
+      }
+    }
+
+    // 軸線微對齊（與同類物件 X 或 Z 軸接近時自動對齊成一列）
+    if (snappedRot === null) {
+      for (const other of Object.values(specs)) {
+        if (other.id === sp.id || !other.visible() || !other.group) continue;
+        if (sp.pairGroup && other.pairGroup !== sp.pairGroup) continue;
+        if (!sp.pairGroup && Math.hypot(nx - other.group.position.x, nz - other.group.position.z) > 6.5) continue;
+        if (Math.abs(sx - other.group.position.x) < 0.32) sx = other.group.position.x;
+        if (Math.abs(sz - other.group.position.z) < 0.32) sz = other.group.position.z;
+      }
+    }
+
+    return { x: sx, z: sz, snappedRot };
+  }
+
   isBuildSpotValid(buildId, x, z) {
     const specs = this.getBuildSpecs();
     const sp = specs[buildId];
@@ -3367,7 +3420,8 @@ export class CampWorld {
 
     for (const other of Object.values(specs)) {
       if (other.id === buildId || !other.visible() || !other.group) continue;
-      const minDist = (sp.radius + other.radius) * 0.88;
+      const factor = (sp.pairGroup && other.pairGroup === sp.pairGroup) ? 0.78 : 0.88;
+      const minDist = (sp.radius + other.radius) * factor;
       if (Math.hypot(x - other.group.position.x, z - other.group.position.z) < minDist) return false;
     }
 
@@ -3482,11 +3536,21 @@ export class CampWorld {
       const scale = this._islandScaleFn ? this._islandScaleFn(ang) : 1.0;
       const maxR = Math.max(4.0, 14.2 * scale - sp.radius * 0.45);
       const dist = Math.hypot(groundPt.x, groundPt.z);
-      const nx = dist > maxR ? (groundPt.x / dist) * maxR : groundPt.x;
-      const nz = dist > maxR ? (groundPt.z / dist) * maxR : groundPt.z;
+      const rawX = dist > maxR ? (groundPt.x / dist) * maxR : groundPt.x;
+      const rawZ = dist > maxR ? (groundPt.z / dist) * maxR : groundPt.z;
+      const snapped = this._applyBuildSnap(sp, rawX, rawZ);
+      const nx = snapped.x;
+      const nz = snapped.z;
       const ny = this.getGrassHeight ? this.getGrassHeight(nx, nz) : 0;
 
       sp.group.position.set(nx, ny, nz);
+      if (snapped.snappedRot !== null && Math.abs(sp.group.rotation.y - snapped.snappedRot) > 0.001) {
+        sp.group.rotation.y = snapped.snappedRot;
+        if (this.callbacks.onBuildSelect) {
+          const rotDeg = ((Math.round((snapped.snappedRot || 0) * 180 / Math.PI) % 360) + 360) % 360;
+          this.callbacks.onBuildSelect({ id: sp.id, label: sp.label, isTree: Boolean(sp.isTree), rotDeg });
+        }
+      }
       if (sp.zoneId) {
         const zObj = ZONES.find((zn) => zn.id === sp.zoneId);
         if (zObj) zObj.pos.set(nx, ny, nz);
