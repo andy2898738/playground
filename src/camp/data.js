@@ -112,12 +112,12 @@ export const CRAFT_FURNITURE = [
 ];
 
 export const SHOP_FURNITURE = [
-  { id: "shop_tv", name: "復古映像管電視", icon: "📺", price: 680, desc: "商船帶來的彩色電視，天線還收得到海島頻道！" },
-  { id: "shop_fridge", name: "雙門小冰箱", icon: "🧊", price: 850, desc: "復古薄荷綠電冰箱，冰鎮果汁與食材必備。" },
-  { id: "shop_gramophone", name: "黑膠留聲機", icon: "📻", price: 520, desc: "黃銅喇叭留聲機，為營地與小屋播放爵士樂。" },
-  { id: "shop_coffee", name: "義式咖啡機", icon: "☕", price: 760, desc: "不鏽鋼濃縮咖啡機，早晨來杯香醇海島拿鐵。" },
-  { id: "shop_arcade", name: "迷你街機台", icon: "🕹️", price: 1200, desc: "懷舊像素風遊戲機台，螢幕閃爍霓虹光彩！" },
-  { id: "shop_aquarium", name: "珊瑚熱帶魚缸", icon: "🐠", price: 1500, desc: "發光藍海玻璃水族箱，裡面有熱帶魚悠游。" }
+  { id: "shop_tv", name: "復古映像管電視", icon: "📺", price: 4800, desc: "商船帶來的彩色電視，天線還收得到海島頻道！" },
+  { id: "shop_fridge", name: "雙門小冰箱", icon: "🧊", price: 6800, desc: "復古薄荷綠電冰箱，冰鎮果汁與食材必備。" },
+  { id: "shop_gramophone", name: "黑膠留聲機", icon: "📻", price: 3500, desc: "黃銅喇叭留聲機，為營地與小屋播放爵士樂。" },
+  { id: "shop_coffee", name: "義式咖啡機", icon: "☕", price: 5600, desc: "不鏽鋼濃縮咖啡機，早晨來杯香醇海島拿鐵。" },
+  { id: "shop_arcade", name: "迷你街機台", icon: "🕹️", price: 9500, desc: "懷舊像素風遊戲機台，螢幕閃爍霓虹光彩！" },
+  { id: "shop_aquarium", name: "珊瑚熱帶魚缸", icon: "🐠", price: 12000, desc: "發光藍海玻璃水族箱，裡面有熱帶魚悠游。" }
 ];
 
 export const ALL_PLACEABLE_FURNITURE = [...CRAFT_FURNITURE, ...SHOP_FURNITURE];
