@@ -1039,9 +1039,12 @@ body.in-tent .camp-bottom-dock,
 body.in-build .camp-bottom-dock,
 body.in-tent .build-float-btn,
 body.in-build .build-float-btn,
+body.in-tent .top-hud,
 body.in-build .top-hud,
-body.in-build .control-hint {
-  display: none;
+body.in-tent .control-hint,
+body.in-build .control-hint,
+body.in-tent .world-labels {
+  display: none !important;
 }
 .tent-sel-btn.danger {
   background: rgba(239, 68, 68, 0.28);

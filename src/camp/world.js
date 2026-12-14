@@ -3419,6 +3419,7 @@ export class CampWorld {
   }
 
   setBuildMode(enabled) {
+    if (this.mode === "tent" && enabled) return;
     this.mode = enabled ? "build" : "island";
     this.buildDragging = false;
     this.buildDragLastValid = null;

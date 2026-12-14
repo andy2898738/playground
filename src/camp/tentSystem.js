@@ -1077,6 +1077,7 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
     setActive(val) {
       active = val;
       tentGroup.visible = val;
+      document.body.classList.toggle("in-tent", val);
       const overlay = document.getElementById("tentDecorOverlay");
       if (overlay) overlay.classList.toggle("show", val);
       const topHud = document.querySelector(".top-hud");
@@ -1084,6 +1085,9 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
       const hint = document.querySelector(".control-hint");
       if (hint) hint.style.display = val ? "none" : "";
       if (val) {
+        const buildOverlay = document.getElementById("campBuildOverlay");
+        if (buildOverlay) buildOverlay.classList.remove("show");
+        document.body.classList.remove("in-build");
         applyLevel(store.getTentLevel());
         syncFromState();
         resetCamera();
