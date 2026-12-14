@@ -848,14 +848,15 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
   const btnChest = document.getElementById("btnTentChest");
   if (btnChest) btnChest.onclick = () => onOpenChest && onOpenChest();
 
-  loadInitialFurniture();
   applyLevel(store.getTentLevel());
+  loadInitialFurniture();
 
   const projVec = new THREE.Vector3();
   let lastRotBtnX = -9999;
   let lastRotBtnY = -9999;
   function syncFromState() {
     if (draggingId) return;
+    applyLevel(store.getTentLevel());
     const nextSig = JSON.stringify(store.camp.tentLayout || null);
     if (nextSig !== lastLoadedLayoutSig) {
       loadInitialFurniture();
@@ -878,8 +879,8 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
       const hint = document.querySelector(".control-hint");
       if (hint) hint.style.display = val ? "none" : "";
       if (val) {
-        syncFromState();
         applyLevel(store.getTentLevel());
+        syncFromState();
         resetCamera();
       } else {
         setSelected(null);
