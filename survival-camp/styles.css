@@ -995,8 +995,10 @@ button:not(:disabled):active { transform: scale(0.96); }
 .build-float-btn {
   position: fixed;
   bottom: max(16px, env(safe-area-inset-bottom));
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  width: fit-content;
+  margin: 0 auto;
   z-index: 20;
   appearance: none;
   border: 1px solid rgba(251, 191, 36, 0.55);
@@ -1012,7 +1014,7 @@ button:not(:disabled):active { transform: scale(0.96); }
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38);
 }
 .build-float-btn:active {
-  transform: translateX(-50%) scale(0.95);
+  transform: scale(0.95);
 }
 body.in-tent .build-float-btn,
 body.in-build .build-float-btn,
