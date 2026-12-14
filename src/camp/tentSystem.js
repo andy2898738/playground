@@ -774,15 +774,19 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
       });
       if (Array.isArray(saved.customPlaced)) {
         saved.customPlaced.forEach((c) => {
-          if (!c || !c.uid || !CRAFT_FURNITURE.some((f) => f.id === c.furnId)) return;
-          const group = buildCraftFurnitureMesh(c.furnId);
-          const rotRad = Number(c.rotRad) || 0;
-          group.traverse((m) => { if (m.isMesh) m.userData.furnId = c.uid; });
-          tentGroup.add(group);
-          placedMap.set(c.uid, { group, rotRad, customFurnId: c.furnId });
-          const pos = clampToRoomBounds(c.uid, rotRad, Number(c.x) || 0, Number(c.z) || 0, false);
-          group.position.set(pos.x, 0, pos.z);
-          group.rotation.y = rotRad;
+          if (!c || !c.uid || !ALL_PLACEABLE_FURNITURE.some((f) => f.id === c.furnId)) return;
+          try {
+            const group = buildCraftFurnitureMesh(c.furnId);
+            const rotRad = Number(c.rotRad) || 0;
+            group.traverse((m) => { if (m.isMesh) m.userData.furnId = c.uid; });
+            tentGroup.add(group);
+            placedMap.set(c.uid, { group, rotRad, customFurnId: c.furnId });
+            const pos = clampToRoomBounds(c.uid, rotRad, Number(c.x) || 0, Number(c.z) || 0, false);
+            group.position.set(pos.x, 0, pos.z);
+            group.rotation.y = rotRad;
+          } catch (e) {
+            console.warn("Failed to restore custom tent furniture:", c, e);
+          }
         });
       }
     } else {

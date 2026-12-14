@@ -103,7 +103,13 @@ function mergeCampState(raw) {
     chest: raw.chest && typeof raw.chest === "object" ? { ...raw.chest } : {},
     stats: { ...def.stats, ...(raw.stats || {}) },
     lastTentClaimAt: Number(raw.lastTentClaimAt) || 0,
-    tentLayout: raw.tentLayout && typeof raw.tentLayout === "object" ? raw.tentLayout : null,
+    tentLayout: raw.tentLayout && typeof raw.tentLayout === "object"
+      ? {
+          placed: raw.tentLayout.placed && typeof raw.tentLayout.placed === "object" ? { ...raw.tentLayout.placed } : {},
+          customPlaced: Array.isArray(raw.tentLayout.customPlaced) ? raw.tentLayout.customPlaced.map((c) => ({ ...c })) : [],
+          themeIdx: typeof raw.tentLayout.themeIdx === "number" ? raw.tentLayout.themeIdx : null
+        }
+      : null,
     campLayout: raw.campLayout && typeof raw.campLayout === "object" ? raw.campLayout : null,
     updatedAt: Number(raw.updatedAt) || 0
   };
