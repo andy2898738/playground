@@ -1154,15 +1154,23 @@ export class CampWorld {
       });
     }
 
-    // 裝飾低模松樹（非對稱自然樹叢，全部穩固落在島內草地上）
+    // 裝飾低模松樹（非對稱自然樹叢，全部穩固落在島內草地上，建造模式可移動或砍除）
+    this.pineTrees = [];
     const treeCoords = [
       [-10.5, -4.5, 0.95], [-10.5, 1.5, 0.88], [10.5, -3.2, 0.88], [10.5, 1.5, 0.72], [7.8, 11.4, 0.84]
     ];
-    treeCoords.forEach(([x, z, s]) => {
+    treeCoords.forEach(([x, z, s], idx) => {
       const t = this._makePineTree();
       t.position.set(x, 0, z);
       t.scale.setScalar(s);
+      const treeHit = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.0, 1.0, 2.8, 8),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      treeHit.position.y = 1.4;
+      t.add(treeHit);
       this.islandGroup.add(t);
+      this.pineTrees.push({ id: `tree_${idx}`, label: `🌲 松樹 #${idx + 1}`, group: t, hitMesh: treeHit, defaultPos: { x, z, rot: 0 } });
     });
 
     // 崖邊清泉小瀑布（微凹深水池＋兩側引流石＋等寬 0.72 順暢流下）
@@ -1283,6 +1291,9 @@ export class CampWorld {
     }
 
     this.zoneHitMeshes = [];
+    (this.pineTrees || []).forEach((tr) => {
+      this._registerHit(tr.hitMesh, null, { buildId: tr.id });
+    });
     this._buildTentZone();
     this._buildFarmZone();
     this._buildCampfireZone();
@@ -1628,12 +1639,7 @@ export class CampWorld {
     const occupiedPads = [
       ...this.getBuildLayoutOccupiedPads(),
       { x: dockMeta.x, z: dockMeta.z, rx: 2.9, rz: 2.5 },
-      { x: pondMeta.x, z: pondMeta.z, rx: 2.2, rz: 2.2 },
-      { x: -10.5, z: -4.5, rx: 1.5, rz: 1.5 },
-      { x: -10.5, z: 1.5, rx: 1.5, rz: 1.5 },
-      { x: 10.5, z: -3.2, rx: 1.5, rz: 1.5 },
-      { x: 10.5, z: 1.5, rx: 1.4, rz: 1.4 },
-      { x: 7.8, z: 11.4, rx: 1.5, rz: 1.5 }
+      { x: pondMeta.x, z: pondMeta.z, rx: 2.2, rz: 2.2 }
     ];
     const isSpotClear = (x, z) => {
       if (Math.hypot(x, z) > 12.6) return false;
@@ -3175,7 +3181,7 @@ export class CampWorld {
     const mMeta = this.merchantMeta || { x: -9.8, z: -10.5 };
     const p1x = this.firstPastureDefaultPos ? this.firstPastureDefaultPos.x : -this._getPastureHw(1);
     const p2x = this.secondPastureDefaultPos ? this.secondPastureDefaultPos.x : this._getPastureHw(2);
-    return {
+    const specs = {
       tent: { id: "tent", label: "⛺ 帳篷", group: this.tentExtRoot, radius: 2.15, defaultPos: { x: 1.2, z: -11.0, rot: 0 }, zoneId: "tent", visible: () => true },
       campfire: { id: "campfire", label: "🔥 營火＆料理", group: this.campfireGroup, radius: 1.85, defaultPos: { x: 3.4, z: -7.2, rot: 0 }, zoneId: "campfire", visible: () => true },
       merchant: { id: "merchant", label: "⚓ 碼頭商店", group: this.merchantGroup, radius: 1.85, defaultPos: { x: mMeta.x, z: mMeta.z, rot: 0.45 }, zoneId: "merchant", visible: () => true },
@@ -3184,6 +3190,19 @@ export class CampWorld {
       pasture1: { id: "pasture1", label: "🥚 第一牧場", group: this.firstPastureGroup, radius: 2.55, defaultPos: { x: p1x, z: 5.2, rot: 0 }, zoneId: "animals", visible: () => true },
       pasture2: { id: "pasture2", label: "🏡 第二牧場", group: this.secondPastureGroup, radius: 2.55, defaultPos: { x: p2x, z: 5.2, rot: 0 }, zoneId: null, visible: () => Boolean(this.store?.hasSecondPen?.()) }
     };
+    (this.pineTrees || []).forEach((tr) => {
+      specs[tr.id] = {
+        id: tr.id,
+        label: tr.label,
+        group: tr.group,
+        radius: 1.05,
+        defaultPos: tr.defaultPos,
+        zoneId: null,
+        isTree: true,
+        visible: () => !(this.store?.camp?.campLayout?.[tr.id]?.removed)
+      };
+    });
+    return specs;
   }
 
   getBuildLayoutOccupiedPads() {
@@ -3207,6 +3226,10 @@ export class CampWorld {
     Object.values(specs).forEach((sp) => {
       if (!sp.group) return;
       const saved = layout[sp.id];
+      if (sp.isTree) {
+        sp.group.visible = !(saved && saved.removed);
+        if (!sp.group.visible) return;
+      }
       const x = saved && Number.isFinite(Number(saved.x)) ? Number(saved.x) : sp.defaultPos.x;
       const z = saved && Number.isFinite(Number(saved.z)) ? Number(saved.z) : sp.defaultPos.z;
       const rot = saved && Number.isFinite(Number(saved.rot)) ? Number(saved.rot) : sp.defaultPos.rot;
@@ -3241,7 +3264,7 @@ export class CampWorld {
     this.buildSelectedId = spec ? spec.id : null;
     this._updateBuildHighlight();
     if (this.callbacks.onBuildSelect) {
-      this.callbacks.onBuildSelect(spec ? { id: spec.id, label: spec.label } : null);
+      this.callbacks.onBuildSelect(spec ? { id: spec.id, label: spec.label, isTree: Boolean(spec.isTree) } : null);
     }
   }
 
@@ -3252,6 +3275,17 @@ export class CampWorld {
     if (!sp || !sp.group) return;
     sp.group.rotation.y += Math.PI / 4;
     this.saveCurrentCampLayout();
+  }
+
+  removeSelectedBuildItem() {
+    if (!this.buildSelectedId) return;
+    const specs = this.getBuildSpecs();
+    const sp = specs[this.buildSelectedId];
+    if (!sp || !sp.isTree || !sp.group) return;
+    sp.group.visible = false;
+    this.saveCurrentCampLayout(sp.id);
+    this.selectBuildItem(null);
+    this.store.toast("🪓 已砍除松樹（可點「↺ 恢復預設」復原）");
   }
 
   resetCampLayout() {
@@ -3283,22 +3317,21 @@ export class CampWorld {
     const pondMeta = this.pondMeta || { x: 8.2, z: 5.4 };
     if (Math.hypot(x - pondMeta.x, z - pondMeta.z) < sp.radius + 1.9) return false;
 
-    const pines = [[-10.5, -4.5], [-10.5, 1.5], [10.5, -3.2], [10.5, 1.5], [7.8, 11.4]];
-    for (const [px, pz] of pines) {
-      if (Math.hypot(x - px, z - pz) < sp.radius + 0.9) return false;
-    }
     return true;
   }
 
-  saveCurrentCampLayout() {
+  saveCurrentCampLayout(removedTreeId = null) {
     const specs = this.getBuildSpecs();
+    const prevLayout = this.store?.camp?.campLayout || {};
     const next = {};
     Object.values(specs).forEach((sp) => {
       if (!sp.group) return;
+      const isRemoved = sp.isTree && (sp.id === removedTreeId || !sp.group.visible || Boolean(prevLayout[sp.id]?.removed && !sp.group.visible));
       next[sp.id] = {
         x: Math.round(sp.group.position.x * 100) / 100,
         z: Math.round(sp.group.position.z * 100) / 100,
-        rot: Math.round(sp.group.rotation.y * 1000) / 1000
+        rot: Math.round(sp.group.rotation.y * 1000) / 1000,
+        ...(isRemoved ? { removed: true } : {})
       };
     });
     this.store.saveCampLayout(next);

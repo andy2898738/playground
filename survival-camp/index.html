@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>求生營地碼頭｜《鬼島求生》2.5D 營地</title>
-  <link rel="stylesheet" href="styles.css?v=22" />
+  <link rel="stylesheet" href="styles.css?v=23" />
 </head>
 <body>
   <canvas id="campCanvas"></canvas>
@@ -22,7 +22,6 @@
       </div>
     </div>
     <div class="hud-right">
-      <button type="button" id="btnBuildMode" class="hud-btn" title="自由擺設營地設施">🛠️ <span class="hud-btn-label">建造</span></button>
       <button type="button" id="btnOpenFriends" class="hud-btn" title="好友名單與私訊">👥 <span class="hud-btn-label">好友</span><span id="hudFriendBadge" class="badge badge-alert" style="display:none;">0</span></button>
       <button type="button" id="btnOpenRadar" class="hud-btn" title="在線玩家雷達">📡 <span id="hudRadarCount">在線</span></button>
       <button type="button" id="btnOpenBag" class="hud-btn">🎒 <span class="hud-btn-label">背包</span> <span id="hudBagCount" class="badge">0</span></button>
@@ -30,6 +29,8 @@
   </header>
 
   <div class="control-hint">單指拖曳調整視角 (0°~90°) · 雙指縮放與平移 · 點擊設備互動</div>
+
+  <button type="button" id="btnBuildMode" class="build-float-btn" title="自由擺設營地設施與樹木">🛠️ 建造</button>
 
   <div id="tentDecorOverlay" class="tent-decor-overlay">
     <div class="tent-top">
@@ -60,7 +61,7 @@
   <div id="campBuildOverlay" class="tent-decor-overlay">
     <div class="tent-top">
       <button type="button" id="btnBuildDone" class="tent-pill-btn build-done-btn">✅ 完成建造</button>
-      <div class="tent-level-badge">🛠️ 建造模式 · 點選設施拖移擺放</div>
+      <div class="tent-level-badge">🛠️ 建造模式 · 點選設施或樹木拖移／旋轉</div>
       <div class="tent-top-actions">
         <button type="button" id="btnBuildReset" class="tent-pill-btn">↺ 恢復預設</button>
       </div>
@@ -74,6 +75,8 @@
     <div class="tent-bottom">
       <div id="campBuildSelBar" class="tent-sel-bar">
         <span id="campBuildSelTitle"></span>
+        <button type="button" id="btnBuildRotateBar" class="tent-sel-btn">🔄 旋轉</button>
+        <button type="button" id="btnBuildChop" class="tent-sel-btn danger" style="display:none;">🪓 砍除</button>
         <button type="button" id="btnBuildDeselect" class="tent-sel-btn close">✕</button>
       </div>
     </div>
@@ -101,6 +104,6 @@
 
   <div id="toast" class="toast"></div>
 
-  <script src="camp.bundle.js?v=111" defer></script>
+  <script src="camp.bundle.js?v=112" defer></script>
 </body>
 </html>

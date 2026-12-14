@@ -918,8 +918,10 @@ window.addEventListener("DOMContentLoaded", () => {
       const selBar = $("campBuildSelBar");
       const selTitle = $("campBuildSelTitle");
       const rotBtn = $("btnBuildRotate");
+      const chopBtn = $("btnBuildChop");
       if (selBar) selBar.classList.toggle("show", Boolean(sel));
       if (rotBtn) rotBtn.classList.toggle("show", Boolean(sel));
+      if (chopBtn) chopBtn.style.display = sel && sel.isTree ? "" : "none";
       if (selTitle) selTitle.textContent = sel ? sel.label : "";
     }
   });
@@ -940,7 +942,7 @@ window.addEventListener("DOMContentLoaded", () => {
     document.body.classList.add("in-build");
     $("campBuildOverlay").classList.add("show");
     world.setBuildMode(true);
-    showToast("🛠️ 進入建造模式：點選設施即可拖移或旋轉");
+    showToast("🛠️ 進入建造模式：點選設施或樹木即可移動、旋轉或砍除");
   };
   $("btnBuildDone").onclick = () => {
     world.setBuildMode(false);
@@ -950,6 +952,8 @@ window.addEventListener("DOMContentLoaded", () => {
   };
   $("btnBuildReset").onclick = () => world.resetCampLayout();
   $("btnBuildRotate").onclick = () => world.rotateSelectedBuildItem();
+  $("btnBuildRotateBar").onclick = () => world.rotateSelectedBuildItem();
+  $("btnBuildChop").onclick = () => world.removeSelectedBuildItem();
   $("btnBuildDeselect").onclick = () => world.selectBuildItem(null);
 
   $("btnOpenAccount").onclick = () => store.openHubModal("player");
