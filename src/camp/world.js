@@ -1554,25 +1554,53 @@ export class CampWorld {
 
   _makeOakTree() {
     const g = new THREE.Group();
-    const trunk = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.15, 0.28, 1.05, 10),
-      stdMat(0x7c4a26, 0.9, 0.04, { map: TEX.bark })
-    );
-    trunk.position.y = 0.52;
-    trunk.castShadow = true;
+    const barkMat = stdMat(0x6b3e21, 0.92, 0.04, { map: TEX.bark });
+
+    // 粗壯樹根與寬闊主幹
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + 0.3;
+      const root = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.18, 0.45, 7), barkMat);
+      root.position.set(Math.cos(a) * 0.22, 0.14, Math.sin(a) * 0.22);
+      root.rotation.z = -Math.cos(a) * 0.55;
+      root.rotation.x = Math.sin(a) * 0.55;
+      root.castShadow = true;
+      g.add(root);
+    }
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.34, 1.18, 10), barkMat);
+    trunk.position.y = 0.59; trunk.castShadow = true; trunk.receiveShadow = true;
     g.add(trunk);
 
-    const leafMatA = stdMat(0x3f8f4e, 0.85, 0.03, { map: TEX.foliage });
-    const leafMatB = stdMat(0x56ad65, 0.84, 0.03, { map: TEX.foliage });
+    // 三向粗枝幹撐起寬大傘狀樹冠
+    [
+      [-0.28, 1.15, 0.14, 0.42, -0.25],
+      [0.3, 1.18, -0.1, -0.45, 0.2],
+      [0.04, 1.2, 0.28, 0.1, 0.48]
+    ].forEach(([bx, by, bz, rz, rx]) => {
+      const br = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 0.65, 8), barkMat);
+      br.position.set(bx, by, bz);
+      br.rotation.z = rz; br.rotation.x = rx;
+      br.castShadow = true;
+      g.add(br);
+    });
+
+    const leafDark = stdMat(0x2d6a3e, 0.88, 0.03, { map: TEX.foliage });
+    const leafMid = stdMat(0x3f8f4e, 0.85, 0.03, { map: TEX.foliage });
+    const leafLight = stdMat(0x65b868, 0.82, 0.03, { map: TEX.foliage });
+
+    // 寬闊扁平的層次樹冠
     const puffs = [
-      [0, 1.48, 0, 0.72, leafMatA],
-      [-0.44, 1.28, 0.22, 0.5, leafMatB],
-      [0.44, 1.32, -0.18, 0.52, leafMatA],
-      [0.12, 1.36, 0.42, 0.46, leafMatB],
-      [-0.14, 1.72, -0.14, 0.48, leafMatB]
+      [0, 1.72, 0, 0.82, 0.72, leafMid],
+      [-0.62, 1.46, 0.24, 0.58, 0.75, leafDark],
+      [0.62, 1.5, -0.2, 0.6, 0.75, leafDark],
+      [0.14, 1.48, 0.58, 0.56, 0.74, leafMid],
+      [-0.18, 1.52, -0.56, 0.54, 0.75, leafDark],
+      [-0.36, 1.88, -0.16, 0.52, 0.78, leafLight],
+      [0.32, 1.86, 0.22, 0.5, 0.78, leafLight],
+      [0, 2.04, 0, 0.46, 0.76, leafLight]
     ];
-    puffs.forEach(([px, py, pz, r, mat]) => {
-      const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), mat);
+    puffs.forEach(([px, py, pz, r, sy, mat]) => {
+      const m = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 1), mat);
+      m.scale.set(1.08, sy, 1.08);
       m.position.set(px, py, pz);
       m.castShadow = true;
       m.receiveShadow = true;
@@ -1583,30 +1611,69 @@ export class CampWorld {
 
   _makeSakuraTree() {
     const g = new THREE.Group();
-    const trunk = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.12, 0.24, 1.05, 10),
-      stdMat(0x5c3a2e, 0.9, 0.04, { map: TEX.bark })
-    );
-    trunk.position.y = 0.52;
-    trunk.castShadow = true;
-    g.add(trunk);
+    const barkMat = stdMat(0x4a2c2a, 0.9, 0.04, { map: TEX.bark });
 
-    const pinkA = stdMat(0xf9a8d4, 0.76, 0.03, { map: TEX.foliage });
-    const pinkB = stdMat(0xfbcfe8, 0.72, 0.03, { map: TEX.foliage });
-    const puffs = [
-      [0, 1.48, 0, 0.7, pinkA],
-      [-0.45, 1.32, 0.2, 0.48, pinkB],
-      [0.45, 1.34, -0.18, 0.5, pinkA],
-      [0.1, 1.36, 0.42, 0.45, pinkB],
-      [-0.1, 1.7, -0.12, 0.46, pinkB]
+    // 優雅雙段曲折樹幹（非筆直圓柱）
+    const trunkLow = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.26, 0.72, 10), barkMat);
+    trunkLow.position.set(-0.04, 0.35, 0); trunkLow.rotation.z = -0.14;
+    trunkLow.castShadow = true;
+    const trunkHigh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 0.78, 10), barkMat);
+    trunkHigh.position.set(0.08, 0.96, 0.04); trunkHigh.rotation.z = 0.22; trunkHigh.rotation.x = 0.08;
+    trunkHigh.castShadow = true;
+    g.add(trunkLow, trunkHigh);
+
+    // 4條不對稱伸展櫻木花枝
+    [
+      [-0.32, 1.24, 0.14, 0.75, -0.22],
+      [0.42, 1.32, -0.12, -0.68, 0.2],
+      [0.12, 1.28, 0.38, 0.15, 0.72],
+      [-0.14, 1.38, -0.34, -0.2, -0.65]
+    ].forEach(([bx, by, bz, rz, rx]) => {
+      const br = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.085, 0.85, 8), barkMat);
+      br.position.set(bx, by, bz);
+      br.rotation.z = rz; br.rotation.x = rx;
+      br.castShadow = true;
+      g.add(br);
+    });
+
+    const pinkDeep = stdMat(0xf472b6, 0.78, 0.03);
+    const pinkMid = stdMat(0xf9a8d4, 0.74, 0.03);
+    const pinkLight = stdMat(0xfdf2f8, 0.7, 0.03);
+
+    // 雲朵狀扁平花叢＋低垂花瀑
+    const clouds = [
+      [0.12, 1.82, 0.04, 0.76, 0.46, pinkMid],
+      [-0.62, 1.48, 0.28, 0.56, 0.44, pinkDeep],
+      [0.72, 1.56, -0.18, 0.58, 0.44, pinkMid],
+      [0.24, 1.54, 0.64, 0.52, 0.44, pinkLight],
+      [-0.26, 1.62, -0.58, 0.54, 0.45, pinkDeep],
+      [-0.38, 1.88, 0.12, 0.48, 0.46, pinkLight],
+      [0.44, 1.9, 0.18, 0.46, 0.46, pinkLight],
+      // 外側低垂花叢
+      [-0.86, 1.24, 0.36, 0.3, 0.68, pinkLight],
+      [0.92, 1.3, -0.22, 0.32, 0.68, pinkMid]
     ];
-    puffs.forEach(([px, py, pz, r, mat]) => {
+    clouds.forEach(([px, py, pz, r, sy, mat]) => {
       const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), mat);
+      m.scale.set(1.22, sy, 1.22);
       m.position.set(px, py, pz);
       m.castShadow = true;
       m.receiveShadow = true;
       g.add(m);
     });
+
+    // 樹下飄落櫻花瓣點綴
+    const petalGeo = new THREE.CircleGeometry(0.085, 6);
+    petalGeo.rotateX(-Math.PI / 2);
+    [
+      [-0.5, 0.03, 0.45], [0.55, 0.03, 0.35], [-0.35, 0.03, -0.55],
+      [0.4, 0.03, -0.48], [0.1, 0.03, 0.68], [-0.72, 0.03, -0.12]
+    ].forEach(([px, py, pz], i) => {
+      const p = new THREE.Mesh(petalGeo, i % 2 === 0 ? pinkMid : pinkLight);
+      p.position.set(px, py, pz);
+      g.add(p);
+    });
+
     return g;
   }
 
