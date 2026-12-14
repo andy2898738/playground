@@ -648,12 +648,30 @@ export class CampWorld {
 
     this._fixedAzimuth = Math.PI / 4;
     this._fixedPolar = Math.acos(0.68 / Math.hypot(0.56, 0.68, 0.56));
+    this.camGestureMode = "pan";
     this.controls = new OrbitControls(this.camera, this.canvas);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.09;
     this.controls.enablePan = true;
     this.controls.zoomSpeed = 0.9;
+    this.controls.addEventListener("change", () => {
+      if (this.mode !== "tent" && this.controls) {
+        this.controls.target.x = THREE.MathUtils.clamp(this.controls.target.x, -14, 14);
+        this.controls.target.z = THREE.MathUtils.clamp(this.controls.target.z, -14, 14);
+      }
+    });
     this._applyControlsMode(false);
+  }
+
+  setCamGestureMode(mode) {
+    this.camGestureMode = mode === "rotate" ? "rotate" : "pan";
+    if (this.mode !== "tent") this._applyControlsMode(false);
+    return this.camGestureMode;
+  }
+
+  resetCampCamera() {
+    if (this.mode === "tent") return;
+    this._updateCameraPose();
   }
 
   _applyControlsMode(inTent) {
@@ -677,6 +695,7 @@ export class CampWorld {
         TWO: THREE.TOUCH.DOLLY_PAN
       };
     } else {
+      const isRot = this.camGestureMode === "rotate";
       this.controls.enableRotate = true;
       this.controls.enablePan = true;
       this.controls.minAzimuthAngle = -Infinity;
@@ -687,13 +706,13 @@ export class CampWorld {
       this.controls.panSpeed = 1.05;
       this.controls.rotateSpeed = 0.78;
       this.controls.mouseButtons = {
-        LEFT: THREE.MOUSE.ROTATE,
+        LEFT: isRot ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN,
         MIDDLE: THREE.MOUSE.DOLLY,
-        RIGHT: THREE.MOUSE.PAN
+        RIGHT: isRot ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE
       };
       this.controls.touches = {
-        ONE: THREE.TOUCH.ROTATE,
-        TWO: THREE.TOUCH.DOLLY_PAN
+        ONE: isRot ? THREE.TOUCH.ROTATE : THREE.TOUCH.PAN,
+        TWO: isRot ? THREE.TOUCH.DOLLY_PAN : THREE.TOUCH.DOLLY_ROTATE
       };
     }
   }

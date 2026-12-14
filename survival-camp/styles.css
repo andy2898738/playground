@@ -991,15 +991,21 @@ button:not(:disabled):active { transform: scale(0.96); }
   transform: scale(0.96);
 }
 
-/* === 營地建造模式 === */
-.build-float-btn {
+/* === 營地建造與視角控制列 === */
+.camp-bottom-dock {
   position: fixed;
   bottom: max(16px, env(safe-area-inset-bottom));
   left: 0;
   right: 0;
-  width: fit-content;
-  margin: 0 auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
   z-index: 20;
+}
+.build-float-btn {
+  pointer-events: auto;
   appearance: none;
   border: 1px solid rgba(251, 191, 36, 0.55);
   background: rgba(15, 23, 42, 0.84);
@@ -1007,15 +1013,27 @@ button:not(:disabled):active { transform: scale(0.96); }
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-radius: 999px;
-  padding: 9px 18px;
-  font-size: 13px;
+  padding: 9px 15px;
+  font-size: 12.5px;
   font-weight: 800;
   cursor: pointer;
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38);
+  white-space: nowrap;
+}
+.cam-pill-btn {
+  border-color: rgba(148, 163, 184, 0.45);
+  color: #e2e8f0;
+  padding: 9px 12px;
+}
+.cam-pill-btn.active {
+  border-color: rgba(45, 212, 191, 0.75);
+  color: #99f6e4;
 }
 .build-float-btn:active {
   transform: scale(0.95);
 }
+body.in-tent .camp-bottom-dock,
+body.in-build .camp-bottom-dock,
 body.in-tent .build-float-btn,
 body.in-build .build-float-btn,
 body.in-build .top-hud,

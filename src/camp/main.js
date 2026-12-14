@@ -990,6 +990,30 @@ window.addEventListener("DOMContentLoaded", () => {
   };
   $("btnBuildDeselect").onclick = () => world.selectBuildItem(null);
 
+  const btnCamMode = $("btnToggleCamMode");
+  const controlHint = $("controlHint");
+  if (btnCamMode) {
+    btnCamMode.onclick = () => {
+      const next = world.camGestureMode === "rotate" ? "pan" : "rotate";
+      world.setCamGestureMode(next);
+      const isRot = next === "rotate";
+      btnCamMode.textContent = isRot ? "🎥 旋轉中" : "🖐️ 平移中";
+      btnCamMode.classList.toggle("active", isRot);
+      if (controlHint) {
+        controlHint.textContent = isRot
+          ? "單指旋轉視角 (0°~90°) · 雙指縮放與平移 · 點擊設備互動"
+          : "單指平移地圖 · 雙指縮放與旋轉 · 點擊設備互動";
+      }
+    };
+  }
+  const btnResetCam = $("btnResetCam");
+  if (btnResetCam) {
+    btnResetCam.onclick = () => {
+      world.resetCampCamera();
+      showToast("🧭 視角已回正");
+    };
+  }
+
   $("btnOpenAccount").onclick = () => store.openHubModal("player");
   $("btnDailyClaim").onclick = () => store.claimDaily();
   $("btnReliefClaim").onclick = () => store.claimRelief();

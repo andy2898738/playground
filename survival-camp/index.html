@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>求生營地碼頭｜《鬼島求生》2.5D 營地</title>
-  <link rel="stylesheet" href="styles.css?v=25" />
+  <link rel="stylesheet" href="styles.css?v=26" />
 </head>
 <body>
   <canvas id="campCanvas"></canvas>
@@ -28,9 +28,13 @@
     </div>
   </header>
 
-  <div class="control-hint">單指拖曳調整視角 (0°~90°) · 雙指縮放與平移 · 點擊設備互動</div>
+  <div id="controlHint" class="control-hint">單指平移地圖 · 雙指縮放與旋轉 · 點擊設備互動</div>
 
-  <button type="button" id="btnBuildMode" class="build-float-btn" title="自由擺設營地設施與樹木">🛠️ 建造</button>
+  <div class="camp-bottom-dock">
+    <button type="button" id="btnToggleCamMode" class="build-float-btn cam-pill-btn" title="切換單指操作：平移 / 旋轉視角">🖐️ 平移中</button>
+    <button type="button" id="btnBuildMode" class="build-float-btn" title="自由擺設營地設施與樹木">🛠️ 建造</button>
+    <button type="button" id="btnResetCam" class="build-float-btn cam-pill-btn" title="重置視角回到營地中央">🧭 回正</button>
+  </div>
 
   <div id="tentDecorOverlay" class="tent-decor-overlay">
     <div class="tent-top">
@@ -113,6 +117,6 @@
 
   <div id="toast" class="toast"></div>
 
-  <script src="camp.bundle.js?v=115" defer></script>
+  <script src="camp.bundle.js?v=116" defer></script>
 </body>
 </html>
