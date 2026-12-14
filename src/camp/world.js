@@ -453,128 +453,496 @@ function buildAnimalMesh(animalId, isAdult) {
   const g = new THREE.Group();
   const isBird = animalId === "chicken" || animalId === "duck";
   const bodyMap = isBird ? TEX.feather : animalId === "cow" ? TEX.cowSpots : TEX.fur;
-  const bodyM = stdMat(animalId === "cow" ? 0xffffff : cfg.bodyColor, 0.74, 0.04, { map: bodyMap });
-  const accM = stdMat(cfg.accentColor, 0.65, 0.05);
-  const eyeM = stdMat(0x1b1e28, 0.2);
+  const bodyM = stdMat(animalId === "cow" ? 0xffffff : cfg.bodyColor, 0.72, 0.04, { map: bodyMap });
+  const accM = stdMat(cfg.accentColor, 0.58, 0.05);
+  const eyeM = stdMat(0x18181b, 0.15, 0.05);
+  const eyeShineM = stdMat(0xffffff, 0.1, 0.0, { emissive: 0xffffff, emissiveIntensity: 0.35 });
+  const cheekM = stdMat(0xfda4af, 0.85, 0.0);
 
   let headGroup = null;
   let tailRef = null;
 
+  const addEye = (parent, x, y, z, r = 0.026) => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 8), eyeM);
+    eye.position.set(x, y, z);
+    parent.add(eye);
+    const shine = new THREE.Mesh(new THREE.SphereGeometry(r * 0.38, 6, 6), eyeShineM);
+    shine.position.set(x + (x >= 0 ? r * 0.25 : -r * 0.25), y + r * 0.32, z + r * 0.78);
+    parent.add(shine);
+  };
+
   if (isBird) {
-    const body = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28, 0), bodyM);
-    body.scale.set(0.95, 0.88, 1.2);
-    body.position.y = 0.28;
+    const isDuck = animalId === "duck";
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.255, 14, 10), bodyM);
+    body.scale.set(isDuck ? 0.92 : 0.96, isDuck ? 0.8 : 0.88, isDuck ? 1.28 : 1.15);
+    body.position.set(0, 0.27, 0);
     body.castShadow = true;
     g.add(body);
 
+    const breast = new THREE.Mesh(
+      new THREE.SphereGeometry(0.175, 10, 8),
+      stdMat(isDuck ? 0xfef9c3 : 0xfffbeb, 0.78, 0.02)
+    );
+    breast.scale.set(0.92, 0.95, 0.85);
+    breast.position.set(0, 0.26, 0.14);
+    g.add(breast);
+
     for (const s of [-1, 1]) {
-      const wing = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.18, 0.34), bodyM);
-      wing.position.set(s * 0.24, 0.3, -0.02);
-      wing.rotation.z = s * -0.18;
-      wing.rotation.x = 0.12;
+      const wing = new THREE.Mesh(new THREE.SphereGeometry(0.145, 10, 8), bodyM);
+      wing.scale.set(0.42, 0.72, 1.35);
+      wing.position.set(s * 0.22, 0.29, -0.02);
+      wing.rotation.z = s * -0.22;
+      wing.rotation.x = 0.14;
       wing.castShadow = true;
       g.add(wing);
 
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.14, 5), accM);
-      leg.position.set(s * 0.09, 0.07, 0.02);
+      const wingTip = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 6), bodyM);
+      wingTip.scale.set(0.35, 0.55, 1.15);
+      wingTip.position.set(s * 0.22, 0.25, -0.14);
+      wingTip.rotation.z = s * -0.15;
+      g.add(wingTip);
+
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.018, 0.14, 6), accM);
+      leg.position.set(s * 0.085, 0.07, 0.02);
       g.add(leg);
+
+      if (isDuck) {
+        const webFoot = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.068, 0.016, 3), accM);
+        webFoot.scale.set(1.0, 1.0, 1.35);
+        webFoot.position.set(s * 0.085, 0.01, 0.06);
+        webFoot.rotation.y = Math.PI;
+        g.add(webFoot);
+      } else {
+        for (const ta of [-0.42, 0, 0.42]) {
+          const toe = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.007, 0.065, 5), accM);
+          toe.rotation.x = Math.PI / 2;
+          toe.rotation.z = ta;
+          toe.position.set(s * 0.085 + Math.sin(ta) * 0.025, 0.012, 0.045 + Math.cos(ta) * 0.015);
+          g.add(toe);
+        }
+      }
     }
-    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.22, 5), bodyM);
-    tail.position.set(0, 0.37, -0.3);
-    tail.rotation.x = -0.65;
-    g.add(tail);
-    tailRef = tail;
+
+    const tailGroup = new THREE.Group();
+    tailGroup.position.set(0, 0.34, -0.26);
+    for (let f = -1; f <= 1; f++) {
+      const feather = new THREE.Mesh(new THREE.ConeGeometry(0.055, isDuck ? 0.18 : 0.24, 6), bodyM);
+      feather.position.set(f * 0.045, 0.06 - Math.abs(f) * 0.02, -0.05);
+      feather.rotation.x = isDuck ? -0.78 : -0.58;
+      feather.rotation.z = f * -0.25;
+      tailGroup.add(feather);
+    }
+    g.add(tailGroup);
+    tailRef = tailGroup;
 
     headGroup = new THREE.Group();
-    headGroup.position.set(0, 0.44, 0.14);
+    headGroup.position.set(0, 0.42, 0.15);
     g.add(headGroup);
 
-    const head = new THREE.Mesh(new THREE.DodecahedronGeometry(0.18, 0), bodyM);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.155, 12, 10), bodyM);
+    head.scale.set(0.96, 0.96, 1.04);
     head.position.set(0, 0.08, 0.03);
     head.castShadow = true;
     headGroup.add(head);
 
-    if (animalId === "chicken") {
-      const comb = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.1, 0.14), stdMat(0xdc2626, 0.6));
-      comb.position.set(0, 0.24, 0.03);
-      headGroup.add(comb);
+    if (isDuck) {
+      const billTop = new THREE.Mesh(new THREE.SphereGeometry(0.082, 10, 8), accM);
+      billTop.scale.set(1.08, 0.34, 1.32);
+      billTop.position.set(0, 0.058, 0.19);
+      headGroup.add(billTop);
+      const billBot = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), accM);
+      billBot.scale.set(0.95, 0.24, 1.15);
+      billBot.position.set(0, 0.036, 0.18);
+      headGroup.add(billBot);
+    } else {
+      const combM = stdMat(0xdc2626, 0.55);
+      for (const [cx, cy, cz, cr] of [[0, 0.23, 0.06, 0.044], [0, 0.245, 0.01, 0.05], [0, 0.22, -0.04, 0.04]]) {
+        const lobe = new THREE.Mesh(new THREE.SphereGeometry(cr, 8, 6), combM);
+        lobe.scale.set(0.65, 1.15, 1.0);
+        lobe.position.set(cx, cy, cz);
+        headGroup.add(lobe);
+      }
+      const wattle = new THREE.Mesh(new THREE.SphereGeometry(0.034, 8, 6), combM);
+      wattle.scale.set(0.7, 1.25, 0.85);
+      wattle.position.set(0, -0.005, 0.155);
+      headGroup.add(wattle);
+
+      const beak = new THREE.Mesh(new THREE.ConeGeometry(0.046, 0.115, 7), accM);
+      beak.position.set(0, 0.058, 0.2);
+      beak.rotation.x = Math.PI / 2;
+      headGroup.add(beak);
     }
 
-    const beak = new THREE.Mesh(
-      animalId === "duck" ? new THREE.BoxGeometry(0.14, 0.05, 0.16) : new THREE.ConeGeometry(0.05, 0.12, 5),
-      accM
-    );
-    beak.position.set(0, 0.06, 0.21);
-    if (animalId === "chicken") beak.rotation.x = Math.PI / 2;
-    headGroup.add(beak);
     for (const s of [-1, 1]) {
-      const eye = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.036, 0.036), eyeM);
-      eye.position.set(s * 0.1, 0.11, 0.16);
-      headGroup.add(eye);
+      addEye(headGroup, s * 0.095, 0.11, 0.135, 0.024);
+      const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 6), cheekM);
+      cheek.scale.set(0.6, 0.7, 0.5);
+      cheek.position.set(s * 0.115, 0.065, 0.11);
+      headGroup.add(cheek);
     }
   } else {
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.36, 0.68), bodyM);
-    body.position.y = 0.36;
+    const isSheep = animalId === "sheep";
+    const isCow = animalId === "cow";
+    const isPig = animalId === "pig";
+
+    const body = new THREE.Mesh(new THREE.SphereGeometry(isCow ? 0.34 : 0.31, 14, 12), bodyM);
+    body.scale.set(0.92, 0.86, isCow ? 1.26 : 1.18);
+    body.position.set(0, 0.35, 0);
     body.castShadow = true;
     g.add(body);
-    if (animalId === "sheep") {
-      const woolM = stdMat(0xffffff, 0.92, 0.02);
-      [[0, 0.42, 0.05, 0.32], [-0.18, 0.38, -0.1, 0.24], [0.18, 0.38, -0.1, 0.24], [0, 0.4, -0.24, 0.25], [0, 0.56, 0.35, 0.14]].forEach(([wx, wy, wz, wr]) => {
-        const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(wr, 1), woolM);
+
+    if (isSheep) {
+      const woolM = stdMat(0xfefefe, 0.92, 0.02);
+      const puffs = [
+        [0, 0.43, 0.06, 0.25], [0, 0.41, -0.14, 0.24],
+        [-0.18, 0.37, 0.08, 0.2], [0.18, 0.37, 0.08, 0.2],
+        [-0.19, 0.36, -0.12, 0.2], [0.19, 0.36, -0.12, 0.2],
+        [-0.12, 0.48, -0.02, 0.19], [0.12, 0.48, -0.02, 0.19],
+        [0, 0.37, -0.27, 0.2], [0, 0.36, 0.22, 0.21],
+        [-0.12, 0.28, 0.0, 0.17], [0.12, 0.28, 0.0, 0.17]
+      ];
+      for (const [wx, wy, wz, wr] of puffs) {
+        const puff = new THREE.Mesh(new THREE.SphereGeometry(wr, 10, 8), woolM);
         puff.position.set(wx, wy, wz);
         puff.castShadow = true;
         g.add(puff);
-      });
+      }
+    }
+
+    if (isCow) {
+      const udderM = stdMat(0xfbcfe8, 0.68, 0.02);
+      const udder = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), udderM);
+      udder.scale.set(1.0, 0.72, 1.05);
+      udder.position.set(0, 0.14, -0.13);
+      g.add(udder);
     }
 
     headGroup = new THREE.Group();
-    headGroup.position.set(0, 0.46, 0.28);
+    headGroup.position.set(0, 0.44, isCow ? 0.29 : 0.26);
     g.add(headGroup);
 
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.32, 0.34), animalId === "sheep" ? stdMat(0x334155, 0.8) : bodyM);
-    head.position.set(0, 0.04, 0.14);
+    const headMat = isSheep ? stdMat(0x334155, 0.76) : bodyM;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(isSheep ? 0.17 : 0.205, 12, 10), headMat);
+    head.scale.set(0.95, 0.92, isCow ? 1.12 : 1.02);
+    head.position.set(0, 0.05, 0.12);
     head.castShadow = true;
     headGroup.add(head);
-    const snout = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.11), accM);
-    snout.position.set(0, -0.02, 0.32);
-    headGroup.add(snout);
+
+    if (isSheep) {
+      const crownWool = new THREE.Mesh(new THREE.SphereGeometry(0.135, 10, 8), stdMat(0xfefefe, 0.92, 0.02));
+      crownWool.scale.set(1.08, 0.75, 0.95);
+      crownWool.position.set(0, 0.185, 0.1);
+      headGroup.add(crownWool);
+      const sheepMuzzle = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 8), stdMat(0x475569, 0.75));
+      sheepMuzzle.scale.set(1.05, 0.78, 0.9);
+      sheepMuzzle.position.set(0, -0.015, 0.24);
+      headGroup.add(sheepMuzzle);
+    } else if (isPig) {
+      const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.09, 0.07, 12), accM);
+      snout.rotation.x = Math.PI / 2;
+      snout.scale.set(1.15, 1.0, 0.85);
+      snout.position.set(0, 0.0, 0.305);
+      headGroup.add(snout);
+      for (const ns of [-1, 1]) {
+        const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.017, 6, 6), eyeM);
+        nostril.position.set(ns * 0.032, 0.006, 0.34);
+        headGroup.add(nostril);
+      }
+    } else if (isCow) {
+      const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), stdMat(0xfbcfe8, 0.65, 0.02));
+      muzzle.scale.set(1.18, 0.74, 0.82);
+      muzzle.position.set(0, -0.03, 0.27);
+      headGroup.add(muzzle);
+      for (const ns of [-1, 1]) {
+        const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 6), eyeM);
+        nostril.position.set(ns * 0.055, -0.01, 0.365);
+        headGroup.add(nostril);
+      }
+    }
 
     for (const s of [-1, 1]) {
-      const ear = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.1), bodyM);
-      ear.position.set(s * 0.21, 0.14, 0.1);
-      ear.rotation.z = s * -0.35;
+      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.082, 8, 6), headMat);
+      ear.scale.set(1.15, 0.55, 0.68);
+      ear.position.set(s * (isSheep ? 0.175 : 0.205), isPig ? 0.14 : 0.12, 0.1);
+      ear.rotation.z = s * (isSheep ? -0.62 : isPig ? -0.35 : -0.42);
+      ear.rotation.y = s * 0.22;
       headGroup.add(ear);
 
-      if (animalId === "cow") {
-        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.14, 5), stdMat(0xfef3c7, 0.5));
-        horn.position.set(s * 0.13, 0.25, 0.14);
-        horn.rotation.z = s * -0.35;
+      if (isCow) {
+        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.145, 8), stdMat(0xfef3c7, 0.45));
+        horn.position.set(s * 0.125, 0.225, 0.12);
+        horn.rotation.z = s * -0.45;
+        horn.rotation.x = 0.2;
         headGroup.add(horn);
       }
 
-      const eye = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.04), eyeM);
-      eye.position.set(s * 0.1, 0.08, 0.31);
-      headGroup.add(eye);
-      for (const lz of [-0.2, 0.2]) {
-        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.046, 0.22, 6), bodyM);
-        leg.position.set(s * 0.15, 0.11, lz);
+      addEye(headGroup, s * (isSheep ? 0.092 : 0.105), 0.095, isCow ? 0.27 : 0.245, 0.025);
+      if (isPig) {
+        const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.042, 6, 6), cheekM);
+        cheek.scale.set(0.65, 0.75, 0.6);
+        cheek.position.set(s * 0.145, 0.02, 0.22);
+        headGroup.add(cheek);
+      }
+
+      const legMat = isSheep ? stdMat(0x334155, 0.8) : bodyM;
+      const hoofMat = stdMat(isPig ? 0x9f1239 : 0x1e293b, 0.55);
+      for (const lz of [-0.19, 0.19]) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.042, 0.21, 8), legMat);
+        leg.position.set(s * 0.145, 0.11, lz);
+        leg.castShadow = true;
         g.add(leg);
-        const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.052, 0.05, 6), accM);
-        hoof.position.set(s * 0.15, 0.025, lz);
+        const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.048, 0.045, 8), hoofMat);
+        hoof.position.set(s * 0.145, 0.023, lz);
         g.add(hoof);
       }
     }
-    const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.018, 0.22, 5), accM);
-    tail.position.set(0, 0.4, -0.38);
-    tail.rotation.x = 0.55;
-    g.add(tail);
-    tailRef = tail;
+
+    if (isPig) {
+      const curlyTail = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.016, 6, 12, Math.PI * 1.45), accM);
+      curlyTail.position.set(0, 0.39, -0.35);
+      curlyTail.rotation.y = Math.PI / 2;
+      g.add(curlyTail);
+      tailRef = curlyTail;
+    } else if (isSheep) {
+      const puffTail = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), stdMat(0xfefefe, 0.92));
+      puffTail.position.set(0, 0.34, -0.36);
+      g.add(puffTail);
+      tailRef = puffTail;
+    } else {
+      const tailGroup = new THREE.Group();
+      tailGroup.position.set(0, 0.39, -0.39);
+      const tailStem = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.014, 0.24, 6), bodyM);
+      tailStem.position.set(0, -0.09, -0.05);
+      tailStem.rotation.x = 0.45;
+      tailGroup.add(tailStem);
+      const tailTuft = new THREE.Mesh(new THREE.ConeGeometry(0.038, 0.08, 6), stdMat(0x1e293b, 0.7));
+      tailTuft.position.set(0, -0.2, -0.1);
+      tailTuft.rotation.x = Math.PI + 0.45;
+      tailGroup.add(tailTuft);
+      g.add(tailGroup);
+      tailRef = tailGroup;
+    }
   }
 
   g.userData = { animalId, headGroup, tail: tailRef };
   g.scale.setScalar(cfg.scale * (isAdult ? 0.92 : 0.56));
   return g;
 }
+
+function buildCropMesh(cropId, prog) {
+  const crop = CROPS[cropId] || CROPS.sweet_potato;
+  const plant = new THREE.Group();
+  const leafM = stdMat(crop.leafColor, 0.76, 0.03, { map: TEX.foliage });
+  const leafFreshM = stdMat(0x65a30d, 0.72, 0.03, { map: TEX.foliage });
+  const leafDarkM = stdMat(0x15803d, 0.82, 0.02, { map: TEX.foliage });
+  const fruitM = stdMat(crop.color, 0.46, 0.06);
+
+  const addBroadLeaf = (x, y, z, rx, ry, rz, sx = 0.14, sz = 0.22, mat = leafM) => {
+    const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 6), mat);
+    leaf.scale.set(sx * 2, 0.04, sz * 2);
+    leaf.position.set(x, y, z);
+    leaf.rotation.set(rx, ry, rz);
+    leaf.castShadow = true;
+    plant.add(leaf);
+  };
+
+  if (cropId === "sweet_potato") {
+    for (let k = 0; k < 10; k++) {
+      const a = (k / 10) * Math.PI * 2 + (k % 2) * 0.25;
+      const r = 0.12 + (k % 3) * 0.07;
+      addBroadLeaf(
+        Math.cos(a) * r,
+        0.09 + (k % 2) * 0.04,
+        Math.sin(a) * r,
+        0.38,
+        -a + Math.PI / 2,
+        0,
+        0.1,
+        0.14,
+        k % 2 === 0 ? leafM : leafFreshM
+      );
+    }
+    for (let k = 0; k < 5; k++) {
+      const a = (k / 5) * Math.PI * 2 + 0.3;
+      addBroadLeaf(Math.cos(a) * 0.07, 0.18, Math.sin(a) * 0.07, 0.25, -a + Math.PI / 2, 0, 0.085, 0.11, leafFreshM);
+    }
+    if (prog.pct > 0.4) {
+      const tuberPositions = [[-0.12, 0.055, 0.09, 0.4], [0.13, 0.06, 0.05, -0.5], [0.02, 0.05, -0.13, 1.1]];
+      for (const [tx, ty, tz, ry] of tuberPositions) {
+        const tuber = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), fruitM);
+        tuber.scale.set(1.42, 0.76, 0.78);
+        tuber.position.set(tx, ty, tz);
+        tuber.rotation.set(0.18, ry, 0.12);
+        tuber.castShadow = true;
+        plant.add(tuber);
+      }
+    }
+  } else if (cropId === "corn") {
+    const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.048, 0.68, 8), leafDarkM);
+    stalk.position.y = 0.34;
+    stalk.castShadow = true;
+    plant.add(stalk);
+
+    for (let k = 0; k < 7; k++) {
+      const a = (k / 7) * Math.PI * 2 + k * 0.4;
+      const h = 0.16 + k * 0.068;
+      const blade = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.36, 5), k % 2 === 0 ? leafM : leafFreshM);
+      blade.scale.set(1.1, 1.0, 0.25);
+      blade.position.set(Math.cos(a) * 0.14, h, Math.sin(a) * 0.14);
+      blade.rotation.y = -a + Math.PI / 2;
+      blade.rotation.x = 1.05;
+      blade.castShadow = true;
+      plant.add(blade);
+    }
+
+    const tasselM = stdMat(0xfde68a, 0.78);
+    for (let t = 0; t < 4; t++) {
+      const ta = (t / 4) * Math.PI * 2;
+      const tassel = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.16, 5), tasselM);
+      tassel.position.set(Math.cos(ta) * 0.025, 0.73, Math.sin(ta) * 0.025);
+      tassel.rotation.z = Math.cos(ta) * -0.3;
+      tassel.rotation.x = Math.sin(ta) * 0.3;
+      plant.add(tassel);
+    }
+
+    if (prog.pct > 0.42) {
+      const cobSpecs = [[0.075, 0.38, 0.02, 0.38, 0.25], [-0.07, 0.46, -0.02, -0.35, -0.22]];
+      for (const [cx, cy, cz, rz, ry] of cobSpecs) {
+        const cobGroup = new THREE.Group();
+        cobGroup.position.set(cx, cy, cz);
+        cobGroup.rotation.set(0, ry, rz);
+        const cob = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.05, 0.18, 10), fruitM);
+        cob.position.y = 0.06;
+        cob.castShadow = true;
+        cobGroup.add(cob);
+        const tip = new THREE.Mesh(new THREE.SphereGeometry(0.044, 8, 6), fruitM);
+        tip.position.y = 0.15;
+        cobGroup.add(tip);
+        for (const hs of [-1, 1]) {
+          const husk = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.16, 5), leafFreshM);
+          husk.scale.set(1.0, 1.0, 0.35);
+          husk.position.set(hs * 0.04, 0.04, 0);
+          husk.rotation.z = hs * -0.32;
+          cobGroup.add(husk);
+        }
+        plant.add(cobGroup);
+      }
+    }
+  } else if (cropId === "tomato") {
+    const stakeM = stdMat(0x92400e, 0.85);
+    const stake = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.028, 0.74, 6), stakeM);
+    stake.position.set(-0.04, 0.37, -0.03);
+    stake.castShadow = true;
+    plant.add(stake);
+
+    const vine = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.034, 0.62, 6), leafDarkM);
+    vine.position.set(0.01, 0.31, 0.01);
+    plant.add(vine);
+
+    for (let k = 0; k < 10; k++) {
+      const a = (k / 10) * Math.PI * 2 + k * 0.5;
+      const y = 0.14 + (k / 10) * 0.44;
+      addBroadLeaf(Math.cos(a) * 0.11, y, Math.sin(a) * 0.11, 0.45, -a + Math.PI / 2, 0, 0.075, 0.105, k % 2 === 0 ? leafM : leafDarkM);
+    }
+
+    if (prog.pct > 0.25 && prog.pct <= 0.75) {
+      const flowerM = stdMat(0xfef08a, 0.5);
+      for (const [fx, fy, fz] of [[0.14, 0.46, 0.08], [-0.12, 0.35, 0.1]]) {
+        const fl = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 6), flowerM);
+        fl.position.set(fx, fy, fz);
+        plant.add(fl);
+      }
+    }
+
+    if (prog.pct > 0.42) {
+      const tomatoPos = [[0.14, 0.28, 0.09], [-0.12, 0.38, 0.11], [0.1, 0.47, -0.09], [-0.08, 0.23, -0.12]];
+      for (const [tx, ty, tz] of tomatoPos) {
+        const tom = new THREE.Mesh(new THREE.SphereGeometry(0.072, 10, 8), fruitM);
+        tom.scale.set(1.05, 0.88, 1.05);
+        tom.position.set(tx, ty, tz);
+        tom.castShadow = true;
+        plant.add(tom);
+        const calyx = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.03, 5), leafDarkM);
+        calyx.position.set(tx, ty + 0.068, tz);
+        calyx.rotation.x = Math.PI;
+        plant.add(calyx);
+      }
+    }
+  } else if (cropId === "strawberry") {
+    for (let k = 0; k < 10; k++) {
+      const a = (k / 10) * Math.PI * 2;
+      const r = 0.11 + (k % 2) * 0.05;
+      addBroadLeaf(Math.cos(a) * r, 0.09 + (k % 2) * 0.03, Math.sin(a) * r, 0.42, -a + Math.PI / 2, 0, 0.085, 0.105, k % 2 === 0 ? leafM : leafFreshM);
+    }
+    const petalM = stdMat(0xffffff, 0.55);
+    const centerM = stdMat(0xfacc15, 0.5);
+    for (const [bx, by, bz] of [[0.11, 0.18, 0.06], [-0.1, 0.19, -0.05]]) {
+      const fl = new THREE.Mesh(new THREE.SphereGeometry(0.036, 7, 6), petalM);
+      fl.scale.set(1.2, 0.35, 1.2);
+      fl.position.set(bx, by, bz);
+      plant.add(fl);
+      const ctr = new THREE.Mesh(new THREE.SphereGeometry(0.016, 6, 6), centerM);
+      ctr.position.set(bx, by + 0.012, bz);
+      plant.add(ctr);
+    }
+    if (prog.pct > 0.42) {
+      const berryPos = [[0.14, 0.085, 0.1], [-0.14, 0.09, 0.08], [0.04, 0.085, -0.15], [-0.07, 0.095, -0.11]];
+      for (const [sx, sy, sz] of berryPos) {
+        const berry = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.11, 8), fruitM);
+        berry.rotation.x = Math.PI;
+        berry.position.set(sx, sy, sz);
+        berry.castShadow = true;
+        plant.add(berry);
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.03, 5), leafDarkM);
+        cap.position.set(sx, sy + 0.052, sz);
+        plant.add(cap);
+      }
+    }
+  } else {
+    // pumpkin
+    for (let k = 0; k < 7; k++) {
+      const a = (k / 7) * Math.PI * 2 + 0.3;
+      const r = 0.2 + (k % 2) * 0.06;
+      addBroadLeaf(Math.cos(a) * r, 0.09 + (k % 2) * 0.04, Math.sin(a) * r, 0.32, -a + Math.PI / 2, 0, 0.12, 0.14, k % 2 === 0 ? leafM : leafDarkM);
+    }
+    const tendril = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.014, 5, 10, Math.PI * 1.4), leafFreshM);
+    tendril.position.set(-0.18, 0.06, 0.14);
+    tendril.rotation.x = Math.PI / 2;
+    plant.add(tendril);
+
+    if (prog.pct > 0.42) {
+      const pumpGroup = new THREE.Group();
+      pumpGroup.position.set(0, 0.13, 0);
+      for (let r = 0; r < 8; r++) {
+        const ra = (r / 8) * Math.PI * 2;
+        const rib = new THREE.Mesh(new THREE.SphereGeometry(0.105, 10, 8), fruitM);
+        rib.scale.set(0.76, 0.88, 1.15);
+        rib.position.set(Math.cos(ra) * 0.048, 0, Math.sin(ra) * 0.048);
+        rib.rotation.y = -ra;
+        rib.castShadow = true;
+        pumpGroup.add(rib);
+      }
+      const pStem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.034, 0.11, 6), leafDarkM);
+      pStem.position.set(0.01, 0.11, 0);
+      pStem.rotation.z = -0.28;
+      pumpGroup.add(pStem);
+      plant.add(pumpGroup);
+    }
+  }
+
+  if (prog.state === "ready") {
+    const glowY = cropId === "corn" || cropId === "tomato" ? 0.92 : 0.64;
+    const glow = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.11),
+      stdMat(0xfbbf24, 0.2, 0.2, { emissive: 0xfbbf24, emissiveIntensity: 1.2 })
+    );
+    glow.position.y = glowY;
+    plant.add(glow);
+  }
+  plant.scale.setScalar(0.38 + prog.pct * 0.62);
+  return plant;
+}
+
 
 export class CampWorld {
   constructor(canvas, labelsContainer, store, callbacks = {}) {
@@ -3568,47 +3936,8 @@ export class CampWorld {
       }
       if (!plot || !plot.cropId) return;
 
-      const crop = CROPS[plot.cropId];
       const prog = this.store.getPlotProgress(plot, now);
-      const plant = new THREE.Group();
-      const leafM = stdMat(crop.leafColor, 0.8, 0.03, { map: TEX.foliage });
-      const leafDarkM = stdMat(crop.leafColor, 0.85, 0.02, { map: TEX.foliage });
-      const fruitM = stdMat(crop.color, 0.52, 0.06);
-
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.32, 5), leafDarkM);
-      stem.position.y = 0.16;
-      plant.add(stem);
-
-      for (let k = 0; k < 4; k++) {
-        const a = (k / 4) * Math.PI * 2;
-        const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.36, 5), leafM);
-        leaf.position.set(Math.cos(a) * 0.15, 0.15, Math.sin(a) * 0.15);
-        leaf.rotation.z = Math.cos(a) * 0.55;
-        leaf.rotation.x = Math.sin(a) * 0.55;
-        plant.add(leaf);
-      }
-      for (let k = 0; k < 3; k++) {
-        const a = (k / 3) * Math.PI * 2 + 0.5;
-        const topLeaf = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.26, 5), leafM);
-        topLeaf.position.set(Math.cos(a) * 0.09, 0.27, Math.sin(a) * 0.09);
-        topLeaf.rotation.z = Math.cos(a) * 0.35;
-        topLeaf.rotation.x = Math.sin(a) * 0.35;
-        plant.add(topLeaf);
-      }
-      if (prog.pct > 0.45) {
-        const fruit = new THREE.Mesh(new THREE.DodecahedronGeometry(0.17, 0), fruitM);
-        fruit.position.y = 0.32;
-        plant.add(fruit);
-        const cap = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.08, 5), leafDarkM);
-        cap.position.y = 0.47;
-        plant.add(cap);
-      }
-      if (prog.state === "ready") {
-        const glow = new THREE.Mesh(new THREE.OctahedronGeometry(0.11), stdMat(0xfbbf24, 0.2, 0.2, { emissive: 0xfbbf24, emissiveIntensity: 1.2 }));
-        glow.position.y = 0.78;
-        plant.add(glow);
-      }
-      plant.scale.setScalar(0.35 + prog.pct * 0.65);
+      const plant = buildCropMesh(plot.cropId, prog);
       pm.cropHolder.add(plant);
     });
 
