@@ -1012,6 +1012,11 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
     btnRotateFloat.addEventListener("pointerup", doRotateSelected);
     btnRotateFloat.onclick = doRotateSelected;
   }
+  const btnRotateBar = document.getElementById("btnTentRotateBar");
+  if (btnRotateBar) {
+    btnRotateBar.addEventListener("pointerdown", (e) => e.stopPropagation());
+    btnRotateBar.onclick = doRotateSelected;
+  }
   const btnStore = document.getElementById("btnTentStore");
   if (btnStore) btnStore.onclick = () => {
     if (!selectedId || !placedMap.has(selectedId)) return;
@@ -1020,10 +1025,8 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
     placedMap.delete(selectedId);
     if (item.customFurnId) {
       store.addItem("bag", item.customFurnId, 1);
-      store.toast("📦 已將自製家具收回背包");
-    } else {
-      store.toast("已收起傢俱");
     }
+    store.toast("📦 已將傢俱收回儲藏室");
     setSelected(null);
     persistLayout();
   };
