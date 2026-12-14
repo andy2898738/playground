@@ -2,6 +2,7 @@ import {
   FURNITURE,
   CROPS,
   TREES,
+  CRAFT_FURNITURE,
   ANIMALS,
   RECIPES,
   ITEMS,
@@ -304,7 +305,8 @@ function openForestModal() {
       <div class="seed-picker">${treePickerHtml}</div>
       <div class="action-bar">
         <button type="button" class="btn-gold" id="btnChopAllForest">🪓 一鍵砍伐</button>
-        <button type="button" class="btn-secondary" id="btnPlantAllForest">🌲 空地全種「${TREES[selectedSeedlingTreeId].name}」</button>
+        <button type="button" class="btn-secondary" id="btnPlantAllForest">🌲 全種「${TREES[selectedSeedlingTreeId].name}」</button>
+        <button type="button" class="btn-primary" id="btnOpenCraftFromForest">🔨 製作家具</button>
       </div>
       <div class="plots-grid">${plotsHtml}</div>
     `;
@@ -335,6 +337,49 @@ function openForestModal() {
       }
       if (planted === 0) showToast("🌲 目前沒有空林地或金幣不足");
     };
+    $("btnOpenCraftFromForest").onclick = () => openCraftModal();
+  });
+}
+
+function openCraftModal() {
+  openModal("craft", "🔨 木工與織布坊", () => {
+    const body = $("modalBody");
+    const cardsHtml = CRAFT_FURNITURE.map((f) => {
+      const canCraft = store.canCraftFurniture(f);
+      const ownQty = store.getTotalItemCount(f.id);
+      const ingHtml = Object.entries(f.ingredients)
+        .map(([id, need]) => {
+          const item = ITEMS[id] || { name: id, icon: "📦" };
+          const have = store.getTotalItemCount(id);
+          const ok = have >= need;
+          return `<span class="${ok ? "ing-ok" : "ing-miss"}">${item.icon}${item.name} ${have}/${need}</span>`;
+        })
+        .join(" · ");
+      return `
+        <div class="shop-card">
+          <div class="card-top-badges">
+            <span class="badge-own">持有 x${ownQty}</span>
+            <span class="badge-price">可賣 💰${fmtCoins(f.sellPrice)}</span>
+          </div>
+          <div class="card-mid">
+            <div class="card-icon">${renderItemIcon(f.id, f.icon)}</div>
+            <div class="card-name">${f.name}</div>
+            <div class="card-sub">${ingHtml}</div>
+          </div>
+          <div class="card-actions">
+            <button type="button" class="btn-act btn-buy" data-craft="${f.id}" ${canCraft ? "" : "disabled"}>🔨 製作</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    body.innerHTML = `
+      <div class="panel-tip">使用林場<b>木材</b>與牧場<b>羊毛</b>打造手工家具，完成後可擺在<b>營地島上</b>或<b>帳篷內部</b>！</div>
+      <div class="shop-card-grid">${cardsHtml}</div>
+    `;
+    body.querySelectorAll("[data-craft]").forEach((b) => {
+      b.onclick = () => store.craftFurniture(b.dataset.craft);
+    });
   });
 }
 
@@ -1036,7 +1081,7 @@ window.addEventListener("DOMContentLoaded", () => {
       if (selBar) selBar.classList.toggle("show", Boolean(sel));
       if (rotBtn) rotBtn.classList.toggle("show", Boolean(sel));
       if (storeBtn) storeBtn.style.display = sel && sel.isPlacedDecor ? "" : "none";
-      if (chopBtn) chopBtn.style.display = sel && (sel.isTree || sel.isPlacedDecor) ? "" : "none";
+      if (chopBtn) chopBtn.style.display = sel && (sel.isTree || (sel.isPlacedDecor && !sel.isPlacedFurn)) ? "" : "none";
       if (selTitle) selTitle.textContent = sel ? sel.label : "";
       if (sel) {
         if (rotSlider) rotSlider.value = String(sel.rotDeg || 0);
@@ -1061,20 +1106,26 @@ window.addEventListener("DOMContentLoaded", () => {
     if (!cat) return;
     const bag = store.camp.bag || {};
     const decors = Object.entries(bag)
-      .filter(([id, qty]) => qty > 0 && ITEMS[id]?.category === "decor_tree")
+      .filter(([id, qty]) => qty > 0 && (ITEMS[id]?.category === "decor_tree" || ITEMS[id]?.category === "craft_furn"))
       .map(([id, qty]) => ({ id, qty, item: ITEMS[id] }));
-    if (decors.length === 0) {
-      cat.innerHTML = `<span class="tent-furn-empty">🌲 林場熟成樹木後點「🌲 移植」即可獲得裝飾樹</span>`;
-      return;
-    }
-    cat.innerHTML = decors
-      .map(({ id, qty, item }) => `
-        <button type="button" class="tent-furn-chip" data-place-decor="${id}">
-          <span class="chip-icon">${renderItemIcon(id, item.icon, "sm")}</span>
-          <span>${item.name} ×${qty}</span>
-        </button>
-      `)
-      .join("");
+    const craftBtnHtml = `
+      <button type="button" class="tent-furn-chip" id="btnBuildOpenCraft">
+        <span>🔨</span><small>製作家具</small>
+      </button>
+    `;
+    const itemsHtml = decors.length === 0
+      ? `<span class="tent-furn-empty">🌲 林場移植裝飾樹或製作家具即可擺放</span>`
+      : decors
+          .map(({ id, qty, item }) => `
+            <button type="button" class="tent-furn-chip" data-place-decor="${id}">
+              <span class="chip-icon">${renderItemIcon(id, item.icon, "sm")}</span>
+              <span>${item.name} ×${qty}</span>
+            </button>
+          `)
+          .join("");
+    cat.innerHTML = craftBtnHtml + itemsHtml;
+    const openCraftBtn = $("btnBuildOpenCraft");
+    if (openCraftBtn) openCraftBtn.onclick = () => openCraftModal();
     cat.querySelectorAll("[data-place-decor]").forEach((btn) => {
       btn.onclick = () => {
         world.placeDecorItemFromCatalog(btn.dataset.placeDecor);
@@ -1222,6 +1273,7 @@ window.addEventListener("DOMContentLoaded", () => {
       }
     }
     refreshActiveModal();
+    if ($("campBuildOverlay")?.classList.contains("show")) renderBuildCatalog();
   });
 
   let lastReadySig = "";

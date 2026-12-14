@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { CRAFT_FURNITURE } from "./data.js";
+import { buildCraftFurnitureMesh, CRAFT_FURN_BOUNDS } from "./furnMeshes.js";
 
 function makeProcCanvasTex(drawFn, rx = 1, ry = 1) {
   const c = document.createElement("canvas");
@@ -457,8 +459,18 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
   let themeOverride = null;
   const placedMap = new Map();
 
+  function getFurnMetaById(id) {
+    const placedItem = placedMap.get(id);
+    if (placedItem && placedItem.customFurnId) {
+      const f = CRAFT_FURNITURE.find((x) => x.id === placedItem.customFurnId);
+      const b = CRAFT_FURN_BOUNDS[placedItem.customFurnId] || { halfW: 0.6, halfD: 0.6 };
+      return f ? { id: f.id, name: f.name, icon: f.icon, halfW: b.halfW, halfD: b.halfD } : null;
+    }
+    return FURNITURE_CATALOG.find((x) => x.id === id) || null;
+  }
+
   function getEffectiveExtents(id, rotRad = 0) {
-    const meta = FURNITURE_CATALOG.find((x) => x.id === id);
+    const meta = getFurnMetaById(id);
     if (!meta) return { hw: 0.6, hd: 0.6 };
     const c = Math.abs(Math.cos(rotRad));
     const s = Math.abs(Math.sin(rotRad));
@@ -488,14 +500,20 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
 
   function persistLayout() {
     const placed = {};
+    const customPlaced = [];
     placedMap.forEach((v, id) => {
-      placed[id] = {
+      const entry = {
         x: Math.round(v.group.position.x * 1000) / 1000,
         z: Math.round(v.group.position.z * 1000) / 1000,
         rotRad: Math.round((Number(v.rotRad) || 0) * 10000) / 10000
       };
+      if (v.customFurnId) {
+        customPlaced.push({ uid: id, furnId: v.customFurnId, ...entry });
+      } else {
+        placed[id] = entry;
+      }
     });
-    const nextLayout = { placed, themeIdx: themeOverride };
+    const nextLayout = { placed, customPlaced, themeIdx: themeOverride };
     lastLoadedLayoutSig = JSON.stringify(nextLayout);
     store.saveTentLayout(nextLayout);
   }
@@ -534,18 +552,26 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
 
   function renderUI() {
     if (!catalogEl) return;
-    catalogEl.innerHTML = FURNITURE_CATALOG.map((f) => {
+    const baseChips = FURNITURE_CATALOG.map((f) => {
       const placed = placedMap.has(f.id);
       const sel = selectedId === f.id;
       return `<button type="button" class="tent-furn-chip ${placed ? "placed" : ""} ${sel ? "selected" : ""}" data-fid="${f.id}"><span>${f.icon}</span><small>${f.name}</small></button>`;
     }).join("");
+    const bag = store.camp?.bag || {};
+    const craftChips = CRAFT_FURNITURE.filter((f) => (bag[f.id] || 0) > 0).map((f) => {
+      return `<button type="button" class="tent-furn-chip" data-cfurn="${f.id}"><span>${f.icon}</span><small>${f.name} ×${bag[f.id]}</small></button>`;
+    }).join("");
+    catalogEl.innerHTML = baseChips + craftChips;
     catalogEl.querySelectorAll("[data-fid]").forEach((b) => {
       b.onclick = () => togglePlaceFurniture(b.dataset.fid);
     });
+    catalogEl.querySelectorAll("[data-cfurn]").forEach((b) => {
+      b.onclick = () => placeCraftFurnitureInTent(b.dataset.cfurn);
+    });
     if (selectedId && placedMap.has(selectedId)) {
-      const meta = FURNITURE_CATALOG.find((x) => x.id === selectedId);
+      const meta = getFurnMetaById(selectedId);
       selBarEl.classList.add("show");
-      selTitleEl.textContent = `${meta.icon} ${meta.name}`;
+      selTitleEl.textContent = meta ? `${meta.icon} ${meta.name}` : "家具";
       syncRotSliderUI();
     } else {
       selBarEl.classList.remove("show");
@@ -557,6 +583,26 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
     gridHelper.visible = !!id;
     updateSelectBox();
     renderUI();
+  }
+
+  function placeCraftFurnitureInTent(furnId) {
+    const meta = CRAFT_FURNITURE.find((x) => x.id === furnId);
+    if (!meta) return;
+    if (store.getTotalItemCount(furnId) <= 0) {
+      store.toast(`背包沒有「${meta.name}」`);
+      return;
+    }
+    store.consumeItem(furnId, 1);
+    const uid = `cfurn_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const group = buildCraftFurnitureMesh(furnId);
+    group.traverse((m) => { if (m.isMesh) m.userData.furnId = uid; });
+    tentGroup.add(group);
+    placedMap.set(uid, { group, rotRad: 0, customFurnId: furnId });
+    const pos = clampToRoomBounds(uid, 0, 0, 0, false);
+    group.position.set(pos.x, 0, pos.z);
+    setSelected(uid);
+    persistLayout();
+    store.toast(`已擺放「${meta.name}」`);
   }
 
   function togglePlaceFurniture(id) {
@@ -599,6 +645,19 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
         tentGroup.add(group);
         placedMap.set(id, { group, rotRad });
       });
+      if (Array.isArray(saved.customPlaced)) {
+        saved.customPlaced.forEach((c) => {
+          if (!c || !c.uid || !CRAFT_FURNITURE.some((f) => f.id === c.furnId)) return;
+          const group = buildCraftFurnitureMesh(c.furnId);
+          const rotRad = Number(c.rotRad) || 0;
+          group.traverse((m) => { if (m.isMesh) m.userData.furnId = c.uid; });
+          tentGroup.add(group);
+          placedMap.set(c.uid, { group, rotRad, customFurnId: c.furnId });
+          const pos = clampToRoomBounds(c.uid, rotRad, Number(c.x) || 0, Number(c.z) || 0, false);
+          group.position.set(pos.x, 0, pos.z);
+          group.rotation.y = rotRad;
+        });
+      }
     } else {
       themeOverride = null;
       ["rug", "bed", "table", "lantern", "plant", "chest"].forEach((id) => {
@@ -772,7 +831,7 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
     if (fHits.length > 0 && fHits[0].object.userData.furnId) {
       const hitId = fHits[0].object.userData.furnId;
       if (hitId !== selectedId) {
-        const meta = FURNITURE_CATALOG.find((x) => x.id === hitId);
+        const meta = getFurnMetaById(hitId);
         setSelected(hitId);
         if (meta) store.toast(`已選取「${meta.name}」，再按住傢俱即可拖移`);
       }
@@ -828,9 +887,14 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
     const item = placedMap.get(selectedId);
     tentGroup.remove(item.group);
     placedMap.delete(selectedId);
+    if (item.customFurnId) {
+      store.addItem("bag", item.customFurnId, 1);
+      store.toast("📦 已將自製家具收回背包");
+    } else {
+      store.toast("已收起傢俱");
+    }
     setSelected(null);
     persistLayout();
-    store.toast("已收起傢俱");
   };
   const btnDone = document.getElementById("btnTentDone");
   if (btnDone) btnDone.onclick = () => setSelected(null);

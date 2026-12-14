@@ -2,6 +2,7 @@ import {
   FURNITURE,
   CROPS,
   TREES,
+  CRAFT_FURNITURE,
   ANIMALS,
   RECIPES,
   ITEMS,
@@ -69,15 +70,18 @@ function mergeCampState(raw) {
   });
   const placedDecors = Array.isArray(raw.placedDecors)
     ? raw.placedDecors
-        .filter((d) => d && typeof d === "object" && d.uid && TREES[d.treeId])
-        .map((d) => ({
-          uid: String(d.uid),
-          itemId: String(d.itemId || TREES[d.treeId].decorId),
-          treeId: String(d.treeId),
-          x: Number(d.x) || 0,
-          z: Number(d.z) || 0,
-          rot: Number(d.rot) || 0
-        }))
+        .filter((d) => d && typeof d === "object" && d.uid && (TREES[d.treeId] || CRAFT_FURNITURE.some((f) => f.id === d.furnId)))
+        .map((d) => {
+          const isTree = Boolean(TREES[d.treeId]);
+          return {
+            uid: String(d.uid),
+            itemId: String(d.itemId || (isTree ? TREES[d.treeId].decorId : d.furnId)),
+            ...(isTree ? { treeId: String(d.treeId) } : { furnId: String(d.furnId) }),
+            x: Number(d.x) || 0,
+            z: Number(d.z) || 0,
+            rot: Number(d.rot) || 0
+          };
+        })
     : [];
   const ownedFurnSet = new Set([...def.ownedFurniture, ...(Array.isArray(raw.ownedFurniture) ? raw.ownedFurniture : [])]);
   const placedFurn = Array.isArray(raw.placedFurniture)
@@ -998,19 +1002,46 @@ export class CampStore {
     this.toast("🪓 已砍除松樹！獲得 🪵 松木原木 ×2");
   }
 
+  canCraftFurniture(furn) {
+    if (!furn || !furn.ingredients) return false;
+    return Object.entries(furn.ingredients).every(([id, need]) => this.getTotalItemCount(id) >= need);
+  }
+
+  craftFurniture(furnId) {
+    const furn = CRAFT_FURNITURE.find((f) => f.id === furnId);
+    if (!furn) return false;
+    if (!this.canCraftFurniture(furn)) {
+      this.toast("🪵 材料不足！請先去林場砍伐木材或牧場採集羊毛");
+      return false;
+    }
+    Object.entries(furn.ingredients).forEach(([id, need]) => {
+      this.consumeItem(id, need);
+    });
+    this.addItem("bag", furn.id, 1);
+    this.persist(`製作家具：${furn.name}`);
+    this.toast(`🔨 成功製作「${furn.icon} ${furn.name}」！可於建造模式或帳篷內擺放`);
+    return true;
+  }
+
   placeDecorTree(itemId, x, z, rot = 0) {
     const item = ITEMS[itemId];
-    if (!item || item.category !== "decor_tree" || !TREES[item.treeId]) return null;
+    const isTree = Boolean(item && item.category === "decor_tree" && TREES[item.treeId]);
+    const isFurn = Boolean(item && item.category === "craft_furn" && item.furnId);
+    if (!isTree && !isFurn) return null;
+    if ((this.camp.placedDecors || []).length >= 50) {
+      this.toast("⚠️ 島上裝飾物與家具已達上限（50 件），請先收起部分擺設");
+      return null;
+    }
     if (this.getTotalItemCount(itemId) <= 0) {
-      this.toast(`背包沒有「${item.name}」，請先在林場種植並移植！`);
+      this.toast(`背包沒有「${item.name}」`);
       return null;
     }
     this.consumeItem(itemId, 1);
-    const uid = `decor_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const uid = `${isTree ? "decor" : "cfurn"}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     const entry = {
       uid,
       itemId,
-      treeId: item.treeId,
+      ...(isTree ? { treeId: item.treeId } : { furnId: item.furnId }),
       x: Math.round(x * 100) / 100,
       z: Math.round(z * 100) / 100,
       rot: Math.round(rot * 1000) / 1000
@@ -1027,7 +1058,7 @@ export class CampStore {
     d.x = Math.round(x * 100) / 100;
     d.z = Math.round(z * 100) / 100;
     d.rot = Math.round(rot * 1000) / 1000;
-    this.persist("調整裝飾樹位置");
+    this.persist("調整裝飾物位置");
     return true;
   }
 
@@ -1037,8 +1068,8 @@ export class CampStore {
     const d = this.camp.placedDecors[idx];
     this.camp.placedDecors.splice(idx, 1);
     this.addItem("bag", d.itemId, 1);
-    this.persist(`收回裝飾：${ITEMS[d.itemId]?.name || "裝飾樹"}`);
-    this.toast(`📦 已將「${ITEMS[d.itemId]?.name || "裝飾樹"}」收回背包`);
+    this.persist(`收回擺設：${ITEMS[d.itemId]?.name || "裝飾物"}`);
+    this.toast(`📦 已將「${ITEMS[d.itemId]?.name || "裝飾物"}」收回背包`);
     return true;
   }
 

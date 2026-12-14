@@ -101,6 +101,16 @@ export const TREES = {
   }
 };
 
+export const CRAFT_FURNITURE = [
+  { id: "craft_chair", name: "原木休閒椅", icon: "🪑", ingredients: { wood_pine: 2 }, sellPrice: 36, desc: "松木製成的輕巧休閒木椅，室內外皆可擺放。" },
+  { id: "craft_bench", name: "羊毛長椅", icon: "🛋️", ingredients: { wood_pine: 2, prod_wool: 1 }, sellPrice: 120, desc: "鋪上蓬鬆羊毛坐墊的雙人長椅，柔軟舒適。" },
+  { id: "craft_fence", name: "橡木花架欄", icon: "🪴", ingredients: { wood_oak: 2 }, sellPrice: 85, desc: "質感厚實的橡木花槽圍欄，為營地增添生氣。" },
+  { id: "craft_carpet", name: "暖心羊毛毯", icon: "🧶", ingredients: { prod_wool: 2 }, sellPrice: 190, desc: "純手工編織的厚實羊毛地毯，溫暖又氣派。" },
+  { id: "craft_table", name: "橡木圓餐桌", icon: "🪵", ingredients: { wood_oak: 3, wood_pine: 1 }, sellPrice: 140, desc: "厚實橡木拼接的圓形餐桌，聚會野餐必備。" },
+  { id: "craft_swing", name: "櫻花雙人鞦韆", icon: "🌸", ingredients: { wood_sakura: 2, prod_wool: 1 }, sellPrice: 260, desc: "夢幻櫻木打造的雙人庭園鞦韆，島嶼人氣造景。" },
+  { id: "craft_gazebo", name: "櫻木和風涼亭", icon: "🏮", ingredients: { wood_sakura: 3, wood_oak: 2, prod_wool: 2 }, sellPrice: 520, desc: "珍稀櫻木與羊毛織帳打造的奢華海島涼亭！" }
+];
+
 export const ITEMS = {};
 
 Object.values(CROPS).forEach((c) => {
@@ -112,6 +122,10 @@ Object.values(TREES).forEach((t) => {
   ITEMS[`seedling_${t.id}`] = { id: `seedling_${t.id}`, name: t.seedlingName, icon: `${t.icon}🌱`, category: "seedling", treeId: t.id, buyPrice: t.seedPrice, sellPrice: 0 };
   ITEMS[t.woodId] = { id: t.woodId, name: t.woodName, icon: t.woodIcon, category: "wood", treeId: t.id, sellPrice: t.sellPrice };
   ITEMS[t.decorId] = { id: t.decorId, name: t.decorName, icon: t.icon, category: "decor_tree", treeId: t.id, sellPrice: t.sellPrice * 2 };
+});
+
+CRAFT_FURNITURE.forEach((f) => {
+  ITEMS[f.id] = { id: f.id, name: f.name, icon: f.icon, category: "craft_furn", furnId: f.id, sellPrice: f.sellPrice };
 });
 
 Object.values(ANIMALS).forEach((a) => {

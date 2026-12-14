@@ -1,8 +1,9 @@
 import * as THREE from "three";
 import { OrbitControls } from "../../vendor/OrbitControls.js";
-import { CROPS, TREES, ANIMALS, ITEMS } from "./data.js";
+import { CROPS, TREES, CRAFT_FURNITURE, ANIMALS, ITEMS } from "./data.js";
 import { getActiveFestival } from "../festival.js";
 import { buildTentExteriorLevels, createTentInteriorController } from "./tentSystem.js";
+import { buildCraftFurnitureMesh, CRAFT_FURN_BOUNDS } from "./furnMeshes.js";
 
 // 6 大可互動設備座標
 export const ZONES = [
@@ -3259,25 +3260,28 @@ export class CampWorld {
     }
     for (const d of decors) {
       let entry = this.placedDecorGroups.get(d.uid);
-      if (!entry || entry.treeId !== d.treeId) {
+      const changed = !entry || entry.treeId !== d.treeId || entry.furnId !== d.furnId;
+      if (changed) {
         if (entry) {
           clearGroupWithDispose(entry.group);
           this.islandGroup.remove(entry.group);
           this.zoneHitMeshes = this.zoneHitMeshes.filter((m) => m.userData?.buildId !== d.uid);
         }
         const grp = new THREE.Group();
-        const treeMesh = this._makeTreeById(d.treeId);
-        treeMesh.position.set(0, 0, 0);
-        grp.add(treeMesh);
+        const mesh = d.furnId ? buildCraftFurnitureMesh(d.furnId) : this._makeTreeById(d.treeId);
+        mesh.position.set(0, 0, 0);
+        grp.add(mesh);
+        const hitR = d.furnId ? (CRAFT_FURN_BOUNDS[d.furnId]?.radius || 0.95) : 1.05;
+        const hitH = d.furnId ? 1.8 : 2.8;
         const hitMesh = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.95, 1.05, 2.8, 10),
+          new THREE.CylinderGeometry(hitR * 0.92, hitR, hitH, 10),
           new THREE.MeshBasicMaterial({ visible: false })
         );
-        hitMesh.position.y = 1.4;
+        hitMesh.position.y = hitH * 0.5;
         grp.add(hitMesh);
         this._registerHit(hitMesh, null, { buildId: d.uid });
         this.islandGroup.add(grp);
-        entry = { group: grp, treeId: d.treeId, hitMesh, data: d };
+        entry = { group: grp, treeId: d.treeId || null, furnId: d.furnId || null, hitMesh, data: d };
         this.placedDecorGroups.set(d.uid, entry);
       } else {
         entry.data = d;
@@ -3327,21 +3331,37 @@ export class CampWorld {
       };
     });
     this.placedDecorGroups.forEach((entry, uid) => {
-      const tName = TREES[entry.treeId]?.name || "裝飾樹";
-      const tIcon = TREES[entry.treeId]?.icon || "🌲";
-      specs[uid] = {
-        id: uid,
-        label: `${tIcon} ${tName}`,
-        group: entry.group,
-        radius: 1.05,
-        pairGroup: "tree",
-        snapStepX: 2.25,
-        snapStepZ: 2.25,
-        defaultPos: { x: entry.data.x, z: entry.data.z, rot: entry.data.rot || 0 },
-        zoneId: null,
-        isPlacedDecor: true,
-        visible: () => true
-      };
+      if (entry.furnId) {
+        const fMeta = CRAFT_FURNITURE.find((f) => f.id === entry.furnId);
+        const radius = CRAFT_FURN_BOUNDS[entry.furnId]?.radius || 0.95;
+        specs[uid] = {
+          id: uid,
+          label: `${fMeta?.icon || "🪑"} ${fMeta?.name || "自製家具"}`,
+          group: entry.group,
+          radius,
+          defaultPos: { x: entry.data.x, z: entry.data.z, rot: entry.data.rot || 0 },
+          zoneId: null,
+          isPlacedDecor: true,
+          isPlacedFurn: true,
+          visible: () => true
+        };
+      } else {
+        const tName = TREES[entry.treeId]?.name || "裝飾樹";
+        const tIcon = TREES[entry.treeId]?.icon || "🌲";
+        specs[uid] = {
+          id: uid,
+          label: `${tIcon} ${tName}`,
+          group: entry.group,
+          radius: 1.05,
+          pairGroup: "tree",
+          snapStepX: 2.25,
+          snapStepZ: 2.25,
+          defaultPos: { x: entry.data.x, z: entry.data.z, rot: entry.data.rot || 0 },
+          zoneId: null,
+          isPlacedDecor: true,
+          visible: () => true
+        };
+      }
     });
     return specs;
   }
@@ -3414,6 +3434,7 @@ export class CampWorld {
         label: spec.label,
         isTree: Boolean(spec.isTree),
         isPlacedDecor: Boolean(spec.isPlacedDecor),
+        isPlacedFurn: Boolean(spec.isPlacedFurn),
         rotDeg
       } : null);
     }
@@ -3468,7 +3489,7 @@ export class CampWorld {
   placeDecorItemFromCatalog(itemId) {
     const specs = this.getBuildSpecs();
     const dockMeta = this.airshipDockMeta || { x: -7.1, z: -12.1 };
-    const radius = 1.05;
+    const radius = CRAFT_FURN_BOUNDS[itemId]?.radius || 1.05;
     const isSpotClear = (cx, cz) => {
       const ang = Math.atan2(cz, cx);
       const scale = this._islandScaleFn ? this._islandScaleFn(ang) : 1.0;
@@ -3503,14 +3524,14 @@ export class CampWorld {
       }
     }
     if (!found) {
-      this.store.toast("⚠️ 島上暫無空位可放置裝飾樹");
+      this.store.toast("⚠️ 島上暫無空位可放置擺設");
       return null;
     }
-    const uid = this.store.placeDecorTree(itemId, px, pz, 0);
-    if (!uid) return null;
+    const placed = this.store.placeDecorTree(itemId, px, pz, 0);
+    if (!placed || !placed.uid) return null;
     this.syncFromState();
-    this.selectBuildItem(uid);
-    return uid;
+    this.selectBuildItem(placed.uid);
+    return placed.uid;
   }
 
   resetCampLayout() {
