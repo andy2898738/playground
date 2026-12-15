@@ -2685,60 +2685,106 @@ export class CampWorld {
         placeRelTo(specs.tent, 0, 0, tentHolder, 0);
       }
 
-      // 碼頭商店：遮雨棚自然斜坡雪層 + 木樁圓頂雪帽
+      // 碼頭商店：遮雨棚自然斜坡雪層 + 四角木樁圓頂雪帽
       if (specs.merchant && specs.merchant.group && specs.merchant.visible()) {
         const mh = new THREE.Group();
-        addSnowBox(mh, 2.26, 0.075, 1.22, 0, 1.97, -0.25, 0.2, 0, 0);
-        addSnowBolster(mh, 0.045, 2.26, 0, 1.86, 0.34, 0, 0, Math.PI / 2);
+        addSnowBox(mh, 2.3, 0.075, 1.26, 0, 1.98, -0.25, 0.2, 0, 0);
+        addSnowBolster(mh, 0.042, 2.3, 0, 1.87, 0.36, 0, 0, Math.PI / 2);
         for (const [px, pz] of [[-1.2, -1.0], [1.2, -1.0], [-1.2, 1.4], [1.2, 1.4]]) {
-          addPostCap(mh, 0.105, px, 0.55, pz);
+          addPostCap(mh, 0.105, px, 0.555, pz);
         }
         placeRelTo(specs.merchant, 0, 0, mh, 0);
       }
 
-      // 營火料理台：僅外側原木椅背遠離火焰處薄霜積雪
-      if (specs.campfire && specs.campfire.group && specs.campfire.visible()) {
-        const cf = new THREE.Group();
-        addSnowBolster(cf, 0.045, 0.72, -1.16, 0.32, -0.58, 0, 0.5, Math.PI / 2);
-        addSnowBolster(cf, 0.04, 0.65, 1.12, 0.32, 0.52, 0, -0.45, Math.PI / 2);
-        placeRelTo(specs.campfire, 0, 0, cf, 0);
+      // 農田：僅在已升級溫室玻璃屋時於人字玻璃屋頂鋪雪（露天農地與營火維持融雪不浮空）
+      const addGreenhouseSnow = (sp, hasGh) => {
+        if (!hasGh || !sp || !sp.group || !sp.visible()) return;
+        const gh = new THREE.Group();
+        const eaveY = 1.62, peakY = 2.28, halfW = 2.36, halfD = 1.86;
+        const slopeLen = Math.hypot(halfD, peakY - eaveY);
+        const slopeAng = Math.atan2(peakY - eaveY, halfD);
+        for (const dir of [-1, 1]) {
+          addSnowBox(gh, halfW * 1.98, 0.06, slopeLen * 0.96, 0, (eaveY + peakY) * 0.5 + 0.04, dir * halfD * 0.5, -dir * slopeAng, 0, 0);
+        }
+        addSnowBolster(gh, 0.06, halfW * 2.02, 0, peakY + 0.05, 0, 0, 0, Math.PI / 2);
+        placeRelTo(sp, 0, 0, gh, 0);
+      };
+      addGreenhouseSnow(specs.farm1, Boolean(this.store?.hasGreenhouse?.()));
+      addGreenhouseSnow(specs.farm2, Boolean(this.store?.hasGreenhouse2?.()));
+
+      // 牧場：依實際升級的遮陽木棚與恆溫育幼棚屋頂精準貼合積雪
+      const addPastureSnow = (sp, shelterGrp, isUpgraded, hasNursery) => {
+        if (!sp || !sp.group || !sp.visible()) return;
+        const ph = new THREE.Group();
+        let hasAny = false;
+        if (isUpgraded && shelterGrp) {
+          const sx = shelterGrp.position.x || 0;
+          const sz = shelterGrp.position.z || 0;
+          addSnowBox(ph, 1.72, 0.075, 1.52, sx, 1.5, sz, 0, 0, -0.14);
+          hasAny = true;
+        }
+        if (hasNursery) {
+          const cap = new THREE.Mesh(new THREE.ConeGeometry(1.06, 0.22, 4), snowMat);
+          cap.position.set(-1.05, 1.78, -0.85);
+          cap.rotation.y = Math.PI / 4;
+          ph.add(cap);
+          hasAny = true;
+        }
+        if (hasAny) placeRelTo(sp, 0, 0, ph, 0);
+      };
+      const pastureTier = this.store?.hasUpgrade?.("pen_9") ? 2 : this.store?.hasUpgrade?.("pen_6") ? 1 : 0;
+      addPastureSnow(specs.pasture1, this.pastureShelterGroup, pastureTier >= 1, Boolean(this.store?.hasNursery?.()));
+      addPastureSnow(specs.pasture2, this.secondPastureShelterGroup, pastureTier >= 1, Boolean(this.store?.hasNursery2?.()));
+
+      // 林場：精準貼合實際木圍欄（±1.95, y=0.36）與四角木樁（y=0.645）及木牌頂端
+      if (specs.forest && specs.forest.group && specs.forest.visible()) {
+        const fh = new THREE.Group();
+        for (const [px, pz] of [[-1.95, -1.95], [1.95, -1.95], [-1.95, 1.95], [1.95, 1.95]]) {
+          addSnowBox(fh, 0.16, 0.045, 0.16, px, 0.665, pz);
+        }
+        addSnowBox(fh, 3.96, 0.035, 0.1, 0, 0.425, -1.95);
+        addSnowBox(fh, 3.96, 0.035, 0.1, 0, 0.425, 1.95);
+        addSnowBox(fh, 0.1, 0.035, 3.96, -1.95, 0.425, 0);
+        addSnowBox(fh, 0.1, 0.035, 3.96, 1.95, 0.425, 0);
+        addSnowBox(fh, 0.74, 0.035, 0.09, -1.6, 0.975, -2.12);
+        placeRelTo(specs.forest, 0, 0, fh, 0);
       }
 
-      // 農田與牧場：圍欄角柱雪帽 ＋ 橫欄細雪條（自然貼合木欄）
-      const addFenceSnow = (sp, halfX, halfZ, postY, railY) => {
-        if (!sp || !sp.group || !sp.visible()) return;
-        const fh = new THREE.Group();
-        for (const sx of [-1, 1]) {
-          for (const sz of [-1, 1]) {
-            addPostCap(fh, 0.095, sx * halfX, postY, sz * halfZ);
-          }
-        }
-        // 後側與兩側橫欄薄雪條
-        addSnowBolster(fh, 0.03, halfX * 1.85, 0, railY, -halfZ, 0, 0, Math.PI / 2);
-        addSnowBolster(fh, 0.03, halfZ * 1.85, -halfX, railY, 0, Math.PI / 2, 0, 0);
-        addSnowBolster(fh, 0.03, halfZ * 1.85, halfX, railY, 0, Math.PI / 2, 0, 0);
-        placeRelTo(sp, 0, 0, fh, 0);
-      };
-      addFenceSnow(specs.farm1, 2.05, 1.75, 0.53, 0.42);
-      addFenceSnow(specs.farm2, 2.05, 1.75, 0.53, 0.42);
-      addFenceSnow(specs.pasture1, 2.2, 1.9, 0.55, 0.44);
-      addFenceSnow(specs.pasture2, 2.2, 1.9, 0.55, 0.44);
-
-      // 林場：圍欄角柱雪帽與橫欄細雪
-      addFenceSnow(specs.forest, 1.65, 1.45, 0.51, 0.4);
-
-      // 飛艇碼頭：繫船柱雪帽與兩側木緣薄雪條
+      // 飛艇碼頭：精準貼合護欄橫木、木樁與繫留柱（rotation.y = -dockMeta.ang）
       const dockSnow = new THREE.Group();
-      addPostCap(dockSnow, 0.11, -1.35, 0.55, 1.15);
-      addPostCap(dockSnow, 0.11, 1.35, 0.55, 1.15);
-      addPostCap(dockSnow, 0.11, -1.35, 0.55, -1.05);
-      addPostCap(dockSnow, 0.11, 1.35, 0.55, -1.05);
-      addSnowBolster(dockSnow, 0.04, 2.1, -1.32, 0.22, 0.05, Math.PI / 2, 0, 0);
-      addSnowBolster(dockSnow, 0.04, 2.1, 1.32, 0.22, 0.05, Math.PI / 2, 0, 0);
+      for (const [px, pz] of [[-1.3, -1.0], [1.1, -1.0], [3.1, -1.0], [-1.3, 1.0], [1.1, 1.0], [3.1, 1.0]]) {
+        addPostCap(dockSnow, 0.11, px, 0.895, pz);
+      }
+      for (const pz of [-1.1, 1.1]) {
+        addSnowBox(dockSnow, 4.56, 0.038, 0.095, 0.9, 0.92, pz);
+      }
+      for (const pz of [-0.95, 0.95]) {
+        addPostCap(dockSnow, 0.138, 3.05, 0.91, pz);
+      }
       const dockY = this.getGrassHeight ? this.getGrassHeight(dockMeta.x, dockMeta.z) : 0;
       dockSnow.position.set(dockMeta.x, dockY, dockMeta.z);
-      dockSnow.rotation.y = dockMeta.ang || 0;
+      dockSnow.rotation.y = -(dockMeta.ang || 0);
       fg.add(dockSnow);
+
+      // 戶外自製家具：依各自實際造型精準覆雪（如櫻花鞦韆為微斜平頂遮棚、涼亭為八角屋頂）
+      this.placedDecorGroups.forEach((entry, uid) => {
+        if (!entry.furnId) return;
+        const sp = specs[uid];
+        if (!sp || !sp.group || !sp.visible()) return;
+        if (entry.furnId === "craft_swing") {
+          const sw = new THREE.Group();
+          addSnowBox(sw, 1.74, 0.055, 0.84, 0, 1.885, 0, 0.08, 0, 0);
+          placeRelTo(sp, 0, 0, sw, 0);
+        } else if (entry.furnId === "craft_gazebo") {
+          const gz = new THREE.Group();
+          const c1 = new THREE.Mesh(new THREE.ConeGeometry(1.44, 0.24, 8), snowMat);
+          c1.position.y = 2.09;
+          const c2 = new THREE.Mesh(new THREE.ConeGeometry(0.92, 0.2, 8), snowMat);
+          c2.position.y = 2.44;
+          gz.add(c1, c2);
+          placeRelTo(sp, 0, 0, gz, 0);
+        }
+      });
     } else if (festId === "lunar_new_year") {
       // 1. 金色喜氣星塵粒子
       const count = 150;
