@@ -798,7 +798,6 @@ function buildCropMesh(cropId, prog) {
     leaf.scale.set(sx * 2, 0.04, sz * 2);
     leaf.position.set(x, y, z);
     leaf.rotation.set(rx, ry, rz);
-    leaf.castShadow = true;
     plant.add(leaf);
   };
 
@@ -1052,12 +1051,23 @@ export class CampWorld {
     this.scene.fog = new THREE.Fog(0xc7e8fb, 36, 98);
 
     this.camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.2, 220);
-    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: "high-performance" });
+    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: !("ontouchstart" in window || navigator.maxTouchPoints > 0), powerPreference: "high-performance" });
     const isTouch = ("ontouchstart" in window) || (navigator.maxTouchPoints > 0);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isTouch ? 1.5 : 2));
-    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this._isTouch = isTouch;
+    this._viewportW = window.innerWidth || 1280;
+    this._viewportH = window.innerHeight || 800;
+    this._lastRenderAt = 0;
+    this._lastCamInteractAt = 0;
+    this._accumDt = 0;
+    this._shadowFrameCounter = 0;
+    this._labelTmpVec = new THREE.Vector3();
+    this._labelCache = new Map();
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isTouch ? 1.25 : 2));
+    this.renderer.setSize(this._viewportW, this._viewportH);
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = isTouch ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.autoUpdate = false;
+    this.renderer.shadowMap.needsUpdate = true;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.08;
 
@@ -1071,6 +1081,7 @@ export class CampWorld {
       this.applySkyMode(this.store.skyMode);
       this.syncFromState();
       this._updateCameraPose();
+      this.renderer.shadowMap.needsUpdate = true;
       this.renderer.render(this.scene, this.camera);
     }, false);
 
@@ -1083,6 +1094,7 @@ export class CampWorld {
     this.controls.enablePan = true;
     this.controls.zoomSpeed = 0.9;
     this.controls.addEventListener("change", () => {
+      this._lastCamInteractAt = performance.now();
       if (this.mode !== "tent" && this.controls) {
         this.controls.target.x = THREE.MathUtils.clamp(this.controls.target.x, -14, 14);
         this.controls.target.z = THREE.MathUtils.clamp(this.controls.target.z, -14, 14);
@@ -1152,7 +1164,8 @@ export class CampWorld {
     this.sunLight = new THREE.DirectionalLight(0xbad7ff, 1.38);
     this.sunLight.position.set(12, 22, 12);
     this.sunLight.castShadow = true;
-    this.sunLight.shadow.mapSize.set(1024, 1024);
+    const shadowSize = this._isTouch ? 512 : 1024;
+    this.sunLight.shadow.mapSize.set(shadowSize, shadowSize);
     this.sunLight.shadow.camera.near = 2;
     this.sunLight.shadow.camera.far = 65;
     const d = 21;
@@ -1201,6 +1214,8 @@ export class CampWorld {
   _updateCameraPose() {
     const w = window.innerWidth || 1280;
     const h = window.innerHeight || 800;
+    this._viewportW = w;
+    this._viewportH = h;
     const aspect = w / h;
 
     this.camera.aspect = aspect;
@@ -3638,11 +3653,11 @@ export class CampWorld {
     // 恆溫生態牧場設施（解鎖 pen_nursery 後顯示：恆溫玻璃育幼棚＋暖光魔晶＋營養飼料槽）
     this.pastureNurseryGroup = new THREE.Group();
     const nurseryFrameM = stdMat(0xd97706, 0.65, 0.2);
-    const nurseryGlassM = new THREE.MeshPhysicalMaterial({
+    const nurseryGlassM = new THREE.MeshStandardMaterial({
       color: 0xfef3c7,
       transparent: true,
       opacity: 0.34,
-      roughness: 0.15,
+      roughness: 0.18,
       metalness: 0.05
     });
     const canopyCenter = [-1.05, -0.85];
@@ -5027,6 +5042,7 @@ export class CampWorld {
   }
 
   _updateAnimations(dt) {
+    if (this.mode === "tent") return;
     this.flameParts.forEach((f, i) => {
       const sy = 0.86 + Math.sin(this.elapsed * (8.5 + i * 2.4) + i * 1.3) * 0.18;
       const sxz = 0.94 + Math.cos(this.elapsed * (6 + i * 1.9) + i) * 0.08;
@@ -5336,28 +5352,61 @@ export class CampWorld {
 
   _updateLabelPositions() {
     if (this.mode !== "island") return;
-    const w = window.innerWidth, h = window.innerHeight;
+    const w = this._viewportW || window.innerWidth;
+    const h = this._viewportH || window.innerHeight;
+    const tmp = this._labelTmpVec || (this._labelTmpVec = new THREE.Vector3());
+    const cache = this._labelCache || (this._labelCache = new Map());
     ZONES.forEach((z) => {
       const el = this.zoneLabels[z.id];
       if (!el) return;
-      const p = new THREE.Vector3(z.pos.x, z.labelY ?? 2.2, z.pos.z).project(this.camera);
-      if (p.z > 1) {
-        el.style.opacity = "0";
-        el.style.pointerEvents = "none";
+      tmp.set(z.pos.x, z.labelY ?? 2.2, z.pos.z).project(this.camera);
+      const hidden = tmp.z > 1;
+      const prev = cache.get(z.id);
+      if (hidden) {
+        if (!prev || !prev.hidden) {
+          el.style.opacity = "0";
+          el.style.pointerEvents = "none";
+          cache.set(z.id, { hidden: true, x: -9999, y: -9999 });
+        }
       } else {
-        const x = (p.x * 0.5 + 0.5) * w;
-        const y = (-p.y * 0.5 + 0.5) * h;
-        el.style.opacity = "1";
-        el.style.pointerEvents = "auto";
-        el.style.transform = `translate(-50%, -50%) translate(${x}px, ${y}px)`;
+        const x = Math.round((tmp.x * 0.5 + 0.5) * w * 2) * 0.5;
+        const y = Math.round((-tmp.y * 0.5 + 0.5) * h * 2) * 0.5;
+        if (!prev || prev.hidden) {
+          el.style.opacity = "1";
+          el.style.pointerEvents = "auto";
+        }
+        if (!prev || prev.hidden || Math.abs(x - prev.x) >= 0.5 || Math.abs(y - prev.y) >= 0.5) {
+          el.style.transform = `translate(-50%, -50%) translate(${x}px, ${y}px)`;
+          cache.set(z.id, { hidden: false, x, y });
+        }
       }
     });
   }
 
   _animate() {
     requestAnimationFrame(() => this._animate());
-    const dt = Math.min(0.05, this.clock.getDelta());
+    const rawDt = this.clock.getDelta();
     if (this._contextLost || document.visibilityState === "hidden") return;
+
+    const nowMs = performance.now();
+    this._accumDt = Math.min(0.1, (this._accumDt || 0) + rawDt);
+
+    // 依裝置與狀態動態節流幀率：彈窗開啟降為 10fps、手機待機 30fps / 滑動縮放 45fps，顯著減少發燙與掉幀
+    const modalOpen = Boolean(document.querySelector(".modal-backdrop.open"));
+    let minFrameMs = 0;
+    if (modalOpen) {
+      minFrameMs = 100;
+    } else if (this._isTouch) {
+      const activeCam = (nowMs - (this._lastCamInteractAt || 0) < 400) || this.buildDragging;
+      minFrameMs = activeCam ? 22 : 33;
+    }
+    if (minFrameMs > 0 && (nowMs - (this._lastRenderAt || 0)) < minFrameMs) {
+      return;
+    }
+    this._lastRenderAt = nowMs;
+    const dt = Math.min(0.06, this._accumDt);
+    this._accumDt = 0;
+
     this.elapsed += dt;
     this._updateAnimations(dt);
     if (this.tentCtrl) this.tentCtrl.update(dt, this.elapsed);
@@ -5380,6 +5429,15 @@ export class CampWorld {
       }
       this.controls.update();
     }
+
+    // 陰影貼圖每 3 幀更新一次（非彈窗狀態），大幅降低手機 GPU 負載
+    if (!modalOpen) {
+      this._shadowFrameCounter = (this._shadowFrameCounter || 0) + 1;
+      if (this._shadowFrameCounter % 3 === 0) {
+        this.renderer.shadowMap.needsUpdate = true;
+      }
+    }
+
     this.renderer.render(this.scene, this.camera);
     this._updateLabelPositions();
   }
