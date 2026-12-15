@@ -461,6 +461,8 @@ function buildAnimalMesh(animalId, isAdult) {
 
   let headGroup = null;
   let tailRef = null;
+  const legPivots = {};
+  const wingRefs = [];
 
   const addEye = (parent, x, y, z, r = 0.026) => {
     const eye = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 8), eyeM);
@@ -495,6 +497,7 @@ function buildAnimalMesh(animalId, isAdult) {
       wing.rotation.x = 0.14;
       wing.castShadow = true;
       g.add(wing);
+      wingRefs.push({ mesh: wing, side: s, baseZ: s * -0.22 });
 
       const wingTip = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 6), bodyM);
       wingTip.scale.set(0.35, 0.55, 1.15);
@@ -502,23 +505,28 @@ function buildAnimalMesh(animalId, isAdult) {
       wingTip.rotation.z = s * -0.15;
       g.add(wingTip);
 
+      const legPivot = new THREE.Group();
+      legPivot.position.set(s * 0.085, 0.14, 0.02);
+      g.add(legPivot);
+      legPivots[s < 0 ? "l" : "r"] = legPivot;
+
       const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.018, 0.14, 6), accM);
-      leg.position.set(s * 0.085, 0.07, 0.02);
-      g.add(leg);
+      leg.position.set(0, -0.07, 0);
+      legPivot.add(leg);
 
       if (isDuck) {
         const webFoot = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.068, 0.016, 3), accM);
         webFoot.scale.set(1.0, 1.0, 1.35);
-        webFoot.position.set(s * 0.085, 0.01, 0.06);
+        webFoot.position.set(0, -0.13, 0.04);
         webFoot.rotation.y = Math.PI;
-        g.add(webFoot);
+        legPivot.add(webFoot);
       } else {
         for (const ta of [-0.42, 0, 0.42]) {
           const toe = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.007, 0.065, 5), accM);
           toe.rotation.x = Math.PI / 2;
           toe.rotation.z = ta;
-          toe.position.set(s * 0.085 + Math.sin(ta) * 0.025, 0.012, 0.045 + Math.cos(ta) * 0.015);
-          g.add(toe);
+          toe.position.set(Math.sin(ta) * 0.025, -0.128, 0.025 + Math.cos(ta) * 0.015);
+          legPivot.add(toe);
         }
       }
     }
@@ -714,17 +722,26 @@ function buildAnimalMesh(animalId, isAdult) {
       const hoofMat = stdMat(isPig ? 0x9f1239 : 0x1e293b, 0.55);
       const legH = isCow ? 0.26 : 0.21;
       const legY = isCow ? 0.135 : 0.11;
+      const hipY = legY + legH * 0.5 - 0.01;
+      const legX = s * (isCow ? 0.14 : 0.145);
       const legRTop = isCow ? 0.042 : 0.048;
       const legRBot = isCow ? 0.035 : 0.042;
       const legZs = isCow ? [-0.24, 0.23] : [-0.19, 0.19];
-      for (const lz of legZs) {
+      for (let li = 0; li < legZs.length; li++) {
+        const lz = legZs[li];
+        const key = (li === 1 ? "f" : "b") + (s < 0 ? "l" : "r");
+        const legPivot = new THREE.Group();
+        legPivot.position.set(legX, hipY, lz);
+        g.add(legPivot);
+        legPivots[key] = legPivot;
+
         const leg = new THREE.Mesh(new THREE.CylinderGeometry(legRTop, legRBot, legH, 8), legMat);
-        leg.position.set(s * (isCow ? 0.14 : 0.145), legY, lz);
+        leg.position.set(0, legY - hipY, 0);
         leg.castShadow = true;
-        g.add(leg);
+        legPivot.add(leg);
         const hoof = new THREE.Mesh(new THREE.CylinderGeometry(legRBot + 0.003, legRBot + 0.006, 0.045, 8), hoofMat);
-        hoof.position.set(s * (isCow ? 0.14 : 0.145), 0.023, lz);
-        g.add(hoof);
+        hoof.position.set(0, 0.023 - hipY, 0);
+        legPivot.add(hoof);
       }
     }
 
@@ -755,7 +772,15 @@ function buildAnimalMesh(animalId, isAdult) {
     }
   }
 
-  g.userData = { animalId, headGroup, tail: tailRef };
+  g.userData = {
+    animalId,
+    headGroup,
+    tail: tailRef,
+    legs: legPivots,
+    wings: wingRefs,
+    headBaseY: headGroup ? headGroup.position.y : 0,
+    headBaseZ: headGroup ? headGroup.position.z : 0
+  };
   g.scale.setScalar(cfg.scale * (isAdult ? 0.92 : 0.56));
   return g;
 }
@@ -4117,7 +4142,10 @@ export class CampWorld {
         group: groupNum,
         nestCenter: [-1.05, -0.85],
         target: targetVec,
-        wait: waitTime
+        wait: waitTime,
+        gaitPhase: prev?.gaitPhase ?? Math.random() * Math.PI * 2,
+        idleMode: prev?.idleMode ?? (Math.random() < 0.6 ? "graze" : "look"),
+        idleTimer: prev?.idleTimer ?? (1.8 + Math.random() * 2.5)
       });
     });
 
@@ -4849,41 +4877,138 @@ export class CampWorld {
       }
       const dx = act.target.x - act.mesh.position.x, dz = act.target.z - act.mesh.position.z;
       const d = Math.hypot(dx, dz);
-      const { headGroup, tail, statusSprite } = act.mesh.userData;
+      const { headGroup, tail, statusSprite, legs, wings, headBaseY, headBaseZ } = act.mesh.userData;
+      const aid = act.animalId;
+      const isBird = aid === "chicken" || aid === "duck";
+      const lerpRate = Math.min(1, dt * 8);
+
       if (d > 0.12) {
-        const step = Math.min(d, dt * 0.78);
+        // 依動物體型與品種設定真實步行速度與步頻（不再跳躍）
+        const walkSpeed = aid === "cow" ? 0.5 : aid === "duck" ? 0.56 : aid === "sheep" ? 0.6 : aid === "chicken" ? 0.64 : 0.7;
+        const strideFreq = aid === "cow" ? 5.2 : aid === "duck" ? 7.2 : aid === "sheep" ? 6.6 : aid === "chicken" ? 8.8 : 7.8;
+        const step = Math.min(d, dt * walkSpeed);
         act.mesh.position.x += (dx / d) * step;
         act.mesh.position.z += (dz / d) * step;
         const desiredYaw = Math.atan2(dx, dz);
         let diff = desiredYaw - act.mesh.rotation.y;
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
-        act.mesh.rotation.y += diff * Math.min(1, dt * 8);
-        act.mesh.position.y = 0.08 + Math.abs(Math.sin(this.elapsed * 7 + idx)) * 0.06;
-        if (headGroup) {
-          headGroup.rotation.x = Math.sin(this.elapsed * 7 + idx) * 0.08;
-          headGroup.rotation.y = 0;
+        act.mesh.rotation.y += diff * lerpRate;
+
+        act.gaitPhase = (act.gaitPhase || 0) + dt * strideFreq;
+        const p = act.gaitPhase;
+
+        // 雙腳貼地微幅自然起伏，不再離地彈跳
+        const strideBob = Math.abs(Math.sin(p)) * (aid === "cow" ? 0.012 : aid === "duck" ? 0.016 : 0.014);
+        act.mesh.position.y = 0.08 + strideBob;
+
+        if (isBird) {
+          const swing = aid === "duck" ? 0.42 : 0.48;
+          if (legs?.l) legs.l.rotation.x = Math.sin(p) * swing;
+          if (legs?.r) legs.r.rotation.x = Math.sin(p + Math.PI) * swing;
+          // 鴨子左右搖擺步態；雞較穩重帶輕微側傾
+          const targetRoll = Math.sin(p) * (aid === "duck" ? 0.12 : 0.045);
+          act.mesh.rotation.z += (targetRoll - act.mesh.rotation.z) * lerpRate;
+
+          if (wings?.length) {
+            for (const w of wings) {
+              w.mesh.rotation.z = w.baseZ + w.side * Math.sin(p) * (aid === "duck" ? 0.08 : 0.04);
+            }
+          }
+          if (headGroup) {
+            if (aid === "chicken") {
+              // 雞走路時經典的前後點頭節奏
+              const bob = Math.sin(p * 2);
+              headGroup.position.z = (headBaseZ || 0.15) + bob * 0.032;
+              headGroup.position.y = (headBaseY || 0.42) + Math.abs(Math.cos(p)) * 0.012;
+              headGroup.rotation.x += (bob * 0.12 - headGroup.rotation.x) * lerpRate;
+            } else {
+              headGroup.position.z = headBaseZ || 0.15;
+              headGroup.position.y = headBaseY || 0.42;
+              headGroup.rotation.x += (Math.sin(p * 2) * 0.06 - headGroup.rotation.x) * lerpRate;
+            }
+            headGroup.rotation.y += (0 - headGroup.rotation.y) * lerpRate;
+          }
+        } else {
+          // 四足動物真實步態：牛為四拍側對角步，羊與豬為對角小跑/快步
+          const swing = aid === "cow" ? 0.34 : aid === "sheep" ? 0.4 : 0.44;
+          const pFL = p;
+          const pBR = aid === "cow" ? p + Math.PI * 0.5 : p;
+          const pFR = p + Math.PI;
+          const pBL = aid === "cow" ? p + Math.PI * 1.5 : p + Math.PI;
+          if (legs?.fl) legs.fl.rotation.x = Math.sin(pFL) * swing;
+          if (legs?.br) legs.br.rotation.x = Math.sin(pBR) * swing;
+          if (legs?.fr) legs.fr.rotation.x = Math.sin(pFR) * swing;
+          if (legs?.bl) legs.bl.rotation.x = Math.sin(pBL) * swing;
+
+          const targetRoll = Math.sin(p) * (aid === "cow" ? 0.035 : 0.045);
+          act.mesh.rotation.z += (targetRoll - act.mesh.rotation.z) * lerpRate;
+
+          if (headGroup) {
+            headGroup.position.z = headBaseZ || 0.26;
+            headGroup.position.y = headBaseY || 0.44;
+            const walkHeadX = 0.06 + Math.sin(p * 2) * (aid === "cow" ? 0.055 : 0.075);
+            headGroup.rotation.x += (walkHeadX - headGroup.rotation.x) * lerpRate;
+            headGroup.rotation.y += (Math.sin(p) * 0.04 - headGroup.rotation.y) * lerpRate;
+          }
         }
       } else {
-        act.mesh.position.y = 0.08;
+        // 停下時：雙腳平穩回正、身體回平，並切換「低頭吃草 / 啄地 / 拱土」與「抬頭張望」
+        act.mesh.position.y += (0.08 - act.mesh.position.y) * lerpRate;
+        act.mesh.rotation.z += (0 - act.mesh.rotation.z) * lerpRate;
+        if (legs) {
+          for (const lp of Object.values(legs)) {
+            lp.rotation.x += (0 - lp.rotation.x) * lerpRate;
+          }
+        }
+        if (wings?.length) {
+          for (const w of wings) {
+            w.mesh.rotation.z += (w.baseZ - w.mesh.rotation.z) * lerpRate;
+          }
+        }
+
+        act.idleTimer = (act.idleTimer ?? 2.2) - dt;
+        if (act.idleTimer <= 0) {
+          act.idleMode = act.idleMode === "graze" ? "look" : "graze";
+          act.idleTimer = act.idleMode === "graze" ? 2.6 + Math.random() * 2.8 : 1.6 + Math.random() * 2.0;
+        }
+
         const phase = this.elapsed * 2.4 + idx * 1.7;
         if (headGroup) {
-          if (act.animalId === "chicken" || act.animalId === "duck") {
-            const peck = Math.max(0, Math.sin(phase * 2.2));
-            headGroup.rotation.x = peck > 0.55 ? (peck - 0.55) * 1.35 : 0;
-            headGroup.rotation.y = Math.sin(phase * 0.7) * 0.18;
-          } else if (act.animalId === "pig") {
-            headGroup.rotation.x = 0.25 + Math.max(0, Math.sin(phase * 1.8)) * 0.3;
-            headGroup.rotation.y = Math.sin(phase * 3.1) * 0.16;
+          headGroup.position.z += ((headBaseZ ?? headGroup.position.z) - headGroup.position.z) * lerpRate;
+          headGroup.position.y += ((headBaseY ?? headGroup.position.y) - headGroup.position.y) * lerpRate;
+
+          let targetHeadX = 0;
+          let targetHeadY = 0;
+          if (act.idleMode === "graze") {
+            if (isBird) {
+              // 雞 / 鴨低頭連啄草地、偶爾抬頭吞嚥
+              const burst = Math.sin(phase * 2.8);
+              targetHeadX = burst > -0.2 ? 0.62 + Math.max(0, Math.sin(phase * 7.5)) * 0.34 : 0.18;
+              targetHeadY = Math.sin(phase * 0.9) * 0.24;
+            } else if (aid === "pig") {
+              // 豬低頭拱土嗅聞
+              targetHeadX = 0.56 + Math.sin(phase * 3.8) * 0.14;
+              targetHeadY = Math.sin(phase * 2.7) * 0.22;
+            } else {
+              // 牛 / 羊低頭啃草並左右緩慢掃掠咀嚼
+              targetHeadX = 0.68 + Math.sin(phase * 3.6) * 0.08;
+              targetHeadY = Math.sin(phase * 0.75) * 0.22;
+            }
           } else {
-            headGroup.rotation.x = Math.max(0, Math.sin(phase * 0.9)) * 0.42;
-            headGroup.rotation.y = Math.sin(phase * 0.5) * 0.12;
+            // 抬頭張望四周
+            targetHeadX = 0.04 + Math.sin(phase * 0.9) * 0.06;
+            targetHeadY = Math.sin(phase * 0.65) * 0.36;
           }
+          headGroup.rotation.x += (targetHeadX - headGroup.rotation.x) * Math.min(1, dt * 5.5);
+          headGroup.rotation.y += (targetHeadY - headGroup.rotation.y) * Math.min(1, dt * 4.5);
         }
       }
       if (tail) {
-        if (act.animalId === "cow" || act.animalId === "sheep" || act.animalId === "pig") {
-          tail.rotation.z = Math.sin(this.elapsed * 5.2 + idx * 2.1) * 0.32;
+        if (aid === "cow" || aid === "sheep" || aid === "pig") {
+          tail.rotation.z = Math.sin(this.elapsed * (d > 0.12 ? 6.5 : 4.2) + idx * 2.1) * 0.32;
+        } else if (isBird) {
+          tail.rotation.x = Math.sin(this.elapsed * 4.0 + idx) * (d > 0.12 ? 0.12 : 0.05);
         }
       }
       if (statusSprite) {
