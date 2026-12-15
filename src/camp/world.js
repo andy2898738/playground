@@ -1207,7 +1207,7 @@ export class CampWorld {
     this.hemiLight.intensity = isDay ? 1.12 : 0.85;
     this.sunLight.color.setHex(isDay ? 0xfff0c4 : 0xc4dcff);
     this.sunLight.intensity = isDay ? 1.75 : 1.3;
-    if (this.stars) this.stars.visible = !isDay;
+    if (this.stars) this.stars.visible = !isDay && this.mode !== "tent";
   }
 
   // 固定 2.5D 視角＋手機直式自動全景縮放（確保 5 大設備在 393x852 全部看得到、點得到）
@@ -3089,6 +3089,7 @@ export class CampWorld {
       placeRelTo(specs.forest, -2.3, 2.0, makeOsmanthusPot(), 0);
       placeOnGround(-1.3, -1.6, makeJadeRabbit(), 0.2);
     }
+    if (this.festivalPoints) this.festivalPoints.visible = this.mode !== "tent";
   }
 
   _registerHit(mesh, zoneId, extra = {}) {
@@ -4195,6 +4196,8 @@ export class CampWorld {
     const inTent = mode === "tent";
     this.islandGroup.visible = !inTent;
     this.clouds.forEach((c) => (c.visible = !inTent));
+    if (this.festivalPoints) this.festivalPoints.visible = !inTent;
+    if (this.stars) this.stars.visible = !inTent && this.store.skyMode === "night";
     this.labelsContainer.style.display = inTent ? "none" : "block";
     if (this.tentCtrl) this.tentCtrl.setActive(inTent);
     if (!inTent) {

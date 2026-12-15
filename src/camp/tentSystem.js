@@ -533,12 +533,71 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
       mantle.position.set(0, 1.32, 0.02); mantle.castShadow = true;
       const chimney = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.52, 2.0, 4), stone);
       chimney.rotation.y = Math.PI / 4; chimney.position.y = 2.34; chimney.castShadow = true;
-      const firebox = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.62, 0.26), std(0x0f172a));
-      firebox.position.set(0, 0.44, 0.26);
-      const log1 = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.56, 8), darkOak);
-      log1.rotation.z = Math.PI / 2; log1.position.set(0, 0.18, 0.3);
-      const flame = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.44, 7), new THREE.MeshBasicMaterial({ color: 0xff8a1f }));
-      flame.position.set(0, 0.4, 0.32);
+      const firebox = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.62, 0.28), std(0x0f172a));
+      firebox.position.set(0, 0.44, 0.25);
+      // 燃燒炭床與交叉柴薪
+      const embers = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.24, 0.28, 0.06, 10),
+        new THREE.MeshStandardMaterial({ color: 0x7f1d1d, emissive: 0xef4444, emissiveIntensity: 1.2, roughness: 0.85 })
+      );
+      embers.position.set(0, 0.14, 0.31);
+      const log1 = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.06, 0.56, 8), darkOak);
+      log1.rotation.z = Math.PI / 2 - 0.14; log1.rotation.y = 0.22; log1.position.set(0, 0.18, 0.31);
+      const log2 = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.055, 0.52, 8), darkOak);
+      log2.rotation.z = Math.PI / 2 + 0.16; log2.rotation.y = -0.26; log2.position.set(0, 0.2, 0.32);
+
+      // 漸層柔和火舌貼圖＋交叉火光面＋亮黃內芯＋飄升火星
+      const hearthFlameTex = makeProcCanvasTex((ctx, s) => {
+        ctx.clearRect(0, 0, s, s);
+        const grad = ctx.createRadialGradient(s * 0.5, s * 0.76, s * 0.04, s * 0.5, s * 0.58, s * 0.44);
+        grad.addColorStop(0.0, "rgba(255, 252, 210, 1.0)");
+        grad.addColorStop(0.28, "rgba(253, 210, 72, 0.95)");
+        grad.addColorStop(0.58, "rgba(249, 115, 22, 0.72)");
+        grad.addColorStop(0.84, "rgba(220, 38, 38, 0.24)");
+        grad.addColorStop(1.0, "rgba(220, 38, 38, 0.0)");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(s * 0.5, s * 0.06);
+        ctx.bezierCurveTo(s * 0.82, s * 0.42, s * 0.86, s * 0.82, s * 0.5, s * 0.94);
+        ctx.bezierCurveTo(s * 0.14, s * 0.82, s * 0.18, s * 0.42, s * 0.5, s * 0.06);
+        ctx.fill();
+      }, 128);
+      const flameMat = new THREE.MeshBasicMaterial({
+        map: hearthFlameTex,
+        transparent: true,
+        opacity: 0.94,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      });
+      const flameGroup = new THREE.Group();
+      flameGroup.position.set(0, 0.39, 0.32);
+      for (let fi = 0; fi < 3; fi++) {
+        const sheet = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.52), flameMat);
+        sheet.rotation.y = (fi / 3) * Math.PI;
+        flameGroup.add(sheet);
+      }
+      const flameCore = new THREE.Mesh(
+        new THREE.SphereGeometry(0.11, 10, 8),
+        new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      flameCore.scale.set(0.85, 1.45, 0.75);
+      flameCore.position.set(0, -0.06, 0);
+      flameGroup.add(flameCore);
+
+      for (let si = 0; si < 3; si++) {
+        const spark = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.018, 0),
+          new THREE.MeshBasicMaterial({ color: 0xfde047 })
+        );
+        spark.position.set((si - 1) * 0.11, 0.25 + si * 0.12, 0.31 + (si % 2) * 0.03);
+        g.add(spark);
+        animatedProps.push({ type: "hearthSpark", mesh: spark, baseX: spark.position.x, phase: si * 1.9 });
+      }
+
+      const hearthLight = new THREE.PointLight(0xff8c24, 1.15, 4.2);
+      hearthLight.position.set(0, 0.48, 0.52);
+
       // 壁爐架上的燭台與小畫框
       [-0.52, 0.52].forEach((cx) => {
         const cs = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.14, 8), brass);
@@ -547,8 +606,8 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
       });
       const frame = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.28, 0.04), darkOak);
       frame.position.set(0, 1.54, 0.12);
-      g.add(hearthPad, base, mantle, chimney, firebox, log1, flame, frame);
-      animatedProps.push({ type: "flame", mesh: flame });
+      g.add(hearthPad, base, mantle, chimney, firebox, embers, log1, log2, flameGroup, hearthLight, frame);
+      animatedProps.push({ type: "hearthFlame", mesh: flameGroup, light: hearthLight });
     } else if (id === "chest") {
       // 4個鐵包角底座
       [[-0.42, -0.24], [0.42, -0.24], [-0.42, 0.24], [0.42, 0.24]].forEach(([fx, fz]) => {
@@ -1129,6 +1188,19 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
       animatedProps.forEach((p) => {
         if (p.type === "spin") p.mesh.rotation.y += dt * 1.4;
         if (p.type === "flame") p.mesh.scale.set(1, 0.85 + Math.sin(elapsed * 10) * 0.2, 1);
+        if (p.type === "hearthFlame") {
+          const sy = 0.9 + Math.sin(elapsed * 9.5) * 0.14 + Math.cos(elapsed * 15.2) * 0.06;
+          const sx = 0.95 + Math.cos(elapsed * 7.8) * 0.07;
+          p.mesh.scale.set(sx, sy, sx);
+          p.mesh.rotation.z = Math.sin(elapsed * 6.4) * 0.06;
+          if (p.light) p.light.intensity = 1.05 + Math.sin(elapsed * 11.3) * 0.2;
+        }
+        if (p.type === "hearthSpark") {
+          const t = (elapsed * 0.85 + p.phase) % 1.0;
+          p.mesh.position.y = 0.24 + t * 0.42;
+          p.mesh.position.x = p.baseX + Math.sin(elapsed * 4.5 + p.phase) * 0.05;
+          p.mesh.scale.setScalar(1 - t * 0.65);
+        }
       });
       if (btnRotateFloat) {
         if (selectedId && placedMap.has(selectedId) && !draggingId) {
