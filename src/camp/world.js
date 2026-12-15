@@ -1988,9 +1988,9 @@ export class CampWorld {
         const snowInst = new THREE.InstancedMesh(snowCapGeo, snowCapMat, snowPuffs.length);
         snowInst.receiveShadow = true;
         snowPuffs.forEach((nd, si) => {
-          dummy.position.set(nd.x, nd.y + nd.sc * 0.56, nd.z);
-          dummy.rotation.set(0, nd.ry, 0);
-          dummy.scale.set(nd.sc * 1.05, nd.sc * 0.42, nd.sc * 1.05);
+          dummy.position.set(nd.x, nd.y + nd.sc * 0.28, nd.z);
+          dummy.rotation.set(nd.rx * 0.35, nd.ry, nd.rz * 0.35);
+          dummy.scale.set(nd.sc * 1.18, nd.sc * 0.28, nd.sc * 1.18);
           dummy.updateMatrix();
           snowInst.setMatrixAt(si, dummy.matrix);
         });
@@ -2182,9 +2182,9 @@ export class CampWorld {
       const snowInst = new THREE.InstancedMesh(snowGeo, snowMat, oakSnowSpots.length);
       snowInst.receiveShadow = true;
       oakSnowSpots.forEach((lf, si) => {
-        dummy.position.set(lf.x, lf.y + lf.sc * 0.58, lf.z);
-        dummy.rotation.set(0, lf.ry, 0);
-        dummy.scale.set(lf.sc * 1.05, lf.sc * 0.38, lf.sc * 1.05);
+        dummy.position.set(lf.x, lf.y + lf.sc * 0.32, lf.z);
+        dummy.rotation.set(lf.rx * 0.25, lf.ry, 0);
+        dummy.scale.set(lf.sc * 1.16, lf.sc * 0.24, lf.sc * 1.16);
         dummy.updateMatrix();
         snowInst.setMatrixAt(si, dummy.matrix);
       });
@@ -2341,9 +2341,9 @@ export class CampWorld {
       const snowInst = new THREE.InstancedMesh(snowGeo, snowMat, sakuraSnowSpots.length);
       snowInst.receiveShadow = true;
       sakuraSnowSpots.forEach((fl, si) => {
-        dummy.position.set(fl.x, fl.y + fl.sc * 0.52, fl.z);
-        dummy.rotation.set(0, fl.ry, 0);
-        dummy.scale.set(fl.sc * 1.0, fl.sc * 0.35, fl.sc * 1.0);
+        dummy.position.set(fl.x, fl.y + fl.sc * 0.26, fl.z);
+        dummy.rotation.set(fl.rx * 0.25, fl.ry, 0);
+        dummy.scale.set(fl.sc * 1.12, fl.sc * 0.22, fl.sc * 1.12);
         dummy.updateMatrix();
         snowInst.setMatrixAt(si, dummy.matrix);
       });
@@ -2610,141 +2610,135 @@ export class CampWorld {
       placeOnGround(-1.3, -1.4, makeSnowman(0.95), 0.35);
       placeOnGround(5.4, 2.3, makeCandyLamp(), -0.5);
 
-      // 6. 島上所有設施局部披覆積雪（依設施目前位置與旋轉角度貼合）
-      const snowDrapeMat = stdMat(0xf8fafc, 0.88, 0.02);
-      const makeSnowDrift = (rx, ry, rz) => {
-        const dr = new THREE.Group();
-        const main = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 7), snowDrapeMat);
-        main.scale.set(rx, ry, rz);
-        main.receiveShadow = true;
-        dr.add(main);
-        const sub = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), snowDrapeMat);
-        sub.scale.set(rx * 0.62, ry * 0.85, rz * 0.68);
-        sub.position.set(rx * 0.36, -ry * 0.12, rz * 0.24);
-        sub.receiveShadow = true;
-        dr.add(sub);
-        return dr;
+      // 6. 房屋屋頂厚實積雪 ＋ 其他設施自然貼合積雪（無空地雜散雪塊）
+      const snowMat = stdMat(0xf8fafc, 0.86, 0.02);
+      const addSnowBox = (parent, w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), snowMat);
+        m.position.set(x, y, z);
+        m.rotation.set(rx, ry, rz);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        parent.add(m);
+        return m;
       };
-      const addFacilitySnow = (sp, patches) => {
-        if (!sp || !sp.group || !sp.visible()) return;
-        const holder = new THREE.Group();
-        for (const [lx, ly, lz, rx, ry, rz, rotX = 0, rotZ = 0] of patches) {
-          const d = makeSnowDrift(rx, ry, rz);
-          d.position.set(lx, ly, lz);
-          d.rotation.set(rotX, 0, rotZ);
-          holder.add(d);
+      const addSnowBolster = (parent, r, len, x, y, z, rx = Math.PI / 2, ry = 0, rz = 0) => {
+        const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 10), snowMat);
+        c.position.set(x, y, z);
+        c.rotation.set(rx, ry, rz);
+        c.castShadow = true;
+        c.receiveShadow = true;
+        parent.add(c);
+        return c;
+      };
+      const addPostCap = (parent, r, x, y, z) => {
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.58), snowMat);
+        cap.scale.set(1.06, 0.72, 1.06);
+        cap.position.set(x, y, z);
+        cap.receiveShadow = true;
+        parent.add(cap);
+      };
+
+      // 帳篷 / 小木屋 / 莊園：厚厚一層連續屋頂積雪（含屋脊圓潤雪冠、屋簷垂雪、煙囪雪圈）
+      if (specs.tent && specs.tent.group && specs.tent.visible()) {
+        const tentHolder = new THREE.Group();
+        const tentLv = this.store?.getTentLevel?.() || 1;
+        if (tentLv === 1) {
+          addSnowBox(tentHolder, 1.48, 0.13, 2.88, -0.5, 1.54, 0, 0, 0, 0.72);
+          addSnowBox(tentHolder, 1.48, 0.13, 2.88, 0.5, 1.54, 0, 0, 0, -0.72);
+          addSnowBolster(tentHolder, 0.11, 2.9, 0, 2.02, 0);
+          addSnowBolster(tentHolder, 0.065, 2.88, -1.03, 1.04, 0);
+          addSnowBolster(tentHolder, 0.065, 2.88, 1.03, 1.04, 0);
+        } else if (tentLv === 2) {
+          addSnowBox(tentHolder, 1.72, 0.14, 3.36, -0.62, 1.76, 0.12, 0, 0, 0.66);
+          addSnowBox(tentHolder, 1.72, 0.14, 3.36, 0.62, 1.76, 0.12, 0, 0, -0.66);
+          addSnowBolster(tentHolder, 0.12, 3.38, 0, 2.26, 0.12);
+          addSnowBolster(tentHolder, 0.07, 3.36, -1.28, 1.24, 0.12);
+          addSnowBolster(tentHolder, 0.07, 3.36, 1.28, 1.24, 0.12);
+        } else if (tentLv === 3) {
+          // 小木屋雙斜坡厚實雪被
+          addSnowBox(tentHolder, 2.08, 0.17, 3.36, -0.85, 2.48, 0, 0, 0, 0.56);
+          addSnowBox(tentHolder, 2.08, 0.17, 3.36, 0.85, 2.48, 0, 0, 0, -0.56);
+          addSnowBolster(tentHolder, 0.145, 3.38, 0, 2.98, 0);
+          addSnowBolster(tentHolder, 0.085, 3.36, -1.72, 1.94, 0);
+          addSnowBolster(tentHolder, 0.085, 3.36, 1.72, 1.94, 0);
+          // 煙囪頂部雪環
+          const chimSnow = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.06, 7, 12), snowMat);
+          chimSnow.rotation.x = Math.PI / 2;
+          chimSnow.position.set(0.7, 3.12, -0.8);
+          tentHolder.add(chimSnow);
+        } else {
+          // LV4 莊園厚實雪被 + 門廊雨遮積雪 + 煙囪雪環
+          addSnowBox(tentHolder, 2.58, 0.19, 3.72, -1.05, 3.36, -0.1, 0, 0, 0.65);
+          addSnowBox(tentHolder, 2.58, 0.19, 3.72, 1.05, 3.36, -0.1, 0, 0, -0.65);
+          addSnowBolster(tentHolder, 0.165, 3.74, 0, 4.08, -0.1);
+          addSnowBolster(tentHolder, 0.095, 3.72, -2.06, 2.6, -0.1);
+          addSnowBolster(tentHolder, 0.095, 3.72, 2.06, 2.6, -0.1);
+          // 前門廊屋頂厚雪
+          addSnowBox(tentHolder, 1.56, 0.11, 0.88, 0, 1.96, 1.76, 0.25, 0, 0);
+          addSnowBolster(tentHolder, 0.06, 1.56, 0, 1.85, 2.18, 0, 0, Math.PI / 2);
+          // 煙囪頂部雪環
+          const chimSnow = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.065, 7, 12), snowMat);
+          chimSnow.rotation.x = Math.PI / 2;
+          chimSnow.position.set(0.9, 4.3, -1.0);
+          tentHolder.add(chimSnow);
         }
-        placeRelTo(sp, 0, 0, holder, 0);
+        placeRelTo(specs.tent, 0, 0, tentHolder, 0);
+      }
+
+      // 碼頭商店：遮雨棚自然斜坡雪層 + 木樁圓頂雪帽
+      if (specs.merchant && specs.merchant.group && specs.merchant.visible()) {
+        const mh = new THREE.Group();
+        addSnowBox(mh, 2.26, 0.075, 1.22, 0, 1.97, -0.25, 0.2, 0, 0);
+        addSnowBolster(mh, 0.045, 2.26, 0, 1.86, 0.34, 0, 0, Math.PI / 2);
+        for (const [px, pz] of [[-1.2, -1.0], [1.2, -1.0], [-1.2, 1.4], [1.2, 1.4]]) {
+          addPostCap(mh, 0.105, px, 0.55, pz);
+        }
+        placeRelTo(specs.merchant, 0, 0, mh, 0);
+      }
+
+      // 營火料理台：僅外側原木椅背遠離火焰處薄霜積雪
+      if (specs.campfire && specs.campfire.group && specs.campfire.visible()) {
+        const cf = new THREE.Group();
+        addSnowBolster(cf, 0.045, 0.72, -1.16, 0.32, -0.58, 0, 0.5, Math.PI / 2);
+        addSnowBolster(cf, 0.04, 0.65, 1.12, 0.32, 0.52, 0, -0.45, Math.PI / 2);
+        placeRelTo(specs.campfire, 0, 0, cf, 0);
+      }
+
+      // 農田與牧場：圍欄角柱雪帽 ＋ 橫欄細雪條（自然貼合木欄）
+      const addFenceSnow = (sp, halfX, halfZ, postY, railY) => {
+        if (!sp || !sp.group || !sp.visible()) return;
+        const fh = new THREE.Group();
+        for (const sx of [-1, 1]) {
+          for (const sz of [-1, 1]) {
+            addPostCap(fh, 0.095, sx * halfX, postY, sz * halfZ);
+          }
+        }
+        // 後側與兩側橫欄薄雪條
+        addSnowBolster(fh, 0.03, halfX * 1.85, 0, railY, -halfZ, 0, 0, Math.PI / 2);
+        addSnowBolster(fh, 0.03, halfZ * 1.85, -halfX, railY, 0, Math.PI / 2, 0, 0);
+        addSnowBolster(fh, 0.03, halfZ * 1.85, halfX, railY, 0, Math.PI / 2, 0, 0);
+        placeRelTo(sp, 0, 0, fh, 0);
       };
+      addFenceSnow(specs.farm1, 2.05, 1.75, 0.53, 0.42);
+      addFenceSnow(specs.farm2, 2.05, 1.75, 0.53, 0.42);
+      addFenceSnow(specs.pasture1, 2.2, 1.9, 0.55, 0.44);
+      addFenceSnow(specs.pasture2, 2.2, 1.9, 0.55, 0.44);
 
-      const tentLv = this.store?.getTentLevel?.() || 1;
-      if (tentLv === 1) {
-        addFacilitySnow(specs.tent, [
-          [-0.45, 1.62, -0.35, 0.42, 0.06, 0.58, 0, 0.72],
-          [0.48, 1.56, 0.25, 0.36, 0.055, 0.48, 0, -0.72],
-          [0, 2.02, -0.55, 0.2, 0.055, 0.45, 0, 0],
-          [-0.95, 0.1, 0.85, 0.28, 0.04, 0.24]
-        ]);
-      } else if (tentLv === 2) {
-        addFacilitySnow(specs.tent, [
-          [-0.58, 1.82, -0.45, 0.48, 0.065, 0.65, 0, 0.66],
-          [0.6, 1.78, 0.32, 0.44, 0.06, 0.54, 0, -0.66],
-          [0, 2.26, -0.3, 0.22, 0.06, 0.52],
-          [0.95, 0.1, 1.1, 0.32, 0.045, 0.26]
-        ]);
-      } else if (tentLv === 3) {
-        addFacilitySnow(specs.tent, [
-          [-0.78, 2.48, -0.55, 0.56, 0.07, 0.72, 0, 0.56],
-          [-0.95, 2.34, 0.75, 0.46, 0.065, 0.52, 0, 0.56],
-          [0.82, 2.44, -0.15, 0.52, 0.07, 0.66, 0, -0.56],
-          [0, 2.86, 0.35, 0.24, 0.06, 0.55]
-        ]);
-      } else {
-        addFacilitySnow(specs.tent, [
-          [-0.96, 3.36, -0.62, 0.65, 0.075, 0.82, 0, 0.65],
-          [-1.18, 3.16, 0.82, 0.52, 0.07, 0.6, 0, 0.65],
-          [1.02, 3.3, -0.2, 0.6, 0.075, 0.75, 0, -0.65],
-          [0, 3.88, -0.15, 0.26, 0.065, 0.62],
-          [0, 1.98, 1.75, 0.55, 0.055, 0.28, 0.25, 0]
-        ]);
-      }
+      // 林場：圍欄角柱雪帽與橫欄細雪
+      addFenceSnow(specs.forest, 1.65, 1.45, 0.51, 0.4);
 
-      addFacilitySnow(specs.merchant, [
-        [-0.48, 2.0, -0.25, 0.52, 0.065, 0.46, 0.2, 0],
-        [0.52, 1.96, -0.32, 0.44, 0.06, 0.38, 0.2, 0],
-        [-1.2, 0.57, 1.4, 0.14, 0.05, 0.14],
-        [1.2, 0.57, -1.0, 0.14, 0.05, 0.14],
-        [0.88, 0.22, 1.05, 0.32, 0.04, 0.28]
-      ]);
-
-      addFacilitySnow(specs.campfire, [
-        [-1.12, 0.32, -0.55, 0.28, 0.045, 0.16],
-        [1.08, 0.32, 0.48, 0.24, 0.045, 0.15]
-      ]);
-
-      const farmSnow = [
-        [-2.05, 0.54, -1.75, 0.15, 0.05, 0.15],
-        [2.05, 0.54, -1.75, 0.15, 0.05, 0.15],
-        [-2.05, 0.54, 1.75, 0.15, 0.05, 0.15],
-        [2.05, 0.54, 1.75, 0.15, 0.05, 0.15],
-        [-1.4, 0.42, -1.75, 0.32, 0.04, 0.12]
-      ];
-      addFacilitySnow(specs.farm1, farmSnow);
-      addFacilitySnow(specs.farm2, farmSnow);
-
-      const pastureSnow = [
-        [-2.2, 0.56, -1.9, 0.16, 0.05, 0.16],
-        [2.2, 0.56, -1.9, 0.16, 0.05, 0.16],
-        [-2.2, 0.56, 1.9, 0.16, 0.05, 0.16],
-        [2.2, 0.56, 1.9, 0.16, 0.05, 0.16],
-        [-1.05, 0.34, -0.85, 0.28, 0.045, 0.24]
-      ];
-      addFacilitySnow(specs.pasture1, pastureSnow);
-      addFacilitySnow(specs.pasture2, pastureSnow);
-
-      addFacilitySnow(specs.forest, [
-        [-1.65, 0.52, -1.45, 0.15, 0.05, 0.15],
-        [1.65, 0.52, -1.45, 0.15, 0.05, 0.15],
-        [-1.25, 0.45, 1.25, 0.34, 0.05, 0.22]
-      ]);
-
-      // 飛艇碼頭局部積雪
+      // 飛艇碼頭：繫船柱雪帽與兩側木緣薄雪條
       const dockSnow = new THREE.Group();
-      for (const [dx, dy, dz, rx, ry, rz] of [
-        [-0.9, 0.24, 0.4, 0.55, 0.045, 0.42],
-        [0.85, 0.24, -0.5, 0.48, 0.045, 0.38],
-        [-1.35, 0.56, 1.15, 0.14, 0.05, 0.14],
-        [1.35, 0.56, 1.15, 0.14, 0.05, 0.14]
-      ]) {
-        const ds = makeSnowDrift(rx, ry, rz);
-        ds.position.set(dx, dy, dz);
-        dockSnow.add(ds);
-      }
+      addPostCap(dockSnow, 0.11, -1.35, 0.55, 1.15);
+      addPostCap(dockSnow, 0.11, 1.35, 0.55, 1.15);
+      addPostCap(dockSnow, 0.11, -1.35, 0.55, -1.05);
+      addPostCap(dockSnow, 0.11, 1.35, 0.55, -1.05);
+      addSnowBolster(dockSnow, 0.04, 2.1, -1.32, 0.22, 0.05, Math.PI / 2, 0, 0);
+      addSnowBolster(dockSnow, 0.04, 2.1, 1.32, 0.22, 0.05, Math.PI / 2, 0, 0);
       const dockY = this.getGrassHeight ? this.getGrassHeight(dockMeta.x, dockMeta.z) : 0;
       dockSnow.position.set(dockMeta.x, dockY, dockMeta.z);
       dockSnow.rotation.y = dockMeta.ang || 0;
       fg.add(dockSnow);
-
-      // 7. 空地無物件區域局部積雪（自然不規則雪斑）
-      let sSeed = 7919;
-      const sRand = () => {
-        sSeed = (sSeed * 16807) % 2147483647;
-        return (sSeed - 1) / 2147483646;
-      };
-      let placedPatches = 0;
-      for (let attempt = 0; attempt < 160 && placedPatches < 34; attempt++) {
-        const ang = sRand() * Math.PI * 2;
-        const dist = 1.6 + Math.sqrt(sRand()) * 11.2;
-        const px = Math.cos(ang) * dist;
-        const pz = Math.sin(ang) * dist;
-        if (!isSpotClear(px, pz)) continue;
-        const patch = makeSnowDrift(0.42 + sRand() * 0.55, 0.038 + sRand() * 0.025, 0.36 + sRand() * 0.48);
-        const wy = this.getGrassHeight ? this.getGrassHeight(px, pz) : 0;
-        patch.position.set(px, wy + 0.015, pz);
-        patch.rotation.y = sRand() * Math.PI * 2;
-        fg.add(patch);
-        placedPatches++;
-      }
     } else if (festId === "lunar_new_year") {
       // 1. 金色喜氣星塵粒子
       const count = 150;
