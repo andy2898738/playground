@@ -1405,10 +1405,46 @@ window.addEventListener("DOMContentLoaded", () => {
     feedBackdropDown = false;
   });
 
+  let globalGhostClickUntil = 0;
+  let globalGhostX = 0;
+  let globalGhostY = 0;
+  let lastBtnClick = { el: null, layer: "", x: -9999, y: -9999, at: 0 };
+
+  const getUiLayerKey = (el) => {
+    if (!el || !el.closest) return "island";
+    const modal = el.closest("#furnPreviewBackdrop, #feedPromptBackdrop, #modalBackdrop, #hubModalBackdrop, .modal-backdrop, .tent-decor-overlay, .top-hud, .camp-bottom-dock, #worldLabels");
+    if (modal) return modal.id || modal.className || "overlay";
+    return "island";
+  };
+
+  document.addEventListener("click", (e) => {
+    const now = performance.now();
+    if (e.isTrusted && now < globalGhostClickUntil && Math.hypot(e.clientX - globalGhostX, e.clientY - globalGhostY) < 48) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      globalGhostClickUntil = 0;
+      return;
+    }
+    const btn = e.target && e.target.closest ? e.target.closest("button, [role='button'], .world-label, a[href]") : null;
+    if (!btn) return;
+    const layer = getUiLayerKey(btn);
+    if (
+      lastBtnClick.el &&
+      btn !== lastBtnClick.el &&
+      (now - lastBtnClick.at) < 340 &&
+      Math.hypot(e.clientX - lastBtnClick.x, e.clientY - lastBtnClick.y) < 48 &&
+      (layer !== lastBtnClick.layer || (lastBtnClick.el.isConnected && btn.isConnected))
+    ) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return;
+    }
+    lastBtnClick = { el: btn, layer, x: e.clientX, y: e.clientY, at: now };
+  }, true);
+
   const bindFastModalTaps = (container) => {
     if (!container) return;
     let fastTap = null;
-    container._suppressNativeClickUntil = 0;
     container.addEventListener("pointerdown", (e) => {
       if (e.pointerType === "mouse" && e.button !== 0) return;
       const btn = e.target && e.target.closest ? e.target.closest("button:not(:disabled)") : null;
@@ -1429,16 +1465,12 @@ window.addEventListener("DOMContentLoaded", () => {
       const hitEl = document.elementFromPoint(e.clientX, e.clientY) || e.target;
       const btn = hitEl && hitEl.closest ? hitEl.closest("button:not(:disabled)") : null;
       if (!btn || !container.contains(btn)) return;
-      container._suppressNativeClickUntil = Date.now() + 350;
+      // 全域封鎖緊接而來的原生 click（避免關閉或切換彈窗後誤觸下方／新跳出之按鈕）
+      globalGhostClickUntil = performance.now() + 450;
+      globalGhostX = e.clientX;
+      globalGhostY = e.clientY;
       btn.click();
     });
-    container.addEventListener("click", (e) => {
-      if (e.isTrusted && Date.now() < (container._suppressNativeClickUntil || 0)) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        container._suppressNativeClickUntil = 0;
-      }
-    }, true);
   };
   bindFastModalTaps($("modalBody"));
   bindFastModalTaps($("feedPromptBody"));

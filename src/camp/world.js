@@ -4891,9 +4891,15 @@ export class CampWorld {
 
     let downX = 0;
     let downY = 0;
+    let downPointerId = null;
     const groundPt = new THREE.Vector3();
 
+    this.canvas.addEventListener("pointercancel", (e) => {
+      if (downPointerId === e.pointerId) downPointerId = null;
+    });
+
     this.canvas.addEventListener("pointerdown", (e) => {
+      downPointerId = e.pointerId;
       downX = e.clientX;
       downY = e.clientY;
       if (this.mode !== "build") return;
@@ -4957,6 +4963,8 @@ export class CampWorld {
     });
 
     this.canvas.addEventListener("pointerup", (e) => {
+      if (downPointerId !== e.pointerId) return;
+      downPointerId = null;
       if (this.mode === "build") {
         if (this.buildDragging && this.buildSelectedId) {
           const sp = this.getBuildSpecs()[this.buildSelectedId];
