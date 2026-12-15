@@ -2638,6 +2638,13 @@ export class CampWorld {
         parent.add(cap);
       };
 
+      this._attachedSnowHolders = this._attachedSnowHolders || [];
+      const attachSnowTo = (sp, holder) => {
+        if (!sp || !sp.group || !sp.visible()) return;
+        sp.group.add(holder);
+        this._attachedSnowHolders.push(holder);
+      };
+
       // 帳篷 / 小木屋 / 莊園：厚厚一層連續屋頂積雪（含屋脊圓潤雪冠、屋簷垂雪、煙囪雪圈）
       if (specs.tent && specs.tent.group && specs.tent.visible()) {
         const tentHolder = new THREE.Group();
@@ -2682,7 +2689,7 @@ export class CampWorld {
           chimSnow.position.set(0.9, 4.3, -1.0);
           tentHolder.add(chimSnow);
         }
-        placeRelTo(specs.tent, 0, 0, tentHolder, 0);
+        attachSnowTo(specs.tent, tentHolder);
       }
 
       // 碼頭商店：遮雨棚自然斜坡雪層 + 四角木樁圓頂雪帽
@@ -2693,7 +2700,7 @@ export class CampWorld {
         for (const [px, pz] of [[-1.2, -1.0], [1.2, -1.0], [-1.2, 1.4], [1.2, 1.4]]) {
           addPostCap(mh, 0.105, px, 0.555, pz);
         }
-        placeRelTo(specs.merchant, 0, 0, mh, 0);
+        attachSnowTo(specs.merchant, mh);
       }
 
       // 農田：僅在已升級溫室玻璃屋時於人字玻璃屋頂鋪雪（露天農地與營火維持融雪不浮空）
@@ -2707,7 +2714,7 @@ export class CampWorld {
           addSnowBox(gh, halfW * 1.98, 0.06, slopeLen * 0.96, 0, (eaveY + peakY) * 0.5 + 0.04, dir * halfD * 0.5, -dir * slopeAng, 0, 0);
         }
         addSnowBolster(gh, 0.06, halfW * 2.02, 0, peakY + 0.05, 0, 0, 0, Math.PI / 2);
-        placeRelTo(sp, 0, 0, gh, 0);
+        attachSnowTo(sp, gh);
       };
       addGreenhouseSnow(specs.farm1, Boolean(this.store?.hasGreenhouse?.()));
       addGreenhouseSnow(specs.farm2, Boolean(this.store?.hasGreenhouse2?.()));
@@ -2730,7 +2737,7 @@ export class CampWorld {
           ph.add(cap);
           hasAny = true;
         }
-        if (hasAny) placeRelTo(sp, 0, 0, ph, 0);
+        if (hasAny) attachSnowTo(sp, ph);
       };
       const pastureTier = this.store?.hasUpgrade?.("pen_9") ? 2 : this.store?.hasUpgrade?.("pen_6") ? 1 : 0;
       addPastureSnow(specs.pasture1, this.pastureShelterGroup, pastureTier >= 1, Boolean(this.store?.hasNursery?.()));
@@ -2747,7 +2754,7 @@ export class CampWorld {
         addSnowBox(fh, 0.1, 0.035, 3.96, -1.95, 0.425, 0);
         addSnowBox(fh, 0.1, 0.035, 3.96, 1.95, 0.425, 0);
         addSnowBox(fh, 0.74, 0.035, 0.09, -1.6, 0.975, -2.12);
-        placeRelTo(specs.forest, 0, 0, fh, 0);
+        attachSnowTo(specs.forest, fh);
       }
 
       // 飛艇碼頭：精準貼合護欄橫木、木樁與繫留柱（rotation.y = -dockMeta.ang）
@@ -2774,7 +2781,7 @@ export class CampWorld {
         if (entry.furnId === "craft_swing") {
           const sw = new THREE.Group();
           addSnowBox(sw, 1.74, 0.055, 0.84, 0, 1.885, 0, 0.08, 0, 0);
-          placeRelTo(sp, 0, 0, sw, 0);
+          attachSnowTo(sp, sw);
         } else if (entry.furnId === "craft_gazebo") {
           const gz = new THREE.Group();
           const c1 = new THREE.Mesh(new THREE.ConeGeometry(1.44, 0.24, 8), snowMat);
@@ -2782,7 +2789,7 @@ export class CampWorld {
           const c2 = new THREE.Mesh(new THREE.ConeGeometry(0.92, 0.2, 8), snowMat);
           c2.position.y = 2.44;
           gz.add(c1, c2);
-          placeRelTo(sp, 0, 0, gz, 0);
+          attachSnowTo(sp, gz);
         }
       });
     } else if (festId === "lunar_new_year") {
@@ -4857,6 +4864,13 @@ export class CampWorld {
 
   _rebuildFestivalScenery() {
     if (!this.activeFestival) return;
+    if (this._attachedSnowHolders && this._attachedSnowHolders.length) {
+      this._attachedSnowHolders.forEach((h) => {
+        clearGroupWithDispose(h);
+        if (h.parent) h.parent.remove(h);
+      });
+      this._attachedSnowHolders = [];
+    }
     if (this.festivalGroup) {
       clearGroupWithDispose(this.festivalGroup);
       this.islandGroup.remove(this.festivalGroup);
