@@ -216,6 +216,11 @@ export class CampStore {
             } else if (this._hasAuthSnapshot) {
               this._flushSync();
             }
+          } else if (this._hasAuthSnapshot && !this._initialCampBootSynced) {
+            this._initialCampBootSynced = true;
+            setTimeout(() => {
+              if (this._hasAuthSnapshot && !this.isVisiting()) this._flushSync();
+            }, 400);
           }
         }
         this._sessionInitialized = true;
