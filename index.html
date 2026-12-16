@@ -2525,12 +2525,32 @@
       return !isEmbeddedGameOpen || embeddedFloorId === "1F" || embeddedFloorId === "4F";
     }
 
+    function buildPublicCampSnapshot(camp) {
+      if (!camp || typeof camp !== "object") return null;
+      return {
+        tentLevel: Number(camp.tentLevel) || 1,
+        tentTheme: camp.tentTheme || "warm",
+        tentLayout: camp.tentLayout || {},
+        tentPlaced: Array.isArray(camp.tentPlaced) ? camp.tentPlaced : [],
+        campLayout: camp.campLayout || {},
+        placedDecors: Array.isArray(camp.placedDecors) ? camp.placedDecors : [],
+        upgrades: Array.isArray(camp.upgrades) ? camp.upgrades : [],
+        plots: Array.isArray(camp.plots) ? camp.plots : [],
+        forestPlots: Array.isArray(camp.forestPlots) ? camp.forestPlots : [],
+        animals: Array.isArray(camp.animals) ? camp.animals : [],
+        incubators: Array.isArray(camp.incubators) ? camp.incubators : [],
+        updatedAt: Number(camp.updatedAt) || Date.now()
+      };
+    }
+
     async function syncPublicPresence(forceProfileFieldsOnly = false) {
       if (!isAuthenticated || !playerId) return;
+      const pubCamp = buildPublicCampSnapshot(playerData.camp);
       const baseFields = {
         accountId: playerId,
         nickname: (playerData.nickname || "").trim() || playerId,
-        equippedFrame: playerData.equippedFrame || "frame_default"
+        equippedFrame: playerData.equippedFrame || "frame_default",
+        ...(pubCamp ? { publicCamp: pubCamp } : {})
       };
       const hubManaged = isHubManagedPresenceFloor();
       let presencePayload = null;
@@ -2818,6 +2838,17 @@
             actWrap.appendChild(followBtn);
           }
           if (isFriend) {
+            const visitBtn = document.createElement("button");
+            visitBtn.type = "button";
+            visitBtn.className = "btn-primary";
+            visitBtn.style.cssText = "padding:5px 9px;font-size:0.74rem;background:linear-gradient(135deg,#10b981,#059669);";
+            visitBtn.textContent = "🏡 拜訪";
+            visitBtn.onclick = () => {
+              closeModal("onlineRadarModal");
+              window.visitFriendCamp(uid, nick);
+            };
+            actWrap.appendChild(visitBtn);
+
             const dmBtn = document.createElement("button");
             dmBtn.type = "button";
             dmBtn.className = "btn-friend";
@@ -3032,6 +3063,56 @@
           } else {
             dms.push(item);
           }
+          continue;
+        }
+
+        if (item.type === "camp_visit_action") {
+          const act = item.action === "steal" ? "steal" : "water";
+          const plotIdx = Number(item.plotIndex);
+          const cropName = String(item.cropName || "作物");
+          const cropIcon = String(item.cropIcon || "🌱");
+          const fromNick = String(item.fromNick || fromId);
+          if (playerData.camp && Array.isArray(playerData.camp.plots) && Number.isInteger(plotIdx) && playerData.camp.plots[plotIdx]) {
+            const pl = playerData.camp.plots[plotIdx];
+            if (pl.cropId) {
+              if (act === "water" && !pl.watered) pl.watered = true;
+              if (act === "steal") pl.stolenCount = Math.min(1, (Number(pl.stolenCount) || 0) + 1);
+            }
+          }
+          if (playerData.camp && typeof playerData.camp === "object") {
+            const logs = Array.isArray(playerData.camp.visitorLogs) ? playerData.camp.visitorLogs : [];
+            logs.unshift({
+              fromId,
+              fromNick,
+              action: act,
+              plotIndex: plotIdx,
+              cropName,
+              cropIcon,
+              at: Number(item.createdAt) || now
+            });
+            playerData.camp.visitorLogs = logs.slice(0, 25);
+            playerData.camp.updatedAt = Math.max(now, (Number(playerData.camp.updatedAt) || 0) + 1);
+            saveLocalFallback();
+            if (!isOfflineMode && db && fsApi) {
+              fsApi.updateDoc(fsApi.doc(db, "players", playerId), { camp: playerData.camp }).catch(() => {});
+              syncPublicPresence(true);
+            }
+          }
+          showTowerToast(
+            act === "steal"
+              ? `🥷 ${fromNick} 偷偷採走了你第 #${plotIdx + 1} 格的 ${cropIcon} ${cropName}！`
+              : `💧 ${fromNick} 幫你第 #${plotIdx + 1} 格的 ${cropIcon} ${cropName} 澆水了！`
+          );
+          try {
+            const frame = document.getElementById("gameShellFrame");
+            if (isEmbeddedGameOpen && embeddedFloorId === "1F" && frame && frame.contentWindow) {
+              frame.contentWindow.postMessage({
+                type: "TOWER_CAMP_VISITOR_EVENT",
+                event: { fromId, fromNick, action: act, plotIndex: plotIdx, cropName, cropIcon, at: Number(item.createdAt) || now }
+              }, "*");
+            }
+          } catch (e) {}
+          await deleteInboxItem(item.id);
           continue;
         }
 
@@ -4169,6 +4250,13 @@
           actWrap.appendChild(followBtn);
         }
 
+        const visitBtn = document.createElement("button");
+        visitBtn.className = "btn-primary";
+        visitBtn.style.cssText = "padding:6px 9px;font-size:0.76rem;background:linear-gradient(135deg,#10b981,#059669);";
+        visitBtn.textContent = "🏡 拜訪";
+        visitBtn.onclick = () => window.visitFriendCamp(fid, nick);
+        actWrap.appendChild(visitBtn);
+
         const hasUnreadDm = incomingFriendDms.some((d) => normalizeAccountId(d.fromId) === fid);
         const dmBtn = document.createElement("button");
         dmBtn.className = "btn-friend";
@@ -4409,6 +4497,46 @@
     window.followFriendRoom = function (floorId, roomCode) {
       closeModal("friendsModal");
       window.enterFloor(floorId || "2F", roomCode);
+    };
+
+    let pendingVisitCamp = null;
+    window.visitFriendCamp = async function (targetId, targetNick) {
+      if (!isAuthenticated || !playerId) {
+        showTowerToast("🔐 請先登入帳號後再拜訪好友營地！");
+        openPlayerModal();
+        return;
+      }
+      const cleanTarget = normalizeAccountId(targetId);
+      if (!cleanTarget || cleanTarget === playerId) return;
+      let prof = null;
+      if (isOfflineMode || !db || !fsApi) {
+        prof = getMockProfiles()[cleanTarget] || null;
+      } else {
+        try {
+          const snap = await fsApi.getDoc(fsApi.doc(db, "publicProfiles", cleanTarget));
+          if (snap.exists()) prof = snap.data() || null;
+        } catch (e) {}
+      }
+      const nick = (prof?.nickname || "").trim() || targetNick || cleanTarget;
+      if (!prof || !prof.publicCamp) {
+        showTowerToast(`🏡 ${nick} 尚未開啟／更新營地公開快照，請對方先進入一次營地即可拜訪！`);
+        return;
+      }
+      closeModal("friendsModal");
+      closeModal("onlineRadarModal");
+      const payload = {
+        type: "TOWER_VISIT_CAMP",
+        hostId: cleanTarget,
+        hostNick: nick,
+        publicCamp: prof.publicCamp
+      };
+      const frame = document.getElementById("gameShellFrame");
+      if (isEmbeddedGameOpen && embeddedFloorId === "1F" && frame && frame.contentWindow) {
+        frame.contentWindow.postMessage(payload, "*");
+      } else {
+        pendingVisitCamp = payload;
+        window.enterFloor("1F");
+      }
     };
 
     window.simulateIncomingInvite = function (roomCode = "668899") {
@@ -4786,6 +4914,13 @@
         try {
           if (ev.source && typeof ev.source.postMessage === "function") {
             ev.source.postMessage(buildSessionSnapshotPayload(), "*");
+            if (pendingVisitCamp && embeddedFloorId === "1F") {
+              const visitPayload = pendingVisitCamp;
+              pendingVisitCamp = null;
+              setTimeout(() => {
+                try { ev.source.postMessage(visitPayload, "*"); } catch (e) {}
+              }, 120);
+            }
           }
         } catch (e) {}
       } else if (data.type === "TOWER_CHILD_PROFILE_SYNC") {
@@ -4813,7 +4948,30 @@
         renderAll();
         if (data.persistCloud && isAuthenticated && db && fsApi && !isOfflineMode && playerId && Object.keys(cloudPatch).length > 0) {
           fsApi.updateDoc(fsApi.doc(db, "players", playerId), cloudPatch).catch(() => {});
+          if (cloudPatch.camp) {
+            const nowMs = Date.now();
+            if (!window._lastPubCampSyncAt || nowMs - window._lastPubCampSyncAt > 6000) {
+              window._lastPubCampSyncAt = nowMs;
+              syncPublicPresence(true);
+            }
+          }
         }
+      } else if (data.type === "TOWER_CAMP_SOCIAL_ACTION") {
+        if (!isAuthenticated || !playerId || !data.targetId) return;
+        const cleanTarget = normalizeAccountId(data.targetId);
+        if (!cleanTarget || cleanTarget === playerId) return;
+        const itemId = `camp_${data.action === "steal" ? "s" : "w"}_${playerId}_${Number(data.plotIndex)}_${Date.now()}`;
+        pushInboxItemToTarget(cleanTarget, itemId, {
+          type: "camp_visit_action",
+          action: data.action === "steal" ? "steal" : "water",
+          plotIndex: Number(data.plotIndex) || 0,
+          cropId: String(data.cropId || ""),
+          cropName: String(data.cropName || "作物"),
+          cropIcon: String(data.cropIcon || "🌱"),
+          fromId: playerId,
+          fromNick: (playerData.nickname || "").trim() || playerId,
+          createdAt: Date.now()
+        });
       } else if (data.type === "TOWER_REQUEST_FRIENDS_STATUS") {
         (async () => {
           const friends = Array.isArray(playerData.friends) ? playerData.friends : [];

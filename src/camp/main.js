@@ -70,6 +70,21 @@ function updateTopHud() {
     reliefBtn.textContent = eligible ? "🛟 領救濟 +100" : "🛟 救濟金";
     reliefBtn.className = `hud-mini-btn ${eligible ? "relief-ready" : "done"}`;
   }
+  const visiting = Boolean(store.isVisiting && store.isVisiting());
+  document.body.classList.toggle("is-visiting", visiting);
+  const banner = $("visitModeBanner");
+  if (banner) {
+    if (visiting) {
+      const lim = store.getVisitLimits();
+      banner.style.display = "flex";
+      const tEl = $("visitBannerTitle");
+      const lEl = $("visitBannerLimits");
+      if (tEl) tEl.textContent = `🏡 正在拜訪「${store.visitHost.hostNick}」的營地`;
+      if (lEl) lEl.textContent = `💧 幫澆 ${lim.waterLeft}/15 · 🤏 偷菜 ${lim.stealLeft}/10`;
+    } else {
+      banner.style.display = "none";
+    }
+  }
 }
 
 function closeFeedPrompt() {
@@ -158,7 +173,106 @@ function openDecorateModal() {
 // ==========================================
 let selectedSeedCropId = "sweet_potato";
 
+function openVisitorLogsModal() {
+  openModal("visitorLogs", "📜 營地訪客紀錄", () => {
+    const body = $("modalBody");
+    const logs = Array.isArray(store.camp.visitorLogs) ? store.camp.visitorLogs : [];
+    if (logs.length === 0) {
+      body.innerHTML = `<div class="panel-tip">目前還沒有好友來拜訪過你的營地，快去「👥 好友」或「📡 在線」串門子吧！</div>`;
+      return;
+    }
+    body.innerHTML = `
+      <div class="panel-tip">最近 25 筆好友來訪動態（幫澆水可讓作物加速 20%，成熟作物最多只會被偷 1 次喔！）</div>
+      <div class="visitor-log-list">
+        ${logs.map((ev) => {
+          const dt = new Date(Number(ev.at) || Date.now());
+          const hh = String(dt.getHours()).padStart(2, "0");
+          const mm = String(dt.getMinutes()).padStart(2, "0");
+          const desc = ev.action === "steal"
+            ? `🥷 <b>${escapeHtml(ev.fromNick || ev.fromId)}</b> 偷走了 #${Number(ev.plotIndex) + 1} 格的 ${ev.cropIcon || "🌱"} ${escapeHtml(ev.cropName || "作物")}`
+            : `💧 <b>${escapeHtml(ev.fromNick || ev.fromId)}</b> 幫 #${Number(ev.plotIndex) + 1} 格的 ${ev.cropIcon || "🌱"} ${escapeHtml(ev.cropName || "作物")} 澆水`;
+          return `
+            <div class="visitor-log-item">
+              <div style="font-size:12.5px;line-height:1.4;">${desc}<div style="font-size:11px;color:#94a3b8;margin-top:2px;">${hh}:${mm}</div></div>
+              ${ev.fromId ? `<button type="button" class="btn-secondary btn-xs" data-visit-back="${escapeHtml(ev.fromId)}" data-visit-nick="${escapeHtml(ev.fromNick || ev.fromId)}">🏡 回訪</button>` : ""}
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+    body.querySelectorAll("[data-visit-back]").forEach((b) => {
+      b.onclick = () => {
+        const fid = b.dataset.visitBack;
+        const fnick = b.dataset.visitNick || fid;
+        closeModal();
+        try {
+          if (window.parent && window.parent !== window && typeof window.parent.visitFriendCamp === "function") {
+            window.parent.visitFriendCamp(fid, fnick);
+          } else {
+            showToast("請從上方「👥 好友」名單點擊拜訪！");
+          }
+        } catch (e) {}
+      };
+    });
+  });
+}
+
 function openFarmModal() {
+  if (store.isVisiting()) {
+    const hostNick = store.visitHost.hostNick;
+    openModal("farm", () => `🏡 ${hostNick} 的農田（可幫澆水／偷菜）`, () => {
+      const body = $("modalBody");
+      const now = Date.now();
+      const hasSecondFarm = store.hasSecondFarm();
+      const lim = store.getVisitLimits(store.visitHost.hostId);
+      const renderVisitCard = (p, idx) => {
+        if (!store.isPlotUnlocked(idx)) return `<div class="plot-card locked"><div>🔒</div><small>未開墾</small></div>`;
+        if (!p.cropId) return `<div class="plot-card empty"><div>🟫</div><small>空地 #${idx + 1}</small></div>`;
+        const c = CROPS[p.cropId];
+        const prog = store.getPlotProgress(p, now);
+        if (prog.state === "ready") {
+          const alreadyStolen = (Number(p.stolenCount) || 0) >= 1 || lim.stolenPlots.includes(idx);
+          return `
+            <div class="plot-card ready">
+              <div class="plot-icon">${renderItemIcon(`crop_${c.id}`, c.icon, "plot")}</div>
+              <div class="plot-title">${c.name}</div>
+              <small class="ready-tag">✨ 已成熟</small>
+              ${alreadyStolen
+                ? `<span class="watered-badge" style="color:#fda4af;">🥷 已被偷過</span>`
+                : `<button type="button" class="btn-gold btn-tiny" data-steal="${idx}">🤏 偷菜 ×1</button>`}
+            </div>
+          `;
+        }
+        return `
+          <div class="plot-card growing">
+            <div class="plot-icon">${renderItemIcon(`crop_${c.id}`, c.icon, "plot")}</div>
+            <div class="plot-title">${c.name}</div>
+            <div class="mini-bar"><span style="width:${Math.round(prog.pct * 100)}%"></span></div>
+            <small>${formatDuration(prog.remSec)}</small>
+            ${p.watered
+              ? `<span class="watered-badge">💧 已澆水</span>`
+              : `<button type="button" class="btn-water btn-tiny" data-help-water="${idx}">💧 幫澆 +10💰</button>`}
+          </div>
+        `;
+      };
+      const firstHtml = store.camp.plots.slice(0, 12).map((p, i) => renderVisitCard(p, i)).join("");
+      const secondHtml = hasSecondFarm ? store.camp.plots.slice(12, 24).map((p, i) => renderVisitCard(p, i + 12)).join("") : "";
+      body.innerHTML = `
+        <div class="panel-tip">💧 幫好友澆水每次領 <b>+10 幣</b>（今日剩 ${lim.waterLeft}/15）｜🤏 偷菜每日總限 <b>10 次</b>（剩 ${lim.stealLeft}/10，對此好友剩 ${lim.hostStealLeft}/3）</div>
+        ${hasSecondFarm ? `<div class="section-head">🌿 第一農田（#1～#12）</div>` : ""}
+        <div class="plots-grid">${firstHtml}</div>
+        ${hasSecondFarm ? `<div class="section-head">🌾 第二農田（#13～#24）</div><div class="plots-grid">${secondHtml}</div>` : ""}
+      `;
+      body.querySelectorAll("[data-help-water]").forEach((b) => {
+        b.onclick = () => store.helpWaterFriendPlot(Number(b.dataset.helpWater));
+      });
+      body.querySelectorAll("[data-steal]").forEach((b) => {
+        b.onclick = () => store.stealFriendPlot(Number(b.dataset.steal));
+      });
+    });
+    return;
+  }
+
   const title = () =>
     store.hasSecondFarm()
       ? `${store.hasGreenhouse() && store.hasGreenhouse2() ? "🌿 雙區溫室農田" : "🌾 雙區農田"}（共 ${store.getUnlockedPlotCount()} 格）`
@@ -171,6 +285,7 @@ function openFarmModal() {
     const hasSecondFarm = store.hasSecondFarm();
     const now = Date.now();
     const body = $("modalBody");
+    const vLogCount = Array.isArray(store.camp.visitorLogs) ? store.camp.visitorLogs.length : 0;
 
     const seedPickerHtml = Object.values(CROPS)
       .map((c) => {
@@ -226,7 +341,10 @@ function openFarmModal() {
       : "";
 
     body.innerHTML = `
-      <div class="panel-tip">選擇上方種子，點擊下方空地立即種植！<b>地瓜苗永久免費</b>，破產也能隨時東山再起。</div>
+      <div class="panel-tip" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <span>選擇上方種子點擊空地種植，<b>地瓜苗永久免費</b>。</span>
+        <button type="button" class="btn-secondary btn-xs" id="btnOpenVisitorLogs" style="flex-shrink:0;">📜 訪客${vLogCount > 0 ? ` (${vLogCount})` : ""}</button>
+      </div>
       <div class="seed-picker">${seedPickerHtml}</div>
       <div class="action-bar action-bar-3">
         <button type="button" class="btn-water" id="btnWaterAll">💧 一鍵澆水</button>
@@ -238,6 +356,8 @@ function openFarmModal() {
       ${hasSecondFarm ? `<div class="section-head">🌾 第二農田（#13～#24${store.hasGreenhouse2() ? " · 溫室加速 35%" : ""}）</div><div class="plots-grid">${secondPlotsHtml}</div>` : ""}
     `;
 
+    const logBtn = $("btnOpenVisitorLogs");
+    if (logBtn) logBtn.onclick = () => openVisitorLogsModal();
     body.querySelectorAll("[data-crop]").forEach((b) => { b.onclick = () => { selectedSeedCropId = b.dataset.crop; refreshActiveModal(); }; });
     body.querySelectorAll("[data-plant]").forEach((b) => { b.onclick = () => store.plantPlot(Number(b.dataset.plant), selectedSeedCropId); });
     body.querySelectorAll("[data-water]").forEach((b) => { b.onclick = () => store.waterPlot(Number(b.dataset.water)); });
@@ -1155,24 +1275,27 @@ function openMerchantModal() {
 // 6. 帳篷資訊 & 儲藏室（九宮格）& 背包
 // ==========================================
 function openTentInfoModal() {
-  openModal("tentInfo", "⛺ 帳篷資訊", () => {
+  const visiting = store.isVisiting();
+  openModal("tentInfo", visiting ? `🏡 ${store.visitHost.hostNick} 的帳篷` : "⛺ 帳篷資訊", () => {
     const body = $("modalBody");
     const inc = store.getTentAccumulatedIncome();
-    const canClaim = inc.incomePerHour > 0 && inc.coins > 0;
+    const canClaim = !visiting && inc.incomePerHour > 0 && inc.coins > 0;
     body.innerHTML = `
       <div class="item-row" style="margin-bottom:14px;background:rgba(245,158,11,0.12);border-color:rgba(251,191,36,0.35);">
         <div style="flex:1;min-width:0;">
           <b style="font-size:15px;">⛺ Lv.${inc.level} ${inc.name}</b>
           <small style="display:block;margin-top:4px;line-height:1.5;">
-            ${inc.incomePerHour > 0
-              ? `固定收益：<b>+${inc.incomePerHour} 幣/時</b>（上限 ${inc.maxCoins} 幣）<br>全產物售價加成：<b>+${inc.sellBonusPct}%</b>｜目前可領：<b>💰 ${fmtCoins(inc.coins)} 幣</b>`
-              : `目前為基礎帳篷；前往碼頭商店升級至 Lv.2 即可開啟固定收益與售價加成！`}
+            ${visiting
+              ? `目前正在參觀好友「${escapeHtml(store.visitHost.hostNick)}」的室內裝潢（唯讀參觀模式）。`
+              : (inc.incomePerHour > 0
+                ? `固定收益：<b>+${inc.incomePerHour} 幣/時</b>（上限 ${inc.maxCoins} 幣）<br>全產物售價加成：<b>+${inc.sellBonusPct}%</b>｜目前可領：<b>💰 ${fmtCoins(inc.coins)} 幣</b>`
+                : `目前為基礎帳篷；前往碼頭商店升級至 Lv.2 即可開啟固定收益與售價加成！`)}
           </small>
         </div>
       </div>
       <div class="action-bar" style="gap:10px;">
-        <button type="button" id="btnEnterTentDecor" class="btn-primary" style="flex:1;">🚪 進入室內</button>
-        <button type="button" id="btnClaimTentIncome" class="btn-gold" style="flex:1;" ${canClaim ? "" : "disabled"}>💰 領取金幣${inc.coins > 0 ? ` (${fmtCoins(inc.coins)})` : ""}</button>
+        <button type="button" id="btnEnterTentDecor" class="btn-primary" style="flex:1;">🚪 ${visiting ? "進入參觀室內" : "進入室內"}</button>
+        ${visiting ? "" : `<button type="button" id="btnClaimTentIncome" class="btn-gold" style="flex:1;" ${canClaim ? "" : "disabled"}>💰 領取金幣${inc.coins > 0 ? ` (${fmtCoins(inc.coins)})` : ""}</button>`}
       </div>
     `;
     const enterBtn = $("btnEnterTentDecor");
@@ -1334,6 +1457,12 @@ function openAirshipModal() {
 // 7. 區域互動與啟動
 // ==========================================
 function handleZoneInteract(zoneId) {
+  if (store.isVisiting()) {
+    if (zoneId === "tent") openTentInfoModal();
+    else if (zoneId === "farm") openFarmModal();
+    else showToast("🏡 拜訪模式僅可參觀帳篷室內，並至農田幫澆水或偷菜喔！");
+    return;
+  }
   if (zoneId === "tent") openTentInfoModal();
   else if (zoneId === "farm") openFarmModal();
   else if (zoneId === "forest") openForestModal();
@@ -1451,6 +1580,12 @@ window.addEventListener("DOMContentLoaded", () => {
   $("btnOpenAccount").onclick = () => store.openHubModal("player");
   $("btnDailyClaim").onclick = () => store.claimDaily();
   $("btnReliefClaim").onclick = () => store.claimRelief();
+  const exitVisitBtn = $("btnExitVisit");
+  if (exitVisitBtn) exitVisitBtn.onclick = () => {
+    closeModal();
+    if (world && world.mode === "tent") world.setMode("island");
+    store.exitVisitMode();
+  };
   $("btnOpenFriends").onclick = () => store.openHubModal("friends");
   $("btnOpenRadar").onclick = () => store.openHubModal("radar");
   $("btnOpenBag").onclick = () => openBagModal();

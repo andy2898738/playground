@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>求生營地碼頭｜《鬼島求生》2.5D 營地</title>
-  <link rel="stylesheet" href="styles.css?v=31" />
+  <link rel="stylesheet" href="styles.css?v=32" />
 </head>
 <body>
   <canvas id="campCanvas"></canvas>
@@ -27,6 +27,14 @@
       <button type="button" id="btnOpenBag" class="hud-btn">🎒 <span class="hud-btn-label">背包</span> <span id="hudBagCount" class="badge">0</span></button>
     </div>
   </header>
+
+  <div id="visitModeBanner" class="visit-mode-banner" style="display:none;">
+    <div class="visit-banner-info">
+      <span id="visitBannerTitle">🏡 正在拜訪好友營地</span>
+      <small id="visitBannerLimits">💧 幫澆 15/15 · 🤏 可偷 10/10</small>
+    </div>
+    <button type="button" id="btnExitVisit" class="visit-exit-btn">⬅️ 返回我的營地</button>
+  </div>
 
   <div id="controlHint" class="control-hint">單指平移地圖 · 雙指縮放與旋轉 · 點擊設備互動</div>
 
@@ -136,6 +144,6 @@
 
   <div id="toast" class="toast"></div>
 
-  <script src="camp.bundle.js?v=131" defer></script>
+  <script src="camp.bundle.js?v=132" defer></script>
 </body>
 </html>

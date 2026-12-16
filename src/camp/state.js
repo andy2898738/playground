@@ -57,7 +57,8 @@ function mergeCampState(raw) {
       index: i,
       cropId: p && CROPS[p.cropId] ? p.cropId : null,
       plantedAt: p ? Number(p.plantedAt) || 0 : 0,
-      watered: Boolean(p && p.watered)
+      watered: Boolean(p && p.watered),
+      stolenCount: p ? Number(p.stolenCount) || 0 : 0
     };
   });
   const forestPlots = Array.from({ length: 9 }, (_, i) => {
@@ -111,6 +112,8 @@ function mergeCampState(raw) {
         }
       : null,
     campLayout: raw.campLayout && typeof raw.campLayout === "object" ? raw.campLayout : null,
+    visitorLogs: Array.isArray(raw.visitorLogs) ? raw.visitorLogs.slice(0, 25) : [],
+    visitStats: raw.visitStats && typeof raw.visitStats === "object" ? raw.visitStats : null,
     updatedAt: Number(raw.updatedAt) || 0
   };
 }
@@ -132,6 +135,8 @@ export class CampStore {
     this._lastCampMutationAt = 0;
     this._lastSyncReason = "";
     this._sessionInitialized = false;
+    this.visitHost = null;
+    this._ownCampBackup = null;
 
     this._loadLocalFallback();
     this._setupBridge();
@@ -192,7 +197,7 @@ export class CampStore {
           Boolean(this._syncTimer) ||
           (Date.now() - (this._lastCampMutationAt || 0) < 2500)
         );
-        if (!hasPendingLocalCamp) {
+        if (!hasPendingLocalCamp && !this.isVisiting()) {
           if (identityChanged) {
             this._loadLocalFallback();
           }
@@ -215,6 +220,12 @@ export class CampStore {
         if (Number.isFinite(Number(data.unreadSocial))) this.unreadSocial = Math.max(0, Number(data.unreadSocial));
         if (Number.isFinite(Number(data.onlineCount))) this.onlineCount = Math.max(0, Number(data.onlineCount));
         this.emit();
+      } else if (data.type === "TOWER_VISIT_CAMP") {
+        if (data.hostId && data.publicCamp) {
+          this.enterVisitMode(data.hostId, data.hostNick || data.hostId, data.publicCamp);
+        }
+      } else if (data.type === "TOWER_CAMP_VISITOR_EVENT") {
+        if (data.event) this.applyIncomingVisitAction(data.event);
       }
     });
 
@@ -287,6 +298,7 @@ export class CampStore {
       this._syncTimer = null;
     }
     if (!this.isEmbedded) return;
+    const ownCamp = this.isVisiting() && this._ownCampBackup ? this._ownCampBackup : this.camp;
     try {
       window.parent.postMessage(
         {
@@ -294,7 +306,7 @@ export class CampStore {
           coins: this.coins,
           nickname: this.nickname,
           logs: this.logs.slice(0, 30),
-          camp: this.camp,
+          camp: ownCamp,
           fromAuth: Boolean(this._hasAuthSnapshot),
           expectedPlayerId: this.playerId || "",
           persistCloud: Boolean(this._hasAuthSnapshot),
@@ -305,7 +317,193 @@ export class CampStore {
     } catch (e) {}
   }
 
+  _persistOwnWhileVisiting(reason = "") {
+    const now = Date.now();
+    this._lastCampMutationAt = now;
+    this._lastSyncReason = reason;
+    const own = this._ownCampBackup || this.camp;
+    if (own && typeof own === "object") {
+      own.updatedAt = Math.max(now, (Number(own.updatedAt) || 0) + 1);
+    }
+    try {
+      localStorage.setItem(
+        this._storageKey(),
+        JSON.stringify({ coins: this.coins, nickname: this.nickname, camp: own, updatedAt: now })
+      );
+    } catch (e) {}
+    this.emit();
+    if (this.isEmbedded) {
+      if (this._syncTimer) clearTimeout(this._syncTimer);
+      this._syncTimer = setTimeout(() => this._flushSync(), 120);
+    }
+  }
+
+  isVisiting() {
+    return Boolean(this.visitHost && this.visitHost.hostId);
+  }
+
+  enterVisitMode(hostId, hostNick, publicCamp) {
+    if (!hostId || !publicCamp) return false;
+    if (!this.isVisiting()) {
+      this._ownCampBackup = this.camp;
+    }
+    this.visitHost = { hostId: String(hostId), hostNick: String(hostNick || hostId) };
+    this.camp = mergeCampState(publicCamp);
+    this.emit();
+    this.toast(`🏡 歡迎來到「${this.visitHost.hostNick}」的營地！`);
+    return true;
+  }
+
+  exitVisitMode() {
+    if (!this.isVisiting()) return false;
+    if (this._ownCampBackup) {
+      this.camp = this._ownCampBackup;
+      this._ownCampBackup = null;
+    }
+    this.visitHost = null;
+    this.emit();
+    this.toast("🏕️ 已回到自己的營地！");
+    return true;
+  }
+
+  _getOwnVisitStats() {
+    const own = this.isVisiting() && this._ownCampBackup ? this._ownCampBackup : this.camp;
+    const today = todayKey();
+    if (!own.visitStats || own.visitStats.date !== today) {
+      own.visitStats = { date: today, stealTotal: 0, waterTotal: 0, perHost: {} };
+    }
+    if (!own.visitStats.perHost || typeof own.visitStats.perHost !== "object") {
+      own.visitStats.perHost = {};
+    }
+    return own.visitStats;
+  }
+
+  getVisitLimits(hostId = this.visitHost?.hostId) {
+    const stats = this._getOwnVisitStats();
+    const hostRec = (hostId && stats.perHost[hostId]) || { stolenPlots: [], wateredPlots: [] };
+    return {
+      waterLeft: Math.max(0, 15 - (Number(stats.waterTotal) || 0)),
+      stealLeft: Math.max(0, 10 - (Number(stats.stealTotal) || 0)),
+      hostStealLeft: Math.max(0, 3 - ((hostRec.stolenPlots && hostRec.stolenPlots.length) || 0)),
+      stolenPlots: Array.isArray(hostRec.stolenPlots) ? hostRec.stolenPlots : [],
+      wateredPlots: Array.isArray(hostRec.wateredPlots) ? hostRec.wateredPlots : []
+    };
+  }
+
+  helpWaterFriendPlot(plotIndex) {
+    if (!this.isVisiting()) return false;
+    const hostId = this.visitHost.hostId;
+    const plot = this.camp.plots[plotIndex];
+    if (!plot || !plot.cropId || plot.watered) return false;
+    if (this.getPlotProgress(plot).state === "ready") return false;
+    const lim = this.getVisitLimits(hostId);
+    if (lim.waterLeft <= 0) {
+      this.toast("💧 今日幫好友澆水次數已達上限（15 次）！");
+      return false;
+    }
+    if (lim.wateredPlots.includes(plotIndex)) {
+      this.toast("💧 今天已經幫這格澆過水了！");
+      return false;
+    }
+    const stats = this._getOwnVisitStats();
+    if (!stats.perHost[hostId]) stats.perHost[hostId] = { stolenPlots: [], wateredPlots: [] };
+    stats.perHost[hostId].wateredPlots.push(plotIndex);
+    stats.waterTotal = (Number(stats.waterTotal) || 0) + 1;
+    plot.watered = true;
+    this.coins = Math.round(this.coins + 10);
+    const crop = CROPS[plot.cropId] || { id: plot.cropId, name: "作物", icon: "🌱" };
+    if (this.isEmbedded) {
+      try {
+        window.parent.postMessage({
+          type: "TOWER_CAMP_SOCIAL_ACTION",
+          targetId: hostId,
+          action: "water",
+          plotIndex,
+          cropId: crop.id,
+          cropName: crop.name,
+          cropIcon: crop.icon
+        }, "*");
+      } catch (e) {}
+    }
+    this._persistOwnWhileVisiting(`幫好友 ${this.visitHost.hostNick} 澆水`);
+    this.toast(`💧 幫「${this.visitHost.hostNick}」澆水成功！獲得愛心小費 +10 💰`);
+    return true;
+  }
+
+  stealFriendPlot(plotIndex) {
+    if (!this.isVisiting()) return false;
+    const hostId = this.visitHost.hostId;
+    const plot = this.camp.plots[plotIndex];
+    if (!plot || !plot.cropId) return false;
+    if (this.getPlotProgress(plot).state !== "ready") return false;
+    if ((Number(plot.stolenCount) || 0) >= 1) {
+      this.toast("🥷 這格已經被其他訪客偷過囉，留一點給主人吧！");
+      return false;
+    }
+    const lim = this.getVisitLimits(hostId);
+    if (lim.stealLeft <= 0) {
+      this.toast("🥷 今日偷菜次數已達上限（10 次），明天再來！");
+      return false;
+    }
+    if (lim.hostStealLeft <= 0) {
+      this.toast("🥷 今天對這位好友已經偷夠多啦（每日限 3 格）！");
+      return false;
+    }
+    if (lim.stolenPlots.includes(plotIndex)) {
+      this.toast("🥷 這格你已經偷過囉！");
+      return false;
+    }
+    const own = this._ownCampBackup || this.camp;
+    if (!own.bag || typeof own.bag !== "object") own.bag = {};
+    const crop = CROPS[plot.cropId];
+    if (!crop) return false;
+    const key = `crop_${crop.id}`;
+    own.bag[key] = (Number(own.bag[key]) || 0) + 1;
+
+    const stats = this._getOwnVisitStats();
+    if (!stats.perHost[hostId]) stats.perHost[hostId] = { stolenPlots: [], wateredPlots: [] };
+    stats.perHost[hostId].stolenPlots.push(plotIndex);
+    stats.stealTotal = (Number(stats.stealTotal) || 0) + 1;
+    plot.stolenCount = 1;
+
+    if (this.isEmbedded) {
+      try {
+        window.parent.postMessage({
+          type: "TOWER_CAMP_SOCIAL_ACTION",
+          targetId: hostId,
+          action: "steal",
+          plotIndex,
+          cropId: crop.id,
+          cropName: crop.name,
+          cropIcon: crop.icon
+        }, "*");
+      } catch (e) {}
+    }
+    this._persistOwnWhileVisiting(`向好友 ${this.visitHost.hostNick} 偷菜 ${crop.name}`);
+    this.toast(`🥷 偷菜成功！獲得 ${crop.icon} ${crop.name} ×1！`);
+    return true;
+  }
+
+  applyIncomingVisitAction(ev) {
+    if (!ev) return;
+    const targetCamp = this.isVisiting() && this._ownCampBackup ? this._ownCampBackup : this.camp;
+    if (!targetCamp) return;
+    const idx = Number(ev.plotIndex);
+    if (Array.isArray(targetCamp.plots) && Number.isInteger(idx) && targetCamp.plots[idx] && targetCamp.plots[idx].cropId) {
+      if (ev.action === "water") targetCamp.plots[idx].watered = true;
+      if (ev.action === "steal") targetCamp.plots[idx].stolenCount = Math.min(1, (Number(targetCamp.plots[idx].stolenCount) || 0) + 1);
+    }
+    const logs = Array.isArray(targetCamp.visitorLogs) ? targetCamp.visitorLogs : [];
+    logs.unshift(ev);
+    targetCamp.visitorLogs = logs.slice(0, 25);
+    this.emit();
+  }
+
   persist(reason = "") {
+    if (this.isVisiting()) {
+      this._persistOwnWhileVisiting(reason);
+      return;
+    }
     const now = Date.now();
     this._lastCampMutationAt = now;
     this._lastSyncReason = reason;

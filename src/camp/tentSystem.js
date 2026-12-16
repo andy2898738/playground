@@ -1171,13 +1171,18 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
       const hint = document.querySelector(".control-hint");
       if (hint) hint.style.display = val ? "none" : "";
       if (val) {
+        const visiting = Boolean(store.isVisiting && store.isVisiting());
         const buildOverlay = document.getElementById("campBuildOverlay");
         if (buildOverlay) buildOverlay.classList.remove("show");
         document.body.classList.remove("in-build");
+        if (btnChest) btnChest.style.display = visiting ? "none" : "";
+        if (btnTheme) btnTheme.style.display = visiting ? "none" : "";
         applyLevel(store.getTentLevel());
         syncFromState();
         resetCamera();
       } else {
+        if (btnChest) btnChest.style.display = "";
+        if (btnTheme) btnTheme.style.display = "";
         setSelected(null);
         controls.enablePan = true;
         if (btnRotateFloat) btnRotateFloat.classList.remove("show");
