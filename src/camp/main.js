@@ -920,12 +920,16 @@ function openAnimalsModal() {
       <div class="panel-tip">選擇上方動物蛋後，點擊下方<b>「點此孵蛋」空欄位</b>或按<b>「購買並孵化」</b>即可直接孵化（有庫存時優先消耗庫存）。</div>
       ${
         hasSecondPen
-          ? `<div class="subtabs" style="margin-bottom:8px;">
+          ? `<div class="subtabs" style="margin-bottom:6px;">
               <button type="button" class="subtab ${selectedIncubatePen === 1 ? "active" : ""}" data-pen="1">🏡 第一牧場 (${used1}/${cap1})</button>
               <button type="button" class="subtab ${selectedIncubatePen === 2 ? "active" : ""}" data-pen="2">🏡✨ 第二牧場 (${used2}/${cap2})</button>
             </div>`
           : ""
       }
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;margin-bottom:8px;border-radius:10px;background:rgba(251,191,36,0.12);border:1px solid rgba(251,191,36,0.28);font-size:12.5px;font-weight:800;color:#fde68a;">
+        <span>💰 目前持有金幣</span>
+        <span style="color:#fbbf24;font-size:13.5px;">${fmtCoins(store.coins)} 幣</span>
+      </div>
       <div class="seed-picker">${eggPickerHtml}</div>
       <div class="action-bar">
         <button type="button" class="btn-gold" id="btnBuyAndIncubate" style="width:100%;">
