@@ -227,6 +227,8 @@ export class CampStore {
         }
       } else if (data.type === "TOWER_CAMP_VISITOR_EVENT") {
         if (data.event) this.applyIncomingVisitAction(data.event);
+      } else if (data.type === "TOWER_STEAL_CLAIM_RES") {
+        this._resolvePendingSteal(data);
       }
     });
 
@@ -454,35 +456,70 @@ export class CampStore {
       this.toast("🥷 這格你已經偷過囉！");
       return false;
     }
-    const own = this._ownCampBackup || this.camp;
-    if (!own.bag || typeof own.bag !== "object") own.bag = {};
     const crop = CROPS[plot.cropId];
     if (!crop) return false;
+
+    if (this.isEmbedded) {
+      this._pendingStealMap = this._pendingStealMap || new Map();
+      const pendingKey = `${hostId}_${plotIndex}`;
+      if (this._pendingStealMap.has(pendingKey)) return false;
+      const reqId = `req_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      this._pendingStealMap.set(pendingKey, { reqId, hostId, hostNick: this.visitHost.hostNick, plotIndex, crop });
+      try {
+        window.parent.postMessage({
+          type: "TOWER_STEAL_CLAIM_REQ",
+          reqId,
+          targetId: hostId,
+          plotIndex,
+          plantedAt: Number(plot.plantedAt) || 0,
+          cropId: crop.id,
+          cropName: crop.name,
+          cropIcon: crop.icon
+        }, "*");
+      } catch (e) {
+        this._pendingStealMap.delete(pendingKey);
+      }
+      return true;
+    }
+
+    this._grantStealSuccess(hostId, this.visitHost.hostNick, plotIndex, crop);
+    return true;
+  }
+
+  _resolvePendingSteal(data) {
+    if (!this._pendingStealMap || !data) return;
+    const key = `${data.targetId}_${Number(data.plotIndex)}`;
+    const pending = this._pendingStealMap.get(key);
+    if (!pending || (data.reqId && pending.reqId !== data.reqId)) return;
+    this._pendingStealMap.delete(key);
+    if (data.ok) {
+      this._grantStealSuccess(pending.hostId, pending.hostNick, pending.plotIndex, pending.crop);
+    } else {
+      if (this.isVisiting() && this.visitHost.hostId === pending.hostId && this.camp.plots[pending.plotIndex]) {
+        this.camp.plots[pending.plotIndex].stolenCount = 1;
+      }
+      this.emit();
+      this.toast("🥷 慢了一步，這格剛剛已經被其他好友偷走囉！");
+    }
+  }
+
+  _grantStealSuccess(hostId, hostNick, plotIndex, crop) {
+    const own = this._ownCampBackup || this.camp;
+    if (!own.bag || typeof own.bag !== "object") own.bag = {};
     const key = `crop_${crop.id}`;
     own.bag[key] = (Number(own.bag[key]) || 0) + 1;
 
     const stats = this._getOwnVisitStats();
     if (!stats.perHost[hostId]) stats.perHost[hostId] = { stolenPlots: [], wateredPlots: [] };
-    stats.perHost[hostId].stolenPlots.push(plotIndex);
-    stats.stealTotal = (Number(stats.stealTotal) || 0) + 1;
-    plot.stolenCount = 1;
-
-    if (this.isEmbedded) {
-      try {
-        window.parent.postMessage({
-          type: "TOWER_CAMP_SOCIAL_ACTION",
-          targetId: hostId,
-          action: "steal",
-          plotIndex,
-          cropId: crop.id,
-          cropName: crop.name,
-          cropIcon: crop.icon
-        }, "*");
-      } catch (e) {}
+    if (!stats.perHost[hostId].stolenPlots.includes(plotIndex)) {
+      stats.perHost[hostId].stolenPlots.push(plotIndex);
     }
-    this._persistOwnWhileVisiting(`向好友 ${this.visitHost.hostNick} 偷菜 ${crop.name}`);
+    stats.stealTotal = (Number(stats.stealTotal) || 0) + 1;
+    if (this.isVisiting() && this.visitHost.hostId === hostId && this.camp.plots[plotIndex]) {
+      this.camp.plots[plotIndex].stolenCount = 1;
+    }
+    this._persistOwnWhileVisiting(`向好友 ${hostNick} 偷菜 ${crop.name}`);
     this.toast(`🥷 偷菜成功！獲得 ${crop.icon} ${crop.name} ×1！`);
-    return true;
   }
 
   applyIncomingVisitAction(ev) {

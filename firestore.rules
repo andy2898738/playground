@@ -43,5 +43,15 @@ service cloud.firestore {
         && (request.auth.token.email == (request.resource.data.participants[0] + "@tower.arcade")
             || request.auth.token.email == (request.resource.data.participants[1] + "@tower.arcade"));
     }
+
+    // 5. 營地偷菜即時防重複鎖定（docId: hostId_plotIndex_plantedAt）：
+    //    - 登入玩家可讀取該輪作物是否已被偷
+    //    - 僅允許 create（禁止 update / delete），同一輪每格只能被第一位訪客偷 1 次
+    match /campStealClaims/{claimId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.thiefId is string
+        && request.auth.token.email == (request.resource.data.thiefId + "@tower.arcade");
+    }
   }
 }

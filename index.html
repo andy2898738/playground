@@ -4522,13 +4522,24 @@
         showTowerToast(`🏡 ${nick} 尚未開啟／更新營地公開快照，請對方先進入一次營地即可拜訪！`);
         return;
       }
+      const visitCamp = JSON.parse(JSON.stringify(prof.publicCamp));
+      if (!isOfflineMode && db && fsApi && Array.isArray(visitCamp.plots)) {
+        try {
+          await Promise.all(visitCamp.plots.map(async (pl, idx) => {
+            if (!pl || !pl.cropId || !pl.plantedAt || (Number(pl.stolenCount) || 0) >= 1) return;
+            const claimId = `${cleanTarget}_${idx}_${Number(pl.plantedAt)}`;
+            const cSnap = await fsApi.getDoc(fsApi.doc(db, "campStealClaims", claimId));
+            if (cSnap.exists()) pl.stolenCount = 1;
+          }));
+        } catch (e) {}
+      }
       closeModal("friendsModal");
       closeModal("onlineRadarModal");
       const payload = {
         type: "TOWER_VISIT_CAMP",
         hostId: cleanTarget,
         hostNick: nick,
-        publicCamp: prof.publicCamp
+        publicCamp: visitCamp
       };
       const frame = document.getElementById("gameShellFrame");
       if (isEmbeddedGameOpen && embeddedFloorId === "1F" && frame && frame.contentWindow) {
@@ -4972,6 +4983,57 @@
           fromNick: (playerData.nickname || "").trim() || playerId,
           createdAt: Date.now()
         });
+      } else if (data.type === "TOWER_STEAL_CLAIM_REQ") {
+        (async () => {
+          const cleanTarget = normalizeAccountId(data.targetId);
+          const plotIdx = Number(data.plotIndex) || 0;
+          const plantedAt = Number(data.plantedAt) || 0;
+          const reqId = data.reqId;
+          let ok = true;
+          if (isAuthenticated && playerId && cleanTarget && !isOfflineMode && db && fsApi && plantedAt > 0) {
+            const claimId = `${cleanTarget}_${plotIdx}_${plantedAt}`;
+            const claimRef = fsApi.doc(db, "campStealClaims", claimId);
+            let rulesReady = true;
+            try {
+              const snap = await fsApi.getDoc(claimRef);
+              if (snap.exists()) ok = false;
+            } catch (e) {
+              rulesReady = false;
+            }
+            if (ok && rulesReady) {
+              try {
+                await fsApi.setDoc(claimRef, {
+                  hostId: cleanTarget,
+                  plotIndex: plotIdx,
+                  plantedAt,
+                  thiefId: playerId,
+                  createdAt: Date.now()
+                });
+              } catch (e) {
+                ok = false;
+              }
+            }
+          }
+          if (ok && isAuthenticated && playerId && cleanTarget) {
+            const itemId = `camp_s_${playerId}_${plotIdx}_${Date.now()}`;
+            pushInboxItemToTarget(cleanTarget, itemId, {
+              type: "camp_visit_action",
+              action: "steal",
+              plotIndex: plotIdx,
+              cropId: String(data.cropId || ""),
+              cropName: String(data.cropName || "作物"),
+              cropIcon: String(data.cropIcon || "🌱"),
+              fromId: playerId,
+              fromNick: (playerData.nickname || "").trim() || playerId,
+              createdAt: Date.now()
+            });
+          }
+          try {
+            if (ev.source && typeof ev.source.postMessage === "function") {
+              ev.source.postMessage({ type: "TOWER_STEAL_CLAIM_RES", reqId, ok, targetId: cleanTarget, plotIndex: plotIdx }, "*");
+            }
+          } catch (e) {}
+        })();
       } else if (data.type === "TOWER_REQUEST_FRIENDS_STATUS") {
         (async () => {
           const friends = Array.isArray(playerData.friends) ? playerData.friends : [];
