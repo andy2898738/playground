@@ -85,6 +85,8 @@ function updateTopHud() {
       banner.style.display = "none";
     }
   }
+  const exitBottomBtn = $("btnExitVisitBottom");
+  if (exitBottomBtn) exitBottomBtn.style.display = visiting ? "inline-flex" : "none";
 }
 
 function closeFeedPrompt() {
@@ -1590,12 +1592,15 @@ window.addEventListener("DOMContentLoaded", () => {
   $("btnOpenAccount").onclick = () => store.openHubModal("player");
   $("btnDailyClaim").onclick = () => store.claimDaily();
   $("btnReliefClaim").onclick = () => store.claimRelief();
-  const exitVisitBtn = $("btnExitVisit");
-  if (exitVisitBtn) exitVisitBtn.onclick = () => {
+  const handleExitVisit = () => {
     closeModal();
     if (world && world.mode === "tent") world.setMode("island");
     store.exitVisitMode();
   };
+  const exitVisitBtn = $("btnExitVisit");
+  if (exitVisitBtn) exitVisitBtn.onclick = handleExitVisit;
+  const exitVisitBottomBtn = $("btnExitVisitBottom");
+  if (exitVisitBottomBtn) exitVisitBottomBtn.onclick = handleExitVisit;
   $("btnOpenFriends").onclick = () => store.openHubModal("friends");
   $("btnOpenRadar").onclick = () => store.openHubModal("radar");
   $("btnOpenBag").onclick = () => openBagModal();
