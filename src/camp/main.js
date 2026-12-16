@@ -905,7 +905,7 @@ function openAnimalsModal() {
                   ${
                     prod
                       ? `<div class="mini-bar"><span style="width:${Math.round(prod.pct * 100)}%;background:#f59e0b;"></span></div>
-                         <small class="ranch-cell-rem">${prod.ready ? `✨${renderItemIcon(prod.byproduct.id, prod.byproduct.icon, "xs")}可偷收` : `${renderItemIcon(prod.byproduct.id, prod.byproduct.icon, "xs")} ${formatDuration(prod.remSec)}`}</small>`
+                         <small class="ranch-cell-rem">${prod.ready ? (prod.stolen ? "🥷 已被偷收" : `✨${renderItemIcon(prod.byproduct.id, prod.byproduct.icon, "xs")}可偷收`) : `${renderItemIcon(prod.byproduct.id, prod.byproduct.icon, "xs")} ${formatDuration(prod.remSec)}`}</small>`
                       : ""
                   }
                   <div class="ranch-cell-actions">

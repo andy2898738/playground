@@ -658,7 +658,10 @@ export class CampStore {
         const ani = this.isVisiting() && this.visitHost.hostId === pending.hostId
           ? this.camp.animals.find((x) => x.uid === pending.animalUid)
           : null;
-        if (ani) ani.stolenProdBaseAt = pending.prodBaseAt;
+        if (ani) {
+          ani.lastProdAt = Date.now();
+          ani.stolenProdBaseAt = 0;
+        }
       } else if (this.isVisiting() && this.visitHost.hostId === pending.hostId && this.camp.plots[pending.plotIndex]) {
         this.camp.plots[pending.plotIndex].stolenCount = 1;
       }
@@ -702,7 +705,10 @@ export class CampStore {
     stats.stealTotal = (Number(stats.stealTotal) || 0) + 1;
     if (this.isVisiting() && this.visitHost.hostId === hostId) {
       const ani = this.camp.animals.find((x) => x.uid === animalUid);
-      if (ani) ani.stolenProdBaseAt = prodBaseAt;
+      if (ani) {
+        ani.lastProdAt = Date.now();
+        ani.stolenProdBaseAt = 0;
+      }
     }
     this._persistOwnWhileVisiting(`向好友 ${hostNick} 偷收 ${byproduct.name}`);
     this.toast(`🥷 偷收成功！獲得 ${byproduct.icon} ${byproduct.name} ×1！`);
@@ -715,13 +721,17 @@ export class CampStore {
     if (ev.action === "feed_animal" || ev.action === "steal_prod") {
       const ani = Array.isArray(targetCamp.animals) ? targetCamp.animals.find((x) => x.uid === ev.animalUid) : null;
       if (ani) {
-        if (ev.action === "feed_animal" && ani.fedCount === 0) {
+        if (ev.action === "feed_animal" && (Number(ani.fedCount) || 0) === 0) {
           ani.fedCount = 1;
           ani.fedCropId = ev.cropId || null;
           ani.fedBoost = Number(ev.fedBoost) || 0.5;
           ani.fedFav = Boolean(ev.fedFav);
         } else if (ev.action === "steal_prod") {
-          ani.stolenProdBaseAt = Number(ev.prodBaseAt) || 0;
+          const baseAt = Number(ev.prodBaseAt) || 0;
+          if (!(typeof ani.lastProdAt === "number" && ani.lastProdAt > baseAt)) {
+            ani.lastProdAt = Number(ev.stolenAt || ev.at) || Date.now();
+            ani.stolenProdBaseAt = 0;
+          }
         }
       }
     } else {

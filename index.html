@@ -3087,7 +3087,10 @@
                   ani.fedBoost = Number(item.fedBoost) || 0.5;
                   ani.fedFav = Boolean(item.fedFav);
                 } else if (act === "steal_prod" && prodBaseAt > 0) {
-                  ani.stolenProdBaseAt = prodBaseAt;
+                  if (!(typeof ani.lastProdAt === "number" && ani.lastProdAt > prodBaseAt)) {
+                    ani.lastProdAt = Number(item.createdAt) || now;
+                    ani.stolenProdBaseAt = 0;
+                  }
                 }
               }
             }
@@ -4586,6 +4589,19 @@
             const claimId = `${cleanTarget}_${idx}_${Number(pl.plantedAt)}`;
             const cSnap = await fsApi.getDoc(fsApi.doc(db, "campStealClaims", claimId));
             if (cSnap.exists()) pl.stolenCount = 1;
+          }));
+        } catch (e) {}
+      }
+      if (!isOfflineMode && db && fsApi && Array.isArray(visitCamp.animals)) {
+        try {
+          await Promise.all(visitCamp.animals.map(async (ani) => {
+            if (!ani || !ani.uid || typeof ani.lastProdAt !== "number") return;
+            const claimId = `animal_${cleanTarget}_${ani.uid}_${Math.round(ani.lastProdAt)}`;
+            const cSnap = await fsApi.getDoc(fsApi.doc(db, "campStealClaims", claimId));
+            if (cSnap.exists()) {
+              ani.lastProdAt = Number(cSnap.data()?.createdAt) || Date.now();
+              ani.stolenProdBaseAt = 0;
+            }
           }));
         } catch (e) {}
       }
