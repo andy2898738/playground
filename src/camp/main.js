@@ -807,6 +807,7 @@ function openCampfireModal() {
 // 4. 動物系統
 // ==========================================
 let selectedIncubatePen = 1;
+let selectedEggAnimalId = "chicken";
 
 function openAnimalsModal() {
   const title = () =>
@@ -826,7 +827,26 @@ function openAnimalsModal() {
     const cap1 = store.getPen1Capacity();
     const used2 = store.getPenSlotsUsed(2);
     const cap2 = store.getPen2Capacity();
-    const eggsInBag = Object.values(ANIMALS).map((a) => ({ a, count: store.getTotalItemCount(`egg_${a.id}`) })).filter((x) => x.count > 0);
+    if (!ANIMALS[selectedEggAnimalId]) selectedEggAnimalId = Object.keys(ANIMALS)[0];
+    const hasNurseryAny = nursery1 || (hasSecondPen && nursery2);
+    const eggPickerHtml = Object.values(ANIMALS)
+      .map((a) => {
+        const have = store.getTotalItemCount(`egg_${a.id}`);
+        const priceLabel = have > 0 ? `庫存 ${have}` : `💰${a.eggPrice.toLocaleString()}`;
+        const activePen = hasSecondPen ? selectedIncubatePen : 1;
+        const penHasNursery = activePen === 2 ? nursery2 : nursery1;
+        const displayHatchSec = penHasNursery ? a.hatchSec * 0.65 : a.hatchSec;
+        return `
+          <button type="button" class="seed-pill ${selectedEggAnimalId === a.id ? "active" : ""}" data-pick-egg="${a.id}">
+            <div class="seed-pill-icon">${renderItemIcon(`egg_${a.id}`, a.icon, "plot")}</div>
+            <span class="seed-pill-name">${a.eggName}</span>
+            <small class="seed-pill-meta">${formatDuration(displayHatchSec)} · ${priceLabel}</small>
+          </button>
+        `;
+      })
+      .join("");
+    const selAni = ANIMALS[selectedEggAnimalId];
+    const selHave = store.getTotalItemCount(`egg_${selAni.id}`);
 
     const renderPenGrid = (penNum, cap) => {
       const penAnimals = store.camp.animals.filter((ani) => (ani.pen || 1) === penNum);
@@ -888,7 +908,7 @@ function openAnimalsModal() {
             `);
           }
         } else if (i < cap) {
-          cells.push(`<div class="ranch-cell empty"><span>🐾</span><small>空欄位</small></div>`);
+          cells.push(`<button type="button" class="ranch-cell empty" data-empty-pen="${penNum}"><span>🐾</span><small>點此孵蛋</small></button>`);
         } else {
           cells.push(`<div class="ranch-cell locked"><span>🔒</span><small>未擴建</small></div>`);
         }
@@ -897,21 +917,20 @@ function openAnimalsModal() {
     };
 
     body.innerHTML = `
-      <div class="section-head">🪺 放入動物蛋孵化</div>
+      <div class="panel-tip">選擇上方動物蛋後，點擊下方<b>「點此孵蛋」空欄位</b>或按<b>「購買並孵化」</b>即可直接孵化（有庫存時優先消耗庫存）。</div>
       ${
         hasSecondPen
           ? `<div class="subtabs" style="margin-bottom:8px;">
-              <button type="button" class="subtab ${selectedIncubatePen === 1 ? "active" : ""}" data-pen="1">🏡 放入第一牧場 (${used1}/${cap1})</button>
-              <button type="button" class="subtab ${selectedIncubatePen === 2 ? "active" : ""}" data-pen="2">🏡✨ 放入第二牧場 (${used2}/${cap2})</button>
+              <button type="button" class="subtab ${selectedIncubatePen === 1 ? "active" : ""}" data-pen="1">🏡 第一牧場 (${used1}/${cap1})</button>
+              <button type="button" class="subtab ${selectedIncubatePen === 2 ? "active" : ""}" data-pen="2">🏡✨ 第二牧場 (${used2}/${cap2})</button>
             </div>`
           : ""
       }
-      <div class="chip-row wrap">
-        ${
-          eggsInBag.length > 0
-            ? eggsInBag.map(({ a, count }) => `<button type="button" class="btn-secondary" data-incubate="${a.id}">${renderItemIcon(`egg_${a.id}`, a.icon, "inline")} 孵化 ${a.eggName}（持有 ${count}）</button>`).join("")
-            : `<span class="muted">背包目前沒有動物蛋，請到「⚓ 碼頭商店」購買！</span>`
-        }
+      <div class="seed-picker">${eggPickerHtml}</div>
+      <div class="action-bar">
+        <button type="button" class="btn-gold" id="btnBuyAndIncubate" style="width:100%;">
+          ${renderItemIcon(`egg_${selAni.id}`, selAni.icon, "inline")} ${selHave > 0 ? `孵化 ${selAni.eggName}（消耗庫存 1）` : `購買並孵化 ${selAni.eggName}（💰${selAni.eggPrice.toLocaleString()}）`}
+        </button>
       </div>
       <div class="section-head">🏡 第一牧場（${used1}/${cap1}）${nursery1 ? " · 🌟加速35%" : ""}</div>
       ${renderPenGrid(1, cap1)}
@@ -924,7 +943,10 @@ function openAnimalsModal() {
     `;
 
     body.querySelectorAll("[data-pen]").forEach((b) => { b.onclick = () => { selectedIncubatePen = Number(b.dataset.pen); refreshActiveModal(); }; });
-    body.querySelectorAll("[data-incubate]").forEach((b) => { b.onclick = () => store.startIncubate(b.dataset.incubate, hasSecondPen ? selectedIncubatePen : 1); });
+    body.querySelectorAll("[data-pick-egg]").forEach((b) => { b.onclick = () => { selectedEggAnimalId = b.dataset.pickEgg; refreshActiveModal(); }; });
+    const buyIncBtn = $("btnBuyAndIncubate");
+    if (buyIncBtn) buyIncBtn.onclick = () => store.startIncubate(selectedEggAnimalId, hasSecondPen ? selectedIncubatePen : 1);
+    body.querySelectorAll("[data-empty-pen]").forEach((b) => { b.onclick = () => store.startIncubate(selectedEggAnimalId, Number(b.dataset.emptyPen)); });
     body.querySelectorAll("[data-hatch]").forEach((b) => { b.onclick = () => store.hatchEgg(b.dataset.hatch); });
     body.querySelectorAll("[data-feed]").forEach((b) => { b.onclick = () => openFeedPrompt(b.dataset.feed); });
     body.querySelectorAll("[data-prod]").forEach((b) => { b.onclick = () => store.collectByproduct(b.dataset.prod); });

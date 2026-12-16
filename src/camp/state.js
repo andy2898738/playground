@@ -954,8 +954,14 @@ export class CampStore {
       return false;
     }
     const eggId = `egg_${animalId}`;
-    if (this.getTotalItemCount(eggId) <= 0) return false;
-    this.consumeItem(eggId, 1);
+    if (this.getTotalItemCount(eggId) > 0) {
+      this.consumeItem(eggId, 1);
+    } else if (this.coins >= animal.eggPrice) {
+      this.mutateCoins(-animal.eggPrice, `購買並孵化 ${animal.eggName}`);
+    } else {
+      this.toast(`💰 金幣不足（需 ${animal.eggPrice.toLocaleString()} 幣）！`);
+      return false;
+    }
     this.camp.incubators.push({ uid: `egg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, animalId, pen, startAt: Date.now() });
     this.persist(`放入孵化：${animal.eggName}`);
     this.toast(`🪺 已將 ${animal.eggName} 放進第${pen === 2 ? "二" : "一"}牧場孵蛋巢！`);
