@@ -2392,6 +2392,12 @@ export class CampWorld {
 
   _buildFestivalScenery() {
     if (!this.activeFestival) return;
+    if (this.festivalPoints) {
+      this.scene.remove(this.festivalPoints);
+      if (this.festivalPoints.geometry) this.festivalPoints.geometry.dispose();
+      if (this.festivalPoints.material) this.festivalPoints.material.dispose();
+      this.festivalPoints = null;
+    }
     const festId = this.activeFestival.id;
     const fg = new THREE.Group();
     this.festivalGroup = fg;
@@ -5447,8 +5453,12 @@ export class CampWorld {
     }
 
     const inTent = this.mode === "tent";
-    if (this.festivalPoints) this.festivalPoints.visible = !inTent;
-    if (this.stars) this.stars.visible = !inTent && this.store?.skyMode === "night";
+    for (let i = 0; i < this.scene.children.length; i++) {
+      const ch = this.scene.children[i];
+      if (ch.isPoints) {
+        ch.visible = !inTent && (ch !== this.stars || this.store?.skyMode === "night");
+      }
+    }
     if (this.festivalSkyLanterns && this.festivalSkyLanterns.length) {
       for (const m of this.festivalSkyLanterns) m.visible = !inTent;
     }
