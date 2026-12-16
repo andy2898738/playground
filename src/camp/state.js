@@ -973,6 +973,26 @@ export class CampStore {
     return true;
   }
 
+  waterAllForestPlots() {
+    let count = 0;
+    const now = Date.now();
+    for (let i = 0; i < 9; i++) {
+      if (!this.isForestPlotUnlocked(i)) continue;
+      const p = this.camp.forestPlots[i];
+      if (p && p.treeId && !p.watered && this.getForestProgress(p, now).state !== "ready") {
+        p.watered = true;
+        count++;
+      }
+    }
+    if (count > 0) {
+      this.persist("林場一鍵澆水");
+      this.toast(`💧 已為 ${count} 格樹苗一鍵澆水！成長速度加快 20%`);
+    } else {
+      this.toast("💧 目前沒有需要澆水的成長中樹苗喔！");
+    }
+    return count;
+  }
+
   chopForestPlot(idx, silent = false) {
     const p = this.camp.forestPlots[idx];
     if (!p || !p.treeId) return false;

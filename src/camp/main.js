@@ -309,10 +309,13 @@ function openForestModal() {
     body.innerHTML = `
       <div class="panel-tip">種植樹苗並等待熟成，可選擇 <b>🪓 砍伐成木材</b> 或 <b>🌲 移植成島嶼裝飾樹</b>！</div>
       <div class="seed-picker">${treePickerHtml}</div>
-      <div class="action-bar">
+      <div class="action-bar action-bar-3">
+        <button type="button" class="btn-water" id="btnWaterAllForest">💧 一鍵澆水</button>
         <button type="button" class="btn-gold" id="btnChopAllForest">🪓 一鍵砍伐</button>
-        <button type="button" class="btn-secondary" id="btnPlantAllForest">🌲 全種「${TREES[selectedSeedlingTreeId].name}」</button>
-        <button type="button" class="btn-primary" id="btnOpenCraftFromForest">🔨 製作家具</button>
+        <button type="button" class="btn-secondary" id="btnPlantAllForest">🌲 全種${TREES[selectedSeedlingTreeId].name}</button>
+      </div>
+      <div class="action-bar">
+        <button type="button" class="btn-primary" id="btnOpenCraftFromForest" style="width:100%;">🔨 製作家具</button>
       </div>
       <div class="plots-grid">${plotsHtml}</div>
     `;
@@ -332,6 +335,7 @@ function openForestModal() {
     body.querySelectorAll("[data-ftrans]").forEach((b) => {
       b.onclick = () => store.transplantForestPlot(Number(b.dataset.ftrans));
     });
+    $("btnWaterAllForest").onclick = () => store.waterAllForestPlots();
     $("btnChopAllForest").onclick = () => store.chopAllForestReady();
     $("btnPlantAllForest").onclick = () => {
       let planted = 0;
