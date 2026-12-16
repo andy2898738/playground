@@ -4960,11 +4960,11 @@
         if (data.persistCloud && isAuthenticated && db && fsApi && !isOfflineMode && playerId && Object.keys(cloudPatch).length > 0) {
           fsApi.updateDoc(fsApi.doc(db, "players", playerId), cloudPatch).catch(() => {});
           if (cloudPatch.camp) {
-            const nowMs = Date.now();
-            if (!window._lastPubCampSyncAt || nowMs - window._lastPubCampSyncAt > 6000) {
-              window._lastPubCampSyncAt = nowMs;
+            if (window._pubCampSyncTimer) clearTimeout(window._pubCampSyncTimer);
+            window._pubCampSyncTimer = setTimeout(() => {
+              window._pubCampSyncTimer = null;
               syncPublicPresence(true);
-            }
+            }, 1200);
           }
         }
       } else if (data.type === "TOWER_CAMP_SOCIAL_ACTION") {

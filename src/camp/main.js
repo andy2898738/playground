@@ -228,7 +228,7 @@ function openFarmModal() {
       const lim = store.getVisitLimits(store.visitHost.hostId);
       const renderVisitCard = (p, idx) => {
         if (!store.isPlotUnlocked(idx)) return `<div class="plot-card locked"><div>🔒</div><small>未開墾</small></div>`;
-        if (!p.cropId) return `<div class="plot-card empty"><div>🟫</div><small>空地 #${idx + 1}</small></div>`;
+        if (!p.cropId || !CROPS[p.cropId]) return `<div class="plot-card empty"><div>🟫</div><small>空地 #${idx + 1}</small></div>`;
         const c = CROPS[p.cropId];
         const prog = store.getPlotProgress(p, now);
         if (prog.state === "ready") {
@@ -256,10 +256,17 @@ function openFarmModal() {
           </div>
         `;
       };
+      let readyCnt = 0;
+      let growCnt = 0;
+      store.camp.plots.forEach((p, idx) => {
+        if (!store.isPlotUnlocked(idx) || !p.cropId || !CROPS[p.cropId]) return;
+        if (store.getPlotProgress(p, now).state === "ready") readyCnt++;
+        else growCnt++;
+      });
       const firstHtml = store.camp.plots.slice(0, 12).map((p, i) => renderVisitCard(p, i)).join("");
       const secondHtml = hasSecondFarm ? store.camp.plots.slice(12, 24).map((p, i) => renderVisitCard(p, i + 12)).join("") : "";
       body.innerHTML = `
-        <div class="panel-tip">💧 幫好友澆水每次領 <b>+10 幣</b>（今日剩 ${lim.waterLeft}/15）｜🤏 偷菜每日總限 <b>10 次</b>（剩 ${lim.stealLeft}/10，對此好友剩 ${lim.hostStealLeft}/3）</div>
+        <div class="panel-tip">✨ 已成熟 <b>${readyCnt}</b> 格 · 🌱 成長中 <b>${growCnt}</b> 格｜💧 幫澆 +10 幣（剩 ${lim.waterLeft}/15）｜🤏 偷菜（剩 ${lim.stealLeft}/10，對此好友剩 ${lim.hostStealLeft}/3）</div>
         ${hasSecondFarm ? `<div class="section-head">🌿 第一農田（#1～#12）</div>` : ""}
         <div class="plots-grid">${firstHtml}</div>
         ${hasSecondFarm ? `<div class="section-head">🌾 第二農田（#13～#24）</div><div class="plots-grid">${secondHtml}</div>` : ""}
