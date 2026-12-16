@@ -544,28 +544,34 @@ function startCookTiming(recipeId) {
   const body = $("feedPromptBody");
   if (!backdrop || !body) { store.cookRecipe(recipeId, false); return; }
 
-  const remCount = Math.min(
+  const getRem = () => Math.min(
     ...Object.entries(recipe.ingredients).map(([id, n]) => Math.floor(store.getTotalItemCount(id) / n))
   );
-  $("feedPromptTitle").textContent = `🔥 抓準火候・${recipe.icon} ${recipe.name}${remCount > 1 ? `（剩 ${remCount} 份）` : ""}`;
+  const updateHeader = (rem) => {
+    $("feedPromptTitle").textContent = `🔥 抓準火候・${recipe.icon} ${recipe.name}${rem > 1 ? `（剩 ${rem} 份）` : ""}`;
+    const sub = $("fireRemCount");
+    if (sub) sub.textContent = rem > 1 ? `連續烹飪中 · 還可製作 ${rem} 份` : "";
+  };
+
+  const remCount = getRem();
   body.innerHTML = `
     <div class="fire-game-box" style="margin-bottom:0;">
-      <div class="fire-game-title">瞄準綠色區域起鍋，可得 +25% 完美小費！${remCount > 1 ? `<br><span style="color:#fde047;">連續烹飪中 · 還可製作 ${remCount} 份</span>` : ""}</div>
-      <div class="fire-track"><div class="fire-sweet"></div><div class="fire-cursor" id="fireCursor"></div></div>
+      <div class="fire-game-title">瞄準綠色區域起鍋，可得 +25% 完美小費！<div id="fireRemCount" style="color:#fde047;margin-top:2px;"></div></div>
+      <div class="fire-track"><div class="fire-sweet"></div><div class="fire-cursor" id="fireCursor" style="left:0%;"></div></div>
       <div style="display:flex;gap:8px;margin-top:4px;">
         <button type="button" class="btn-secondary btn-sm" id="btnCancelFire">取消</button>
         <button type="button" class="btn-gold full" id="btnHitFire" style="flex:1;">🔥 就是現在・起鍋！</button>
       </div>
     </div>
   `;
+  updateHeader(remCount);
   backdrop.classList.add("active");
   if (typeof window.__lockCampNewPage === "function") window.__lockCampNewPage(320);
 
-  const start = performance.now();
-  const state = { pos: 0, raf: 0 };
+  const state = { pos: 0, start: performance.now(), raf: 0 };
   cookTimingState = state;
   const loop = (now) => {
-    state.pos = (Math.sin(((now - start) / 1000) * 1.45 * Math.PI) + 1) / 2;
+    state.pos = (Math.sin(((now - state.start) / 1000) * 1.45 * Math.PI - Math.PI / 2) + 1) / 2;
     const cur = $("fireCursor");
     if (cur) cur.style.left = `${state.pos * 100}%`;
     state.raf = requestAnimationFrame(loop);
@@ -576,10 +582,14 @@ function startCookTiming(recipeId) {
   if (cancelBtn) cancelBtn.onclick = closeFeedPrompt;
   $("btnHitFire").onclick = () => {
     const perfect = state.pos >= 0.38 && state.pos <= 0.62;
-    stopCookTiming();
     const cooked = store.cookRecipe(recipeId, perfect);
     if (cooked && store.canCook(recipe)) {
-      startCookTiming(recipeId);
+      // 重置進度條游標至起點並直接進入下一輪，不重建 DOM、不鎖定點擊，維持滑順手感
+      state.start = performance.now();
+      state.pos = 0;
+      const cur = $("fireCursor");
+      if (cur) cur.style.left = "0%";
+      updateHeader(getRem());
     } else {
       closeFeedPrompt();
     }
