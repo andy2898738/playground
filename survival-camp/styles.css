@@ -1157,6 +1157,9 @@ body.in-tent .world-labels {
   color: #f8fafc;
   cursor: pointer;
   text-align: center;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   transition: transform 0.12s, border-color 0.15s;
 }
 .storage-cell:active { transform: scale(0.96); }

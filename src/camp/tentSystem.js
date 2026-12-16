@@ -795,6 +795,27 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
     renderUI();
   }
 
+  function findClearTentSpot(uid, startX = 0, startZ = 0) {
+    const isClear = (x, z) => {
+      for (const [otherId, info] of placedMap.entries()) {
+        if (otherId === uid || !info?.group) continue;
+        if (Math.hypot(x - info.group.position.x, z - info.group.position.z) < 0.78) return false;
+      }
+      return true;
+    };
+    const base = clampToRoomBounds(uid, 0, startX, startZ, false);
+    if (isClear(base.x, base.z)) return base;
+    for (let r = 0.7; r <= 3.6; r += 0.55) {
+      const steps = Math.max(8, Math.round((2 * Math.PI * r) / 0.65));
+      for (let i = 0; i < steps; i++) {
+        const a = (i / steps) * Math.PI * 2;
+        const cand = clampToRoomBounds(uid, 0, startX + Math.cos(a) * r, startZ + Math.sin(a) * r, false);
+        if (isClear(cand.x, cand.z)) return cand;
+      }
+    }
+    return base;
+  }
+
   function placeCraftFurnitureInTent(furnId) {
     const meta = ALL_PLACEABLE_FURNITURE.find((x) => x.id === furnId);
     if (!meta) return;
@@ -808,11 +829,72 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
     group.traverse((m) => { if (m.isMesh) m.userData.furnId = uid; });
     tentGroup.add(group);
     placedMap.set(uid, { group, rotRad: 0, customFurnId: furnId });
-    const pos = clampToRoomBounds(uid, 0, 0, 0, false);
+    const pos = findClearTentSpot(uid, 0, 0);
     group.position.set(pos.x, 0, pos.z);
     setSelected(uid);
     persistLayout();
     store.toast(`已擺放「${meta.name}」`);
+  }
+
+  let storageDragUid = null;
+  function beginStorageDragPlace(furnId, clientX, clientY) {
+    if (!active) return null;
+    const meta = ALL_PLACEABLE_FURNITURE.find((x) => x.id === furnId);
+    if (!meta || store.getTotalItemCount(furnId) <= 0) return null;
+    store.consumeItem(furnId, 1);
+    const uid = `cfurn_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const group = buildCraftFurnitureMesh(furnId);
+    group.traverse((m) => { if (m.isMesh) m.userData.furnId = uid; });
+    tentGroup.add(group);
+    placedMap.set(uid, { group, rotRad: 0, customFurnId: furnId });
+
+    let px = 0;
+    let pz = 0;
+    updatePtr({ clientX, clientY });
+    if (raycaster.ray.intersectPlane(dragPlane, dragHitPt)) {
+      px = dragHitPt.x;
+      pz = dragHitPt.z;
+    }
+    const pos = clampToRoomBounds(uid, 0, px, pz, true);
+    group.position.set(pos.x, 0, pos.z);
+    storageDragUid = uid;
+    draggingId = uid;
+    controls.enabled = false;
+    setSelected(uid);
+    return uid;
+  }
+
+  function moveStorageDragPlace(clientX, clientY) {
+    if (!active || !storageDragUid || !placedMap.has(storageDragUid)) return;
+    updatePtr({ clientX, clientY });
+    if (raycaster.ray.intersectPlane(dragPlane, dragHitPt)) {
+      const item = placedMap.get(storageDragUid);
+      const pos = clampToRoomBounds(storageDragUid, item.rotRad, dragHitPt.x, dragHitPt.z, true);
+      item.group.position.set(pos.x, 0, pos.z);
+      selectBoxGroup.position.set(pos.x, 0.065, pos.z);
+    }
+  }
+
+  function finishStorageDragPlace(cancel = false) {
+    if (!storageDragUid) return { ok: false, canceled: true };
+    const uid = storageDragUid;
+    storageDragUid = null;
+    draggingId = null;
+    controls.enabled = true;
+    const item = placedMap.get(uid);
+    if (cancel || !item) {
+      if (item) {
+        tentGroup.remove(item.group);
+        placedMap.delete(uid);
+        if (item.customFurnId) store.addItem("bag", item.customFurnId, 1);
+      }
+      setSelected(null);
+      return { ok: false, canceled: true };
+    }
+    persistLayout();
+    const meta = ALL_PLACEABLE_FURNITURE.find((x) => x.id === item.customFurnId);
+    store.toast(`已擺放「${meta?.name || "傢俱"}」`);
+    return { ok: true, uid };
   }
 
   function togglePlaceFurniture(id) {
@@ -1160,6 +1242,9 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
     },
     togglePlaceFurniture,
     placeCraftFurnitureInTent,
+    beginStorageDragPlace,
+    moveStorageDragPlace,
+    finishStorageDragPlace,
     setActive(val) {
       active = val;
       tentGroup.visible = val;

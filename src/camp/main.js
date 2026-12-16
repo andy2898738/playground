@@ -1489,6 +1489,96 @@ function openTentInfoModal() {
 
 function openStorageModal(mode = "tent") {
   const isTent = mode === "tent";
+  const bindStorageDrag = (btn, onTap, onStart, onMove, onEnd) => {
+    let holdTimer = null;
+    let pId = null;
+    let startX = 0;
+    let startY = 0;
+    let lastX = 0;
+    let lastY = 0;
+    let dragActive = false;
+    let suppressClick = false;
+
+    const cleanup = () => {
+      if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+      window.removeEventListener("pointermove", onWinMove);
+      window.removeEventListener("pointerup", onWinEnd);
+      window.removeEventListener("pointercancel", onWinCancel);
+    };
+
+    const onWinMove = (e) => {
+      if (e.pointerId !== pId) return;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      if (!dragActive) {
+        if (Math.hypot(lastX - startX, lastY - startY) > 10) {
+          cleanup();
+          pId = null;
+        }
+        return;
+      }
+      e.preventDefault();
+      onMove(lastX, lastY);
+    };
+
+    const finishDrag = (canceled) => {
+      cleanup();
+      pId = null;
+      if (!dragActive) return;
+      dragActive = false;
+      suppressClick = true;
+      onEnd(canceled);
+      setTimeout(() => openStorageModal(mode), 90);
+    };
+
+    const onWinEnd = (e) => {
+      if (e.pointerId !== pId) return;
+      finishDrag(false);
+    };
+
+    const onWinCancel = (e) => {
+      if (e.pointerId !== pId) return;
+      finishDrag(true);
+    };
+
+    btn.addEventListener("pointerdown", (e) => {
+      if (e.button && e.button !== 0) return;
+      pId = e.pointerId;
+      startX = lastX = e.clientX;
+      startY = lastY = e.clientY;
+      dragActive = false;
+      suppressClick = false;
+      window.addEventListener("pointermove", onWinMove, { passive: false });
+      window.addEventListener("pointerup", onWinEnd);
+      window.addEventListener("pointercancel", onWinCancel);
+      holdTimer = setTimeout(() => {
+        holdTimer = null;
+        if (pId === null) return;
+        dragActive = true;
+        suppressClick = true;
+        if (navigator.vibrate) try { navigator.vibrate(15); } catch (_) {}
+        closeModal();
+        const started = onStart(lastX, lastY);
+        if (!started) {
+          dragActive = false;
+          cleanup();
+          pId = null;
+          openStorageModal(mode);
+        }
+      }, 150);
+    });
+
+    btn.addEventListener("click", (e) => {
+      if (suppressClick) {
+        e.preventDefault();
+        e.stopPropagation();
+        suppressClick = false;
+        return;
+      }
+      onTap();
+    });
+  };
+
   openModal("storage", isTent ? "📦 帳篷儲藏室" : "📦 營地儲藏室", () => {
     const body = $("modalBody");
     const bag = store.camp.bag || {};
@@ -1516,7 +1606,7 @@ function openStorageModal(mode = "tent") {
       `).join("");
 
       body.innerHTML = `
-        <div class="panel-tip">點擊傢俱即可擺放進帳篷或選取調整位置（於「木工坊」或「碼頭商店」可獲得更多傢俱）。</div>
+        <div class="panel-tip">💡 <b>按住自製／購買傢俱拖移</b>可直接擺到地板並自動重開儲藏室；<b>點擊</b>則自動找空位擺放。</div>
         <div class="storage-grid">${builtInHtml}${customHtml}</div>
       `;
 
@@ -1527,10 +1617,17 @@ function openStorageModal(mode = "tent") {
         };
       });
       body.querySelectorAll("[data-st-tentcustom]").forEach((btn) => {
-        btn.onclick = () => {
-          closeModal();
-          world && world.placeTentFurniture(btn.dataset.stTentcustom, true);
-        };
+        const fid = btn.dataset.stTentcustom;
+        bindStorageDrag(
+          btn,
+          () => {
+            closeModal();
+            world && world.placeTentFurniture(fid, true);
+          },
+          (x, y) => world && world.beginTentStorageDragPlace(fid, x, y),
+          (x, y) => world && world.moveTentStorageDragPlace(x, y),
+          (canceled) => world && world.finishTentStorageDragPlace(canceled)
+        );
       });
       return;
     }
@@ -1554,7 +1651,7 @@ function openStorageModal(mode = "tent") {
     }
 
     body.innerHTML = `
-      <div class="panel-tip">點擊下方傢俱或裝飾樹，即可直接擺放到營地島上並拖移／旋轉！</div>
+      <div class="panel-tip">💡 <b>按住物件約 0.15 秒並拖移</b>，儲藏室會自動關閉讓您直接擺到空地，放開後再自動重開儲藏室；<b>點擊</b>則自動找目前視角附近空位擺放！</div>
       <div class="storage-grid">
         ${islandItems.map(({ id, qty, item }) => `
           <button type="button" class="storage-cell" data-st-island="${id}">
@@ -1566,10 +1663,17 @@ function openStorageModal(mode = "tent") {
       </div>
     `;
     body.querySelectorAll("[data-st-island]").forEach((btn) => {
-      btn.onclick = () => {
-        closeModal();
-        world && world.placeDecorItemFromCatalog(btn.dataset.stIsland);
-      };
+      const itemId = btn.dataset.stIsland;
+      bindStorageDrag(
+        btn,
+        () => {
+          closeModal();
+          world && world.placeDecorItemFromCatalog(itemId);
+        },
+        (x, y) => world && world.beginStorageDragPlace(itemId, x, y),
+        (x, y) => world && world.moveStorageDragPlace(x, y),
+        (canceled) => world && world.finishStorageDragPlace(canceled)
+      );
     });
   });
 }
