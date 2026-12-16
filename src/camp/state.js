@@ -113,6 +113,7 @@ function mergeCampState(raw) {
       : null,
     campLayout: raw.campLayout && typeof raw.campLayout === "object" ? raw.campLayout : null,
     visitorLogs: Array.isArray(raw.visitorLogs) ? raw.visitorLogs.slice(0, 25) : [],
+    lastSeenVisitorAt: Number(raw.lastSeenVisitorAt) || 0,
     visitStats: raw.visitStats && typeof raw.visitStats === "object" ? raw.visitStats : null,
     updatedAt: Number(raw.updatedAt) || 0
   };
@@ -497,6 +498,29 @@ export class CampStore {
     logs.unshift(ev);
     targetCamp.visitorLogs = logs.slice(0, 25);
     this.emit();
+  }
+
+  getUnreadVisitorSummary() {
+    const own = this.isVisiting() && this._ownCampBackup ? this._ownCampBackup : this.camp;
+    const logs = Array.isArray(own?.visitorLogs) ? own.visitorLogs : [];
+    const seenAt = Number(own?.lastSeenVisitorAt) || 0;
+    const unread = logs.filter((ev) => (Number(ev.at) || 0) > seenAt);
+    const stealCount = unread.filter((ev) => ev.action === "steal").length;
+    const waterCount = unread.filter((ev) => ev.action === "water").length;
+    return { total: unread.length, stealCount, waterCount };
+  }
+
+  markVisitorsSeen() {
+    const own = this.isVisiting() && this._ownCampBackup ? this._ownCampBackup : this.camp;
+    if (!own) return;
+    const logs = Array.isArray(own.visitorLogs) ? own.visitorLogs : [];
+    const latestAt = logs.reduce((m, ev) => Math.max(m, Number(ev.at) || 0), 0);
+    const nextAt = Math.max(Date.now(), latestAt);
+    if ((Number(own.lastSeenVisitorAt) || 0) < nextAt) {
+      own.lastSeenVisitorAt = nextAt;
+      if (!this.isVisiting()) this.persist("已查看訪客紀錄");
+      else this._persistOwnWhileVisiting("已查看訪客紀錄");
+    }
   }
 
   persist(reason = "") {

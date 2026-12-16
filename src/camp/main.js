@@ -174,6 +174,7 @@ function openDecorateModal() {
 let selectedSeedCropId = "sweet_potato";
 
 function openVisitorLogsModal() {
+  store.markVisitorsSeen();
   openModal("visitorLogs", "📜 營地訪客紀錄", () => {
     const body = $("modalBody");
     const logs = Array.isArray(store.camp.visitorLogs) ? store.camp.visitorLogs : [];
@@ -316,11 +317,13 @@ function openFarmModal() {
       const c = CROPS[p.cropId];
       const prog = store.getPlotProgress(p, now);
       if (prog.state === "ready") {
+        const wasStolen = (Number(p.stolenCount) || 0) >= 1;
         return `
           <button type="button" class="plot-card ready" data-harvest="${idx}">
             <div class="plot-icon">${renderItemIcon(`crop_${c.id}`, c.icon, "plot")}</div>
             <div class="plot-title">${c.name}</div>
             <small class="ready-tag">✨ 點擊收成</small>
+            ${wasStolen ? `<span class="watered-badge" style="color:#fda4af;">🥷 曾被偷過</span>` : ""}
           </button>
         `;
       }
@@ -1740,9 +1743,23 @@ window.addEventListener("DOMContentLoaded", () => {
   bindFastModalTaps($("modalBody"));
   bindFastModalTaps($("feedPromptBody"));
 
+  let shownVisitorSummary = false;
+  const maybeShowVisitorSummary = () => {
+    if (shownVisitorSummary || store.isVisiting()) return;
+    const sum = store.getUnreadVisitorSummary ? store.getUnreadVisitorSummary() : { total: 0 };
+    if (sum.total > 0) {
+      shownVisitorSummary = true;
+      const parts = [];
+      if (sum.stealCount > 0) parts.push(`🥷 被偷 ${sum.stealCount} 次`);
+      if (sum.waterCount > 0) parts.push(`💧 幫澆 ${sum.waterCount} 次`);
+      showToast(`👀 離開期間有好友來訪（${parts.join("・")}），快到農田「📜 訪客」看看！`);
+    }
+  };
+
   let worldSyncRaf = 0;
   store.onChange(() => {
     updateTopHud();
+    maybeShowVisitorSummary();
     if (cookTimingState) return;
     if (world) {
       world.applySkyMode(store.skyMode);
