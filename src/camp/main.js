@@ -536,15 +536,21 @@ function stopCookTiming() {
 function startCookTiming(recipeId) {
   stopCookTiming();
   const recipe = RECIPES.find((r) => r.id === recipeId);
-  if (!recipe || !store.canCook(recipe)) { store.cookRecipe(recipeId, false); return; }
+  if (!recipe || !store.canCook(recipe)) {
+    closeFeedPrompt();
+    return;
+  }
   const backdrop = $("feedPromptBackdrop");
   const body = $("feedPromptBody");
   if (!backdrop || !body) { store.cookRecipe(recipeId, false); return; }
 
-  $("feedPromptTitle").textContent = `🔥 抓準火候・${recipe.icon} ${recipe.name}`;
+  const remCount = Math.min(
+    ...Object.entries(recipe.ingredients).map(([id, n]) => Math.floor(store.getTotalItemCount(id) / n))
+  );
+  $("feedPromptTitle").textContent = `🔥 抓準火候・${recipe.icon} ${recipe.name}${remCount > 1 ? `（剩 ${remCount} 份）` : ""}`;
   body.innerHTML = `
     <div class="fire-game-box" style="margin-bottom:0;">
-      <div class="fire-game-title">瞄準綠色區域起鍋，可得 +25% 完美小費！</div>
+      <div class="fire-game-title">瞄準綠色區域起鍋，可得 +25% 完美小費！${remCount > 1 ? `<br><span style="color:#fde047;">連續烹飪中 · 還可製作 ${remCount} 份</span>` : ""}</div>
       <div class="fire-track"><div class="fire-sweet"></div><div class="fire-cursor" id="fireCursor"></div></div>
       <div style="display:flex;gap:8px;margin-top:4px;">
         <button type="button" class="btn-secondary btn-sm" id="btnCancelFire">取消</button>
@@ -553,6 +559,7 @@ function startCookTiming(recipeId) {
     </div>
   `;
   backdrop.classList.add("active");
+  if (typeof window.__lockCampNewPage === "function") window.__lockCampNewPage(320);
 
   const start = performance.now();
   const state = { pos: 0, raf: 0 };
@@ -569,8 +576,13 @@ function startCookTiming(recipeId) {
   if (cancelBtn) cancelBtn.onclick = closeFeedPrompt;
   $("btnHitFire").onclick = () => {
     const perfect = state.pos >= 0.38 && state.pos <= 0.62;
-    closeFeedPrompt();
-    store.cookRecipe(recipeId, perfect);
+    stopCookTiming();
+    const cooked = store.cookRecipe(recipeId, perfect);
+    if (cooked && store.canCook(recipe)) {
+      startCookTiming(recipeId);
+    } else {
+      closeFeedPrompt();
+    }
   };
 }
 
