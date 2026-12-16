@@ -76,25 +76,37 @@ function closeFeedPrompt() {
   stopCookTiming();
   const backdrop = $("feedPromptBackdrop");
   const body = $("feedPromptBody");
+  if (backdrop && backdrop.classList.contains("active") && typeof window.__lockCampNewPage === "function") {
+    window.__lockCampNewPage(320);
+  }
   if (backdrop) backdrop.classList.remove("active");
   if (body) body.innerHTML = "";
 }
 
 function closeModal() {
+  const wasActive = $("modalBackdrop")?.classList.contains("active");
   closeFeedPrompt();
   activeModal = null;
   $("modalBackdrop").classList.remove("active");
   $("modalBody").innerHTML = "";
   stopCookTiming();
+  if (wasActive && typeof window.__lockCampNewPage === "function") {
+    window.__lockCampNewPage(320);
+  }
 }
 
 let modalOpenedAt = 0;
 
 function openModal(type, title, renderFn) {
+  const wasActive = $("modalBackdrop")?.classList.contains("active");
+  const prevType = activeModal?.type;
   modalOpenedAt = Date.now();
   activeModal = { type, title, renderFn };
   $("modalTitle").textContent = typeof title === "function" ? title() : title;
   $("modalBackdrop").classList.add("active");
+  if ((!wasActive || prevType !== type) && typeof window.__lockCampNewPage === "function") {
+    window.__lockCampNewPage(420);
+  }
   renderFn();
 }
 
@@ -1414,7 +1426,66 @@ window.addEventListener("DOMContentLoaded", () => {
   let globalGhostClickUntil = 0;
   let globalGhostX = 0;
   let globalGhostY = 0;
+  let newPageLockUntil = 0;
   let lastBtnClick = { el: null, layer: "", x: -9999, y: -9999, at: 0 };
+
+  window.__lockCampNewPage = (ms = 420) => {
+    const until = performance.now() + ms;
+    if (until > newPageLockUntil) newPageLockUntil = until;
+  };
+
+  // 自動偵測任何動態彈窗／通知或模式切換（如商店、好友、雷達、帳篷、建造模式），開啟瞬間鎖定誤觸
+  const bodyOverlayObserver = new MutationObserver((mutations) => {
+    for (const m of mutations) {
+      if (m.type === "childList" && m.addedNodes.length) {
+        for (const node of m.addedNodes) {
+          if (node.nodeType === 1 && !node.classList?.contains("toast") && node.id !== "toast") {
+            if (node.matches?.(".modal-backdrop, .hub-backdrop, [role='dialog'], .confirm-backdrop") || node.querySelector?.("button")) {
+              window.__lockCampNewPage(420);
+              break;
+            }
+          }
+        }
+      } else if (m.type === "attributes" && m.target?.classList) {
+        const el = m.target;
+        if (
+          el.id === "feedPromptBackdrop" ||
+          el.id === "furnPreviewBackdrop" ||
+          el.id === "tentDecorOverlay" ||
+          el.id === "campBuildOverlay"
+        ) {
+          if (el.classList.contains("active") || el.classList.contains("show") || el.style.display === "flex" || el.style.display === "block") {
+            window.__lockCampNewPage(420);
+          }
+        }
+      }
+    }
+  });
+  bodyOverlayObserver.observe(document.body, { childList: true });
+  ["feedPromptBackdrop", "furnPreviewBackdrop", "tentDecorOverlay", "campBuildOverlay"].forEach((id) => {
+    const el = $(id);
+    if (el) bodyOverlayObserver.observe(el, { attributes: true, attributeFilter: ["class", "style"] });
+  });
+
+  const blockIfNewPageLocked = (e) => {
+    if (!e.isTrusted) return false;
+    if (performance.now() < newPageLockUntil) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return true;
+    }
+    return false;
+  };
+  ["pointerdown", "pointerup", "touchstart"].forEach((ev) => {
+    document.addEventListener(ev, (e) => {
+      if (performance.now() < newPageLockUntil && e.isTrusted) {
+        const interactive = e.target && e.target.closest
+          ? e.target.closest("button, [role='button'], input, select, textarea, a, .world-label, .seed-pill, .plot-card, .shop-card, .modal-backdrop")
+          : null;
+        if (interactive) blockIfNewPageLocked(e);
+      }
+    }, true);
+  });
 
   const getUiLayerKey = (el) => {
     if (!el || !el.closest) return "island";
@@ -1424,6 +1495,7 @@ window.addEventListener("DOMContentLoaded", () => {
   };
 
   document.addEventListener("click", (e) => {
+    if (blockIfNewPageLocked(e)) return;
     const now = performance.now();
     if (e.isTrusted && now < globalGhostClickUntil && Math.hypot(e.clientX - globalGhostX, e.clientY - globalGhostY) < 48) {
       e.preventDefault();

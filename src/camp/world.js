@@ -5406,7 +5406,7 @@ export class CampWorld {
     this._accumDt = Math.min(0.1, (this._accumDt || 0) + rawDt);
 
     // 依裝置與狀態動態節流幀率：彈窗開啟降為 10fps、手機待機 30fps / 滑動縮放 45fps，顯著減少發燙與掉幀
-    const modalOpen = Boolean(document.querySelector(".modal-backdrop.open"));
+    const modalOpen = Boolean(document.querySelector(".modal-backdrop.active"));
     let minFrameMs = 0;
     if (modalOpen) {
       minFrameMs = 100;
