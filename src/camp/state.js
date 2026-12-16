@@ -383,13 +383,17 @@ export class CampStore {
 
   getVisitLimits(hostId = this.visitHost?.hostId) {
     const stats = this._getOwnVisitStats();
-    const hostRec = (hostId && stats.perHost[hostId]) || { stolenPlots: [], wateredPlots: [] };
+    const hostRec = (hostId && stats.perHost[hostId]) || { stolenPlots: [], wateredPlots: [], fedAnimals: [], stolenAnimals: [] };
+    const stolenPlotLen = Array.isArray(hostRec.stolenPlots) ? hostRec.stolenPlots.length : 0;
+    const stolenAniLen = Array.isArray(hostRec.stolenAnimals) ? hostRec.stolenAnimals.length : 0;
     return {
       waterLeft: Math.max(0, 15 - (Number(stats.waterTotal) || 0)),
       stealLeft: Math.max(0, 10 - (Number(stats.stealTotal) || 0)),
-      hostStealLeft: Math.max(0, 3 - ((hostRec.stolenPlots && hostRec.stolenPlots.length) || 0)),
+      hostStealLeft: Math.max(0, 3 - (stolenPlotLen + stolenAniLen)),
       stolenPlots: Array.isArray(hostRec.stolenPlots) ? hostRec.stolenPlots : [],
-      wateredPlots: Array.isArray(hostRec.wateredPlots) ? hostRec.wateredPlots : []
+      wateredPlots: Array.isArray(hostRec.wateredPlots) ? hostRec.wateredPlots : [],
+      fedAnimals: Array.isArray(hostRec.fedAnimals) ? hostRec.fedAnimals : [],
+      stolenAnimals: Array.isArray(hostRec.stolenAnimals) ? hostRec.stolenAnimals : []
     };
   }
 
@@ -401,7 +405,7 @@ export class CampStore {
     if (this.getPlotProgress(plot).state === "ready") return false;
     const lim = this.getVisitLimits(hostId);
     if (lim.waterLeft <= 0) {
-      this.toast("💧 今日幫好友澆水次數已達上限（15 次）！");
+      this.toast("💧 今日愛心幫忙（澆水／餵食）次數已達上限（15 次）！");
       return false;
     }
     if (lim.wateredPlots.includes(plotIndex)) {
@@ -409,7 +413,8 @@ export class CampStore {
       return false;
     }
     const stats = this._getOwnVisitStats();
-    if (!stats.perHost[hostId]) stats.perHost[hostId] = { stolenPlots: [], wateredPlots: [] };
+    if (!stats.perHost[hostId]) stats.perHost[hostId] = { stolenPlots: [], wateredPlots: [], fedAnimals: [], stolenAnimals: [] };
+    if (!Array.isArray(stats.perHost[hostId].wateredPlots)) stats.perHost[hostId].wateredPlots = [];
     stats.perHost[hostId].wateredPlots.push(plotIndex);
     stats.waterTotal = (Number(stats.waterTotal) || 0) + 1;
     plot.watered = true;
@@ -433,6 +438,79 @@ export class CampStore {
     return true;
   }
 
+  helpFeedFriendAnimal(uid, cropId = null) {
+    if (!this.isVisiting()) return false;
+    const hostId = this.visitHost.hostId;
+    const ani = this.camp.animals.find((x) => x.uid === uid);
+    if (!ani || ani.fedCount > 0 || this.getAnimalProgress(ani).ready) return false;
+    const lim = this.getVisitLimits(hostId);
+    if (lim.waterLeft <= 0) {
+      this.toast("🥕 今日愛心幫忙（澆水／餵食）次數已達上限（15 次）！");
+      return false;
+    }
+    if (lim.fedAnimals.includes(uid)) {
+      this.toast("🥕 今天已經幫這隻動物餵過食了！");
+      return false;
+    }
+    let cropItemId = null;
+    if (cropId) {
+      const candidate = cropId.startsWith("crop_") ? cropId : `crop_${cropId}`;
+      if (this.getOwnItemCount(candidate) > 0 && ITEMS[candidate]?.category === "crop") {
+        cropItemId = candidate;
+      }
+    } else {
+      cropItemId = Object.keys(ITEMS).find((k) => k.startsWith("crop_") && ITEMS[k]?.category === "crop" && this.getOwnItemCount(k) > 0);
+    }
+    if (!cropItemId) {
+      this.toast("🌱 背包與儲物箱都沒有農作物可以餵食，先收成一些作物吧！");
+      return false;
+    }
+    const a = ANIMALS[ani.animalId] || { id: ani.animalId, name: "動物", animalIcon: "🐾" };
+    const crop = CROPS[ITEMS[cropItemId].cropId];
+    const baseBoost = crop?.feedBoost ?? 0.5;
+    const isFav = Boolean(crop && a?.favCrop === crop.id);
+    const boost = isFav ? Math.min(0.9, baseBoost * 1.5) : baseBoost;
+    const boostPct = Math.round(boost * 100);
+    this._consumeOwnItem(cropItemId, 1);
+
+    const stats = this._getOwnVisitStats();
+    if (!stats.perHost[hostId]) stats.perHost[hostId] = { stolenPlots: [], wateredPlots: [], fedAnimals: [], stolenAnimals: [] };
+    if (!Array.isArray(stats.perHost[hostId].fedAnimals)) stats.perHost[hostId].fedAnimals = [];
+    stats.perHost[hostId].fedAnimals.push(uid);
+    stats.waterTotal = (Number(stats.waterTotal) || 0) + 1;
+
+    ani.fedCount = 1;
+    ani.fedCropId = crop?.id || null;
+    ani.fedBoost = boost;
+    ani.fedFav = isFav;
+    this.coins = Math.round(this.coins + 10);
+    if (this.isEmbedded) {
+      try {
+        window.parent.postMessage({
+          type: "TOWER_CAMP_SOCIAL_ACTION",
+          targetId: hostId,
+          action: "feed_animal",
+          animalUid: uid,
+          animalId: ani.animalId,
+          animalName: a.name,
+          animalIcon: a.animalIcon,
+          cropId: crop?.id || "",
+          cropName: crop?.name || "作物",
+          cropIcon: crop?.icon || "🥕",
+          fedBoost: boost,
+          fedFav: isFav
+        }, "*");
+      } catch (e) {}
+    }
+    this._persistOwnWhileVisiting(`幫好友 ${this.visitHost.hostNick} 餵食 ${a.name}`);
+    this.toast(
+      isFav
+        ? `💖 餵食「${this.visitHost.hostNick}」的${a.name}最愛 ${crop.icon}${crop.name}（加速 ${boostPct}%）！小費 +10 💰`
+        : `🥕 幫「${this.visitHost.hostNick}」的${a.name}餵食成功（加速 ${boostPct}%）！小費 +10 💰`
+    );
+    return true;
+  }
+
   stealFriendPlot(plotIndex) {
     if (!this.isVisiting()) return false;
     const hostId = this.visitHost.hostId;
@@ -445,11 +523,11 @@ export class CampStore {
     }
     const lim = this.getVisitLimits(hostId);
     if (lim.stealLeft <= 0) {
-      this.toast("🥷 今日偷菜次數已達上限（10 次），明天再來！");
+      this.toast("🥷 今日偷菜／偷收次數已達上限（10 次），明天再來！");
       return false;
     }
     if (lim.hostStealLeft <= 0) {
-      this.toast("🥷 今天對這位好友已經偷夠多啦（每日限 3 格）！");
+      this.toast("🥷 今天對這位好友已經偷夠多啦（每日限 3 次）！");
       return false;
     }
     if (lim.stolenPlots.includes(plotIndex)) {
@@ -461,13 +539,14 @@ export class CampStore {
 
     if (this.isEmbedded) {
       this._pendingStealMap = this._pendingStealMap || new Map();
-      const pendingKey = `${hostId}_${plotIndex}`;
+      const pendingKey = `plot_${hostId}_${plotIndex}`;
       if (this._pendingStealMap.has(pendingKey)) return false;
       const reqId = `req_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-      this._pendingStealMap.set(pendingKey, { reqId, hostId, hostNick: this.visitHost.hostNick, plotIndex, crop });
+      this._pendingStealMap.set(pendingKey, { kind: "plot", reqId, hostId, hostNick: this.visitHost.hostNick, plotIndex, crop });
       try {
         window.parent.postMessage({
           type: "TOWER_STEAL_CLAIM_REQ",
+          kind: "plot",
           reqId,
           targetId: hostId,
           plotIndex,
@@ -486,20 +565,95 @@ export class CampStore {
     return true;
   }
 
+  stealFriendAnimalProd(uid) {
+    if (!this.isVisiting()) return false;
+    const hostId = this.visitHost.hostId;
+    const ani = this.camp.animals.find((x) => x.uid === uid);
+    if (!ani) return false;
+    const prod = this.getByproductProgress(ani);
+    if (!prod || !prod.ready) return false;
+    if (prod.stolen) {
+      this.toast("🥷 這隻動物本輪的副產物已被其他訪客偷收囉，留一點給主人吧！");
+      return false;
+    }
+    const lim = this.getVisitLimits(hostId);
+    if (lim.stealLeft <= 0) {
+      this.toast("🥷 今日偷菜／偷收次數已達上限（10 次），明天再來！");
+      return false;
+    }
+    if (lim.hostStealLeft <= 0) {
+      this.toast("🥷 今天對這位好友已經偷夠多啦（每日限 3 次）！");
+      return false;
+    }
+    if (lim.stolenAnimals.includes(uid)) {
+      this.toast("🥷 這隻動物你已經偷收過囉！");
+      return false;
+    }
+    const a = ANIMALS[ani.animalId] || { name: "動物", animalIcon: "🐾" };
+
+    if (this.isEmbedded) {
+      this._pendingStealMap = this._pendingStealMap || new Map();
+      const pendingKey = `ani_${hostId}_${uid}`;
+      if (this._pendingStealMap.has(pendingKey)) return false;
+      const reqId = `req_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      this._pendingStealMap.set(pendingKey, {
+        kind: "animal_prod",
+        reqId,
+        hostId,
+        hostNick: this.visitHost.hostNick,
+        animalUid: uid,
+        prodBaseAt: prod.baseAt,
+        byproduct: prod.byproduct,
+        animalName: a.name
+      });
+      try {
+        window.parent.postMessage({
+          type: "TOWER_STEAL_CLAIM_REQ",
+          kind: "animal_prod",
+          reqId,
+          targetId: hostId,
+          animalUid: uid,
+          prodBaseAt: prod.baseAt,
+          prodId: prod.byproduct.id,
+          prodName: prod.byproduct.name,
+          prodIcon: prod.byproduct.icon,
+          animalName: a.name,
+          animalIcon: a.animalIcon
+        }, "*");
+      } catch (e) {
+        this._pendingStealMap.delete(pendingKey);
+      }
+      return true;
+    }
+
+    this._grantStealAnimalSuccess(hostId, this.visitHost.hostNick, uid, prod.baseAt, prod.byproduct);
+    return true;
+  }
+
   _resolvePendingSteal(data) {
     if (!this._pendingStealMap || !data) return;
-    const key = `${data.targetId}_${Number(data.plotIndex)}`;
+    const isAni = data.kind === "animal_prod";
+    const key = isAni ? `ani_${data.targetId}_${data.animalUid}` : `plot_${data.targetId}_${Number(data.plotIndex)}`;
     const pending = this._pendingStealMap.get(key);
     if (!pending || (data.reqId && pending.reqId !== data.reqId)) return;
     this._pendingStealMap.delete(key);
     if (data.ok) {
-      this._grantStealSuccess(pending.hostId, pending.hostNick, pending.plotIndex, pending.crop);
+      if (pending.kind === "animal_prod") {
+        this._grantStealAnimalSuccess(pending.hostId, pending.hostNick, pending.animalUid, pending.prodBaseAt, pending.byproduct);
+      } else {
+        this._grantStealSuccess(pending.hostId, pending.hostNick, pending.plotIndex, pending.crop);
+      }
     } else {
-      if (this.isVisiting() && this.visitHost.hostId === pending.hostId && this.camp.plots[pending.plotIndex]) {
+      if (pending.kind === "animal_prod") {
+        const ani = this.isVisiting() && this.visitHost.hostId === pending.hostId
+          ? this.camp.animals.find((x) => x.uid === pending.animalUid)
+          : null;
+        if (ani) ani.stolenProdBaseAt = pending.prodBaseAt;
+      } else if (this.isVisiting() && this.visitHost.hostId === pending.hostId && this.camp.plots[pending.plotIndex]) {
         this.camp.plots[pending.plotIndex].stolenCount = 1;
       }
       this.emit();
-      this.toast("🥷 慢了一步，這格剛剛已經被其他好友偷走囉！");
+      this.toast("🥷 慢了一步，剛剛已經被其他好友偷走囉！");
     }
   }
 
@@ -510,7 +664,8 @@ export class CampStore {
     own.bag[key] = (Number(own.bag[key]) || 0) + 1;
 
     const stats = this._getOwnVisitStats();
-    if (!stats.perHost[hostId]) stats.perHost[hostId] = { stolenPlots: [], wateredPlots: [] };
+    if (!stats.perHost[hostId]) stats.perHost[hostId] = { stolenPlots: [], wateredPlots: [], fedAnimals: [], stolenAnimals: [] };
+    if (!Array.isArray(stats.perHost[hostId].stolenPlots)) stats.perHost[hostId].stolenPlots = [];
     if (!stats.perHost[hostId].stolenPlots.includes(plotIndex)) {
       stats.perHost[hostId].stolenPlots.push(plotIndex);
     }
@@ -522,14 +677,49 @@ export class CampStore {
     this.toast(`🥷 偷菜成功！獲得 ${crop.icon} ${crop.name} ×1！`);
   }
 
+  _grantStealAnimalSuccess(hostId, hostNick, animalUid, prodBaseAt, byproduct) {
+    const own = this._ownCampBackup || this.camp;
+    if (!own.bag || typeof own.bag !== "object") own.bag = {};
+    const key = byproduct.id;
+    own.bag[key] = (Number(own.bag[key]) || 0) + 1;
+
+    const stats = this._getOwnVisitStats();
+    if (!stats.perHost[hostId]) stats.perHost[hostId] = { stolenPlots: [], wateredPlots: [], fedAnimals: [], stolenAnimals: [] };
+    if (!Array.isArray(stats.perHost[hostId].stolenAnimals)) stats.perHost[hostId].stolenAnimals = [];
+    if (!stats.perHost[hostId].stolenAnimals.includes(animalUid)) {
+      stats.perHost[hostId].stolenAnimals.push(animalUid);
+    }
+    stats.stealTotal = (Number(stats.stealTotal) || 0) + 1;
+    if (this.isVisiting() && this.visitHost.hostId === hostId) {
+      const ani = this.camp.animals.find((x) => x.uid === animalUid);
+      if (ani) ani.stolenProdBaseAt = prodBaseAt;
+    }
+    this._persistOwnWhileVisiting(`向好友 ${hostNick} 偷收 ${byproduct.name}`);
+    this.toast(`🥷 偷收成功！獲得 ${byproduct.icon} ${byproduct.name} ×1！`);
+  }
+
   applyIncomingVisitAction(ev) {
     if (!ev) return;
     const targetCamp = this.isVisiting() && this._ownCampBackup ? this._ownCampBackup : this.camp;
     if (!targetCamp) return;
-    const idx = Number(ev.plotIndex);
-    if (Array.isArray(targetCamp.plots) && Number.isInteger(idx) && targetCamp.plots[idx] && targetCamp.plots[idx].cropId) {
-      if (ev.action === "water") targetCamp.plots[idx].watered = true;
-      if (ev.action === "steal") targetCamp.plots[idx].stolenCount = Math.min(1, (Number(targetCamp.plots[idx].stolenCount) || 0) + 1);
+    if (ev.action === "feed_animal" || ev.action === "steal_prod") {
+      const ani = Array.isArray(targetCamp.animals) ? targetCamp.animals.find((x) => x.uid === ev.animalUid) : null;
+      if (ani) {
+        if (ev.action === "feed_animal" && ani.fedCount === 0) {
+          ani.fedCount = 1;
+          ani.fedCropId = ev.cropId || null;
+          ani.fedBoost = Number(ev.fedBoost) || 0.5;
+          ani.fedFav = Boolean(ev.fedFav);
+        } else if (ev.action === "steal_prod") {
+          ani.stolenProdBaseAt = Number(ev.prodBaseAt) || 0;
+        }
+      }
+    } else {
+      const idx = Number(ev.plotIndex);
+      if (Array.isArray(targetCamp.plots) && Number.isInteger(idx) && targetCamp.plots[idx] && targetCamp.plots[idx].cropId) {
+        if (ev.action === "water") targetCamp.plots[idx].watered = true;
+        if (ev.action === "steal") targetCamp.plots[idx].stolenCount = Math.min(1, (Number(targetCamp.plots[idx].stolenCount) || 0) + 1);
+      }
     }
     const logs = Array.isArray(targetCamp.visitorLogs) ? targetCamp.visitorLogs : [];
     logs.unshift(ev);
@@ -542,8 +732,8 @@ export class CampStore {
     const logs = Array.isArray(own?.visitorLogs) ? own.visitorLogs : [];
     const seenAt = Number(own?.lastSeenVisitorAt) || 0;
     const unread = logs.filter((ev) => (Number(ev.at) || 0) > seenAt);
-    const stealCount = unread.filter((ev) => ev.action === "steal").length;
-    const waterCount = unread.filter((ev) => ev.action === "water").length;
+    const stealCount = unread.filter((ev) => ev.action === "steal" || ev.action === "steal_prod").length;
+    const waterCount = unread.filter((ev) => ev.action === "water" || ev.action === "feed_animal").length;
     return { total: unread.length, stealCount, waterCount };
   }
 
@@ -711,6 +901,30 @@ export class CampStore {
 
   getTotalItemCount(itemId) {
     return (this.camp.bag[itemId] || 0) + (this.camp.chest[itemId] || 0);
+  }
+
+  getOwnItemCount(itemId) {
+    const own = this.isVisiting() && this._ownCampBackup ? this._ownCampBackup : this.camp;
+    return ((own?.bag && own.bag[itemId]) || 0) + ((own?.chest && own.chest[itemId]) || 0);
+  }
+
+  _consumeOwnItem(itemId, qty = 1) {
+    const own = this.isVisiting() && this._ownCampBackup ? this._ownCampBackup : this.camp;
+    if (!own || qty <= 0 || this.getOwnItemCount(itemId) < qty) return false;
+    if (!own.bag) own.bag = {};
+    if (!own.chest) own.chest = {};
+    const inBag = own.bag[itemId] || 0;
+    const fromBag = Math.min(inBag, qty);
+    const fromChest = qty - fromBag;
+    if (fromBag > 0) {
+      own.bag[itemId] = (own.bag[itemId] || 0) - fromBag;
+      if (own.bag[itemId] <= 0) delete own.bag[itemId];
+    }
+    if (fromChest > 0) {
+      own.chest[itemId] = (own.chest[itemId] || 0) - fromChest;
+      if (own.chest[itemId] <= 0) delete own.chest[itemId];
+    }
+    return true;
   }
 
   consumeItem(itemId, qty = 1) {
@@ -1052,7 +1266,9 @@ export class CampStore {
       ready: pct >= 1,
       pct,
       remSec: Math.max(0, a.byproduct.intervalSec - elapsed),
-      byproduct: a.byproduct
+      byproduct: a.byproduct,
+      baseAt: Math.round(baseAt),
+      stolen: Math.round(Number(ani.stolenProdBaseAt) || 0) === Math.round(baseAt)
     };
   }
 
@@ -1062,6 +1278,7 @@ export class CampStore {
     const prod = this.getByproductProgress(ani);
     if (!prod || !prod.ready) return false;
     ani.lastProdAt = Date.now();
+    ani.stolenProdBaseAt = 0;
     this.addItem("bag", prod.byproduct.id, 1);
     this.persist(`採收副產物：${prod.byproduct.name}`);
     this.toast(`🧺 採收成功！獲得 ${prod.byproduct.icon} ${prod.byproduct.name} x1！`);

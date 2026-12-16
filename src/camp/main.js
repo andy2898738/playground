@@ -80,7 +80,7 @@ function updateTopHud() {
       const tEl = $("visitBannerTitle");
       const lEl = $("visitBannerLimits");
       if (tEl) tEl.textContent = `🏡 正在拜訪「${store.visitHost.hostNick}」的營地`;
-      if (lEl) lEl.textContent = `💧 幫澆 ${lim.waterLeft}/15 · 🤏 偷菜 ${lim.stealLeft}/10`;
+      if (lEl) lEl.textContent = `💧🥕 幫忙 ${lim.waterLeft}/15 · 🥷 偷收 ${lim.stealLeft}/10`;
     } else {
       banner.style.display = "none";
     }
@@ -193,7 +193,11 @@ function openVisitorLogsModal() {
           const mm = String(dt.getMinutes()).padStart(2, "0");
           const desc = ev.action === "steal"
             ? `🥷 <b>${escapeHtml(ev.fromNick || ev.fromId)}</b> 偷走了 #${Number(ev.plotIndex) + 1} 格的 ${ev.cropIcon || "🌱"} ${escapeHtml(ev.cropName || "作物")}`
-            : `💧 <b>${escapeHtml(ev.fromNick || ev.fromId)}</b> 幫 #${Number(ev.plotIndex) + 1} 格的 ${ev.cropIcon || "🌱"} ${escapeHtml(ev.cropName || "作物")} 澆水`;
+            : ev.action === "steal_prod"
+              ? `🥷 <b>${escapeHtml(ev.fromNick || ev.fromId)}</b> 偷收了 ${ev.animalIcon || "🐾"} ${escapeHtml(ev.animalName || "動物")} 的 ${ev.prodIcon || "🧺"} ${escapeHtml(ev.prodName || "副產物")}`
+              : ev.action === "feed_animal"
+                ? `🥕 <b>${escapeHtml(ev.fromNick || ev.fromId)}</b> 幫你的 ${ev.animalIcon || "🐾"} ${escapeHtml(ev.animalName || "動物")} 餵食 ${ev.cropIcon || "🌱"} ${escapeHtml(ev.cropName || "作物")}`
+                : `💧 <b>${escapeHtml(ev.fromNick || ev.fromId)}</b> 幫 #${Number(ev.plotIndex) + 1} 格的 ${ev.cropIcon || "🌱"} ${escapeHtml(ev.cropName || "作物")} 澆水`;
           return `
             <div class="visitor-log-item">
               <div style="font-size:12.5px;line-height:1.4;">${desc}<div style="font-size:11px;color:#94a3b8;margin-top:2px;">${hh}:${mm}</div></div>
@@ -814,6 +818,121 @@ let selectedIncubatePen = 1;
 let selectedEggAnimalId = "chicken";
 
 function openAnimalsModal() {
+  if (store.isVisiting()) {
+    const hostNick = store.visitHost.hostNick;
+    openModal("animals", `🏡 ${hostNick} 的牧場`, () => {
+      const body = $("modalBody");
+      const now = Date.now();
+      const hasSecondPen = store.hasSecondPen();
+      const nursery1 = store.hasNursery();
+      const nursery2 = store.hasNursery2();
+      const used1 = store.getPenSlotsUsed(1);
+      const cap1 = store.getPen1Capacity();
+      const used2 = store.getPenSlotsUsed(2);
+      const cap2 = store.getPen2Capacity();
+      const lim = store.getVisitLimits(store.visitHost.hostId);
+
+      let prodReadyCnt = 0;
+      let feedableCnt = 0;
+      store.camp.animals.forEach((ani) => {
+        if (!ANIMALS[ani.animalId]) return;
+        const prog = store.getAnimalProgress(ani, now);
+        if (!prog.ready && ani.fedCount === 0) feedableCnt++;
+        const prod = store.getByproductProgress(ani, now);
+        if (prod && prod.ready && !prod.stolen) prodReadyCnt++;
+      });
+
+      const renderVisitPenGrid = (penNum, cap) => {
+        const penAnimals = store.camp.animals.filter((ani) => (ani.pen || 1) === penNum && ANIMALS[ani.animalId]);
+        const penEggs = store.camp.incubators.filter((egg) => (egg.pen || 1) === penNum && ANIMALS[egg.animalId]);
+        const penSlots = [
+          ...penAnimals.map((ani) => ({ kind: "animal", item: ani })),
+          ...penEggs.map((egg) => ({ kind: "egg", item: egg }))
+        ];
+        const cells = [];
+        for (let i = 0; i < 9; i++) {
+          if (i < penSlots.length) {
+            const slot = penSlots[i];
+            if (slot.kind === "egg") {
+              const egg = slot.item;
+              const a = ANIMALS[egg.animalId];
+              const prog = store.getEggProgress(egg, now);
+              cells.push(`
+                <div class="ranch-cell occupied ${prog.ready ? "ready" : ""}">
+                  <div class="ranch-cell-top">
+                    <span class="ranch-cell-name">${a.eggName}</span>
+                    <span class="ranch-cell-fav">${prog.ready ? "✨" : "🥚"}</span>
+                  </div>
+                  <div class="ranch-cell-icon">${renderItemIcon(`egg_${a.id}`, a.icon, "plot")}</div>
+                  <div class="mini-bar"><span style="width:${Math.round(prog.pct * 100)}%"></span></div>
+                  <small class="ranch-cell-rem">${prog.ready ? "✨待破殼" : formatDuration(prog.remSec)}</small>
+                </div>
+              `);
+            } else {
+              const ani = slot.item;
+              const a = ANIMALS[ani.animalId];
+              const prog = store.getAnimalProgress(ani, now);
+              const prod = store.getByproductProgress(ani, now);
+              const boostPct = Math.round((prog.boost || 0) * 100);
+              const favCrop = a.favCrop ? CROPS[a.favCrop] : null;
+              const canFeed = !prog.ready && ani.fedCount === 0;
+              const canStealProd = Boolean(prod && prod.ready && !prod.stolen);
+              cells.push(`
+                <div class="ranch-cell occupied ${canStealProd ? "ready" : ""}">
+                  <div class="ranch-cell-top">
+                    <span class="ranch-cell-name">${a.name}</span>
+                    ${ani.fedCount > 0 ? `<span class="ranch-cell-boost">⚡${boostPct}%</span>` : favCrop && !prog.ready ? `<span class="ranch-cell-fav" title="最愛 ${favCrop.name}">💖${renderItemIcon(`crop_${favCrop.id}`, favCrop.icon, "xs")}</span>` : ""}
+                  </div>
+                  <div class="ranch-cell-icon">${renderItemIcon(`egg_${a.id}`, a.animalIcon, "plot")}</div>
+                  <div class="mini-bar"><span style="width:${Math.round(prog.pct * 100)}%"></span></div>
+                  <small class="ranch-cell-rem">${prog.ready ? "🐾已長大" : formatDuration(prog.remSec)}</small>
+                  ${
+                    prod
+                      ? `<div class="mini-bar"><span style="width:${Math.round(prod.pct * 100)}%;background:#f59e0b;"></span></div>
+                         <small class="ranch-cell-rem">${prod.ready ? `✨${renderItemIcon(prod.byproduct.id, prod.byproduct.icon, "xs")}可偷收` : `${renderItemIcon(prod.byproduct.id, prod.byproduct.icon, "xs")} ${formatDuration(prod.remSec)}`}</small>`
+                      : ""
+                  }
+                  <div class="ranch-cell-actions">
+                    ${canFeed ? `<button type="button" class="btn-secondary btn-xs" data-visit-feed="${ani.uid}">🥕餵食 +10💰</button>` : ""}
+                    ${canStealProd ? `<button type="button" class="btn-gold btn-xs" data-visit-steal-prod="${ani.uid}">🥷 偷收</button>` : ""}
+                    ${prod && prod.ready && prod.stolen ? `<span class="watered-badge" style="color:#fda4af;">🥷 已被偷收</span>` : ""}
+                  </div>
+                </div>
+              `);
+            }
+          } else if (i < cap) {
+            cells.push(`<div class="ranch-cell empty" style="cursor:default;"><span>🐾</span><small>空欄位</small></div>`);
+          } else {
+            cells.push(`<div class="ranch-cell locked"><span>🔒</span><small>未擴建</small></div>`);
+          }
+        }
+        return `<div class="ranch-grid-3x3">${cells.join("")}</div>`;
+      };
+
+      body.innerHTML = `
+        <div class="panel-tip">
+          🏡 正在參觀「<b>${escapeHtml(hostNick)}</b>」的牧場：可幫成長中動物 <b>🥕 餵食（+10 💰）</b> 或 <b>🥷 偷收副產物</b>（今日對此好友還可偷 <b>${lim.hostStealLeft}/3</b> 次），不可加工宰殺動物。
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;margin-bottom:8px;border-radius:10px;background:rgba(16,185,129,0.14);border:1px solid rgba(52,211,153,0.35);font-size:12.5px;font-weight:700;color:#d1fae5;">
+          <span>🧺 可偷副產物 <b>${prodReadyCnt}</b> · 🥕 可幫忙餵食 <b>${feedableCnt}</b></span>
+          <span>💧🥕 幫忙 ${lim.waterLeft}/15 · 🥷 偷收 ${lim.stealLeft}/10</span>
+        </div>
+        <div class="section-head">🏡 第一牧場（${used1}/${cap1}）${nursery1 ? " · 🌟加速35%" : ""}</div>
+        ${renderVisitPenGrid(1, cap1)}
+        ${
+          hasSecondPen
+            ? `<div class="section-head">🏡✨ 第二牧場（${used2}/${cap2}）${nursery2 ? " · 🌟加速35%" : ""}</div>
+               ${renderVisitPenGrid(2, cap2)}`
+            : ""
+        }
+      `;
+
+      body.querySelectorAll("[data-visit-feed]").forEach((b) => { b.onclick = () => openFeedPrompt(b.dataset.visitFeed); });
+      body.querySelectorAll("[data-visit-steal-prod]").forEach((b) => { b.onclick = () => store.stealFriendAnimalProd(b.dataset.visitStealProd); });
+    });
+    return;
+  }
+
   const title = () =>
     store.hasSecondPen()
       ? `🌟 雙區動物牧場（共 ${store.getPenCapacity()} 隻）`
@@ -908,6 +1027,7 @@ function openAnimalsModal() {
                   ${prod ? `<button type="button" class="btn-gold btn-xs" data-prod="${ani.uid}" ${prod.ready ? "" : "disabled"}>🧺收</button>` : ""}
                   ${prog.ready ? `<button type="button" class="btn-primary btn-xs" data-meat="${ani.uid}">📦加工</button>` : ""}
                 </div>
+                ${prod && prod.ready && prod.stolen ? `<span class="watered-badge" style="color:#fda4af;">🥷 曾被偷過</span>` : ""}
               </div>
             `);
           }
@@ -963,13 +1083,14 @@ function openAnimalsModal() {
 }
 
 function openFeedPrompt(uid) {
+  const visiting = Boolean(store.isVisiting && store.isVisiting());
   const ani = store.camp.animals.find((x) => x.uid === uid);
   if (!ani || ani.fedCount > 0) return;
   const now = Date.now();
   const prog = store.getAnimalProgress(ani, now);
   if (prog.ready) return;
 
-  const availableCrops = Object.values(CROPS).filter((c) => store.getTotalItemCount(`crop_${c.id}`) > 0);
+  const availableCrops = Object.values(CROPS).filter((c) => store.getOwnItemCount(`crop_${c.id}`) > 0);
   if (availableCrops.length === 0) {
     store.toast("🌱 背包與儲物箱都沒有農作物可以餵食，先收成一些作物吧！");
     return;
@@ -977,17 +1098,19 @@ function openFeedPrompt(uid) {
 
   const a = ANIMALS[ani.animalId];
   const elapsedSec = Math.max(0, (now - ani.bornAt) / 1000);
-  $("feedPromptTitle").textContent = `🥕 餵食 ${a.animalIcon} ${a.name}`;
+  $("feedPromptTitle").textContent = visiting
+    ? `🥕 幫「${store.visitHost.hostNick}」餵食 ${a.animalIcon} ${a.name}`
+    : `🥕 餵食 ${a.animalIcon} ${a.name}`;
   const body = $("feedPromptBody");
   const favCrop = a.favCrop ? CROPS[a.favCrop] : null;
   body.innerHTML = `
     <div class="panel-tip">
-      請選擇要餵食的農作物！${favCrop ? `<b>${renderItemIcon(`egg_${a.id}`, a.animalIcon, "xs")} ${a.name} 最愛 ${renderItemIcon(`crop_${favCrop.id}`, favCrop.icon, "xs")} ${favCrop.name}</b>（加速效果 <b>1.5 倍</b>）` : "作物價值越高，動物成長速度提升越多"}（目前剩餘 <b>${formatDuration(prog.remSec)}</b>）。
+      請選擇要餵食的農作物${visiting ? "（消耗自己背包的作物，可獲得愛心小費 +10 💰）" : ""}！${favCrop ? `<b>${renderItemIcon(`egg_${a.id}`, a.animalIcon, "xs")} ${a.name} 最愛 ${renderItemIcon(`crop_${favCrop.id}`, favCrop.icon, "xs")} ${favCrop.name}</b>（加速效果 <b>1.5 倍</b>）` : "作物價值越高，動物成長速度提升越多"}（目前剩餘 <b>${formatDuration(prog.remSec)}</b>）。
     </div>
     <div class="card-list">
       ${availableCrops
         .map((c) => {
-          const qty = store.getTotalItemCount(`crop_${c.id}`);
+          const qty = store.getOwnItemCount(`crop_${c.id}`);
           const isFav = a.favCrop === c.id;
           const effBoost = isFav ? Math.min(0.9, (c.feedBoost || 0) * 1.5) : (c.feedBoost || 0);
           const boostPct = Math.round(effBoost * 100);
@@ -1014,7 +1137,8 @@ function openFeedPrompt(uid) {
 
   body.querySelectorAll("[data-feed-crop]").forEach((btn) => {
     btn.onclick = () => {
-      store.feedAnimal(uid, btn.dataset.feedCrop);
+      if (visiting) store.helpFeedFriendAnimal(uid, btn.dataset.feedCrop);
+      else store.feedAnimal(uid, btn.dataset.feedCrop);
       closeFeedPrompt();
     };
   });
@@ -1502,7 +1626,8 @@ function handleZoneInteract(zoneId) {
   if (store.isVisiting()) {
     if (zoneId === "tent") openTentInfoModal();
     else if (zoneId === "farm") openFarmModal();
-    else showToast("🏡 拜訪模式僅可參觀帳篷室內，並至農田幫澆水或偷菜喔！");
+    else if (zoneId === "animals") openAnimalsModal();
+    else showToast("🏡 拜訪模式可參觀帳篷室內，並至農田澆水偷菜或牧場餵食偷收喔！");
     return;
   }
   if (zoneId === "tent") openTentInfoModal();
