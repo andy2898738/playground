@@ -357,6 +357,10 @@ function openFarmModal() {
         <span>選擇上方種子點擊空地種植，<b>地瓜苗永久免費</b>。</span>
         <button type="button" class="btn-secondary btn-xs" id="btnOpenVisitorLogs" style="flex-shrink:0;">📜 訪客${vLogCount > 0 ? ` (${vLogCount})` : ""}</button>
       </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;margin-bottom:8px;border-radius:10px;background:rgba(251,191,36,0.12);border:1px solid rgba(251,191,36,0.28);font-size:12.5px;font-weight:800;color:#fde68a;">
+        <span>💰 目前持有金幣</span>
+        <span style="color:#fbbf24;font-size:13.5px;">${fmtCoins(store.coins)} 幣</span>
+      </div>
       <div class="seed-picker">${seedPickerHtml}</div>
       <div class="action-bar action-bar-3">
         <button type="button" class="btn-water" id="btnWaterAll">💧 一鍵澆水</button>
