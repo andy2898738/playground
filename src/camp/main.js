@@ -73,6 +73,7 @@ function updateTopHud() {
 }
 
 function closeFeedPrompt() {
+  const wasCookTiming = Boolean(cookTimingState);
   stopCookTiming();
   const backdrop = $("feedPromptBackdrop");
   const body = $("feedPromptBody");
@@ -81,6 +82,7 @@ function closeFeedPrompt() {
   }
   if (backdrop) backdrop.classList.remove("active");
   if (body) body.innerHTML = "";
+  if (wasCookTiming) refreshActiveModal();
 }
 
 function closeModal() {
@@ -557,10 +559,10 @@ function startCookTiming(recipeId) {
   body.innerHTML = `
     <div class="fire-game-box" style="margin-bottom:0;">
       <div class="fire-game-title">瞄準綠色區域起鍋，可得 +25% 完美小費！<div id="fireRemCount" style="color:#fde047;margin-top:2px;"></div></div>
-      <div class="fire-track"><div class="fire-sweet"></div><div class="fire-cursor" id="fireCursor" style="left:0%;"></div></div>
+      <div class="fire-track" id="fireTrack"><div class="fire-sweet"></div><div class="fire-cursor" id="fireCursor" style="left:0;will-change:transform;"></div></div>
       <div style="display:flex;gap:8px;margin-top:4px;">
         <button type="button" class="btn-secondary btn-sm" id="btnCancelFire">取消</button>
-        <button type="button" class="btn-gold full" id="btnHitFire" style="flex:1;">🔥 就是現在・起鍋！</button>
+        <button type="button" class="btn-gold full" id="btnHitFire" data-hold="1" style="flex:1;">🔥 就是現在・起鍋！</button>
       </div>
     </div>
   `;
@@ -568,32 +570,54 @@ function startCookTiming(recipeId) {
   backdrop.classList.add("active");
   if (typeof window.__lockCampNewPage === "function") window.__lockCampNewPage(320);
 
+  const trackEl = $("fireTrack");
+  const curEl = $("fireCursor");
   const state = { pos: 0, start: performance.now(), raf: 0 };
   cookTimingState = state;
+
   const loop = (now) => {
     state.pos = (Math.sin(((now - state.start) / 1000) * 1.45 * Math.PI - Math.PI / 2) + 1) / 2;
-    const cur = $("fireCursor");
-    if (cur) cur.style.left = `${state.pos * 100}%`;
+    if (curEl && trackEl) {
+      const span = Math.max(1, trackEl.clientWidth - curEl.offsetWidth);
+      curEl.style.transform = `translate3d(${(state.pos * span).toFixed(1)}px, 0, 0)`;
+    }
     state.raf = requestAnimationFrame(loop);
   };
   state.raf = requestAnimationFrame(loop);
 
-  const cancelBtn = $("btnCancelFire");
-  if (cancelBtn) cancelBtn.onclick = closeFeedPrompt;
-  $("btnHitFire").onclick = () => {
+  let lastHitAt = 0;
+  const triggerHit = () => {
+    const now = performance.now();
+    if (now - lastHitAt < 65) return;
+    lastHitAt = now;
     const perfect = state.pos >= 0.38 && state.pos <= 0.62;
     const cooked = store.cookRecipe(recipeId, perfect);
     if (cooked && store.canCook(recipe)) {
-      // 重置進度條游標至起點並直接進入下一輪，不重建 DOM、不鎖定點擊，維持滑順手感
-      state.start = performance.now();
-      state.pos = 0;
-      const cur = $("fireCursor");
-      if (cur) cur.style.left = "0%";
+      // 不重置進度條，直接延續移動；僅更新剩餘份數
       updateHeader(getRem());
     } else {
       closeFeedPrompt();
     }
   };
+
+  const cancelBtn = $("btnCancelFire");
+  if (cancelBtn) cancelBtn.onclick = closeFeedPrompt;
+  const hitBtn = $("btnHitFire");
+  if (hitBtn) {
+    hitBtn.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (typeof window.__suppressGhostClickAt === "function") {
+        window.__suppressGhostClickAt(e.clientX, e.clientY, 450);
+      }
+      triggerHit();
+    });
+    hitBtn.onclick = (e) => {
+      e.preventDefault();
+      if (e.detail === 0) triggerHit();
+    };
+  }
 }
 
 function openCampfireModal() {
@@ -1451,6 +1475,12 @@ window.addEventListener("DOMContentLoaded", () => {
   let newPageLockUntil = 0;
   let lastBtnClick = { el: null, layer: "", x: -9999, y: -9999, at: 0 };
 
+  window.__suppressGhostClickAt = (x, y, ms = 450) => {
+    globalGhostClickUntil = performance.now() + ms;
+    globalGhostX = x;
+    globalGhostY = y;
+  };
+
   window.__lockCampNewPage = (ms = 420) => {
     const until = performance.now() + ms;
     if (until > newPageLockUntil) newPageLockUntil = until;
@@ -1578,6 +1608,7 @@ window.addEventListener("DOMContentLoaded", () => {
   let worldSyncRaf = 0;
   store.onChange(() => {
     updateTopHud();
+    if (cookTimingState) return;
     if (world) {
       world.applySkyMode(store.skyMode);
       if (!worldSyncRaf) {
