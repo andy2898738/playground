@@ -126,7 +126,13 @@ function openModal(type, title, renderFn) {
   if ((!wasActive || prevType !== type) && typeof window.__lockCampNewPage === "function") {
     window.__lockCampNewPage(420);
   }
-  renderFn();
+  try {
+    renderFn();
+  } catch (err) {
+    console.error("openModal render error:", err);
+    const body = $("modalBody");
+    if (body) body.innerHTML = `<div class="panel-tip">⚠️ 畫面載入失敗，請關閉重試或重新整理頁面。</div>`;
+  }
 }
 
 function refreshActiveModal() {
@@ -837,7 +843,7 @@ function openAnimalsModal() {
       store.camp.animals.forEach((ani) => {
         if (!ANIMALS[ani.animalId]) return;
         const prog = store.getAnimalProgress(ani, now);
-        if (!prog.ready && ani.fedCount === 0) feedableCnt++;
+        if (!prog.ready && (Number(ani.fedCount) || 0) === 0) feedableCnt++;
         const prod = store.getByproductProgress(ani, now);
         if (prod && prod.ready && !prod.stolen) prodReadyCnt++;
       });
@@ -875,13 +881,14 @@ function openAnimalsModal() {
               const prod = store.getByproductProgress(ani, now);
               const boostPct = Math.round((prog.boost || 0) * 100);
               const favCrop = a.favCrop ? CROPS[a.favCrop] : null;
-              const canFeed = !prog.ready && ani.fedCount === 0;
+              const fedCnt = Number(ani.fedCount) || 0;
+              const canFeed = !prog.ready && fedCnt === 0;
               const canStealProd = Boolean(prod && prod.ready && !prod.stolen);
               cells.push(`
                 <div class="ranch-cell occupied ${canStealProd ? "ready" : ""}">
                   <div class="ranch-cell-top">
                     <span class="ranch-cell-name">${a.name}</span>
-                    ${ani.fedCount > 0 ? `<span class="ranch-cell-boost">⚡${boostPct}%</span>` : favCrop && !prog.ready ? `<span class="ranch-cell-fav" title="最愛 ${favCrop.name}">💖${renderItemIcon(`crop_${favCrop.id}`, favCrop.icon, "xs")}</span>` : ""}
+                    ${fedCnt > 0 ? `<span class="ranch-cell-boost">⚡${boostPct}%</span>` : favCrop && !prog.ready ? `<span class="ranch-cell-fav" title="最愛 ${favCrop.name}">💖${renderItemIcon(`crop_${favCrop.id}`, favCrop.icon, "xs")}</span>` : ""}
                   </div>
                   <div class="ranch-cell-icon">${renderItemIcon(`egg_${a.id}`, a.animalIcon, "plot")}</div>
                   <div class="mini-bar"><span style="width:${Math.round(prog.pct * 100)}%"></span></div>
