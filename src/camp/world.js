@@ -4900,6 +4900,11 @@ export class CampWorld {
       if (this.festivalPoints.material) this.festivalPoints.material.dispose();
       this.festivalPoints = null;
     }
+    if (this.festivalSkyLanterns && this.festivalSkyLanterns.length) {
+      this.festivalSkyLanterns.forEach((m) => {
+        if (m.parent) m.parent.remove(m);
+      });
+    }
     this.festivalSkyLanterns = [];
     this._buildFestivalScenery();
   }
@@ -5439,6 +5444,13 @@ export class CampWorld {
       if (this._shadowFrameCounter % 3 === 0) {
         this.renderer.shadowMap.needsUpdate = true;
       }
+    }
+
+    const inTent = this.mode === "tent";
+    if (this.festivalPoints) this.festivalPoints.visible = !inTent;
+    if (this.stars) this.stars.visible = !inTent && this.store?.skyMode === "night";
+    if (this.festivalSkyLanterns && this.festivalSkyLanterns.length) {
+      for (const m of this.festivalSkyLanterns) m.visible = !inTent;
     }
 
     this.renderer.render(this.scene, this.camera);
