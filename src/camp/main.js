@@ -214,9 +214,10 @@ function openFarmModal() {
     body.innerHTML = `
       <div class="panel-tip">選擇上方種子，點擊下方空地立即種植！<b>地瓜苗永久免費</b>，破產也能隨時東山再起。</div>
       <div class="seed-picker">${seedPickerHtml}</div>
-      <div class="action-bar">
-        <button type="button" class="btn-gold" id="btnHarvestAll">🌾 一鍵收成全部</button>
-        <button type="button" class="btn-secondary" id="btnPlantAll">🌱 空地全種「${CROPS[selectedSeedCropId].name}」</button>
+      <div class="action-bar action-bar-3">
+        <button type="button" class="btn-water" id="btnWaterAll">💧 一鍵澆水</button>
+        <button type="button" class="btn-gold" id="btnHarvestAll">🌾 一鍵收成</button>
+        <button type="button" class="btn-secondary" id="btnPlantAll">🌱 全種${CROPS[selectedSeedCropId].name}</button>
       </div>
       ${hasSecondFarm ? `<div class="section-head">🌿 第一農田（#1～#12${store.hasGreenhouse() ? " · 溫室加速 35%" : ""}）</div>` : ""}
       <div class="plots-grid">${firstPlotsHtml}</div>
@@ -227,6 +228,7 @@ function openFarmModal() {
     body.querySelectorAll("[data-plant]").forEach((b) => { b.onclick = () => store.plantPlot(Number(b.dataset.plant), selectedSeedCropId); });
     body.querySelectorAll("[data-water]").forEach((b) => { b.onclick = () => store.waterPlot(Number(b.dataset.water)); });
     body.querySelectorAll("[data-harvest]").forEach((b) => { b.onclick = () => store.harvestPlot(Number(b.dataset.harvest)); });
+    $("btnWaterAll").onclick = () => store.waterAllPlots();
     $("btnHarvestAll").onclick = () => store.harvestAllReady();
     $("btnPlantAll").onclick = () => {
       let planted = 0;

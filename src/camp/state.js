@@ -581,6 +581,26 @@ export class CampStore {
     return true;
   }
 
+  waterAllPlots() {
+    let count = 0;
+    const now = Date.now();
+    for (let i = 0; i < 24; i++) {
+      if (!this.isPlotUnlocked(i)) continue;
+      const p = this.camp.plots[i];
+      if (p && p.cropId && !p.watered && this.getPlotProgress(p, now).state !== "ready") {
+        p.watered = true;
+        count++;
+      }
+    }
+    if (count > 0) {
+      this.persist("一鍵澆水");
+      this.toast(`💧 已為 ${count} 格作物一鍵澆水！成長速度加快 20%`);
+    } else {
+      this.toast("💧 目前沒有需要澆水的成長中作物喔！");
+    }
+    return count;
+  }
+
   harvestPlot(plotIndex) {
     const plot = this.camp.plots[plotIndex];
     if (!plot || !plot.cropId) return false;
