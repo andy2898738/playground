@@ -1490,6 +1490,7 @@ function openTentInfoModal() {
 function openStorageModal(mode = "tent") {
   const isTent = mode === "tent";
   const bindStorageDrag = (btn, onTap, onStart, onMove, onEnd) => {
+    btn.dataset.hold = "1";
     let holdTimer = null;
     let pId = null;
     let startX = 0;
@@ -1499,11 +1500,34 @@ function openStorageModal(mode = "tent") {
     let dragActive = false;
     let suppressClick = false;
 
+    const setBackdropHidden = (hidden) => {
+      const bd = $("modalBackdrop");
+      if (bd) {
+        bd.style.visibility = hidden ? "hidden" : "";
+        bd.style.pointerEvents = hidden ? "none" : "";
+      }
+      document.body.classList.toggle("is-storage-dragging", hidden);
+    };
+
     const cleanup = () => {
       if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
       window.removeEventListener("pointermove", onWinMove);
+      window.removeEventListener("touchmove", onWinTouchMove);
       window.removeEventListener("pointerup", onWinEnd);
       window.removeEventListener("pointercancel", onWinCancel);
+      window.removeEventListener("touchend", onWinTouchEnd);
+      window.removeEventListener("touchcancel", onWinTouchCancel);
+    };
+
+    const onWinTouchMove = (e) => {
+      if (!dragActive) return;
+      e.preventDefault();
+      const t = e.touches && e.touches[0];
+      if (t) {
+        lastX = t.clientX;
+        lastY = t.clientY;
+        onMove(lastX, lastY);
+      }
     };
 
     const onWinMove = (e) => {
@@ -1527,8 +1551,13 @@ function openStorageModal(mode = "tent") {
       if (!dragActive) return;
       dragActive = false;
       suppressClick = true;
+      setBackdropHidden(false);
       onEnd(canceled);
-      setTimeout(() => openStorageModal(mode), 90);
+      if (activeModal && activeModal.type === "storage") {
+        refreshActiveModal();
+      } else {
+        openStorageModal(mode);
+      }
     };
 
     const onWinEnd = (e) => {
@@ -1541,6 +1570,16 @@ function openStorageModal(mode = "tent") {
       finishDrag(true);
     };
 
+    const onWinTouchEnd = (e) => {
+      if (!dragActive) return;
+      if (!e.touches || e.touches.length === 0) finishDrag(false);
+    };
+
+    const onWinTouchCancel = () => {
+      if (!dragActive) return;
+      finishDrag(true);
+    };
+
     btn.addEventListener("pointerdown", (e) => {
       if (e.button && e.button !== 0) return;
       pId = e.pointerId;
@@ -1549,21 +1588,24 @@ function openStorageModal(mode = "tent") {
       dragActive = false;
       suppressClick = false;
       window.addEventListener("pointermove", onWinMove, { passive: false });
+      window.addEventListener("touchmove", onWinTouchMove, { passive: false });
       window.addEventListener("pointerup", onWinEnd);
       window.addEventListener("pointercancel", onWinCancel);
+      window.addEventListener("touchend", onWinTouchEnd);
+      window.addEventListener("touchcancel", onWinTouchCancel);
       holdTimer = setTimeout(() => {
         holdTimer = null;
         if (pId === null) return;
         dragActive = true;
         suppressClick = true;
         if (navigator.vibrate) try { navigator.vibrate(15); } catch (_) {}
-        closeModal();
+        setBackdropHidden(true);
         const started = onStart(lastX, lastY);
         if (!started) {
           dragActive = false;
+          setBackdropHidden(false);
           cleanup();
           pId = null;
-          openStorageModal(mode);
         }
       }, 150);
     });

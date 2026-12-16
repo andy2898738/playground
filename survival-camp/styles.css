@@ -1162,6 +1162,12 @@ body.in-tent .world-labels {
   -webkit-touch-callout: none;
   transition: transform 0.12s, border-color 0.15s;
 }
+body.is-storage-dragging,
+body.is-storage-dragging #modalBody,
+body.is-storage-dragging .storage-cell {
+  touch-action: none !important;
+  overflow: hidden !important;
+}
 .storage-cell:active { transform: scale(0.96); }
 .storage-cell.is-placed {
   border-color: rgba(45, 212, 191, 0.55);
