@@ -3069,6 +3069,7 @@
         if (item.type === "camp_visit_action") {
           const act = ["steal", "feed_animal", "steal_prod"].includes(item.action) ? item.action : "water";
           const fromNick = String(item.fromNick || fromId);
+          let logEntry = null;
           if (act === "feed_animal" || act === "steal_prod") {
             const animalUid = String(item.animalUid || "");
             const animalName = String(item.animalName || "動物");
@@ -3094,25 +3095,26 @@
                 }
               }
             }
+            logEntry = {
+              fromId,
+              fromNick,
+              action: act,
+              animalUid,
+              animalName,
+              animalIcon,
+              cropId: String(item.cropId || ""),
+              cropName,
+              cropIcon,
+              prodName,
+              prodIcon,
+              prodBaseAt,
+              fedBoost: Number(item.fedBoost) || 0.5,
+              fedFav: Boolean(item.fedFav),
+              at: Number(item.createdAt) || now
+            };
             if (playerData.camp && typeof playerData.camp === "object") {
               const logs = Array.isArray(playerData.camp.visitorLogs) ? playerData.camp.visitorLogs : [];
-              logs.unshift({
-                fromId,
-                fromNick,
-                action: act,
-                animalUid,
-                animalName,
-                animalIcon,
-                cropId: String(item.cropId || ""),
-                cropName,
-                cropIcon,
-                prodName,
-                prodIcon,
-                prodBaseAt,
-                fedBoost: Number(item.fedBoost) || 0.5,
-                fedFav: Boolean(item.fedFav),
-                at: Number(item.createdAt) || now
-              });
+              logs.unshift(logEntry);
               playerData.camp.visitorLogs = logs.slice(0, 25);
               playerData.camp.updatedAt = Math.max(now, (Number(playerData.camp.updatedAt) || 0) + 1);
               saveLocalFallback();
@@ -3128,26 +3130,34 @@
             );
           } else {
             const plotIdx = Number(item.plotIndex);
+            const plantedAt = Number(item.plantedAt) || 0;
             const cropName = String(item.cropName || "作物");
             const cropIcon = String(item.cropIcon || "🌱");
             if (playerData.camp && Array.isArray(playerData.camp.plots) && Number.isInteger(plotIdx) && playerData.camp.plots[plotIdx]) {
               const pl = playerData.camp.plots[plotIdx];
               if (pl.cropId) {
                 if (act === "water" && !pl.watered) pl.watered = true;
-                if (act === "steal") pl.stolenCount = Math.min(1, (Number(pl.stolenCount) || 0) + 1);
+                if (act === "steal" && (!plantedAt || Number(pl.plantedAt) === plantedAt)) {
+                  pl.cropId = null;
+                  pl.plantedAt = 0;
+                  pl.watered = false;
+                  pl.stolenCount = 0;
+                }
               }
             }
+            logEntry = {
+              fromId,
+              fromNick,
+              action: act,
+              plotIndex: plotIdx,
+              plantedAt,
+              cropName,
+              cropIcon,
+              at: Number(item.createdAt) || now
+            };
             if (playerData.camp && typeof playerData.camp === "object") {
               const logs = Array.isArray(playerData.camp.visitorLogs) ? playerData.camp.visitorLogs : [];
-              logs.unshift({
-                fromId,
-                fromNick,
-                action: act,
-                plotIndex: plotIdx,
-                cropName,
-                cropIcon,
-                at: Number(item.createdAt) || now
-              });
+              logs.unshift(logEntry);
               playerData.camp.visitorLogs = logs.slice(0, 25);
               playerData.camp.updatedAt = Math.max(now, (Number(playerData.camp.updatedAt) || 0) + 1);
               saveLocalFallback();
@@ -3164,10 +3174,10 @@
           }
           try {
             const frame = document.getElementById("gameShellFrame");
-            if (isEmbeddedGameOpen && embeddedFloorId === "1F" && frame && frame.contentWindow) {
+            if (isEmbeddedGameOpen && embeddedFloorId === "1F" && frame && frame.contentWindow && logEntry) {
               frame.contentWindow.postMessage({
                 type: "TOWER_CAMP_VISITOR_EVENT",
-                event: { fromId, fromNick, action: act, plotIndex: plotIdx, cropName, cropIcon, at: Number(item.createdAt) || now }
+                event: logEntry
               }, "*");
             }
           } catch (e) {}
@@ -4585,10 +4595,15 @@
       if (!isOfflineMode && db && fsApi && Array.isArray(visitCamp.plots)) {
         try {
           await Promise.all(visitCamp.plots.map(async (pl, idx) => {
-            if (!pl || !pl.cropId || !pl.plantedAt || (Number(pl.stolenCount) || 0) >= 1) return;
+            if (!pl || !pl.cropId || !pl.plantedAt) return;
             const claimId = `${cleanTarget}_${idx}_${Number(pl.plantedAt)}`;
             const cSnap = await fsApi.getDoc(fsApi.doc(db, "campStealClaims", claimId));
-            if (cSnap.exists()) pl.stolenCount = 1;
+            if (cSnap.exists()) {
+              pl.cropId = null;
+              pl.plantedAt = 0;
+              pl.watered = false;
+              pl.stolenCount = 0;
+            }
           }));
         } catch (e) {}
       }
@@ -5135,6 +5150,7 @@
                 type: "camp_visit_action",
                 action: "steal",
                 plotIndex: plotIdx,
+                plantedAt,
                 cropId: String(data.cropId || ""),
                 cropName: String(data.cropName || "作物"),
                 cropIcon: String(data.cropIcon || "🌱"),

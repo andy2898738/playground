@@ -663,7 +663,11 @@ export class CampStore {
           ani.stolenProdBaseAt = 0;
         }
       } else if (this.isVisiting() && this.visitHost.hostId === pending.hostId && this.camp.plots[pending.plotIndex]) {
-        this.camp.plots[pending.plotIndex].stolenCount = 1;
+        const pl = this.camp.plots[pending.plotIndex];
+        pl.cropId = null;
+        pl.plantedAt = 0;
+        pl.watered = false;
+        pl.stolenCount = 0;
       }
       this.emit();
       this.toast("🥷 慢了一步，剛剛已經被其他好友偷走囉！");
@@ -684,7 +688,11 @@ export class CampStore {
     }
     stats.stealTotal = (Number(stats.stealTotal) || 0) + 1;
     if (this.isVisiting() && this.visitHost.hostId === hostId && this.camp.plots[plotIndex]) {
-      this.camp.plots[plotIndex].stolenCount = 1;
+      const pl = this.camp.plots[plotIndex];
+      pl.cropId = null;
+      pl.plantedAt = 0;
+      pl.watered = false;
+      pl.stolenCount = 0;
     }
     this._persistOwnWhileVisiting(`向好友 ${hostNick} 偷菜 ${crop.name}`);
     this.toast(`🥷 偷菜成功！獲得 ${crop.icon} ${crop.name} ×1！`);
@@ -737,13 +745,21 @@ export class CampStore {
     } else {
       const idx = Number(ev.plotIndex);
       if (Array.isArray(targetCamp.plots) && Number.isInteger(idx) && targetCamp.plots[idx] && targetCamp.plots[idx].cropId) {
-        if (ev.action === "water") targetCamp.plots[idx].watered = true;
-        if (ev.action === "steal") targetCamp.plots[idx].stolenCount = Math.min(1, (Number(targetCamp.plots[idx].stolenCount) || 0) + 1);
+        const pl = targetCamp.plots[idx];
+        if (ev.action === "water") pl.watered = true;
+        if (ev.action === "steal" && (!ev.plantedAt || Number(pl.plantedAt) === Number(ev.plantedAt))) {
+          pl.cropId = null;
+          pl.plantedAt = 0;
+          pl.watered = false;
+          pl.stolenCount = 0;
+        }
       }
     }
     const logs = Array.isArray(targetCamp.visitorLogs) ? targetCamp.visitorLogs : [];
     logs.unshift(ev);
     targetCamp.visitorLogs = logs.slice(0, 25);
+    targetCamp.updatedAt = Math.max(Date.now(), (Number(targetCamp.updatedAt) || 0) + 1);
+    this._saveLocal();
     this.emit();
   }
 
