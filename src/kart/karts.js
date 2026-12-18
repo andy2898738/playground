@@ -6,6 +6,7 @@ export const KART_GARAGE = [
     name: "烈焰 F1 廠車",
     icon: "🏎️",
     tag: "碳纖尾翼 · 極致流線",
+    price: 0,
     color: 0xdc2626,
     accent: 0x1e293b
   },
@@ -14,6 +15,7 @@ export const KART_GARAGE = [
     name: "沙灘越野吉普",
     icon: "🚙",
     tag: "防滾籠 · 越野大胎",
+    price: 350,
     color: 0xd97706,
     accent: 0x334155
   },
@@ -22,6 +24,7 @@ export const KART_GARAGE = [
     name: "黃金香蕉超跑",
     icon: "🍌",
     tag: "高光烤漆 · 惡搞鋼管底盤",
+    price: 650,
     color: 0xfacc15,
     accent: 0x713f12
   },
@@ -30,6 +33,7 @@ export const KART_GARAGE = [
     name: "皇家按摩浴缸車",
     icon: "🛁",
     tag: "陶瓷釉面 · 銅製蓮蓬頭",
+    price: 980,
     color: 0xf8fafc,
     accent: 0x38bdf8
   }

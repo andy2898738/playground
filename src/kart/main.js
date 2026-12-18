@@ -51,7 +51,8 @@ import { kartAudio } from "./audio.js";
     isAuthenticated: false,
     nickname: "鬼島車手",
     coins: 500,
-    logs: []
+    logs: [],
+    ownedKarts: ["formula"]
   };
   safeSet("tower_guest_id", profile.id);
 
@@ -59,6 +60,24 @@ import { kartAudio } from "./audio.js";
     return profile.towerPlayerId
       ? `tower_profile_mirror_v1_${profile.towerPlayerId}`
       : `tower_guest_mirror_v1_${profile.id}`;
+  }
+
+  function isKartOwned(kid) {
+    const spec = getKartSpec(kid);
+    if (spec.price <= 0) return true;
+    return Array.isArray(profile.ownedKarts) && profile.ownedKarts.includes(spec.id);
+  }
+
+  function syncOwnedFromItems(ownedItems) {
+    const set = new Set(["formula"]);
+    if (Array.isArray(ownedItems)) {
+      ownedItems.forEach((item) => {
+        if (typeof item === "string" && item.startsWith("kart_")) {
+          set.add(item.slice(5));
+        }
+      });
+    }
+    profile.ownedKarts = Array.from(set);
   }
 
   function loadLocalMirror() {
@@ -69,16 +88,21 @@ import { kartAudio } from "./audio.js";
         if (d.nickname) profile.nickname = String(d.nickname).slice(0, 12);
         if (Number.isFinite(Number(d.coins))) profile.coins = Math.max(0, Math.round(Number(d.coins)));
         if (Array.isArray(d.logs)) profile.logs = d.logs.slice(0, 30);
+        if (Array.isArray(d.ownedKarts)) {
+          profile.ownedKarts = Array.from(new Set(["formula", ...d.ownedKarts]));
+        }
       }
     } catch (e) {}
     renderLobbyProfile();
+    renderGarageCards();
   }
 
   function saveLocalMirror() {
     safeSet(mirrorKey(), JSON.stringify({
       nickname: profile.nickname,
       coins: profile.coins,
-      logs: profile.logs.slice(0, 30)
+      logs: profile.logs.slice(0, 30),
+      ownedKarts: profile.ownedKarts
     }));
   }
 
@@ -278,12 +302,80 @@ import { kartAudio } from "./audio.js";
     });
   }
 
-  function selectKart(kid) {
-    state.kartId = getKartSpec(kid).id;
-    safeSet("tower_kart_selected_id", state.kartId);
+  function renderGarageCards() {
+    if (!isKartOwned(state.kartId)) {
+      state.kartId = "formula";
+      safeSet("tower_kart_selected_id", "formula");
+    }
     document.querySelectorAll("[data-kart]").forEach((b) => {
-      b.classList.toggle("active", b.getAttribute("data-kart") === state.kartId);
+      const kid = b.getAttribute("data-kart");
+      const spec = getKartSpec(kid);
+      const owned = isKartOwned(kid);
+      const isSelected = owned && kid === state.kartId;
+      b.classList.toggle("active", isSelected);
+      b.classList.toggle("locked", !owned);
+
+      let badge = b.querySelector(".kart-price-badge");
+      if (!badge) {
+        badge = document.createElement("div");
+        badge.className = "kart-price-badge";
+        b.appendChild(badge);
+      }
+      if (!owned) {
+        badge.textContent = `🔒 💰${spec.price}`;
+        badge.className = "kart-price-badge locked";
+      } else if (isSelected) {
+        badge.textContent = "✅ 駕駛中";
+        badge.className = "kart-price-badge equipped";
+      } else {
+        badge.textContent = "已擁有";
+        badge.className = "kart-price-badge owned";
+      }
     });
+  }
+
+  function selectKart(kid) {
+    const spec = getKartSpec(kid);
+    if (!isKartOwned(spec.id)) {
+      if (profile.coins < spec.price) {
+        showToast(`⚠️ 金幣不足（解鎖「${spec.name}」需要 💰${spec.price}，目前 💰${profile.coins}）`);
+        return;
+      }
+      if (!window.confirm(`是否花費 💰${spec.price} 購買「${spec.icon} ${spec.name}」？`)) {
+        return;
+      }
+      const isEmbedded = Boolean(window.parent && window.parent !== window);
+      if (isEmbedded) {
+        window.parent.postMessage({
+          type: "TOWER_UNLOCK_KART",
+          kartId: spec.id,
+          price: spec.price,
+          name: spec.name
+        }, "*");
+        // Optimistic UI update while Hub persists to Firestore
+        profile.coins = Math.max(0, profile.coins - spec.price);
+        profile.ownedKarts = Array.from(new Set([...profile.ownedKarts, spec.id]));
+        state.kartId = spec.id;
+        safeSet("tower_kart_selected_id", state.kartId);
+        saveLocalMirror();
+        renderLobbyProfile();
+        renderGarageCards();
+        showToast(`🎉 已購買並裝備「${spec.icon} ${spec.name}」！`);
+      } else {
+        addCoinDelta(-spec.price, `購買卡丁車：${spec.name}`);
+        profile.ownedKarts = Array.from(new Set([...profile.ownedKarts, spec.id]));
+        state.kartId = spec.id;
+        safeSet("tower_kart_selected_id", state.kartId);
+        saveLocalMirror();
+        renderGarageCards();
+        showToast(`🎉 已購買並裝備「${spec.icon} ${spec.name}」！`);
+      }
+      return;
+    }
+
+    state.kartId = spec.id;
+    safeSet("tower_kart_selected_id", state.kartId);
+    renderGarageCards();
   }
 
   function checkEntryFee(fee) {
@@ -295,6 +387,10 @@ import { kartAudio } from "./audio.js";
   }
 
   function startQuickRace() {
+    if (!isKartOwned(state.kartId)) {
+      showToast("⚠️ 請先解鎖或選擇已擁有的車輛！");
+      return;
+    }
     if (!checkEntryFee(state.entryFee)) return;
     launchRace({
       trackId: state.trackId,
@@ -305,6 +401,10 @@ import { kartAudio } from "./audio.js";
   }
 
   async function createRoom() {
+    if (!isKartOwned(state.kartId)) {
+      showToast("⚠️ 請先解鎖或選擇已擁有的車輛！");
+      return;
+    }
     if (!checkEntryFee(state.entryFee)) return;
     const myId = profile.towerPlayerId || profile.id;
     await roomClient.createRoom({
@@ -374,7 +474,7 @@ import { kartAudio } from "./audio.js";
     const totalRacers = 1 + aiCount;
     const karts = [];
 
-    const playerSpec = getKartSpec(state.kartId);
+    const playerSpec = getKartSpec(isKartOwned(state.kartId) ? state.kartId : "formula");
     const playerStart = track.getStartTransform(0, totalRacers);
     const playerKart = createKartState({
       id: "player",
@@ -877,12 +977,20 @@ import { kartAudio } from "./audio.js";
         if (d.playerData.nickname) profile.nickname = String(d.playerData.nickname).slice(0, 12);
         if (Number.isFinite(Number(d.playerData.coins))) profile.coins = Math.max(0, Math.round(Number(d.playerData.coins)));
         if (Array.isArray(d.playerData.logs)) profile.logs = d.playerData.logs.slice(0, 30);
+        if (Array.isArray(d.playerData.ownedItems)) syncOwnedFromItems(d.playerData.ownedItems);
         saveLocalMirror();
       } else {
         loadLocalMirror();
       }
       renderLobbyProfile();
+      renderGarageCards();
       notifyHubPresence(state.view === "race" ? "playing" : "lobby", roomClient.roomCode, state.entryFee);
+    } else if (d.type === "TOWER_KART_UNLOCKED") {
+      if (d.ok && d.kartId) {
+        profile.ownedKarts = Array.from(new Set([...profile.ownedKarts, d.kartId]));
+        saveLocalMirror();
+        renderGarageCards();
+      }
     } else if (d.type === "TOWER_JOIN_ROOM" && /^\d{6}$/.test(String(d.roomCode || "").trim())) {
       joinRoomByCode(d.roomCode);
     }
@@ -937,7 +1045,7 @@ import { kartAudio } from "./audio.js";
 
   // Init
   loadLocalMirror();
-  selectKart(state.kartId);
+  renderGarageCards();
   updateRtdbBadge();
   bindControls();
 

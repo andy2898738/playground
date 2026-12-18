@@ -5268,6 +5268,44 @@
         if (isHubManagedPresenceFloor()) {
           syncPublicPresence();
         }
+      } else if (data.type === "TOWER_UNLOCK_KART") {
+        (async () => {
+          const KART_PRICES = { buggy: 350, banana: 650, bathtub: 980 };
+          const kartId = String(data.kartId || "").trim();
+          const expectedPrice = KART_PRICES[kartId];
+          const price = Number(data.price) || 0;
+          const name = String(data.name || kartId);
+          const itemKey = `kart_${kartId}`;
+          let ok = false;
+
+          if (expectedPrice && price === expectedPrice && price > 0) {
+            const alreadyOwned = Array.isArray(playerData.ownedItems) && playerData.ownedItems.includes(itemKey);
+            if (alreadyOwned) {
+              ok = true;
+            } else if (playerData.coins >= price) {
+              const deducted = await mutateCoins(-price, "5F", `購買卡丁車：${name}`);
+              if (deducted) {
+                const nextOwned = [...new Set([...(playerData.ownedItems || []), itemKey])];
+                playerData.ownedItems = nextOwned;
+                saveLocalFallback();
+                renderAll();
+                if (isAuthenticated && db && fsApi && !isOfflineMode && playerId) {
+                  try {
+                    await fsApi.updateDoc(fsApi.doc(db, "players", playerId), { ownedItems: nextOwned });
+                  } catch (e) {}
+                }
+                pushSessionSnapshotToEmbeddedFrame();
+                ok = true;
+              }
+            }
+          }
+
+          try {
+            if (ev.source && typeof ev.source.postMessage === "function") {
+              ev.source.postMessage({ type: "TOWER_KART_UNLOCKED", kartId, ok }, "*");
+            }
+          } catch (e) {}
+        })();
       }
     });
 

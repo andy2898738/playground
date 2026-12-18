@@ -582,6 +582,32 @@ html, body {
 .choice-card.sm {
   padding: 9px 10px;
 }
+.choice-card.locked {
+  opacity: 0.78;
+  border-color: rgba(148, 163, 184, 0.25);
+}
+.kart-price-badge {
+  display: inline-block;
+  margin-top: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+.kart-price-badge.locked {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fbbf24;
+  border: 1px solid rgba(251, 191, 36, 0.4);
+}
+.kart-price-badge.equipped {
+  background: rgba(16, 185, 129, 0.22);
+  color: #34d399;
+  border: 1px solid rgba(52, 211, 153, 0.45);
+}
+.kart-price-badge.owned {
+  background: rgba(56, 189, 248, 0.16);
+  color: #38bdf8;
+}
 
 .modal-actions {
   display: flex;
