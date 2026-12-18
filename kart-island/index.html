@@ -120,7 +120,10 @@
       <section id="roomWaitingPanel" class="panel-card room-panel" style="display:none;">
         <div class="room-head">
           <div>
-            <h2>🎈 浮空島房號：<span id="roomCodeDisplay" class="room-code">000000</span></h2>
+            <h2>
+              🎈 浮空島房號：<span id="roomCodeDisplay" class="room-code">000000</span>
+              <button type="button" class="btn-copy-code" onclick="KartApp.copyRoomCode()" title="複製 6 位房號">📋 複製</button>
+            </h2>
             <div class="room-meta">
               <span id="roomTrackDisplay">🌴 珊瑚海灣環道</span> ·
               <span id="roomModeDisplay">🏁 競速模式</span> ·
@@ -131,8 +134,10 @@
         </div>
         <div id="roomPlayersList" class="room-players-list"></div>
         <div class="room-actions">
-          <button type="button" class="btn-secondary" onclick="KartApp.fillAI()">🤖 補滿 AI 車手</button>
-          <button type="button" class="btn-primary-race" onclick="KartApp.startRoomRace()">🚦 發車開賽！</button>
+          <button type="button" id="btnInviteFriends" class="btn-invite" onclick="KartApp.openInviteModal()">🎈 邀請島友</button>
+          <button type="button" id="btnFillAI" class="btn-secondary" onclick="KartApp.fillAI()">🤖 補滿 AI 車手</button>
+          <button type="button" id="btnStartRoomRace" class="btn-primary-race" onclick="KartApp.startRoomRace()">🚦 發車開賽！</button>
+          <span id="roomGuestWaitHint" class="room-guest-hint" style="display:none;">⏳ 等待房主發車開賽…</span>
         </div>
       </section>
     </div>
@@ -223,6 +228,27 @@
     </div>
   </div>
 
-  <script src="./kart.bundle.js?v=4"></script>
+  <!-- Invite Friends Modal -->
+  <div id="inviteModal" class="kart-modal" onclick="if(event.target===this) KartApp.closeInviteModal()">
+    <div class="modal-card">
+      <div class="invite-modal-head">
+        <h3>🎈 邀請空島好友登島飆車</h3>
+        <button type="button" class="btn-secondary btn-xs" onclick="KartApp.closeInviteModal()">✕</button>
+      </div>
+      <div class="invite-code-banner">
+        <div>
+          <div class="invite-code-label">目前賽道房號</div>
+          <div id="kartInviteRoomCode" class="invite-code-val">000000</div>
+        </div>
+        <button type="button" class="btn-copy-code" onclick="KartApp.copyRoomCode()">📋 複製房號</button>
+      </div>
+      <div id="kartInviteFriendsContainer" class="friend-invite-list"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" onclick="KartApp.closeInviteModal()">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./kart.bundle.js?v=5"></script>
 </body>
 </html>

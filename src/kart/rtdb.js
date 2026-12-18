@@ -30,10 +30,16 @@ export class KartRoomClient {
     this.rtdbUrl = getConfiguredRtdbUrl();
     this.isRtdbReady = Boolean(this.rtdbUrl);
     this.roomCode = "";
+    this.playerId = "";
     this.isHost = false;
     this.roomData = null;
     this.pollTimer = null;
+    this.raceSyncTimer = null;
+    this.racePollTimer = null;
     this.onRoomUpdate = null;
+    this.onRemoteRaceUpdate = null;
+    this._pushBusy = false;
+    this._pollBusy = false;
 
     this.bc = null;
     try {
@@ -45,6 +51,11 @@ export class KartRoomClient {
           if (d.type === "ROOM_STATE" && d.roomData) {
             this.roomData = d.roomData;
             if (this.onRoomUpdate) this.onRoomUpdate(this.roomData);
+          } else if (d.type === "RACE_STATE" && this.onRemoteRaceUpdate) {
+            this.onRemoteRaceUpdate({
+              players: d.players || null,
+              ai: d.ai || null
+            });
           }
         };
       }
@@ -88,6 +99,7 @@ export class KartRoomClient {
     this.cleanup();
     const code = this.genRoomCode();
     this.roomCode = code;
+    this.playerId = hostId;
     this.isHost = true;
 
     const now = Date.now();
@@ -133,6 +145,7 @@ export class KartRoomClient {
     }
     this.cleanup();
     this.roomCode = cleanCode;
+    this.playerId = playerId;
     this.isHost = false;
 
     if (this.isRtdbReady) {
@@ -200,7 +213,101 @@ export class KartRoomClient {
   }
 
   async startRace() {
+    if (this.isRtdbReady && this.roomCode) {
+      try {
+        await this._rtdbPut(`kartRooms/${this.roomCode}/raceState`, null);
+        await this._rtdbPut(`kartRooms/${this.roomCode}/aiState`, null);
+      } catch (e) {}
+    }
     await this.updateRoomConfig({ status: "racing", startedAt: Date.now() });
+  }
+
+  async resetRoomToWaiting() {
+    this.stopRaceSync();
+    if (!this.roomData) return;
+    await this.updateRoomConfig({ status: "waiting" });
+  }
+
+  startRaceSync(getSnapshotFn, onRemoteRaceUpdate) {
+    this.stopRaceSync();
+    this.onRemoteRaceUpdate = onRemoteRaceUpdate;
+    if (!this.roomCode || !this.playerId) return;
+
+    const pushTick = async () => {
+      if (!this.roomCode || !this.playerId || this._pushBusy) return;
+      const snap = getSnapshotFn ? getSnapshotFn() : null;
+      if (!snap) return;
+
+      if (this.bc) {
+        try {
+          this.bc.postMessage({
+            type: "RACE_STATE",
+            roomCode: this.roomCode,
+            players: { [this.playerId]: snap.player },
+            ai: this.isHost && snap.ai ? snap.ai : null
+          });
+        } catch (e) {}
+      }
+
+      if (!this.isRtdbReady) return;
+      this._pushBusy = true;
+      try {
+        await this._rtdbPut(`kartRooms/${this.roomCode}/raceState/${this.playerId}`, snap.player);
+        if (this.isHost && snap.ai) {
+          await this._rtdbPut(`kartRooms/${this.roomCode}/aiState`, snap.ai);
+        }
+      } catch (e) {
+      } finally {
+        this._pushBusy = false;
+      }
+    };
+
+    const pollTick = async () => {
+      if (!this.roomCode || !this.isRtdbReady || this._pollBusy) return;
+      this._pollBusy = true;
+      try {
+        const [players, ai] = await Promise.all([
+          this._rtdbGet(`kartRooms/${this.roomCode}/raceState`),
+          this.isHost ? Promise.resolve(null) : this._rtdbGet(`kartRooms/${this.roomCode}/aiState`)
+        ]);
+        if (this.onRemoteRaceUpdate && (players || ai)) {
+          this.onRemoteRaceUpdate({ players: players || null, ai: ai || null });
+        }
+      } catch (e) {
+      } finally {
+        this._pollBusy = false;
+      }
+    };
+
+    this.raceSyncTimer = setInterval(pushTick, 100);
+    if (this.isRtdbReady) {
+      this.racePollTimer = setInterval(pollTick, 110);
+    }
+  }
+
+  stopRaceSync() {
+    if (this.raceSyncTimer) {
+      clearInterval(this.raceSyncTimer);
+      this.raceSyncTimer = null;
+    }
+    if (this.racePollTimer) {
+      clearInterval(this.racePollTimer);
+      this.racePollTimer = null;
+    }
+    this.onRemoteRaceUpdate = null;
+    this._pushBusy = false;
+    this._pollBusy = false;
+  }
+
+  async leaveRoom() {
+    const code = this.roomCode;
+    const pid = this.playerId;
+    if (this.isRtdbReady && code && pid) {
+      try {
+        await this._rtdbPut(`kartRooms/${code}/players/${pid}`, null);
+      } catch (e) {}
+    }
+    this.cleanup();
   }
 
   _broadcastLocal() {
@@ -227,11 +334,13 @@ export class KartRoomClient {
   }
 
   cleanup() {
+    this.stopRaceSync();
     if (this.pollTimer) {
       clearInterval(this.pollTimer);
       this.pollTimer = null;
     }
     this.roomCode = "";
+    this.playerId = "";
     this.isHost = false;
     this.roomData = null;
   }

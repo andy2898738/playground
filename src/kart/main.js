@@ -237,7 +237,10 @@ import { kartAudio } from "./audio.js";
     $("roomFeeDisplay").textContent = r.entryFee > 0 ? `${r.entryFee} 🪙` : "單人練車 / AI 賽";
 
     const listEl = $("roomPlayersList");
-    const players = Object.values(r.players || {});
+    const players = Object.values(r.players || {}).sort((a, b) => {
+      const dt = Number(a.joinedAt || 0) - Number(b.joinedAt || 0);
+      return dt !== 0 ? dt : String(a.id || "").localeCompare(String(b.id || ""));
+    });
     const totalSlots = Math.min(6, players.length + (r.aiCount || 3));
     const aiNeeded = Math.max(0, totalSlots - players.length);
 
@@ -258,6 +261,13 @@ import { kartAudio } from "./audio.js";
       `;
     }
     listEl.innerHTML = html;
+
+    const btnFillAI = $("btnFillAI");
+    const btnStart = $("btnStartRoomRace");
+    const waitHint = $("roomGuestWaitHint");
+    if (btnFillAI) btnFillAI.style.display = roomClient.isHost ? "" : "none";
+    if (btnStart) btnStart.style.display = roomClient.isHost ? "" : "none";
+    if (waitHint) waitHint.style.display = roomClient.isHost ? "none" : "";
   }
 
   roomClient.onRoomUpdate = (r) => {
@@ -439,10 +449,169 @@ import { kartAudio } from "./audio.js";
     }
   }
 
-  function leaveRoom() {
-    roomClient.cleanup();
+  async function leaveRoom() {
+    await roomClient.leaveRoom();
     renderRoomPanel();
     notifyHubPresence("lobby", "", 0);
+  }
+
+  function copyRoomCode() {
+    const code = roomClient.roomCode || $("roomCodeDisplay")?.textContent || "";
+    if (!code || code === "000000") return;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code);
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = code;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+      }
+      showToast(`📋 已複製房號 ${code}！快傳給好友吧`);
+    } catch (e) {
+      showToast(`🎈 房號：${code}`);
+    }
+  }
+
+  let inviteFriendsCache = [];
+  const invitedLastAt = new Map();
+  let inviteCooldownTimer = null;
+
+  function escHtml(s) {
+    return String(s ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function openInviteModal() {
+    const modal = $("inviteModal");
+    const box = $("kartInviteFriendsContainer");
+    const codeEl = $("kartInviteRoomCode");
+    if (codeEl) codeEl.textContent = roomClient.roomCode || "------";
+    if (modal) modal.classList.add("open");
+    if (!box) return;
+
+    if (!profile.isAuthenticated) {
+      box.innerHTML = `
+        <div style="font-size:0.84rem;color:#fde68a;background:rgba(245,158,11,0.14);border:1px solid rgba(251,191,36,0.4);border-radius:12px;padding:12px;line-height:1.55;">
+          <p style="margin:0 0 8px;">🔒 登入「空島通行證」後，即可直接向線上島友發送「🎈 秒登島」即時對戰邀請！</p>
+          <p style="margin:0;color:#cbd5e1;font-size:0.78rem;">（旅人訪客仍可點上方「📋 複製房號」傳給朋友輸入加入）</p>
+        </div>`;
+      return;
+    }
+
+    box.innerHTML = `<div style="font-size:0.84rem;color:#94a3b8;text-align:center;padding:14px;">載入空島好友中...</div>`;
+    postToHub({ type: "TOWER_REQUEST_FRIENDS_STATUS" });
+  }
+
+  function closeInviteModal() {
+    $("inviteModal")?.classList.remove("open");
+  }
+
+  function renderInviteFriendsList() {
+    const box = $("kartInviteFriendsContainer");
+    if (!box || !profile.isAuthenticated) return;
+    if (!inviteFriendsCache.length) {
+      box.innerHTML = `<div style="font-size:0.84rem;color:#cbd5e1;text-align:center;padding:14px;">目前尚無空島好友！可回「🎈 空島廣場 → 👥 好友」新增。</div>`;
+      return;
+    }
+
+    const now = Date.now();
+    const sorted = inviteFriendsCache.slice().sort((a, b) => {
+      const aOn = a.presence && a.presence.status !== "offline" && (now - Number(a.presence.updatedAt || 0) < 75000);
+      const bOn = b.presence && b.presence.status !== "offline" && (now - Number(b.presence.updatedAt || 0) < 75000);
+      return (bOn ? 1 : 0) - (aOn ? 1 : 0);
+    });
+
+    let needTick = false;
+    const headerHtml = `
+      <div style="display:flex;align-items:center;justify-content:space-between;font-size:0.74rem;color:#94a3b8;padding:0 2px 4px;">
+        <span>點擊「🎈 邀請登島」，對方畫面將立即飄出通知</span>
+        <button type="button" style="border:none;background:transparent;color:#38bdf8;font-weight:800;font-size:0.76rem;cursor:pointer;" onclick="KartApp.openInviteModal()">🔄 重新整理</button>
+      </div>`;
+
+    const rowsHtml = sorted.map((f) => {
+      const fid = String(f.accountId || "").trim();
+      const nick = f.nickname || fid;
+      const pres = f.presence || {};
+      const online = Boolean(pres && pres.status !== "offline" && pres.updatedAt && (now - Number(pres.updatedAt) < 75000));
+      const inSameRoom = online && pres.status === "waiting" && String(pres.roomCode || "") === String(roomClient.roomCode || "");
+      const zoneLabel = pres.floor === "5F" ? "鬼島卡丁車" : pres.floor === "4F" ? "數獨古島" : pres.floor === "3F" ? "龍門空島" : pres.floor === "2F" ? "拉密浮空島" : pres.floor === "1F" ? "求生營地" : "空島廣場";
+      const statusTxt = !online
+        ? "⚫ 離線（仍可捎出邀請）"
+        : inSameRoom
+          ? `🟢 已在本賽道房 (${roomClient.roomCode})`
+          : pres.status === "playing"
+            ? `🎮 ${zoneLabel} 對戰進行中`
+            : pres.status === "waiting" && pres.roomCode
+              ? `🟢 ${zoneLabel} 等待室 (房號 ${pres.roomCode})`
+              : `🟢 漫遊於 ${pres.gameName === "遊戲世界大樓" ? "空島廣場" : (pres.gameName || zoneLabel)}`;
+
+      const inviteKey = `${roomClient.roomCode}_${fid}`;
+      const lastSentAt = Number(invitedLastAt.get(inviteKey) || 0);
+      const remainMs = lastSentAt > 0 ? (8000 - (now - lastSentAt)) : 0;
+      const inCooldown = remainMs > 0;
+      const hasInvitedBefore = lastSentAt > 0;
+      if (inCooldown) needTick = true;
+
+      let btnHtml = "";
+      if (inSameRoom) {
+        btnHtml = `<button type="button" class="btn-secondary btn-xs" disabled>🏝️ 同房中</button>`;
+      } else if (inCooldown) {
+        btnHtml = `<button type="button" class="btn-secondary btn-xs" style="color:#34d399;border-color:rgba(52,211,153,0.45);" disabled>✅ 已送出 (${Math.ceil(remainMs / 1000)}s)</button>`;
+      } else if (hasInvitedBefore) {
+        btnHtml = `<button type="button" class="btn-invite btn-xs" style="background:linear-gradient(135deg,#f59e0b,#eab308);color:#1e293b;" onclick="KartApp.inviteFriend('${escHtml(fid)}', '${escHtml(nick)}')">🔁 再次召喚</button>`;
+      } else {
+        btnHtml = `<button type="button" class="btn-invite btn-xs" onclick="KartApp.inviteFriend('${escHtml(fid)}', '${escHtml(nick)}')">🎈 邀請登島</button>`;
+      }
+
+      return `
+        <div class="friend-invite-row">
+          <div style="min-width:0;">
+            <div style="font-weight:800;font-size:0.86rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(nick)} <small style="color:#94a3b8;">(${escHtml(fid)})</small></div>
+            <div style="font-size:0.74rem;color:${online ? "#6ee7b7" : "#94a3b8"};">${escHtml(statusTxt)}</div>
+          </div>
+          ${btnHtml}
+        </div>
+      `;
+    }).join("");
+
+    box.innerHTML = headerHtml + rowsHtml;
+    if (needTick && !inviteCooldownTimer) {
+      inviteCooldownTimer = setTimeout(() => {
+        inviteCooldownTimer = null;
+        if ($("inviteModal")?.classList.contains("open")) renderInviteFriendsList();
+      }, 1000);
+    }
+  }
+
+  function inviteFriend(fid, nick) {
+    if (!roomClient.roomCode) return;
+    const inviteKey = `${roomClient.roomCode}_${fid}`;
+    const last = Number(invitedLastAt.get(inviteKey) || 0);
+    const hasInvitedBefore = last > 0;
+    if (last > 0 && Date.now() - last < 8000) return;
+
+    invitedLastAt.set(inviteKey, Date.now());
+    renderInviteFriendsList();
+    postToHub({
+      type: "TOWER_SEND_ROOM_INVITE",
+      targetId: fid,
+      floor: "5F",
+      gameName: "鬼島卡丁車",
+      roomCode: roomClient.roomCode,
+      entryFee: Number(roomClient.roomData?.entryFee) || 0
+    });
+    showToast(
+      hasInvitedBefore
+        ? `🔁 已再次召喚「${nick}」降落房號 ${roomClient.roomCode}！`
+        : `🎈 已召喚「${nick}」降落房號 ${roomClient.roomCode}！`
+    );
   }
 
   /* ======================== Race Lifecycle ======================== */
@@ -473,42 +642,106 @@ import { kartAudio } from "./audio.js";
     const track = buildTrackData(trackId);
     renderer3d.buildTrackScene(track, mode);
 
-    const totalRacers = 1 + aiCount;
+    const myId = profile.towerPlayerId || profile.id;
+    const roomPlayers = (roomCode && roomClient.roomData && roomClient.roomData.players)
+      ? Object.values(roomClient.roomData.players).sort((a, b) => {
+          const dt = Number(a.joinedAt || 0) - Number(b.joinedAt || 0);
+          return dt !== 0 ? dt : String(a.id || "").localeCompare(String(b.id || ""));
+        })
+      : null;
+
     const karts = [];
+    let playerKart = null;
 
-    const playerSpec = getKartSpec(isKartOwned(state.kartId) ? state.kartId : "formula");
-    const playerStart = track.getStartTransform(0, totalRacers);
-    const playerKart = createKartState({
-      id: "player",
-      name: profile.nickname || "鬼島車手",
-      kartId: playerSpec.id,
-      isPlayer: true,
-      isAI: false,
-      color: playerSpec.color,
-      accentColor: playerSpec.accent,
-      startTransform: playerStart,
-      skill: 1.0,
-      mode
-    });
-    karts.push(playerKart);
+    if (roomPlayers && roomPlayers.length > 0) {
+      const totalSlots = Math.min(6, roomPlayers.length + (Number(aiCount) || 3));
+      const aiNeeded = Math.max(0, totalSlots - roomPlayers.length);
 
-    for (let i = 0; i < aiCount; i++) {
-      const preset = AI_RACER_PRESETS[i % AI_RACER_PRESETS.length];
-      const st = track.getStartTransform(i + 1, totalRacers);
-      const aiKart = createKartState({
-        id: preset.id,
-        name: preset.name,
-        kartId: preset.kartId,
-        isPlayer: false,
-        isAI: true,
-        color: preset.color,
-        accentColor: preset.accent,
-        startTransform: st,
-        skill: preset.skill,
+      roomPlayers.forEach((p, idx) => {
+        const isMe = String(p.id) === String(myId);
+        const kSpec = getKartSpec(isMe ? (isKartOwned(state.kartId) ? state.kartId : "formula") : (p.kartId || "formula"));
+        const st = track.getStartTransform(idx, totalSlots);
+        const k = createKartState({
+          id: isMe ? myId : String(p.id),
+          name: p.name || "鬼島車手",
+          kartId: kSpec.id,
+          isPlayer: isMe,
+          isAI: false,
+          color: kSpec.color,
+          accentColor: kSpec.accent,
+          startTransform: st,
+          skill: 1.0,
+          mode
+        });
+        k.isRemote = !isMe;
+        if (k.isRemote) {
+          k._netPos = k.pos.clone();
+          k._netYaw = k.yaw;
+          k._netSteer = 0;
+        } else {
+          playerKart = k;
+        }
+        karts.push(k);
+      });
+
+      for (let i = 0; i < aiNeeded; i++) {
+        const preset = AI_RACER_PRESETS[i % AI_RACER_PRESETS.length];
+        const st = track.getStartTransform(roomPlayers.length + i, totalSlots);
+        const aiKart = createKartState({
+          id: preset.id,
+          name: preset.name,
+          kartId: preset.kartId,
+          isPlayer: false,
+          isAI: true,
+          color: preset.color,
+          accentColor: preset.accent,
+          startTransform: st,
+          skill: preset.skill,
+          mode
+        });
+        aiKart._laneOffset = preset.lane;
+        aiKart._netPos = aiKart.pos.clone();
+        aiKart._netYaw = aiKart.yaw;
+        karts.push(aiKart);
+      }
+    }
+
+    if (!playerKart) {
+      const totalRacers = 1 + aiCount;
+      const playerSpec = getKartSpec(isKartOwned(state.kartId) ? state.kartId : "formula");
+      const playerStart = track.getStartTransform(0, totalRacers);
+      playerKart = createKartState({
+        id: "player",
+        name: profile.nickname || "鬼島車手",
+        kartId: playerSpec.id,
+        isPlayer: true,
+        isAI: false,
+        color: playerSpec.color,
+        accentColor: playerSpec.accent,
+        startTransform: playerStart,
+        skill: 1.0,
         mode
       });
-      aiKart._laneOffset = preset.lane;
-      karts.push(aiKart);
+      karts.push(playerKart);
+
+      for (let i = 0; i < aiCount; i++) {
+        const preset = AI_RACER_PRESETS[i % AI_RACER_PRESETS.length];
+        const st = track.getStartTransform(i + 1, totalRacers);
+        const aiKart = createKartState({
+          id: preset.id,
+          name: preset.name,
+          kartId: preset.kartId,
+          isPlayer: false,
+          isAI: true,
+          color: preset.color,
+          accentColor: preset.accent,
+          startTransform: st,
+          skill: preset.skill,
+          mode
+        });
+        aiKart._laneOffset = preset.lane;
+        karts.push(aiKart);
+      }
     }
 
     const itemMgr = createItemManager();
@@ -516,9 +749,11 @@ import { kartAudio } from "./audio.js";
       track,
       mode,
       entryFee,
+      roomCode,
       karts,
       playerKart,
       itemMgr,
+      hasRemoteAi: false,
       countdown: 3.2,
       lastBeep: 4,
       started: false,
@@ -527,6 +762,84 @@ import { kartAudio } from "./audio.js";
       lastFrameMs: performance.now(),
       sparkAudioCd: 0
     };
+
+    if (roomCode && roomClient.roomCode) {
+      const packKart = (k) => ({
+        x: Math.round(k.pos.x * 100) / 100,
+        y: Math.round(k.pos.y * 100) / 100,
+        z: Math.round(k.pos.z * 100) / 100,
+        yaw: Math.round(k.yaw * 1000) / 1000,
+        spd: Math.round(k.speed * 100) / 100,
+        str: Math.round(k.wheelSteer * 100) / 100,
+        drf: k.isDrifting ? (k.driftDir || 1) : 0,
+        nt: Math.round((k.nitroTimer || 0) * 100) / 100,
+        sp: Math.round((k.spinTimer || 0) * 100) / 100,
+        sh: Math.round((k.shieldTimer || 0) * 100) / 100,
+        bb: Math.round((k.bubbleTimer || 0) * 100) / 100,
+        lap: k.lap,
+        prog: Math.round((k.totalProgress || 0) * 1000) / 1000,
+        fin: k.finished ? 1 : 0,
+        ft: Math.round(k.finishTimeMs || 0),
+        t: Date.now()
+      });
+
+      roomClient.startRaceSync(
+        () => {
+          if (!raceState || state.view !== "race") return null;
+          const aiMap = {};
+          if (roomClient.isHost) {
+            for (const k of raceState.karts) {
+              if (k.isAI) aiMap[k.id] = packKart(k);
+            }
+          }
+          return {
+            player: packKart(raceState.playerKart),
+            ai: roomClient.isHost && Object.keys(aiMap).length > 0 ? aiMap : null
+          };
+        },
+        ({ players, ai }) => {
+          if (!raceState || state.view !== "race") return;
+          const applyNetState = (k, s) => {
+            if (!s) return;
+            if (k._netPos) k._netPos.set(Number(s.x) || 0, Number(s.y) || 0, Number(s.z) || 0);
+            k._netYaw = Number(s.yaw) || 0;
+            k._netSteer = Number(s.str) || 0;
+            k.speed = Number(s.spd) || 0;
+            k.isDrifting = Boolean(s.drf);
+            k.driftDir = Number(s.drf) || 0;
+            k.nitroTimer = Number(s.nt) || 0;
+            k.spinTimer = Number(s.sp) || 0;
+            k.shieldTimer = Number(s.sh) || 0;
+            k.bubbleTimer = Number(s.bb) || 0;
+            k.lap = Number(s.lap) || 1;
+            k.totalProgress = Number(s.prog) || 0;
+            k.finished = Boolean(s.fin);
+            k.finishTimeMs = Number(s.ft) || 0;
+            k._hasNetData = true;
+          };
+
+          if (players) {
+            for (const k of raceState.karts) {
+              if (k.isRemote && players[k.id]) {
+                applyNetState(k, players[k.id]);
+              }
+            }
+          }
+          if (ai && !roomClient.isHost) {
+            let anyAi = false;
+            for (const k of raceState.karts) {
+              if (k.isAI && ai[k.id]) {
+                applyNetState(k, ai[k.id]);
+                anyAi = true;
+              }
+            }
+            if (anyAi) raceState.hasRemoteAi = true;
+          }
+        }
+      );
+    } else {
+      roomClient.stopRaceSync();
+    }
 
     // Snap camera behind player immediately
     const fwdX = Math.sin(playerKart.yaw);
@@ -686,8 +999,21 @@ import { kartAudio } from "./audio.js";
       }
     }
 
-    // Step AI & Physics
+    // Step AI & Physics (or interpolate remote players / host-synced AI)
+    const lerpT = Math.min(1, dt * 12);
     for (const k of rs.karts) {
+      if (k.isRemote || (k.isAI && rs.roomCode && !roomClient.isHost && rs.hasRemoteAi)) {
+        if (k._hasNetData && k._netPos) {
+          k.pos.lerp(k._netPos, lerpT);
+          let diff = (k._netYaw || 0) - k.yaw;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          k.yaw += diff * lerpT;
+          k.wheelSpin += k.speed * dt * 1.4;
+          k.wheelSteer += ((k._netSteer || 0) - k.wheelSteer) * lerpT;
+        }
+        continue;
+      }
       if (k.isAI && rs.started) {
         stepAIController(k, rs.track, rs.itemMgr, rs.karts, dt, handleRaceEvent);
       }
@@ -847,13 +1173,13 @@ import { kartAudio } from "./audio.js";
     $("settingsModal").classList.remove("open");
     $("raceView").classList.remove("active");
     $("lobbyView").classList.add("active");
-    roomClient.cleanup();
+    roomClient.leaveRoom();
     renderRoomPanel();
     notifyHubPresence("lobby", "", 0);
   }
 
   function exitToTower() {
-    roomClient.cleanup();
+    roomClient.leaveRoom();
     try {
       if (window.parent && window.parent !== window) {
         window.parent.postMessage({ type: "TOWER_EXIT_GAME", targetFloor: "5F" }, "*");
@@ -995,6 +1321,11 @@ import { kartAudio } from "./audio.js";
       }
     } else if (d.type === "TOWER_JOIN_ROOM" && /^\d{6}$/.test(String(d.roomCode || "").trim())) {
       joinRoomByCode(d.roomCode);
+    } else if (d.type === "TOWER_FRIENDS_STATUS") {
+      inviteFriendsCache = Array.isArray(d.friends) ? d.friends : [];
+      renderInviteFriendsList();
+    } else if (d.type === "TOWER_INVITE_SENT") {
+      if (!d.ok) showToast("⚠️ 發送邀請失敗，請確認已登入空島通行證");
     }
   });
 
@@ -1014,6 +1345,10 @@ import { kartAudio } from "./audio.js";
       roomClient.startRace();
     },
     leaveRoom,
+    copyRoomCode,
+    openInviteModal,
+    closeInviteModal,
+    inviteFriend,
     returnToLobby,
     replayRace: () => {
       const cfg = raceState ? {
