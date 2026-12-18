@@ -714,8 +714,8 @@ function startCookTiming(recipeId) {
   body.innerHTML = `
     <div class="fire-game-box" style="margin-bottom:0;">
       <div class="fire-game-title">瞄準綠色區域起鍋，可得 +25% 完美小費！<div id="fireRemCount" style="color:#fde047;margin-top:2px;"></div></div>
-      <div class="fire-track" id="fireTrack"><div class="fire-sweet"></div><div class="fire-cursor" id="fireCursor" style="left:0;will-change:transform;"></div></div>
-      <div style="display:flex;gap:8px;margin-top:4px;">
+      <canvas id="fireCanvas" style="width:100%;height:176px;border-radius:12px;display:block;touch-action:manipulation;cursor:pointer;"></canvas>
+      <div style="display:flex;gap:8px;margin-top:6px;">
         <button type="button" class="btn-secondary btn-sm" id="btnCancelFire">取消</button>
         <button type="button" class="btn-gold full" id="btnHitFire" data-hold="1" style="flex:1;">🔥 就是現在・起鍋！</button>
       </div>
@@ -725,16 +725,209 @@ function startCookTiming(recipeId) {
   backdrop.classList.add("active");
   if (typeof window.__lockCampNewPage === "function") window.__lockCampNewPage(320);
 
-  const trackEl = $("fireTrack");
-  const curEl = $("fireCursor");
+  const canvas = $("fireCanvas");
+  const ctx = canvas ? canvas.getContext("2d") : null;
+  const W = 380;
+  const H = 176;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (canvas) {
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+  }
+
   const state = { pos: 0, start: performance.now(), raf: 0 };
   cookTimingState = state;
 
+  const sparks = Array.from({ length: 7 }, (_, i) => ({
+    x: W * 0.5 + (i - 3) * 10,
+    y: 78 + (i % 3) * 10,
+    vy: 18 + (i % 4) * 7,
+    vx: ((i % 2 === 0 ? 1 : -1) * (4 + (i % 3) * 3)),
+    r: 1.8 + (i % 3) * 0.7,
+    phase: i * 0.9
+  }));
+  const bursts = [];
+  let flashText = null;
+
+  const drawRoundRect = (x, y, w, h, r) => {
+    const rad = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
+  };
+
   const loop = (now) => {
-    state.pos = (Math.sin(((now - state.start) / 1000) * 1.45 * Math.PI - Math.PI / 2) + 1) / 2;
-    if (curEl && trackEl) {
-      const span = Math.max(1, trackEl.clientWidth - curEl.offsetWidth);
-      curEl.style.transform = `translate3d(${(state.pos * span).toFixed(1)}px, 0, 0)`;
+    const t = (now - state.start) / 1000;
+    state.pos = (Math.sin(t * 1.45 * Math.PI - Math.PI / 2) + 1) / 2;
+
+    if (ctx) {
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      // 1. Deep hearth background
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(0, 0, W, H);
+
+      const cx = W * 0.5;
+      const fireY = 98;
+      const pulse = 1 + Math.sin(t * 6.5) * 0.08;
+
+      // Ambient radial hearth glow
+      const glow = ctx.createRadialGradient(cx, fireY - 12, 6, cx, fireY - 12, 115 * pulse);
+      glow.addColorStop(0, "rgba(249, 115, 22, 0.36)");
+      glow.addColorStop(0.55, "rgba(234, 88, 12, 0.12)");
+      glow.addColorStop(1, "rgba(15, 23, 42, 0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, W, H);
+
+      // 2. Crossed campfire logs
+      for (const ang of [-0.22, 0.22]) {
+        ctx.save();
+        ctx.translate(cx, fireY + 4);
+        ctx.rotate(ang);
+        ctx.fillStyle = ang < 0 ? "#92400e" : "#78350f";
+        drawRoundRect(-30, -5, 60, 10, 5);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 3. 3-layer flickering campfire flame
+      const drawFlame = (w, h, color, swayPhase, scaleY) => {
+        const sway = Math.sin(t * 8 + swayPhase) * 2.5;
+        ctx.beginPath();
+        ctx.moveTo(cx - w / 2, fireY);
+        ctx.quadraticCurveTo(cx - w * 0.45, fireY - h * 0.55, cx + sway, fireY - h * scaleY);
+        ctx.quadraticCurveTo(cx + w * 0.45, fireY - h * 0.55, cx + w / 2, fireY);
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+      };
+      drawFlame(50, 48, "#ea580c", 0, 0.96 + Math.sin(t * 7.2) * 0.1);
+      drawFlame(34, 37, "#facc15", 1.3, 0.96 + Math.cos(t * 8.4) * 0.1);
+      drawFlame(18, 24, "#fef08a", 2.4, 0.94 + Math.sin(t * 10.1) * 0.1);
+
+      // 4. Simmering skillet / pot
+      const potY = 54 + Math.sin(t * 4.2) * 2;
+      const potRot = Math.sin(t * 3.1) * 0.03;
+      ctx.save();
+      ctx.translate(cx, potY);
+      ctx.rotate(potRot);
+      // Handle
+      ctx.save();
+      ctx.translate(42, -5);
+      ctx.rotate(-0.16);
+      ctx.fillStyle = "#64748b";
+      drawRoundRect(-16, -3.5, 34, 7, 3.5);
+      ctx.fill();
+      ctx.restore();
+      // Pot body
+      const potGrad = ctx.createLinearGradient(0, -12, 0, 12);
+      potGrad.addColorStop(0, "#475569");
+      potGrad.addColorStop(1, "#1e293b");
+      ctx.fillStyle = potGrad;
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-34, -9);
+      ctx.lineTo(34, -9);
+      ctx.quadraticCurveTo(34, 13, 18, 13);
+      ctx.lineTo(-18, 13);
+      ctx.quadraticCurveTo(-34, 13, -34, -9);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Golden simmering broth
+      const brothGrad = ctx.createLinearGradient(-28, 0, 28, 0);
+      brothGrad.addColorStop(0, "#f59e0b");
+      brothGrad.addColorStop(0.5, "#fde047");
+      brothGrad.addColorStop(1, "#d97706");
+      ctx.fillStyle = brothGrad;
+      ctx.beginPath();
+      ctx.ellipse(0, -9, 28, 5.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 5. Rising ember sparks
+      sparks.forEach((sp) => {
+        const life = ((t * 0.75 + sp.phase) % 1);
+        const sx = sp.x + Math.sin(t * 4 + sp.phase) * 5 + sp.vx * life * 0.4;
+        const sy = sp.y - life * 48;
+        ctx.globalAlpha = Math.max(0, (1 - life) * 0.85);
+        ctx.fillStyle = life < 0.5 ? "#fde047" : "#fb923c";
+        ctx.beginPath();
+        ctx.arc(sx, sy, sp.r * (1 - life * 0.4), 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+
+      // 6. Hit burst particles & floating feedback text
+      for (let i = bursts.length - 1; i >= 0; i--) {
+        const b = bursts[i];
+        const age = (now - b.t0) / 1000;
+        if (age > 0.55) { bursts.splice(i, 1); continue; }
+        const p = age / 0.55;
+        ctx.globalAlpha = 1 - p;
+        ctx.fillStyle = b.color;
+        ctx.beginPath();
+        ctx.arc(b.x + b.vx * age, b.y + b.vy * age, b.r * (1 - p * 0.5), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      if (flashText) {
+        const age = (now - flashText.t0) / 1000;
+        if (age > 0.75) {
+          flashText = null;
+        } else {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, 1 - age / 0.75);
+          ctx.font = "800 13px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillStyle = flashText.color;
+          ctx.fillText(flashText.text, cx, 22 - age * 14);
+          ctx.restore();
+        }
+      }
+
+      // 7. Heat-timing track + sweet spot + cursor
+      const trackX = 24;
+      const trackW = W - 48;
+      const trackY = 136;
+      const trackH = 16;
+
+      ctx.fillStyle = "#1e293b";
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 1.5;
+      drawRoundRect(trackX, trackY, trackW, trackH, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      const sweetX = trackX + trackW * 0.38;
+      const sweetW = trackW * (0.62 - 0.38);
+      const sweetGrad = ctx.createLinearGradient(sweetX, 0, sweetX + sweetW, 0);
+      sweetGrad.addColorStop(0, "#10b981");
+      sweetGrad.addColorStop(0.5, "#4ade80");
+      sweetGrad.addColorStop(1, "#10b981");
+      ctx.fillStyle = sweetGrad;
+      drawRoundRect(sweetX, trackY + 1, sweetW, trackH - 2, 7);
+      ctx.fill();
+
+      const curW = 13;
+      const curH = 26;
+      const curX = trackX + state.pos * (trackW - curW);
+      const curY = trackY + (trackH - curH) / 2;
+      ctx.fillStyle = "#fef08a";
+      ctx.strokeStyle = "#9a3412";
+      ctx.lineWidth = 2.2;
+      drawRoundRect(curX, curY, curW, curH, 6.5);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
     }
     state.raf = requestAnimationFrame(loop);
   };
@@ -746,9 +939,27 @@ function startCookTiming(recipeId) {
     if (now - lastHitAt < 65) return;
     lastHitAt = now;
     const perfect = state.pos >= 0.38 && state.pos <= 0.62;
+    const hitX = 24 + state.pos * (W - 48);
+    for (let i = 0; i < (perfect ? 14 : 6); i++) {
+      const ang = (i / (perfect ? 14 : 6)) * Math.PI * 2;
+      const spd = (perfect ? 65 : 38) + Math.random() * 45;
+      bursts.push({
+        x: hitX,
+        y: 144,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 20,
+        r: perfect ? 3.2 : 2.2,
+        color: perfect ? (i % 2 === 0 ? "#fde047" : "#4ade80") : "#fb923c",
+        t0: now
+      });
+    }
+    flashText = {
+      text: perfect ? "✨ 完美火侯 +25%！" : "🍳 起鍋完成！",
+      color: perfect ? "#4ade80" : "#fde047",
+      t0: now
+    };
     const cooked = store.cookRecipe(recipeId, perfect);
     if (cooked && store.canCook(recipe)) {
-      // 不重置進度條，直接延續移動；僅更新剩餘份數
       updateHeader(getRem());
     } else {
       closeFeedPrompt();
@@ -757,9 +968,9 @@ function startCookTiming(recipeId) {
 
   const cancelBtn = $("btnCancelFire");
   if (cancelBtn) cancelBtn.onclick = closeFeedPrompt;
-  const hitBtn = $("btnHitFire");
-  if (hitBtn) {
-    hitBtn.addEventListener("pointerdown", (e) => {
+  const bindHitTarget = (el) => {
+    if (!el) return;
+    el.addEventListener("pointerdown", (e) => {
       if (e.pointerType === "mouse" && e.button !== 0) return;
       e.preventDefault();
       e.stopPropagation();
@@ -768,6 +979,11 @@ function startCookTiming(recipeId) {
       }
       triggerHit();
     });
+  };
+  bindHitTarget(canvas);
+  const hitBtn = $("btnHitFire");
+  bindHitTarget(hitBtn);
+  if (hitBtn) {
     hitBtn.onclick = (e) => {
       e.preventDefault();
       if (e.detail === 0) triggerHit();
