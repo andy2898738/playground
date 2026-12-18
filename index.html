@@ -3255,9 +3255,15 @@
 
     function updateSocialBadgesAndBanner() {
       const dot = document.getElementById("friendUnreadDot");
-      const freshInvites = incomingGameInvites.filter(
-        (inv) => !dismissedInviteKeys.has(`${inv.id}_${inv.createdAt || 0}`)
-      );
+      const freshInvites = incomingGameInvites.filter((inv) => {
+        if (dismissedInviteKeys.has(`${inv.id}_${inv.createdAt || 0}`)) return false;
+        const curFloor = isEmbeddedGameOpen ? embeddedFloorId : "";
+        const curRoom = embeddedPresenceState?.roomCode || "";
+        if (curFloor && curRoom && String(inv.floor || "").toUpperCase() === curFloor && String(inv.roomCode || "") === String(curRoom)) {
+          return false;
+        }
+        return true;
+      });
       const freshDms = incomingFriendDms.filter(
         (dm) => !dismissedDmKeys.has(`${dm.id}_${dm.createdAt || 0}`)
       );

@@ -438,6 +438,13 @@ import { kartAudio } from "./audio.js";
 
   async function joinRoomByCode(codeInput) {
     const code = String(codeInput || $("joinCodeInput")?.value || "").trim();
+    if (!code) return;
+    if (state.view === "race") {
+      returnToLobby();
+    }
+    if (roomClient.roomCode && roomClient.roomCode !== code) {
+      await roomClient.leaveRoom();
+    }
     const myId = profile.towerPlayerId || profile.id;
     const res = await roomClient.joinRoom(code, {
       playerId: myId,
