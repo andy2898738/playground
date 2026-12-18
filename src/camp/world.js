@@ -4519,36 +4519,42 @@ export class CampWorld {
     this.applyCampLayout();
   }
 
-  _getPastureHw(penNum) {
+  _getPastureDims(penNum) {
     const tier = penNum === 2 ? (this._secondPastureTier >= 0 ? this._secondPastureTier : 0) : (this._pastureTier >= 0 ? this._pastureTier : 0);
-    const dims = [
+    return [
       { w: 4.8, d: 4.2 },
       { w: 6.4, d: 5.4 },
       { w: 8.0, d: 6.6 }
     ][tier] || { w: 4.8, d: 4.2 };
-    return dims.w * 0.5;
+  }
+
+  _getPastureHw(penNum) {
+    return this._getPastureDims(penNum).w * 0.5;
   }
 
   getBuildSpecs() {
     const mMeta = this.merchantMeta || { x: -9.8, z: -10.5 };
     const p1x = this.firstPastureDefaultPos ? this.firstPastureDefaultPos.x : -this._getPastureHw(1);
     const p2x = this.secondPastureDefaultPos ? this.secondPastureDefaultPos.x : this._getPastureHw(2);
+    const p1Dims = this._getPastureDims(1);
+    const p2Dims = this._getPastureDims(2);
     const specs = {
-      tent: { id: "tent", label: "⛺ 帳篷", group: this.tentExtRoot, radius: 2.15, defaultPos: { x: 1.2, z: -11.0, rot: 0 }, zoneId: "tent", visible: () => true },
-      campfire: { id: "campfire", label: "🔥 營火＆料理", group: this.campfireGroup, radius: 1.85, defaultPos: { x: 3.4, z: -7.2, rot: 0 }, zoneId: "campfire", visible: () => true },
-      merchant: { id: "merchant", label: "⚓ 碼頭商店", group: this.merchantGroup, radius: 1.85, defaultPos: { x: mMeta.x, z: mMeta.z, rot: 0.45 }, zoneId: "merchant", visible: () => true },
-      farm1: { id: "farm1", label: "🌱 第一農田", group: this.farmGroup, radius: 2.35, pairGroup: "farm", snapStepX: 4.8, snapStepZ: 3.85, defaultPos: { x: -2.4, z: -1.8, rot: 0 }, zoneId: "farm", visible: () => true },
-      farm2: { id: "farm2", label: "🌾 第二農田", group: this.secondFarmGroup, radius: 2.35, pairGroup: "farm", snapStepX: 4.8, snapStepZ: 3.85, defaultPos: { x: 2.4, z: -1.8, rot: 0 }, zoneId: null, visible: () => Boolean(this.store?.hasSecondFarm?.()) },
-      pasture1: { id: "pasture1", label: "🥚 第一牧場", group: this.firstPastureGroup, radius: 2.55, pairGroup: "pasture", snapStepX: this._getPastureHw(1) + this._getPastureHw(2), snapStepZ: 4.5, defaultPos: { x: p1x, z: 5.2, rot: 0 }, zoneId: "animals", visible: () => true },
-      pasture2: { id: "pasture2", label: "🏡 第二牧場", group: this.secondPastureGroup, radius: 2.55, pairGroup: "pasture", snapStepX: this._getPastureHw(1) + this._getPastureHw(2), snapStepZ: 4.5, defaultPos: { x: p2x, z: 5.2, rot: 0 }, zoneId: null, visible: () => Boolean(this.store?.hasSecondPen?.()) },
-      forest: { id: "forest", label: "🌲 島嶼林場", group: this.forestGroup, radius: 2.35, defaultPos: { x: 6.6, z: 5.2, rot: 0 }, zoneId: "forest", visible: () => true }
+      tent: { id: "tent", label: "⛺ 帳篷", group: this.tentExtRoot, radius: 2.15, hl: { shape: "rect", hw: 2.05, hd: 2.05 }, defaultPos: { x: 1.2, z: -11.0, rot: 0 }, zoneId: "tent", visible: () => true },
+      campfire: { id: "campfire", label: "🔥 營火＆料理", group: this.campfireGroup, radius: 1.85, hl: { shape: "circle", r: 1.35 }, defaultPos: { x: 3.4, z: -7.2, rot: 0 }, zoneId: "campfire", visible: () => true },
+      merchant: { id: "merchant", label: "⚓ 碼頭商店", group: this.merchantGroup, radius: 1.85, hl: { shape: "rect", hw: 1.65, hd: 1.35 }, defaultPos: { x: mMeta.x, z: mMeta.z, rot: 0.45 }, zoneId: "merchant", visible: () => true },
+      farm1: { id: "farm1", label: "🌱 第一農田", group: this.farmGroup, radius: 2.35, hl: { shape: "rect", hw: 2.52, hd: 2.02 }, pairGroup: "farm", snapStepX: 4.8, snapStepZ: 3.85, defaultPos: { x: -2.4, z: -1.8, rot: 0 }, zoneId: "farm", visible: () => true },
+      farm2: { id: "farm2", label: "🌾 第二農田", group: this.secondFarmGroup, radius: 2.35, hl: { shape: "rect", hw: 2.52, hd: 2.02 }, pairGroup: "farm", snapStepX: 4.8, snapStepZ: 3.85, defaultPos: { x: 2.4, z: -1.8, rot: 0 }, zoneId: null, visible: () => Boolean(this.store?.hasSecondFarm?.()) },
+      pasture1: { id: "pasture1", label: "🥚 第一牧場", group: this.firstPastureGroup, radius: 2.55, hl: { shape: "rect", hw: p1Dims.w * 0.5 + 0.14, hd: p1Dims.d * 0.5 + 0.14 }, pairGroup: "pasture", snapStepX: this._getPastureHw(1) + this._getPastureHw(2), snapStepZ: 4.5, defaultPos: { x: p1x, z: 5.2, rot: 0 }, zoneId: "animals", visible: () => true },
+      pasture2: { id: "pasture2", label: "🏡 第二牧場", group: this.secondPastureGroup, radius: 2.55, hl: { shape: "rect", hw: p2Dims.w * 0.5 + 0.14, hd: p2Dims.d * 0.5 + 0.14 }, pairGroup: "pasture", snapStepX: this._getPastureHw(1) + this._getPastureHw(2), snapStepZ: 4.5, defaultPos: { x: p2x, z: 5.2, rot: 0 }, zoneId: null, visible: () => Boolean(this.store?.hasSecondPen?.()) },
+      forest: { id: "forest", label: "🌲 島嶼林場", group: this.forestGroup, radius: 2.35, hl: { shape: "rect", hw: 2.12, hd: 2.12 }, defaultPos: { x: 6.6, z: 5.2, rot: 0 }, zoneId: "forest", visible: () => true }
     };
     (this.pineTrees || []).forEach((tr) => {
       specs[tr.id] = {
         id: tr.id,
         label: tr.label,
         group: tr.group,
-        radius: 1.05,
+        radius: 0.78,
+        hl: { shape: "circle", r: 0.44 },
         pairGroup: "tree",
         snapStepX: 2.25,
         snapStepZ: 2.25,
@@ -4561,12 +4567,14 @@ export class CampWorld {
     this.placedDecorGroups.forEach((entry, uid) => {
       if (entry.furnId) {
         const fMeta = ALL_PLACEABLE_FURNITURE.find((f) => f.id === entry.furnId);
-        const radius = CRAFT_FURN_BOUNDS[entry.furnId]?.radius || 0.95;
+        const bounds = CRAFT_FURN_BOUNDS[entry.furnId];
+        const radius = bounds?.radius || 0.95;
         specs[uid] = {
           id: uid,
           label: `${fMeta?.icon || "🪑"} ${fMeta?.name || "自製家具"}`,
           group: entry.group,
           radius,
+          hl: bounds ? { shape: "rect", hw: bounds.halfW + 0.1, hd: bounds.halfD + 0.1 } : { shape: "circle", r: radius },
           defaultPos: { x: entry.data.x, z: entry.data.z, rot: entry.data.rot || 0 },
           zoneId: null,
           isPlacedDecor: true,
@@ -4580,7 +4588,8 @@ export class CampWorld {
           id: uid,
           label: `${tIcon} ${tName}`,
           group: entry.group,
-          radius: 1.05,
+          radius: 0.78,
+          hl: { shape: "circle", r: 0.44 },
           pairGroup: "tree",
           snapStepX: 2.25,
           snapStepZ: 2.25,
@@ -4683,6 +4692,7 @@ export class CampWorld {
     if (!sp || !sp.group) return 0;
     const normDeg = ((Math.round(Number(deg) || 0) % 360) + 360) % 360;
     sp.group.rotation.y = normDeg * (Math.PI / 180);
+    this._updateBuildHighlight(true);
     if (shouldPersist) this.saveCurrentCampLayout();
     return normDeg;
   }
@@ -4729,7 +4739,7 @@ export class CampWorld {
     const isSpotClear = (cx, cz) => {
       const ang = Math.atan2(cz, cx);
       const scale = this._islandScaleFn ? this._islandScaleFn(ang) : 1.0;
-      const maxR = Math.max(4.0, 14.2 * scale - radius * 0.45);
+      const maxR = Math.max(4.0, 15.7 * scale - radius * 0.45);
       if (Math.hypot(cx, cz) > maxR) return false;
       if (Math.hypot(cx - dockMeta.x, cz - dockMeta.z) < radius + 2.4) return false;
       for (const other of Object.values(specs)) {
@@ -4782,7 +4792,7 @@ export class CampWorld {
     if (!this.raycaster.ray.intersectPlane(this.buildGroundPlane, pt)) return null;
     const ang = Math.atan2(pt.z, pt.x);
     const scale = this._islandScaleFn ? this._islandScaleFn(ang) : 1.0;
-    const maxR = Math.max(4.0, 14.2 * scale - radius * 0.45);
+    const maxR = Math.max(4.0, 15.7 * scale - radius * 0.45);
     const dist = Math.hypot(pt.x, pt.z);
     const x = dist > maxR ? (pt.x / dist) * maxR : pt.x;
     const z = dist > maxR ? (pt.z / dist) * maxR : pt.z;
@@ -4917,7 +4927,7 @@ export class CampWorld {
     if (!sp) return false;
     const ang = Math.atan2(z, x);
     const scale = this._islandScaleFn ? this._islandScaleFn(ang) : 1.0;
-    const maxR = Math.max(4.0, 14.2 * scale - sp.radius * 0.45);
+    const maxR = Math.max(4.0, 15.7 * scale - sp.radius * 0.45);
     if (Math.hypot(x, z) > maxR) return false;
 
     for (const other of Object.values(specs)) {
@@ -4959,26 +4969,68 @@ export class CampWorld {
 
   _updateBuildHighlight(valid = true) {
     if (!this.buildHighlightMesh) {
-      const geo = new THREE.RingGeometry(0.88, 1.0, 36);
+      const geo = new THREE.RingGeometry(0.84, 1.0, 36);
       geo.rotateX(-Math.PI / 2);
       const mat = new THREE.MeshBasicMaterial({ color: 0x2dd4bf, side: THREE.DoubleSide, transparent: true, opacity: 0.9 });
       this.buildHighlightMesh = new THREE.Mesh(geo, mat);
       this.buildHighlightMesh.visible = false;
       this.islandGroup.add(this.buildHighlightMesh);
     }
+    if (!this.buildHighlightRect) {
+      const grp = new THREE.Group();
+      const mat = new THREE.MeshBasicMaterial({ color: 0x2dd4bf, side: THREE.DoubleSide, transparent: true, opacity: 0.92 });
+      const unitPlane = new THREE.PlaneGeometry(1, 1);
+      unitPlane.rotateX(-Math.PI / 2);
+      const edges = Array.from({ length: 4 }, () => {
+        const m = new THREE.Mesh(unitPlane, mat);
+        grp.add(m);
+        return m;
+      });
+      grp.userData = { mat, edges };
+      grp.visible = false;
+      this.islandGroup.add(grp);
+      this.buildHighlightRect = grp;
+    }
     if (this.mode !== "build" || !this.buildSelectedId) {
       this.buildHighlightMesh.visible = false;
+      this.buildHighlightRect.visible = false;
       return;
     }
     const sp = this.getBuildSpecs()[this.buildSelectedId];
     if (!sp || !sp.group) {
       this.buildHighlightMesh.visible = false;
+      this.buildHighlightRect.visible = false;
       return;
     }
-    this.buildHighlightMesh.visible = true;
-    this.buildHighlightMesh.position.set(sp.group.position.x, sp.group.position.y + 0.14, sp.group.position.z);
-    this.buildHighlightMesh.scale.setScalar(sp.radius);
-    this.buildHighlightMesh.material.color.setHex(valid ? 0x2dd4bf : 0xef4444);
+    const col = valid ? 0x2dd4bf : 0xef4444;
+    const hl = sp.hl || { shape: "circle", r: sp.radius };
+    if (hl.shape === "rect") {
+      this.buildHighlightMesh.visible = false;
+      this.buildHighlightRect.visible = true;
+      this.buildHighlightRect.position.set(sp.group.position.x, sp.group.position.y + 0.14, sp.group.position.z);
+      this.buildHighlightRect.rotation.y = sp.group.rotation.y || 0;
+      const hw = Math.max(0.25, Number(hl.hw) || 1.0);
+      const hd = Math.max(0.25, Number(hl.hd) || 1.0);
+      const t = 0.11;
+      const { mat, edges } = this.buildHighlightRect.userData;
+      mat.color.setHex(col);
+      // Top & Bottom (along Z)
+      edges[0].position.set(0, 0, -hd);
+      edges[0].scale.set(hw * 2 + t, 1, t);
+      edges[1].position.set(0, 0, hd);
+      edges[1].scale.set(hw * 2 + t, 1, t);
+      // Left & Right (along X)
+      edges[2].position.set(-hw, 0, 0);
+      edges[2].scale.set(t, 1, Math.max(0.1, hd * 2 - t));
+      edges[3].position.set(hw, 0, 0);
+      edges[3].scale.set(t, 1, Math.max(0.1, hd * 2 - t));
+    } else {
+      this.buildHighlightRect.visible = false;
+      this.buildHighlightMesh.visible = true;
+      this.buildHighlightMesh.position.set(sp.group.position.x, sp.group.position.y + 0.14, sp.group.position.z);
+      this.buildHighlightMesh.scale.setScalar(Number(hl.r) || sp.radius);
+      this.buildHighlightMesh.material.color.setHex(col);
+    }
   }
 
   _rebuildFestivalScenery() {
@@ -5058,7 +5110,7 @@ export class CampWorld {
       if (!sp || !sp.group) return;
       const ang = Math.atan2(groundPt.z, groundPt.x);
       const scale = this._islandScaleFn ? this._islandScaleFn(ang) : 1.0;
-      const maxR = Math.max(4.0, 14.2 * scale - sp.radius * 0.45);
+      const maxR = Math.max(4.0, 15.7 * scale - sp.radius * 0.45);
       const dist = Math.hypot(groundPt.x, groundPt.z);
       const rawX = dist > maxR ? (groundPt.x / dist) * maxR : groundPt.x;
       const rawZ = dist > maxR ? (groundPt.z / dist) * maxR : groundPt.z;
