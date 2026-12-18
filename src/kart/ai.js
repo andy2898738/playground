@@ -1,0 +1,73 @@
+import * as THREE from "three";
+import { activateNitro } from "./physics.js";
+import { useKartItem } from "./items.js";
+
+export const AI_RACER_PRESETS = [
+  { id: "ai_1", name: "閃電阿豪", color: 0xf43f5e, accent: 0xfef08a, skill: 0.99, lane: -2.2 },
+  { id: "ai_2", name: "漂移小辣椒", color: 0xa855f7, accent: 0x38bdf8, skill: 0.96, lane: 2.2 },
+  { id: "ai_3", name: "火山發叔", color: 0xf97316, accent: 0xfde047, skill: 0.93, lane: -0.8 },
+  { id: "ai_4", name: "海灣咪咪", color: 0x10b981, accent: 0xffffff, skill: 0.90, lane: 1.5 },
+  { id: "ai_5", name: "極速阿哲", color: 0x6366f1, accent: 0xfbbf24, skill: 1.01, lane: 0.5 }
+];
+
+export function stepAIController(kart, track, itemMgr, karts, dt, onEvent) {
+  if (!kart.isAI || kart.finished) return;
+
+  // Lookahead along spline
+  const lookAheadSteps = Math.round(14 + kart.speed * 0.22);
+  const targetIdx = (kart.trackIdx + lookAheadSteps) % track.sampleCount;
+  const sp = track.samples[targetIdx];
+
+  const laneOffset = kart._laneOffset || 0;
+  const targetPos = sp.point.clone().addScaledVector(sp.normal, laneOffset);
+
+  // Banana avoidance
+  if (itemMgr && itemMgr.hazards.length > 0) {
+    for (const h of itemMgr.hazards) {
+      const dx = h.pos.x - kart.pos.x;
+      const dz = h.pos.z - kart.pos.z;
+      const dSq = dx * dx + dz * dz;
+      if (dSq < 64) {
+        const rightX = Math.cos(kart.yaw);
+        const rightZ = -Math.sin(kart.yaw);
+        const side = dx * rightX + dz * rightZ;
+        targetPos.addScaledVector(sp.normal, side > 0 ? -3.0 : 3.0);
+        break;
+      }
+    }
+  }
+
+  const toX = targetPos.x - kart.pos.x;
+  const toZ = targetPos.z - kart.pos.z;
+  const desiredYaw = Math.atan2(toX, toZ);
+  let diff = desiredYaw - kart.yaw;
+  while (diff > Math.PI) diff -= Math.PI * 2;
+  while (diff < -Math.PI) diff += Math.PI * 2;
+
+  // Note: in physics, positive steerInput turns RIGHT (yaw -= steer * rate)
+  // If diff < 0, desiredYaw is to the right -> positive steerInput
+  const steer = THREE.MathUtils.clamp(-diff * 2.2, -1, 1);
+  kart.steerInput = steer;
+
+  // Drift on medium/sharp corners
+  const upcomingIdx = (kart.trackIdx + 10) % track.sampleCount;
+  const curv = Math.abs(track.samples[upcomingIdx].curvature);
+  kart.driftHeld = curv > 0.14 && Math.abs(steer) > 0.35 && kart.speed > 24;
+  kart.brakeHeld = false;
+
+  // Speed mode: use nitro on straightaways
+  if (kart.mode === "speed" && kart.nitroSlots > 0 && kart.nitroTimer <= 0 && curv < 0.08) {
+    kart.nitroSlots -= 1;
+    activateNitro(kart);
+    if (onEvent) onEvent("nitro", kart);
+  }
+
+  // Item mode: use items with small random delay
+  if (kart.mode === "item" && kart.itemSlots.length > 0) {
+    kart._aiItemCooldown = (kart._aiItemCooldown || 0) - dt;
+    if (kart._aiItemCooldown <= 0) {
+      kart._aiItemCooldown = 1.2 + Math.random() * 1.8;
+      useKartItem(itemMgr, kart, karts, 0, onEvent);
+    }
+  }
+}

@@ -1968,7 +1968,8 @@ function openAirshipModal() {
       { floor: "1F", name: "求生營地", img: "assets/camp_1f.jpg", current: true },
       { floor: "2F", name: "浮空拉密島", img: "assets/rummikub_2f.jpg", current: false },
       { floor: "3F", name: "龍門競技島", img: "assets/dragongate_3f.jpg", current: false },
-      { floor: "4F", name: "迷霧數獨古島", img: "assets/sudoku_4f.jpg", current: false }
+      { floor: "4F", name: "迷霧數獨古島", img: "assets/sudoku_4f.jpg", current: false },
+      { floor: "5F", name: "鬼島卡丁車", img: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230284c7'/%3E%3Cstop offset='55%25' stop-color='%23f59e0b'/%3E%3Cstop offset='100%25' stop-color='%23ef4444'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='320' height='180' fill='url(%23g)'/%3E%3Cpath d='M20 140 Q110 70 180 115 T310 65' fill='none' stroke='%231e293b' stroke-width='26' stroke-linecap='round'/%3E%3Cpath d='M20 140 Q110 70 180 115 T310 65' fill='none' stroke='%23fde047' stroke-width='3' stroke-dasharray='10 8'/%3E%3Ctext x='160' y='88' text-anchor='middle' font-size='54'%3E%F0%9F%8F%8E%EF%B8%8F%3C/text%3E%3C/svg%3E", current: false }
     ];
     body.innerHTML = `
       <div class="airship-map-grid">
