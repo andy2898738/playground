@@ -5,8 +5,8 @@ export const KART_CONSTANTS = {
   accel: 34.0,
   brakeDecel: 48.0,
   drag: 0.985,
-  steerRate: 2.35,
-  driftSteerRate: 2.75,
+  steerRate: 1.32,
+  driftSteerRate: 2.05,
   driftOutwardSlide: 0.14,
   miniTurboSpeedBonus: 11.5,
   miniTurboDuration: 0.95,
@@ -49,6 +49,7 @@ export function createKartState({
 
     // Steering & Drift
     steerInput: 0,
+    smoothSteer: 0,
     brakeHeld: false,
     driftHeld: false,
     isDrifting: false,
@@ -174,9 +175,11 @@ export function stepKartPhysics(kart, track, dt, options = {}) {
     }
   }
 
-  // Drift state machine
+  // Drift state machine & smooth steering ramp-in
   const steer = THREE.MathUtils.clamp(kart.steerInput, -1, 1);
-  kart.wheelSteer = THREE.MathUtils.lerp(kart.wheelSteer, steer * 0.45, Math.min(1, dt * 14));
+  const steerRamp = kart.isAI ? 16 : 11;
+  kart.smoothSteer = THREE.MathUtils.lerp(kart.smoothSteer, steer, Math.min(1, dt * steerRamp));
+  kart.wheelSteer = THREE.MathUtils.lerp(kart.wheelSteer, kart.smoothSteer * 0.45, Math.min(1, dt * 14));
 
   if (!isSpinning && !isBubbled) {
     if (kart.driftHeld && kart.speed > 15 && kart.grounded) {
@@ -205,10 +208,14 @@ export function stepKartPhysics(kart, track, dt, options = {}) {
 
   // Steering & Yaw update
   if (!isSpinning) {
-    const speedFactor = THREE.MathUtils.clamp(Math.abs(kart.speed) / 22, 0.25, 1.15);
+    const speedFactor = THREE.MathUtils.clamp(
+      0.45 + (Math.abs(kart.speed) / KART_CONSTANTS.baseMaxSpeed) * 0.47,
+      0.45,
+      0.92
+    );
     if (kart.isDrifting) {
       // Drift turning: base drift direction + fine steer adjustment
-      const driftTurn = (kart.driftDir * 0.72 + steer * 0.48) * KART_CONSTANTS.driftSteerRate * speedFactor;
+      const driftTurn = (kart.driftDir * 0.72 + kart.smoothSteer * 0.48) * KART_CONSTANTS.driftSteerRate * speedFactor;
       kart.yaw -= driftTurn * dt;
       kart.slipAngle = THREE.MathUtils.lerp(kart.slipAngle, -kart.driftDir * 0.46, Math.min(1, dt * 10));
 
@@ -225,7 +232,7 @@ export function stepKartPhysics(kart, track, dt, options = {}) {
         }
       }
     } else {
-      kart.yaw -= steer * KART_CONSTANTS.steerRate * speedFactor * dt;
+      kart.yaw -= kart.smoothSteer * KART_CONSTANTS.steerRate * speedFactor * dt;
       kart.slipAngle = THREE.MathUtils.lerp(kart.slipAngle, 0, Math.min(1, dt * 12));
     }
   }
