@@ -179,7 +179,7 @@ button:disabled { opacity: 0.42; cursor: not-allowed; }
 button:not(:disabled):active { transform: scale(0.96); }
 
 .modal-backdrop {
-  position: fixed; inset: 0; background: rgba(5, 10, 20, 0.65); backdrop-filter: blur(5px);
+  position: fixed; inset: 0; background: rgba(5, 10, 20, 0.78);
   display: none; align-items: center; justify-content: center; padding: 12px; z-index: 40;
 }
 .modal-backdrop.active { display: flex; }
@@ -188,6 +188,7 @@ button:not(:disabled):active { transform: scale(0.96); }
   background: rgba(11, 25, 44, 0.96); border: 1px solid var(--border);
   border-radius: 20px; display: flex; flex-direction: column; overflow: hidden;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+  transform: translateZ(0);
 }
 .modal-header {
   display: flex; justify-content: space-between; align-items: center;
@@ -196,7 +197,7 @@ button:not(:disabled):active { transform: scale(0.96); }
 }
 .modal-header h2 { margin: 0; font-size: 16px; }
 .modal-close { border: none; background: rgba(255, 255, 255, 0.12); color: #fff; width: 32px; height: 32px; border-radius: 50%; font-size: 15px; cursor: pointer; }
-.modal-body { padding: 14px 16px 18px; overflow-y: auto; touch-action: pan-y; display: flex; flex-direction: column; gap: 12px; }
+.modal-body { padding: 14px 16px 18px; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; transform: translateZ(0); display: flex; flex-direction: column; gap: 12px; }
 
 .avatar-editor { display: grid; grid-template-columns: 230px 1fr; gap: 14px; }
 .avatar-preview-wrap { background: #102338; border-radius: 14px; border: 1px solid var(--border); overflow: hidden; position: relative; height: 280px; }

@@ -5500,12 +5500,14 @@ export class CampWorld {
     const nowMs = performance.now();
     this._accumDt = Math.min(0.1, (this._accumDt || 0) + rawDt);
 
-    // 依裝置與狀態動態節流幀率：彈窗開啟降為 10fps、手機待機 30fps / 滑動縮放 45fps，顯著減少發燙與掉幀
-    const modalOpen = Boolean(document.querySelector(".modal-backdrop.active"));
-    let minFrameMs = 0;
+    // 彈窗開啟時暫停背景 3D 重繪（拖移擺放除外），讓出 100% GPU 給列表滑動並省電降溫；手機待機 30fps / 滑動縮放 45fps
+    const modalOpen = Boolean(document.querySelector(".modal-backdrop.active")) && !document.body.classList.contains("is-storage-dragging");
     if (modalOpen) {
-      minFrameMs = 100;
-    } else if (this._isTouch) {
+      this._accumDt = 0;
+      return;
+    }
+    let minFrameMs = 0;
+    if (this._isTouch) {
       const activeCam = (nowMs - (this._lastCamInteractAt || 0) < 400) || this.buildDragging;
       minFrameMs = activeCam ? 22 : 33;
     }
