@@ -452,6 +452,8 @@ import { kartAudio } from "./audio.js";
       addCoinDelta(-entryFee, `鬼島卡丁車報名費 (${TRACK_CONFIGS[trackId]?.name || trackId})`);
     }
 
+    rotatePromptDismissed = false;
+    syncRotateOverlay();
     kartAudio.ensureCtx();
     state.view = "race";
     $("lobbyView").classList.remove("active");
@@ -1040,14 +1042,36 @@ import { kartAudio } from "./audio.js";
       const btn = $("btnToggleMute");
       if (btn) btn.textContent = kartAudio.muted ? "🔇 靜音" : "🔊 開啟";
     },
+    dismissRotatePrompt: () => {
+      rotatePromptDismissed = true;
+      $("rotateLandscapeOverlay")?.classList.remove("open");
+    },
     exitToTower
   };
+
+  let rotatePromptDismissed = false;
+  function syncRotateOverlay() {
+    const el = $("rotateLandscapeOverlay");
+    if (!el) return;
+    const isTouch = (navigator.maxTouchPoints > 0) || (window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+    const isPortrait = window.innerHeight > window.innerWidth;
+    const isMobileWidth = window.innerWidth <= 900;
+    if (!isPortrait) {
+      el.classList.remove("open");
+      return;
+    }
+    const shouldShow = isTouch && isPortrait && isMobileWidth && !rotatePromptDismissed;
+    el.classList.toggle("open", shouldShow);
+  }
 
   // Init
   loadLocalMirror();
   renderGarageCards();
   updateRtdbBadge();
   bindControls();
+  syncRotateOverlay();
+  window.addEventListener("resize", syncRotateOverlay);
+  window.addEventListener("orientationchange", () => setTimeout(syncRotateOverlay, 60));
 
   const mtToggle = $("btnToggleAutoMT");
   if (mtToggle) mtToggle.textContent = state.autoMiniTurbo ? "✅ 開啟" : "❌ 關閉";
