@@ -63,7 +63,7 @@ function mergeCampState(raw) {
       cropId: p && CROPS[p.cropId] ? p.cropId : null,
       plantedAt: p ? Number(p.plantedAt) || 0 : 0,
       watered: Boolean(p && p.watered),
-      stolenCount: p ? Number(p.stolenCount) || 0 : 0
+      stolenCount: 0
     };
   });
   const forestPlots = Array.from({ length: 9 }, (_, i) => {
@@ -1304,7 +1304,7 @@ export class CampStore {
       remSec: Math.max(0, a.byproduct.intervalSec - elapsed),
       byproduct: a.byproduct,
       baseAt: Math.round(baseAt),
-      stolen: Math.round(Number(ani.stolenProdBaseAt) || 0) === Math.round(baseAt)
+      stolen: false
     };
   }
 

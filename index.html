@@ -3198,6 +3198,7 @@
                 type: "TOWER_CAMP_VISITOR_EVENT",
                 event: logEntry
               }, "*");
+              pushSessionSnapshotToEmbeddedFrame();
             }
           } catch (e) {}
           await deleteInboxItem(item.id);

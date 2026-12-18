@@ -345,13 +345,11 @@ function openFarmModal() {
       const c = CROPS[p.cropId];
       const prog = store.getPlotProgress(p, now);
       if (prog.state === "ready") {
-        const wasStolen = (Number(p.stolenCount) || 0) >= 1;
         return `
           <button type="button" class="plot-card ready" data-harvest="${idx}">
             <div class="plot-icon">${renderItemIcon(`crop_${c.id}`, c.icon, "plot")}</div>
             <div class="plot-title">${c.name}</div>
             <small class="ready-tag">✨ 點擊收成</small>
-            ${wasStolen ? `<span class="watered-badge" style="color:#fda4af;">🥷 曾被偷過</span>` : ""}
           </button>
         `;
       }
@@ -1259,7 +1257,6 @@ function openAnimalsModal() {
                   ${prod ? `<button type="button" class="btn-gold btn-xs" data-prod="${ani.uid}" ${prod.ready ? "" : "disabled"}>🧺收</button>` : ""}
                   ${prog.ready ? `<button type="button" class="btn-primary btn-xs" data-meat="${ani.uid}">📦加工</button>` : ""}
                 </div>
-                ${prod && prod.ready && prod.stolen ? `<span class="watered-badge" style="color:#fda4af;">🥷 曾被偷過</span>` : ""}
               </div>
             `);
           }
