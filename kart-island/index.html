@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
   <title>鬼島卡丁車 · Kart Island · 鬼島求生</title>
-  <link rel="stylesheet" href="./styles.css?v=3" />
+  <link rel="stylesheet" href="./styles.css?v=4" />
 </head>
 <body>
   <div id="kartToast" class="kart-toast" role="status" aria-live="polite"></div>
@@ -33,12 +33,12 @@
         </div>
       </div>
       <div class="topbar-actions">
-        <div class="coin-pill">
+        <div class="coin-pill" title="空島金幣">
           <span>👤 <strong id="lobbyNickValue">鬼島車手</strong></span>
           <span class="sep">|</span>
           <span>🪙 <strong id="lobbyCoinValue">500</strong></span>
         </div>
-        <button type="button" class="btn-exit-hub" onclick="KartApp.exitToTower()">🏢 遊戲大樓</button>
+        <button type="button" class="btn-exit-hub" onclick="KartApp.exitToTower()" title="搭乘飛艇返回求生營地">🎈 飛艇碼頭</button>
       </div>
     </header>
 
@@ -66,9 +66,9 @@
         </div>
 
         <div class="panel-card">
-          <h2>🪙 入場報名費（前 2 名分彩池 70% / 30%）</h2>
+          <h2>🪙 賽道底注 · 空島金幣（前 2 名分彩池 70% / 30%）</h2>
           <div class="pill-row">
-            <button type="button" class="pill-btn active" data-fee="0" onclick="KartApp.selectFee(0)">免費練習 (+30幣)</button>
+            <button type="button" class="pill-btn active" data-fee="0" onclick="KartApp.selectFee(0)">🏝️ 單人練車 / AI 賽 (+30幣)</button>
             <button type="button" class="pill-btn" data-fee="50" onclick="KartApp.selectFee(50)">50 🪙 彩池賽</button>
             <button type="button" class="pill-btn" data-fee="200" onclick="KartApp.selectFee(200)">200 🪙 彩池賽</button>
           </div>
@@ -101,11 +101,11 @@
           </div>
 
           <div class="cta-stack">
-            <button type="button" class="btn-primary-race" onclick="KartApp.startQuickRace()">⚡ 快速開始比賽</button>
+            <button type="button" class="btn-primary-race" onclick="KartApp.startQuickRace()">🏝️ 單人練車 / AI 賽</button>
             <div class="room-join-row">
-              <button type="button" class="btn-secondary" onclick="KartApp.createRoom()">🏠 建立房間</button>
-              <input id="joinCodeInput" type="text" inputmode="numeric" maxlength="6" placeholder="輸入6位房號" />
-              <button type="button" class="btn-secondary" onclick="KartApp.joinRoom()">🔑 加入</button>
+              <button type="button" class="btn-secondary" onclick="KartApp.createRoom()" title="🎈 浮空島連線開房">🏝️ 開啟賽道房</button>
+              <input id="joinCodeInput" type="text" inputmode="numeric" maxlength="6" placeholder="輸入6位浮空島房號" />
+              <button type="button" class="btn-secondary" onclick="KartApp.joinRoom()">🎈 登島加入</button>
             </div>
           </div>
 
@@ -120,14 +120,14 @@
       <section id="roomWaitingPanel" class="panel-card room-panel" style="display:none;">
         <div class="room-head">
           <div>
-            <h2>🏠 房間號碼：<span id="roomCodeDisplay" class="room-code">000000</span></h2>
+            <h2>🎈 浮空島房號：<span id="roomCodeDisplay" class="room-code">000000</span></h2>
             <div class="room-meta">
               <span id="roomTrackDisplay">🌴 珊瑚海灣環道</span> ·
               <span id="roomModeDisplay">🏁 競速模式</span> ·
-              <span id="roomFeeDisplay">免費練習</span>
+              <span id="roomFeeDisplay">單人練車 / AI 賽</span>
             </div>
           </div>
-          <button type="button" class="btn-secondary" onclick="KartApp.leaveRoom()">離開房間</button>
+          <button type="button" class="btn-secondary" onclick="KartApp.leaveRoom()">離開賽道房</button>
         </div>
         <div id="roomPlayersList" class="room-players-list"></div>
         <div class="room-actions">
@@ -160,7 +160,7 @@
         <canvas id="minimapCanvas" width="110" height="84" class="minimap-canvas"></canvas>
         <div class="hud-sys-btns">
           <button type="button" class="hud-icon-btn" onclick="KartApp.openSettings()" title="設定">⚙️</button>
-          <button type="button" class="hud-icon-btn exit" onclick="KartApp.exitToTower()" title="返回遊戲大樓">🏢</button>
+          <button type="button" class="hud-icon-btn exit" onclick="KartApp.exitToTower()" title="搭乘飛艇返回求生營地">🎈</button>
         </div>
       </div>
     </div>
@@ -202,8 +202,8 @@
         <button id="btnToggleMute" type="button" class="pill-btn sm" onclick="KartApp.toggleMute()">🔊 開啟</button>
       </div>
       <div class="modal-actions">
-        <button type="button" class="btn-secondary" onclick="KartApp.returnToLobby()">🏠 返回賽道大廳</button>
-        <button type="button" class="btn-secondary" onclick="KartApp.exitToTower()">🏢 遊戲大樓</button>
+        <button type="button" class="btn-secondary" onclick="KartApp.returnToLobby()">🏝️ 返回賽道碼頭</button>
+        <button type="button" class="btn-secondary" onclick="KartApp.exitToTower()" title="搭乘飛艇返回求生營地">🏕️ 返回求生營地</button>
         <button type="button" class="btn-primary-race" onclick="KartApp.closeSettings()">繼續比賽</button>
       </div>
     </div>
@@ -216,12 +216,13 @@
       <p id="finishSubtitle" class="finish-sub">獲得獎勵 +30 🪙</p>
       <div id="finishRankList" class="finish-rank-list"></div>
       <div class="modal-actions">
-        <button type="button" class="btn-secondary" onclick="KartApp.returnToLobby()">🏠 返回大廳</button>
+        <button type="button" class="btn-secondary" onclick="KartApp.returnToLobby()">🏝️ 返回賽道碼頭</button>
+        <button type="button" class="btn-secondary" onclick="KartApp.exitToTower()" title="搭乘飛艇返回求生營地">🎈 飛艇碼頭</button>
         <button type="button" class="btn-primary-race" onclick="KartApp.replayRace()">🔄 再來一局</button>
       </div>
     </div>
   </div>
 
-  <script src="./kart.bundle.js?v=3"></script>
+  <script src="./kart.bundle.js?v=4"></script>
 </body>
 </html>

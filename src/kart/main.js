@@ -234,7 +234,7 @@ import { kartAudio } from "./audio.js";
     $("roomCodeDisplay").textContent = r.code;
     $("roomTrackDisplay").textContent = TRACK_CONFIGS[r.trackId]?.name || r.trackId;
     $("roomModeDisplay").textContent = r.mode === "item" ? "🎁 道具模式" : "🏁 競速模式";
-    $("roomFeeDisplay").textContent = r.entryFee > 0 ? `${r.entryFee} 🪙` : "免費練習";
+    $("roomFeeDisplay").textContent = r.entryFee > 0 ? `${r.entryFee} 🪙` : "單人練車 / AI 賽";
 
     const listEl = $("roomPlayersList");
     const players = Object.values(r.players || {});
@@ -338,7 +338,7 @@ import { kartAudio } from "./audio.js";
     const spec = getKartSpec(kid);
     if (!isKartOwned(spec.id)) {
       if (profile.coins < spec.price) {
-        showToast(`⚠️ 金幣不足（解鎖「${spec.name}」需要 💰${spec.price.toLocaleString()}，目前 💰${profile.coins.toLocaleString()}）`);
+        showToast(`⚠️ 空島金幣不足（解鎖「${spec.name}」需要 💰${spec.price.toLocaleString()}，目前 💰${profile.coins.toLocaleString()}）`);
         return;
       }
       if (!window.confirm(`是否花費 💰${spec.price.toLocaleString()} 購買「${spec.icon} ${spec.name}」？`)) {
@@ -380,7 +380,7 @@ import { kartAudio } from "./audio.js";
 
   function checkEntryFee(fee) {
     if (fee > 0 && profile.coins < fee) {
-      showToast(`⚠️ 金幣不足（需要 ${fee} 🪙，目前 ${profile.coins} 🪙）`);
+      showToast(`⚠️ 空島金幣不足（賽道底注需要 ${fee} 🪙，目前 ${profile.coins} 🪙）`);
       return false;
     }
     return true;
@@ -417,7 +417,7 @@ import { kartAudio } from "./audio.js";
       aiCount: state.aiCount
     });
     notifyHubPresence("waiting", roomClient.roomCode, state.entryFee);
-    showToast(`🏠 已建立房間 ${roomClient.roomCode}`);
+    showToast(`🎈 已開啟浮空島賽道房 ${roomClient.roomCode}`);
   }
 
   async function joinRoomByCode(codeInput) {
@@ -433,9 +433,9 @@ import { kartAudio } from "./audio.js";
       return;
     }
     if (res.fallbackSolo) {
-      showToast(`🤖 已建立本機 AI 練習房 ${code}`);
+      showToast(`🤖 已開啟本機 AI 練車房 ${code}`);
     } else {
-      showToast(`✅ 已加入房間 ${code}`);
+      showToast(`🎈 已登島加入賽道房 ${code}`);
     }
   }
 
@@ -617,7 +617,7 @@ import { kartAudio } from "./audio.js";
     if (fee > 0) {
       subEl.textContent = `總彩池 ${totalPool} 🪙（70% 冠軍 +${firstPrize} / 30% 亞軍 +${secondPrize}）` + (reward > 0 ? ` · 你獲得 +${reward} 🪙` : "");
     } else {
-      subEl.textContent = reward > 0 ? `免費練習獎勵 +${reward} 🪙` : "再接再厲，下次奪冠！";
+      subEl.textContent = reward > 0 ? `單人練車 / AI 賽獎勵 +${reward} 🪙` : "再接再厲，下次奪冠！";
     }
 
     listEl.innerHTML = sorted.map((k, idx) => {
