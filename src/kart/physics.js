@@ -20,6 +20,7 @@ export const KART_CONSTANTS = {
 export function createKartState({
   id,
   name,
+  kartId = "formula",
   isPlayer = false,
   isAI = false,
   color = 0x38bdf8,
@@ -31,6 +32,7 @@ export function createKartState({
   return {
     id,
     name,
+    kartId,
     isPlayer,
     isAI,
     color,

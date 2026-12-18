@@ -3,11 +3,11 @@ import { activateNitro } from "./physics.js";
 import { useKartItem } from "./items.js";
 
 export const AI_RACER_PRESETS = [
-  { id: "ai_1", name: "閃電阿豪", color: 0xf43f5e, accent: 0xfef08a, skill: 0.99, lane: -2.2 },
-  { id: "ai_2", name: "漂移小辣椒", color: 0xa855f7, accent: 0x38bdf8, skill: 0.96, lane: 2.2 },
-  { id: "ai_3", name: "火山發叔", color: 0xf97316, accent: 0xfde047, skill: 0.93, lane: -0.8 },
-  { id: "ai_4", name: "海灣咪咪", color: 0x10b981, accent: 0xffffff, skill: 0.90, lane: 1.5 },
-  { id: "ai_5", name: "極速阿哲", color: 0x6366f1, accent: 0xfbbf24, skill: 1.01, lane: 0.5 }
+  { id: "ai_1", name: "閃電阿豪", kartId: "formula", color: 0xf43f5e, accent: 0xfef08a, skill: 0.99, lane: -2.2 },
+  { id: "ai_2", name: "漂移小辣椒", kartId: "banana", color: 0xfacc15, accent: 0x38bdf8, skill: 0.96, lane: 2.2 },
+  { id: "ai_3", name: "火山發叔", kartId: "buggy", color: 0xf97316, accent: 0xfde047, skill: 0.93, lane: -0.8 },
+  { id: "ai_4", name: "海灣咪咪", kartId: "bathtub", color: 0xf8fafc, accent: 0x38bdf8, skill: 0.90, lane: 1.5 },
+  { id: "ai_5", name: "極速阿哲", kartId: "formula", color: 0x6366f1, accent: 0xfbbf24, skill: 1.01, lane: 0.5 }
 ];
 
 export function stepAIController(kart, track, itemMgr, karts, dt, onEvent) {

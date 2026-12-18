@@ -2,6 +2,8 @@
 // Reads databaseURL from window.TOWER_RTDB_URL or firebaseConfig.databaseURL.
 // Gracefully falls back to Solo/AI + BroadcastChannel when databaseURL is not configured.
 
+export const DEFAULT_RTDB_URL = "https://playground-e67f0-default-rtdb.asia-southeast1.firebasedatabase.app";
+
 export function getConfiguredRtdbUrl() {
   const candidates = [
     window.TOWER_RTDB_URL,
@@ -12,7 +14,8 @@ export function getConfiguredRtdbUrl() {
       } catch (e) {
         return "";
       }
-    })()
+    })(),
+    DEFAULT_RTDB_URL
   ];
   for (const c of candidates) {
     if (typeof c === "string" && /^https:\/\/.+\.firebaseio\.com|^https:\/\/.+\.firebasedatabase\.app/i.test(c.trim())) {
@@ -81,7 +84,7 @@ export class KartRoomClient {
     return res.json();
   }
 
-  async createRoom({ hostId, hostName, trackId, mode, entryFee, aiCount = 3 }) {
+  async createRoom({ hostId, hostName, kartId = "formula", trackId, mode, entryFee, aiCount = 3 }) {
     this.cleanup();
     const code = this.genRoomCode();
     this.roomCode = code;
@@ -102,6 +105,7 @@ export class KartRoomClient {
         [hostId]: {
           id: hostId,
           name: hostName,
+          kartId,
           ready: true,
           isHost: true,
           joinedAt: now
@@ -122,7 +126,7 @@ export class KartRoomClient {
     return this.roomData;
   }
 
-  async joinRoom(code, { playerId, playerName }) {
+  async joinRoom(code, { playerId, playerName, kartId = "formula" }) {
     const cleanCode = String(code || "").trim();
     if (!/^\d{6}$/.test(cleanCode)) {
       return { ok: false, error: "請輸入 6 位數房號" };
@@ -138,15 +142,17 @@ export class KartRoomClient {
           return { ok: false, error: "找不到該房間或已結束" };
         }
         const now = Date.now();
-        await this._rtdbPut(`kartRooms/${cleanCode}/players/${playerId}`, {
+        const rec = {
           id: playerId,
           name: playerName,
+          kartId,
           ready: true,
           isHost: false,
           joinedAt: now
-        });
+        };
+        await this._rtdbPut(`kartRooms/${cleanCode}/players/${playerId}`, rec);
         existing.players = existing.players || {};
-        existing.players[playerId] = { id: playerId, name: playerName, ready: true, isHost: false, joinedAt: now };
+        existing.players[playerId] = rec;
         this.roomData = existing;
         this._startPolling();
         if (this.onRoomUpdate) this.onRoomUpdate(this.roomData);

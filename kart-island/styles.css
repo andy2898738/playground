@@ -571,7 +571,17 @@ html, body {
 }
 .f-rank { width: 42px; color: #fbbf24; font-weight: 900; }
 .f-name { flex: 1; }
+.f-prize { color: #34d399; font-weight: 800; margin-right: 10px; font-size: 0.84rem; }
 .f-time { color: #94a3b8; font-variant-numeric: tabular-nums; }
+
+.kart-garage-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.choice-card.sm {
+  padding: 9px 10px;
+}
 
 .modal-actions {
   display: flex;

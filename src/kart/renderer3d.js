@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { buildDetailedKartMesh } from "./karts.js";
 
 export class KartRenderer3D {
   constructor(canvas) {
@@ -34,12 +35,16 @@ export class KartRenderer3D {
   }
 
   _setupLights() {
-    this.hemiLight = new THREE.HemisphereLight(0xffffff, 0x334155, 1.15);
+    this.hemiLight = new THREE.HemisphereLight(0xffffff, 0x334155, 1.25);
     this.scene.add(this.hemiLight);
 
-    this.dirLight = new THREE.DirectionalLight(0xfffbeb, 1.25);
+    this.dirLight = new THREE.DirectionalLight(0xfffbeb, 1.45);
     this.dirLight.position.set(60, 110, 45);
     this.scene.add(this.dirLight);
+
+    this.rimLight = new THREE.DirectionalLight(0x93c5fd, 0.55);
+    this.rimLight.position.set(-50, 40, -60);
+    this.scene.add(this.rimLight);
   }
 
   _initSparkPool() {
@@ -319,126 +324,9 @@ export class KartRenderer3D {
   }
 
   _createKartMesh(kart) {
-    const root = new THREE.Group();
-
-    // Blob shadow
-    const shadowGeo = new THREE.CircleGeometry(1.35, 14);
-    const shadowMat = new THREE.MeshBasicMaterial({
-      color: 0x000000,
-      transparent: true,
-      opacity: 0.35
-    });
-    const shadow = new THREE.Mesh(shadowGeo, shadowMat);
-    shadow.rotation.x = -Math.PI / 2;
-    shadow.position.y = 0.06;
-    root.add(shadow);
-
-    const bodyGroup = new THREE.Group();
-    root.add(bodyGroup);
-
-    // Main chassis
-    const bodyMat = new THREE.MeshLambertMaterial({ color: kart.color });
-    const accentMat = new THREE.MeshLambertMaterial({ color: kart.accentColor });
-    const darkMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
-
-    const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.55, 2.2), bodyMat);
-    chassis.position.y = 0.55;
-    bodyGroup.add(chassis);
-
-    const nose = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.38, 0.7), accentMat);
-    nose.position.set(0, 0.48, 1.2);
-    bodyGroup.add(nose);
-
-    const spoiler = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.16, 0.42), accentMat);
-    spoiler.position.set(0, 1.05, -0.95);
-    bodyGroup.add(spoiler);
-
-    // Driver Q-head & helmet
-    const head = new THREE.Mesh(
-      new THREE.SphereGeometry(0.42, 12, 10),
-      new THREE.MeshLambertMaterial({ color: 0xfef3c7 })
-    );
-    head.position.set(0, 1.18, -0.05);
-    bodyGroup.add(head);
-
-    const helmet = new THREE.Mesh(
-      new THREE.SphereGeometry(0.45, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.58),
-      bodyMat
-    );
-    helmet.position.set(0, 1.21, -0.05);
-    bodyGroup.add(helmet);
-
-    // 4 wheels
-    const wheelGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.28, 12);
-    wheelGeo.rotateZ(Math.PI / 2);
-    const wheelOffsets = [
-      [-0.78, 0.34, 0.75, true],
-      [0.78, 0.34, 0.75, true],
-      [-0.82, 0.36, -0.75, false],
-      [0.82, 0.36, -0.75, false]
-    ];
-    const wheels = [];
-    wheelOffsets.forEach(([x, y, z, isFront]) => {
-      const pivot = new THREE.Group();
-      pivot.position.set(x, y, z);
-      const wMesh = new THREE.Mesh(wheelGeo, darkMat);
-      pivot.add(wMesh);
-      bodyGroup.add(pivot);
-      wheels.push({ pivot, wMesh, isFront });
-    });
-
-    // Nitro exhaust flames
-    const flameGeo = new THREE.ConeGeometry(0.22, 0.9, 8);
-    flameGeo.rotateX(-Math.PI / 2);
-    const flameMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
-    const flameL = new THREE.Mesh(flameGeo, flameMat);
-    flameL.position.set(-0.35, 0.52, -1.5);
-    flameL.visible = false;
-    bodyGroup.add(flameL);
-
-    const flameR = new THREE.Mesh(flameGeo, flameMat);
-    flameR.position.set(0.35, 0.52, -1.5);
-    flameR.visible = false;
-    bodyGroup.add(flameR);
-
-    // Shield dome
-    const shieldMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(1.65, 16, 12),
-      new THREE.MeshBasicMaterial({
-        color: 0x22d3ee,
-        transparent: true,
-        opacity: 0.32,
-        wireframe: true
-      })
-    );
-    shieldMesh.position.y = 0.85;
-    shieldMesh.visible = false;
-    root.add(shieldMesh);
-
-    // Bubble trap
-    const bubbleMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(1.75, 16, 12),
-      new THREE.MeshBasicMaterial({
-        color: 0x60a5fa,
-        transparent: true,
-        opacity: 0.45
-      })
-    );
-    bubbleMesh.position.y = 1.0;
-    bubbleMesh.visible = false;
-    root.add(bubbleMesh);
-
-    this.worldGroup.add(root);
-    return {
-      root,
-      bodyGroup,
-      wheels,
-      flameL,
-      flameR,
-      flameMat,
-      shieldMesh,
-      bubbleMesh
-    };
+    const built = buildDetailedKartMesh(kart.kartId || "formula", kart.color);
+    this.worldGroup.add(built.root);
+    return built;
   }
 
   syncAndRender(karts, playerKart, itemMgr, dt, nowSec) {

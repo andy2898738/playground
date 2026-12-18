@@ -2142,8 +2142,10 @@
       projectId: "playground-e67f0",
       storageBucket: "playground-e67f0.firebasestorage.app",
       messagingSenderId: "135749339497",
-      appId: "1:135749339497:web:5aeea99672c7ab30df55f8"
+      appId: "1:135749339497:web:5aeea99672c7ab30df55f8",
+      databaseURL: "https://playground-e67f0-default-rtdb.asia-southeast1.firebasedatabase.app"
     };
+    window.TOWER_RTDB_URL = firebaseConfig.databaseURL;
 
     const RELIEF_THRESHOLD = 50;
     const RELIEF_AMOUNT = 100;
@@ -3493,6 +3495,7 @@
         playerId,
         guestId,
         isOfflineMode,
+        rtdbUrl: firebaseConfig.databaseURL || window.TOWER_RTDB_URL || "",
         skyMode: document.body.classList.contains("day-mode") ? "day" : "night",
         playerData: safePlayerData
       };

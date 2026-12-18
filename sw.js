@@ -1,4 +1,4 @@
-const CACHE_NAME = "game-world-tower-v155";
+const CACHE_NAME = "game-world-tower-v156";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
@@ -24,8 +24,8 @@ const PRECACHE_URLS = [
   "./sudoku/game.js?v=9",
   "./kart-island/",
   "./kart-island/index.html",
-  "./kart-island/styles.css?v=1",
-  "./kart-island/kart.bundle.js?v=1"
+  "./kart-island/styles.css?v=2",
+  "./kart-island/kart.bundle.js?v=2"
 ];
 
 self.addEventListener("install", (event) => {

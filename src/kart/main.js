@@ -15,6 +15,7 @@ import {
   useKartItem
 } from "./items.js";
 import { AI_RACER_PRESETS, stepAIController } from "./ai.js";
+import { KART_GARAGE, getKartSpec } from "./karts.js";
 import { KartRenderer3D } from "./renderer3d.js";
 import { KartRoomClient } from "./rtdb.js";
 import { kartAudio } from "./audio.js";
@@ -132,6 +133,7 @@ import { kartAudio } from "./audio.js";
     view: "lobby", // 'lobby' | 'race'
     trackId: "coral",
     mode: "speed", // 'speed' | 'item'
+    kartId: getKartSpec(safeGet("tower_kart_selected_id", "formula")).id,
     entryFee: 0,   // 0 | 50 | 200
     aiCount: 3,    // 3..5
     autoMiniTurbo: safeGet("tower_kart_auto_mt", "0") === "1"
@@ -276,6 +278,14 @@ import { kartAudio } from "./audio.js";
     });
   }
 
+  function selectKart(kid) {
+    state.kartId = getKartSpec(kid).id;
+    safeSet("tower_kart_selected_id", state.kartId);
+    document.querySelectorAll("[data-kart]").forEach((b) => {
+      b.classList.toggle("active", b.getAttribute("data-kart") === state.kartId);
+    });
+  }
+
   function checkEntryFee(fee) {
     if (fee > 0 && profile.coins < fee) {
       showToast(`⚠️ 金幣不足（需要 ${fee} 🪙，目前 ${profile.coins} 🪙）`);
@@ -300,6 +310,7 @@ import { kartAudio } from "./audio.js";
     await roomClient.createRoom({
       hostId: myId,
       hostName: profile.nickname || "鬼島車手",
+      kartId: state.kartId,
       trackId: state.trackId,
       mode: state.mode,
       entryFee: state.entryFee,
@@ -314,7 +325,8 @@ import { kartAudio } from "./audio.js";
     const myId = profile.towerPlayerId || profile.id;
     const res = await roomClient.joinRoom(code, {
       playerId: myId,
-      playerName: profile.nickname || "鬼島車手"
+      playerName: profile.nickname || "鬼島車手",
+      kartId: state.kartId
     });
     if (!res.ok) {
       showToast(`⚠️ ${res.error}`);
@@ -362,14 +374,16 @@ import { kartAudio } from "./audio.js";
     const totalRacers = 1 + aiCount;
     const karts = [];
 
+    const playerSpec = getKartSpec(state.kartId);
     const playerStart = track.getStartTransform(0, totalRacers);
     const playerKart = createKartState({
       id: "player",
       name: profile.nickname || "鬼島車手",
+      kartId: playerSpec.id,
       isPlayer: true,
       isAI: false,
-      color: 0x38bdf8,
-      accentColor: 0xfef08a,
+      color: playerSpec.color,
+      accentColor: playerSpec.accent,
       startTransform: playerStart,
       skill: 1.0,
       mode
@@ -382,6 +396,7 @@ import { kartAudio } from "./audio.js";
       const aiKart = createKartState({
         id: preset.id,
         name: preset.name,
+        kartId: preset.kartId,
         isPlayer: false,
         isAI: true,
         color: preset.color,
@@ -470,17 +485,24 @@ import { kartAudio } from "./audio.js";
     const rank = raceState.playerKart.rank;
     kartAudio.finish(rank);
 
-    // Coin payout table
+    // Top-2 Prize Pool Split (70% / 30%) for paid races; practice rewards for free mode
     const fee = raceState.entryFee;
-    let reward = 0;
-    if (fee === 0) {
-      reward = rank === 1 ? 30 : rank === 2 ? 15 : rank === 3 ? 10 : 5;
-    } else if (fee === 50) {
-      reward = rank === 1 ? 120 : rank === 2 ? 60 : rank === 3 ? 20 : 0;
-    } else if (fee === 200) {
-      reward = rank === 1 ? 480 : rank === 2 ? 220 : rank === 3 ? 80 : 0;
+    const totalRacers = raceState.karts.length;
+    const totalPool = fee * totalRacers;
+    let firstPrize = 0;
+    let secondPrize = 0;
+    const prizeForRank = (r) => {
+      if (fee > 0) {
+        return r === 1 ? firstPrize : r === 2 ? secondPrize : 0;
+      }
+      return r === 1 ? 30 : r === 2 ? 15 : r === 3 ? 10 : 5;
+    };
+    if (fee > 0) {
+      secondPrize = Math.floor(totalPool * 0.3);
+      firstPrize = totalPool - secondPrize;
     }
 
+    const reward = prizeForRank(rank);
     if (reward > 0) {
       addCoinDelta(reward, `鬼島卡丁車第 ${rank} 名獎勵`);
     }
@@ -490,14 +512,23 @@ import { kartAudio } from "./audio.js";
     const listEl = $("finishRankList");
 
     titleEl.textContent = rank === 1 ? "🏆 冠軍衝線！" : `🏁 第 ${rank} 名完賽！`;
-    subEl.textContent = reward > 0 ? `獲得獎勵 +${reward} 🪙` : "再接再厲，下次奪冠！";
+    if (fee > 0) {
+      subEl.textContent = `總彩池 ${totalPool} 🪙（70% 冠軍 +${firstPrize} / 30% 亞軍 +${secondPrize}）` + (reward > 0 ? ` · 你獲得 +${reward} 🪙` : "");
+    } else {
+      subEl.textContent = reward > 0 ? `免費練習獎勵 +${reward} 🪙` : "再接再厲，下次奪冠！";
+    }
 
     listEl.innerHTML = sorted.map((k, idx) => {
+      const rNum = idx + 1;
       const timeStr = k.finished ? fmtRaceTime(k.finishTimeMs) : "競速中";
+      const pAmt = prizeForRank(rNum);
+      const prizeBadge = pAmt > 0 ? `<span class="f-prize">+${pAmt} 🪙</span>` : "";
+      const kSpec = getKartSpec(k.kartId);
       return `
         <div class="finish-row ${k.isPlayer ? "me" : ""}">
-          <span class="f-rank">${ordinal(idx + 1)}</span>
-          <span class="f-name">${k.isPlayer ? "⭐ " : ""}${k.name}</span>
+          <span class="f-rank">${ordinal(rNum)}</span>
+          <span class="f-name">${k.isPlayer ? "⭐ " : ""}${kSpec.icon} ${k.name}</span>
+          ${prizeBadge}
           <span class="f-time">${timeStr}</span>
         </div>
       `;
@@ -832,6 +863,12 @@ import { kartAudio } from "./audio.js";
     const d = ev && ev.data;
     if (!d || typeof d !== "object") return;
     if (d.type === "TOWER_SESSION_SNAPSHOT") {
+      if (d.rtdbUrl && typeof d.rtdbUrl === "string") {
+        window.TOWER_RTDB_URL = d.rtdbUrl;
+        roomClient.rtdbUrl = d.rtdbUrl.trim().replace(/\/+$/, "");
+        roomClient.isRtdbReady = Boolean(roomClient.rtdbUrl);
+        updateRtdbBadge();
+      }
       if (d.guestId) { profile.id = d.guestId; safeSet("tower_guest_id", d.guestId); }
       profile.isAuthenticated = Boolean(d.isAuthenticated && d.playerId);
       profile.towerPlayerId = profile.isAuthenticated ? String(d.playerId) : "";
@@ -857,6 +894,7 @@ import { kartAudio } from "./audio.js";
     selectMode,
     selectFee,
     selectAiCount,
+    selectKart,
     startQuickRace,
     createRoom,
     joinRoom: () => joinRoomByCode(),
@@ -899,6 +937,7 @@ import { kartAudio } from "./audio.js";
 
   // Init
   loadLocalMirror();
+  selectKart(state.kartId);
   updateRtdbBadge();
   bindControls();
 

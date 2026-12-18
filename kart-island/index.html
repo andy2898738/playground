@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
   <title>鬼島卡丁車 · Kart Island · 鬼島求生</title>
-  <link rel="stylesheet" href="./styles.css?v=1" />
+  <link rel="stylesheet" href="./styles.css?v=2" />
 </head>
 <body>
   <div id="kartToast" class="kart-toast" role="status" aria-live="polite"></div>
@@ -56,11 +56,31 @@
         </div>
 
         <div class="panel-card">
-          <h2>🪙 入場報名費 &amp; AI 對手</h2>
+          <h2>🪙 入場報名費（前 2 名分彩池 70% / 30%）</h2>
           <div class="pill-row">
             <button type="button" class="pill-btn active" data-fee="0" onclick="KartApp.selectFee(0)">免費練習 (+30幣)</button>
-            <button type="button" class="pill-btn" data-fee="50" onclick="KartApp.selectFee(50)">50 🪙 (冠 +120)</button>
-            <button type="button" class="pill-btn" data-fee="200" onclick="KartApp.selectFee(200)">200 🪙 (冠 +480)</button>
+            <button type="button" class="pill-btn" data-fee="50" onclick="KartApp.selectFee(50)">50 🪙 彩池賽</button>
+            <button type="button" class="pill-btn" data-fee="200" onclick="KartApp.selectFee(200)">200 🪙 彩池賽</button>
+          </div>
+
+          <h2 style="margin-top:12px;">🏎️ 車庫選車</h2>
+          <div class="kart-garage-grid">
+            <button type="button" class="choice-card sm active" data-kart="formula" onclick="KartApp.selectKart('formula')">
+              <div class="choice-title">🏎️ 烈焰 F1 廠車</div>
+              <div class="choice-sub">碳纖尾翼 · 極致流線</div>
+            </button>
+            <button type="button" class="choice-card sm" data-kart="buggy" onclick="KartApp.selectKart('buggy')">
+              <div class="choice-title">🚙 沙灘越野吉普</div>
+              <div class="choice-sub">防滾籠 · 越野大胎</div>
+            </button>
+            <button type="button" class="choice-card sm" data-kart="banana" onclick="KartApp.selectKart('banana')">
+              <div class="choice-title">🍌 黃金香蕉超跑</div>
+              <div class="choice-sub">高光烤漆 · 鋼管底盤</div>
+            </button>
+            <button type="button" class="choice-card sm" data-kart="bathtub" onclick="KartApp.selectKart('bathtub')">
+              <div class="choice-title">🛁 皇家按摩浴缸車</div>
+              <div class="choice-sub">陶瓷釉面 · 銅製蓮蓬頭</div>
+            </button>
           </div>
 
           <div class="pill-row" style="margin-top:10px;">
@@ -192,6 +212,6 @@
     </div>
   </div>
 
-  <script src="./kart.bundle.js?v=1"></script>
+  <script src="./kart.bundle.js?v=2"></script>
 </body>
 </html>
