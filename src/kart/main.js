@@ -137,19 +137,25 @@ import { kartAudio } from "./audio.js";
     syncToHub(true);
   }
 
-  function notifyHubPresence(status = "lobby", roomCode = "", entryFee = 0) {
+  function postToHub(payload) {
     try {
       if (window.parent && window.parent !== window) {
-        window.parent.postMessage({
-          type: "TOWER_CHILD_PRESENCE_UPDATE",
-          floor: "5F",
-          gameName: "鬼島卡丁車",
-          status,
-          roomCode,
-          entryFee
-        }, "*");
+        window.parent.postMessage(payload, "*");
+        return true;
       }
     } catch (e) {}
+    return false;
+  }
+
+  function notifyHubPresence(status = "lobby", roomCode = "", entryFee = 0) {
+    postToHub({
+      type: "TOWER_CHILD_PRESENCE_UPDATE",
+      floor: "5F",
+      gameName: "鬼島卡丁車",
+      status,
+      roomCode,
+      entryFee
+    });
   }
 
   /* ======================== App State ======================== */
@@ -506,7 +512,9 @@ import { kartAudio } from "./audio.js";
     }
 
     box.innerHTML = `<div style="font-size:0.84rem;color:#94a3b8;text-align:center;padding:14px;">載入空島好友中...</div>`;
-    postToHub({ type: "TOWER_REQUEST_FRIENDS_STATUS" });
+    if (!postToHub({ type: "TOWER_REQUEST_FRIENDS_STATUS" })) {
+      box.innerHTML = `<div style="font-size:0.84rem;color:#cbd5e1;text-align:center;padding:14px;">請從「🎈 遊戲世界大樓」進入 5F 鬼島卡丁車以讀取空島好友列表，或直接複製上方 6 碼房號傳給朋友！</div>`;
+    }
   }
 
   function closeInviteModal() {
