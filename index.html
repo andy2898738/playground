@@ -5270,7 +5270,7 @@
         }
       } else if (data.type === "TOWER_UNLOCK_KART") {
         (async () => {
-          const KART_PRICES = { buggy: 350, banana: 650, bathtub: 980 };
+          const KART_PRICES = { buggy: 1500, banana: 3500, bathtub: 6800 };
           const kartId = String(data.kartId || "").trim();
           const expectedPrice = KART_PRICES[kartId];
           const price = Number(data.price) || 0;

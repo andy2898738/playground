@@ -322,7 +322,7 @@ import { kartAudio } from "./audio.js";
         b.appendChild(badge);
       }
       if (!owned) {
-        badge.textContent = `🔒 💰${spec.price}`;
+        badge.textContent = `🔒 💰${spec.price.toLocaleString()}`;
         badge.className = "kart-price-badge locked";
       } else if (isSelected) {
         badge.textContent = "✅ 駕駛中";
@@ -338,10 +338,10 @@ import { kartAudio } from "./audio.js";
     const spec = getKartSpec(kid);
     if (!isKartOwned(spec.id)) {
       if (profile.coins < spec.price) {
-        showToast(`⚠️ 金幣不足（解鎖「${spec.name}」需要 💰${spec.price}，目前 💰${profile.coins}）`);
+        showToast(`⚠️ 金幣不足（解鎖「${spec.name}」需要 💰${spec.price.toLocaleString()}，目前 💰${profile.coins.toLocaleString()}）`);
         return;
       }
-      if (!window.confirm(`是否花費 💰${spec.price} 購買「${spec.icon} ${spec.name}」？`)) {
+      if (!window.confirm(`是否花費 💰${spec.price.toLocaleString()} 購買「${spec.icon} ${spec.name}」？`)) {
         return;
       }
       const isEmbedded = Boolean(window.parent && window.parent !== window);
