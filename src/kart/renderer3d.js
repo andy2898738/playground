@@ -178,36 +178,48 @@ export class KartRenderer3D {
     // Start/Finish Gantry
     this._buildStartGantry(track);
 
-    // Boost pads
+    // Boost pads (metallic frame + glowing chevron texture)
+    const boostTex = this._createBoostPadTexture();
+    const padFrameGeo = new THREE.BoxGeometry(5.5, 0.08, 6.8);
+    const padFrameMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+    const padTopGeo = new THREE.PlaneGeometry(5.0, 6.3);
+    const padTopMat = new THREE.MeshBasicMaterial({ map: boostTex, side: THREE.DoubleSide });
     track.boostPads.forEach((pad) => {
-      const geo = new THREE.PlaneGeometry(5.2, 6.5);
-      const mat = new THREE.MeshBasicMaterial({
-        color: 0x22d3ee,
-        side: THREE.DoubleSide
-      });
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.position.copy(pad.pos);
-      mesh.position.y += 0.07;
-      mesh.rotation.x = -Math.PI / 2;
-      mesh.rotation.z = -Math.atan2(pad.tangent.x, pad.tangent.z);
-      this.worldGroup.add(mesh);
+      const yaw = Math.atan2(pad.tangent.x, pad.tangent.z);
+      const grp = new THREE.Group();
+      grp.position.copy(pad.pos);
+      grp.rotation.y = yaw;
+      const frame = new THREE.Mesh(padFrameGeo, padFrameMat);
+      frame.position.y = 0.04;
+      const top = new THREE.Mesh(padTopGeo, padTopMat);
+      top.rotation.x = -Math.PI / 2;
+      top.position.y = 0.09;
+      grp.add(frame, top);
+      this.worldGroup.add(grp);
     });
 
-    // Item boxes (in item mode)
+    // Item boxes (textured '?' mystery crystal cube)
     if (mode === "item") {
-      const boxGeo = new THREE.BoxGeometry(1.45, 1.45, 1.45);
+      const itemTex = this._createItemBoxTexture();
+      const boxGeo = new THREE.BoxGeometry(1.5, 1.5, 1.5);
+      const coreGeo = new THREE.OctahedronGeometry(0.55, 0);
+      const coreMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+      const boxMat = new THREE.MeshPhongMaterial({
+        map: itemTex,
+        color: 0xffffff,
+        emissive: 0xd97706,
+        emissiveIntensity: 0.25,
+        transparent: true,
+        opacity: 0.92
+      });
       track.itemBoxes.forEach((ib) => {
-        const mat = new THREE.MeshPhongMaterial({
-          color: 0xfbbf24,
-          emissive: 0xf59e0b,
-          emissiveIntensity: 0.5,
-          transparent: true,
-          opacity: 0.92
-        });
-        const mesh = new THREE.Mesh(boxGeo, mat);
-        mesh.position.copy(ib.pos);
-        this.worldGroup.add(mesh);
-        this.itemBoxMeshes.push({ data: ib, mesh });
+        const grp = new THREE.Group();
+        grp.position.copy(ib.pos);
+        const outer = new THREE.Mesh(boxGeo, boxMat);
+        const core = new THREE.Mesh(coreGeo, coreMat);
+        grp.add(outer, core);
+        this.worldGroup.add(grp);
+        this.itemBoxMeshes.push({ data: ib, mesh: grp });
       });
     }
 
@@ -484,6 +496,46 @@ export class KartRenderer3D {
     }
   }
 
+  _createBoostPadTexture() {
+    const c = document.createElement("canvas");
+    c.width = 128; c.height = 160;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(0, 0, 128, 160);
+    for (let i = 0; i < 3; i++) {
+      const y = 26 + i * 44;
+      ctx.fillStyle = i === 0 ? "#22d3ee" : i === 1 ? "#38bdf8" : "#fbbf24";
+      ctx.beginPath();
+      ctx.moveTo(18, y + 26); ctx.lineTo(64, y); ctx.lineTo(110, y + 26);
+      ctx.lineTo(94, y + 36); ctx.lineTo(64, y + 16); ctx.lineTo(34, y + 36);
+      ctx.closePath(); ctx.fill();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  _createItemBoxTexture() {
+    const c = document.createElement("canvas");
+    c.width = 128; c.height = 128;
+    const ctx = c.getContext("2d");
+    const g = ctx.createLinearGradient(0, 0, 128, 128);
+    g.addColorStop(0, "#fbbf24"); g.addColorStop(0.5, "#f59e0b"); g.addColorStop(1, "#d97706");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+    ctx.strokeStyle = "#fef08a";
+    ctx.lineWidth = 10;
+    ctx.strokeRect(5, 5, 118, 118);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 82px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("?", 64, 68);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
   _buildStartGantry(track) {
     const sp = track.samples[0];
     const yaw = Math.atan2(sp.tangent.x, sp.tangent.z);
@@ -491,28 +543,72 @@ export class KartRenderer3D {
     gantry.position.copy(sp.point);
     gantry.rotation.y = yaw;
 
-    const hw = sp.halfWidth + 0.8;
-    const pillarGeo = new THREE.BoxGeometry(0.9, 6.2, 0.9);
-    const pillarMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc });
+    const hw = sp.halfWidth + 1.0;
+    const steelMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
+    const trimMat = new THREE.MeshLambertMaterial({ color: 0xe2e8f0 });
+    const footMat = new THREE.MeshLambertMaterial({ color: 0x475569 });
 
-    const leftP = new THREE.Mesh(pillarGeo, pillarMat);
-    leftP.position.set(-hw, 3.1, 0);
-    gantry.add(leftP);
+    // Concrete footings + steel truss towers
+    for (const side of [-1, 1]) {
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.7, 1.7), footMat);
+      foot.position.set(side * hw, 0.35, 0);
+      const col = new THREE.Mesh(new THREE.BoxGeometry(0.85, 6.6, 0.85), trimMat);
+      col.position.set(side * hw, 3.3, 0);
+      const brace = new THREE.Mesh(new THREE.BoxGeometry(1.05, 5.8, 0.4), steelMat);
+      brace.position.set(side * hw, 3.3, 0);
+      gantry.add(foot, col, brace);
+    }
 
-    const rightP = new THREE.Mesh(pillarGeo, pillarMat);
-    rightP.position.set(hw, 3.1, 0);
-    gantry.add(rightP);
+    // Overhead truss beam + race banner
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(hw * 2 + 1.6, 0.55, 1.1), steelMat);
+    beam.position.set(0, 6.65, 0);
+    gantry.add(beam);
 
-    const bannerGeo = new THREE.BoxGeometry(hw * 2 + 1.2, 1.4, 0.7);
-    const bannerMat = new THREE.MeshLambertMaterial({ color: 0xef4444 });
-    const banner = new THREE.Mesh(bannerGeo, bannerMat);
-    banner.position.set(0, 6.0, 0);
+    const bCvs = document.createElement("canvas");
+    bCvs.width = 512; bCvs.height = 96;
+    const bctx = bCvs.getContext("2d");
+    bctx.fillStyle = "#0f172a"; bctx.fillRect(0, 0, 512, 96);
+    for (let x = 0; x < 512; x += 24) {
+      bctx.fillStyle = (x / 24) % 2 === 0 ? "#f8fafc" : "#1e293b";
+      bctx.fillRect(x, 0, 24, 16);
+      bctx.fillRect(x, 80, 24, 16);
+    }
+    bctx.fillStyle = "#ef4444"; bctx.fillRect(0, 16, 512, 64);
+    bctx.fillStyle = "#ffffff"; bctx.font = "bold 40px sans-serif";
+    bctx.textAlign = "center"; bctx.textBaseline = "middle";
+    bctx.fillText("START  •  KART ISLAND  •  FINISH", 256, 50);
+    const bTex = new THREE.CanvasTexture(bCvs);
+    bTex.colorSpace = THREE.SRGBColorSpace;
+
+    const banner = new THREE.Mesh(new THREE.BoxGeometry(hw * 2 + 0.6, 1.35, 0.72), new THREE.MeshLambertMaterial({ map: bTex }));
+    banner.position.set(0, 5.95, 0);
     gantry.add(banner);
 
-    // Checkered strip on road
-    const stripGeo = new THREE.PlaneGeometry(sp.halfWidth * 1.9, 2.2);
-    const stripMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc, side: THREE.DoubleSide });
-    const strip = new THREE.Mesh(stripGeo, stripMat);
+    // 5 F1-style starting light pods
+    const podMat = new THREE.MeshLambertMaterial({ color: 0x090d16 });
+    const bulbMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+    for (let i = -2; i <= 2; i++) {
+      const pod = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.5, 0.9), podMat);
+      pod.position.set(i * 1.45, 5.05, 0);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), bulbMat);
+      bulb.position.set(i * 1.45, 5.05, 0.42);
+      gantry.add(pod, bulb);
+    }
+
+    // Crisp black-and-white checkered start/finish strip on asphalt
+    const chkCvs = document.createElement("canvas");
+    chkCvs.width = 512; chkCvs.height = 64;
+    const cctx = chkCvs.getContext("2d");
+    for (let y = 0; y < 2; y++) {
+      for (let x = 0; x < 16; x++) {
+        cctx.fillStyle = (x + y) % 2 === 0 ? "#f8fafc" : "#0f172a";
+        cctx.fillRect(x * 32, y * 32, 32, 32);
+      }
+    }
+    const chkTex = new THREE.CanvasTexture(chkCvs);
+    chkTex.colorSpace = THREE.SRGBColorSpace;
+    const stripGeo = new THREE.PlaneGeometry(sp.halfWidth * 1.94, 2.5);
+    const strip = new THREE.Mesh(stripGeo, new THREE.MeshBasicMaterial({ map: chkTex, side: THREE.DoubleSide }));
     strip.rotation.x = -Math.PI / 2;
     strip.position.y = 0.05;
     gantry.add(strip);
@@ -608,8 +704,8 @@ export class KartRenderer3D {
 
   _createHorizonBackdrop(cfg, cx, cz, radius) {
     const tid = cfg.id;
-    const w = 1536;
-    const h = 384;
+    const w = 2048;
+    const h = 512;
     const cvs = document.createElement("canvas");
     cvs.width = w;
     cvs.height = h;
@@ -619,104 +715,137 @@ export class KartRenderer3D {
     const fogHex = `#${cfg.fogColor.toString(16).padStart(6, "0")}`;
     const grad = ctx.createLinearGradient(0, 0, 0, h);
     grad.addColorStop(0, skyHex);
-    grad.addColorStop(0.68, fogHex);
+    grad.addColorStop(0.62, fogHex);
     grad.addColorStop(1, fogHex);
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
 
+    // Sun / Moon atmospheric glow
+    const sunX = tid === "neon" ? 1480 : 1020;
+    const sunY = tid === "volcano" ? 260 : 145;
+    const sunCol = tid === "volcano" ? "rgba(251, 146, 60, 0.7)" : tid === "neon" ? "rgba(224, 242, 254, 0.75)" : "rgba(255, 251, 235, 0.85)";
+    const sg = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, 150);
+    sg.addColorStop(0, sunCol);
+    sg.addColorStop(0.35, tid === "volcano" ? "rgba(234, 88, 12, 0.28)" : "rgba(255, 255, 255, 0.24)");
+    sg.addColorStop(1, "rgba(255, 255, 255, 0)");
+    ctx.fillStyle = sg;
+    ctx.fillRect(sunX - 160, sunY - 160, 320, 320);
+
+    // Volumetric-style layered clouds (day/spring maps)
+    if (tid === "coral" || tid === "sakura") {
+      for (let i = 0; i < 20; i++) {
+        const x = (i * 115 + 25) % w;
+        const y = 78 + (i % 4) * 38;
+        ctx.fillStyle = "rgba(148, 163, 184, 0.22)";
+        ctx.beginPath(); ctx.ellipse(x, y + 8, 66, 16, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "rgba(255, 255, 255, 0.75)";
+        ctx.beginPath();
+        ctx.ellipse(x, y, 62, 18, 0, 0, Math.PI * 2);
+        ctx.ellipse(x - 26, y - 8, 34, 15, 0, 0, Math.PI * 2);
+        ctx.ellipse(x + 28, y - 10, 38, 17, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
     if (tid === "coral") {
-      // Soft clouds
-      ctx.fillStyle = "rgba(255, 255, 255, 0.65)";
-      for (let i = 0; i < 16; i++) {
-        const x = (i * 110 + 30) % w;
-        const y = 75 + (i % 3) * 35;
-        ctx.beginPath();
-        ctx.ellipse(x, y, 52, 16, 0, 0, Math.PI * 2);
-        ctx.ellipse(x + 26, y - 8, 34, 14, 0, 0, Math.PI * 2);
+      // Far misty mountain ridge
+      ctx.fillStyle = "rgba(12, 107, 148, 0.34)";
+      ctx.beginPath(); ctx.moveTo(0, h);
+      for (let x = 0; x <= w; x += 64) {
+        ctx.lineTo(x, h - 105 - Math.sin(x * 0.008) * 38 - Math.cos(x * 0.02) * 18);
+      }
+      ctx.lineTo(w, h); ctx.fill();
+
+      // Closer lush tropical islands
+      ctx.fillStyle = "rgba(21, 128, 61, 0.58)";
+      for (let i = 0; i < 9; i++) {
+        const x = i * 240;
+        ctx.beginPath(); ctx.moveTo(x, h);
+        ctx.quadraticCurveTo(x + 115, h - 110 - (i % 3) * 32, x + 235, h);
         ctx.fill();
       }
-      // Distant turquoise islands & lighthouse silhouettes
-      ctx.fillStyle = "rgba(14, 116, 144, 0.45)";
-      for (let i = 0; i < 8; i++) {
-        const x = i * 195;
-        ctx.beginPath();
-        ctx.moveTo(x, h);
-        ctx.quadraticCurveTo(x + 90, h - 95 - (i % 3) * 28, x + 195, h);
-        ctx.fill();
+      // Striped coastal lighthouse + yachts
+      ctx.fillStyle = "#f8fafc"; ctx.fillRect(460, h - 165, 18, 72);
+      ctx.fillStyle = "#dc2626"; ctx.fillRect(460, h - 148, 18, 14); ctx.fillRect(460, h - 118, 18, 14);
+      ctx.fillStyle = "#fef08a"; ctx.beginPath(); ctx.arc(469, h - 170, 9, 0, Math.PI * 2); ctx.fill();
+      for (const bx of [210, 880, 1420, 1810]) {
+        ctx.fillStyle = "rgba(255,255,255,0.85)";
+        ctx.beginPath(); ctx.moveTo(bx, h - 32); ctx.lineTo(bx + 12, h - 68); ctx.lineTo(bx + 24, h - 32); ctx.fill();
       }
-      ctx.fillStyle = "rgba(248, 250, 252, 0.85)";
-      ctx.fillRect(380, h - 135, 16, 60);
-      ctx.fillStyle = "#ef4444";
-      ctx.fillRect(380, h - 120, 16, 12);
     } else if (tid === "volcano") {
-      // Jagged volcanic peaks & glowing lava fissures
-      ctx.fillStyle = "rgba(28, 25, 23, 0.85)";
-      for (let i = 0; i < 12; i++) {
-        const x = i * 132;
-        const pk = 110 + (i % 4) * 38;
-        ctx.beginPath();
-        ctx.moveTo(x - 20, h);
-        ctx.lineTo(x + 65, h - pk);
-        ctx.lineTo(x + 150, h);
-        ctx.fill();
-        if (i % 3 === 0) {
-          ctx.fillStyle = "rgba(249, 115, 22, 0.6)";
-          ctx.beginPath();
-          ctx.arc(x + 65, h - pk + 6, 14, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = "rgba(28, 25, 23, 0.85)";
-        }
-      }
-    } else if (tid === "sakura") {
-      // Misty layered hills + Mt Fuji peak
-      ctx.fillStyle = "rgba(244, 114, 182, 0.25)";
-      for (let i = 0; i < 10; i++) {
-        const x = i * 160;
-        ctx.beginPath();
-        ctx.moveTo(x, h);
-        ctx.quadraticCurveTo(x + 80, h - 90 - (i % 2) * 30, x + 165, h);
-        ctx.fill();
-      }
-      // Mt Fuji silhouette
-      ctx.fillStyle = "rgba(100, 116, 139, 0.52)";
-      ctx.beginPath();
-      ctx.moveTo(560, h);
-      ctx.lineTo(720, h - 185);
-      ctx.lineTo(790, h - 185);
-      ctx.lineTo(950, h);
-      ctx.fill();
-      ctx.fillStyle = "rgba(255, 255, 255, 0.82)";
-      ctx.beginPath();
-      ctx.moveTo(682, h - 140);
-      ctx.lineTo(720, h - 185);
-      ctx.lineTo(790, h - 185);
-      ctx.lineTo(828, h - 140);
-      ctx.fill();
-    } else {
-      // Cyber skyscraper skyline with lit neon windows
-      for (let i = 0; i < 42; i++) {
-        const x = i * 37;
-        const bh = 70 + ((i * 53) % 150);
-        ctx.fillStyle = "#090d1a";
-        ctx.fillRect(x, h - bh, 32, bh);
-        ctx.fillStyle = i % 2 === 0 ? "rgba(34, 211, 238, 0.65)" : "rgba(232, 121, 249, 0.65)";
-        ctx.fillRect(x + 4, h - bh + 8, 24, 3);
-        for (let wy = h - bh + 18; wy < h - 12; wy += 14) {
-          if ((wy + i) % 3 === 0) {
-            ctx.fillStyle = "rgba(224, 242, 254, 0.35)";
-            ctx.fillRect(x + 6, wy, 7, 6);
-            ctx.fillRect(x + 19, wy, 7, 6);
+      // Multi-layered jagged volcanic calderas + smoke plumes + magma fissures
+      for (let layer = 0; layer < 2; layer++) {
+        ctx.fillStyle = layer === 0 ? "rgba(68, 64, 60, 0.65)" : "rgba(28, 25, 23, 0.92)";
+        const step = layer === 0 ? 180 : 145;
+        for (let i = 0; i < Math.ceil(w / step) + 1; i++) {
+          const x = i * step - 20;
+          const pk = (layer === 0 ? 175 : 135) + (i % 4) * 36;
+          ctx.beginPath(); ctx.moveTo(x - 30, h); ctx.lineTo(x + step * 0.45, h - pk); ctx.lineTo(x + step * 0.58, h - pk + 12); ctx.lineTo(x + step + 30, h); ctx.fill();
+          if (layer === 1 && i % 3 === 0) {
+            ctx.fillStyle = "rgba(249, 115, 22, 0.72)";
+            ctx.beginPath(); ctx.ellipse(x + step * 0.5, h - pk + 8, 16, 6, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "rgba(28, 25, 23, 0.92)";
           }
         }
       }
+    } else if (tid === "sakura") {
+      // Layered misty blue-green hills + shaded snow-capped Mt Fuji + Pagoda silhouette
+      ctx.fillStyle = "rgba(71, 85, 105, 0.35)";
+      ctx.beginPath(); ctx.moveTo(0, h);
+      for (let x = 0; x <= w; x += 64) ctx.lineTo(x, h - 115 - Math.sin(x * 0.007) * 35);
+      ctx.lineTo(w, h); ctx.fill();
+
+      // Mt Fuji with ridge shading
+      ctx.fillStyle = "rgba(71, 85, 105, 0.68)";
+      ctx.beginPath(); ctx.moveTo(740, h); ctx.lineTo(960, h - 245); ctx.lineTo(1060, h - 245); ctx.lineTo(1280, h); ctx.fill();
+      ctx.fillStyle = "rgba(248, 250, 252, 0.92)";
+      ctx.beginPath(); ctx.moveTo(902, h - 180); ctx.lineTo(960, h - 245); ctx.lineTo(1060, h - 245); ctx.lineTo(1118, h - 180);
+      ctx.lineTo(1065, h - 195); ctx.lineTo(1010, h - 175); ctx.lineTo(955, h - 195); ctx.fill();
+
+      // Foreground green hills + 5-tier pagoda silhouette
+      ctx.fillStyle = "rgba(54, 83, 20, 0.52)";
+      for (let i = 0; i < 10; i++) {
+        const x = i * 210;
+        ctx.beginPath(); ctx.moveTo(x, h); ctx.quadraticCurveTo(x + 105, h - 98 - (i % 2) * 28, x + 215, h); ctx.fill();
+      }
+      ctx.fillStyle = "rgba(30, 41, 59, 0.72)";
+      for (let t = 0; t < 4; t++) {
+        const rw = 42 - t * 6;
+        ctx.fillRect(420 - rw * 0.5, h - 95 - t * 22, rw, 14);
+      }
+      ctx.fillRect(418, h - 195, 4, 30);
+    } else {
+      // Deep night harbor skyline + lit windows + suspension bridge
+      for (let i = 0; i < 56; i++) {
+        const x = i * 37;
+        const bh = 95 + ((i * 53) % 190);
+        ctx.fillStyle = i % 2 === 0 ? "#090d1a" : "#0f172a";
+        ctx.fillRect(x, h - bh, 33, bh);
+        ctx.fillStyle = i % 3 === 0 ? "rgba(34, 211, 238, 0.7)" : "rgba(232, 121, 249, 0.65)";
+        ctx.fillRect(x + 4, h - bh + 8, 25, 3);
+        for (let wy = h - bh + 18; wy < h - 14; wy += 13) {
+          if ((wy + i) % 3 !== 0) {
+            ctx.fillStyle = (wy + i) % 2 === 0 ? "rgba(224, 242, 254, 0.45)" : "rgba(253, 230, 138, 0.4)";
+            ctx.fillRect(x + 6, wy, 7, 6);
+            ctx.fillRect(x + 20, wy, 7, 6);
+          }
+        }
+      }
+      // Illuminated suspension bridge silhouette
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.65)";
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(1200, h - 180); ctx.quadraticCurveTo(1450, h - 65, 1700, h - 180); ctx.stroke();
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(1194, h - 185, 12, 185);
+      ctx.fillRect(1694, h - 185, 12, 185);
     }
 
     const tex = new THREE.CanvasTexture(cvs);
     tex.colorSpace = THREE.SRGBColorSpace;
-    const cylGeo = new THREE.CylinderGeometry(radius, radius, 155, 48, 1, true);
+    const cylGeo = new THREE.CylinderGeometry(radius, radius, 175, 48, 1, true);
     const cylMat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false });
     const cyl = new THREE.Mesh(cylGeo, cylMat);
-    cyl.position.set(cx, 56, cz);
+    cyl.position.set(cx, 62, cz);
     this.worldGroup.add(cyl);
   }
 
@@ -1304,17 +1433,26 @@ export class KartRenderer3D {
     }
     for (const h of itemMgr.hazards) {
       if (!this.hazardMeshes.has(h.id)) {
-        const m = new THREE.Mesh(
-          new THREE.ConeGeometry(0.55, 0.9, 8),
-          new THREE.MeshLambertMaterial({ color: 0xfacc15 })
-        );
-        m.position.copy(h.pos);
-        this.scene.add(m);
-        this.hazardMeshes.set(h.id, m);
+        const bg = new THREE.Group();
+        const peelMat = new THREE.MeshLambertMaterial({ color: 0xfacc15 });
+        for (let k = 0; k < 3; k++) {
+          const ang = (k / 3) * Math.PI * 2;
+          const petal = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.72, 6), peelMat);
+          petal.position.set(Math.cos(ang) * 0.22, 0.16, Math.sin(ang) * 0.22);
+          petal.rotation.z = -Math.cos(ang) * 0.95;
+          petal.rotation.x = Math.sin(ang) * 0.95;
+          bg.add(petal);
+        }
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.28, 6), new THREE.MeshLambertMaterial({ color: 0x713f12 }));
+        stem.position.y = 0.42;
+        bg.add(stem);
+        bg.position.copy(h.pos);
+        this.scene.add(bg);
+        this.hazardMeshes.set(h.id, bg);
       }
     }
 
-    // Projectiles
+    // Projectiles (finned rocket missile with thruster)
     const activePIds = new Set(itemMgr.projectiles.map((p) => p.id));
     for (const [id, mesh] of this.projectileMeshes.entries()) {
       if (!activePIds.has(id)) {
@@ -1325,9 +1463,21 @@ export class KartRenderer3D {
     for (const p of itemMgr.projectiles) {
       let m = this.projectileMeshes.get(p.id);
       if (!m) {
-        const geo = new THREE.ConeGeometry(0.45, 1.4, 8);
-        geo.rotateX(Math.PI / 2);
-        m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+        const mg = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 1.05, 8), new THREE.MeshLambertMaterial({ color: 0xe2e8f0 }));
+        body.rotation.x = Math.PI / 2;
+        const nose = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.5, 8), new THREE.MeshLambertMaterial({ color: 0xef4444 }));
+        nose.rotation.x = Math.PI / 2;
+        nose.position.z = 0.76;
+        const finMat = new THREE.MeshLambertMaterial({ color: 0xef4444 });
+        const finH = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.06, 0.35), finMat);
+        finH.position.z = -0.35;
+        const finV = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.75, 0.35), finMat);
+        finV.position.z = -0.35;
+        const glow = new THREE.Mesh(new THREE.SphereGeometry(0.22, 6, 6), new THREE.MeshBasicMaterial({ color: 0xf97316 }));
+        glow.position.z = -0.6;
+        mg.add(body, nose, finH, finV, glow);
+        m = mg;
         this.scene.add(m);
         this.projectileMeshes.set(p.id, m);
       }
