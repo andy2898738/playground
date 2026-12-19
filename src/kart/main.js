@@ -296,23 +296,23 @@ import { kartAudio } from "./audio.js";
     try {
       if (!thumbRenderer) {
         const cvs = document.createElement("canvas");
-        cvs.width = 180;
-        cvs.height = 108;
+        cvs.width = 240;
+        cvs.height = 144;
         thumbRenderer = new THREE.WebGLRenderer({ canvas: cvs, antialias: true, alpha: true, preserveDrawingBuffer: true });
         thumbRenderer.setPixelRatio(1);
-        thumbRenderer.setSize(180, 108, false);
+        thumbRenderer.setSize(240, 144, false);
         thumbRenderer.setClearColor(0x000000, 0);
         thumbScene = new THREE.Scene();
-        thumbScene.add(new THREE.AmbientLight(0xffffff, 0.95));
-        const keyLight = new THREE.DirectionalLight(0xe0f2fe, 1.45);
+        thumbScene.add(new THREE.AmbientLight(0xffffff, 0.98));
+        const keyLight = new THREE.DirectionalLight(0xe0f2fe, 1.5);
         keyLight.position.set(4, 7, 5);
         thumbScene.add(keyLight);
-        const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.85);
+        const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.9);
         rimLight.position.set(-5, 3, -4);
         thumbScene.add(rimLight);
-        thumbCamera = new THREE.PerspectiveCamera(34, 180 / 108, 0.1, 40);
-        thumbCamera.position.set(2.85, 1.85, 3.35);
-        thumbCamera.lookAt(0, 0.5, 0);
+        thumbCamera = new THREE.PerspectiveCamera(34, 240 / 144, 0.1, 40);
+        thumbCamera.position.set(2.3, 1.45, 2.7);
+        thumbCamera.lookAt(0, 0.45, 0);
       }
       const built = buildDetailedKartMesh(spec.id, c, ac);
       const mesh = built && built.root ? built.root : built;
