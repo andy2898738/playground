@@ -280,7 +280,7 @@ export const TRACK_CONFIGS = {
       { sStart: 0.73, sEnd: 0.76, launchVy: 12.5 }
     ],
     shortcutSpecs: [
-      { sStart: 0.14, sEnd: 0.26, side: 1, width: 5.0, boost: true }
+      { sStart: 0.84, sEnd: 0.94, side: 1, width: 5.0, boost: true }
     ]
   },
   desert: {
@@ -327,7 +327,7 @@ export const TRACK_CONFIGS = {
       { sStart: 0.75, sEnd: 0.78, launchVy: 13.0 }
     ],
     shortcutSpecs: [
-      { sStart: 0.16, sEnd: 0.34, side: 1, width: 5.0, boost: true }
+      { sStart: 0.24, sEnd: 0.36, side: 1, width: 5.0, boost: true }
     ]
   },
   forest: {
@@ -373,8 +373,7 @@ export const TRACK_CONFIGS = {
       { sStart: 0.66, sEnd: 0.69, launchVy: 10.5 }
     ],
     shortcutSpecs: [
-      { sStart: 0.12, sEnd: 0.28, side: 1, width: 4.8, boost: true },
-      { sStart: 0.76, sEnd: 0.90, side: 1, width: 4.8, boost: true }
+      { sStart: 0.46, sEnd: 0.56, side: 1, width: 4.8, boost: true }
     ]
   },
   harbor: {
@@ -420,7 +419,7 @@ export const TRACK_CONFIGS = {
       { sStart: 0.70, sEnd: 0.74, launchVy: 12.5 }
     ],
     shortcutSpecs: [
-      { sStart: 0.08, sEnd: 0.26, side: 1, width: 5.2, boost: true }
+      { sStart: 0.28, sEnd: 0.36, side: 1, width: 5.2, boost: true }
     ]
   }
 };
