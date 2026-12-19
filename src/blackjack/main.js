@@ -127,12 +127,19 @@ import { BlackjackRoomClient } from "./rtdb.js";
       for (let i = 0; i < 6; i++) {
         const s = seats[i];
         if (!s) {
-          cells.push(`<div class="waiting-seat-card empty"><div class="seat-idx">#${i + 1}</div><div>空位</div></div>`);
+          cells.push(`<div class="wait-seat empty"><div>#${i + 1} 空位</div><small>等待玩家或補 AI</small></div>`);
         } else {
+          const isHost = rd.hostId === s.id;
+          const initial = (s.name || "P").slice(0, 1).toUpperCase();
           cells.push(`
-            <div class="waiting-seat-card">
-              <div class="seat-idx">#${i + 1} ${s.isAI ? "🤖 AI" : (rd.hostId === s.id ? "👑 房主" : "👤 玩家")}</div>
-              <div class="seat-name">${s.name}</div>
+            <div class="wait-seat" style="${s.id === state.playerId ? "border-color:#fbbf24;" : ""}">
+              <div class="wait-seat-top">
+                <span class="seat-avatar ${isHost ? "frame-gold" : ""}">${s.isAI ? "🤖" : initial}</span>
+                <div style="min-width:0;flex:1;">
+                  <div style="font-weight:900;font-size:0.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${s.name}</div>
+                  <div style="font-size:0.7rem;color:#94a3b8;">#${i + 1} · ${s.isAI ? "AI 牌友" : (isHost ? "👑 房主" : "👤 玩家")}</div>
+                </div>
+              </div>
             </div>
           `);
         }
