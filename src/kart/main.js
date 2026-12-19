@@ -481,7 +481,8 @@ import { kartAudio } from "./audio.js";
         teamMode: Boolean(r.teamMode),
         entryFee: Number(r.entryFee) || 0,
         aiCount: Number(r.aiCount) || 0,
-        roomCode: r.code
+        roomCode: r.code,
+        startedAt
       });
     }
   };
@@ -923,7 +924,7 @@ import { kartAudio } from "./audio.js";
   }
 
   /* ======================== Race Lifecycle ======================== */
-  function launchRace({ trackId, mode, teamMode = false, entryFee, aiCount, roomCode = "" }) {
+  function launchRace({ trackId, mode, teamMode = false, entryFee, aiCount, roomCode = "", startedAt = 0 }) {
     if (entryFee > 0) {
       if (!checkEntryFee(entryFee)) return;
       addCoinDelta(-entryFee, `鬼島卡丁車報名費 (${TRACK_CONFIGS[trackId]?.name || trackId})`);
@@ -1079,6 +1080,9 @@ import { kartAudio } from "./audio.js";
     }
 
     const itemMgr = createItemManager();
+    const srvNow = Date.now() - (roomClient.clockOffsetMs || 0);
+    const goAt = (roomCode && startedAt > 0) ? (startedAt + 4000) : 0;
+    const initCd = goAt > 0 ? Math.max(0.5, (goAt - srvNow) / 1000) : 3.2;
     raceState = {
       track,
       mode,
@@ -1086,12 +1090,13 @@ import { kartAudio } from "./audio.js";
       teamGauge: { red: 0, blue: 0 },
       entryFee,
       roomCode,
+      goAt,
       karts,
       playerKart,
       itemMgr,
       hasRemoteAi: false,
-      countdown: 3.2,
-      lastBeep: 4,
+      countdown: initCd,
+      lastBeep: Math.ceil(initCd) + 1,
       started: false,
       finished: false,
       elapsedMs: 0,
@@ -1255,11 +1260,21 @@ import { kartAudio } from "./audio.js";
     }
   }
 
+  function compareKartRank(a, b) {
+    if (a.finished && b.finished) {
+      const ta = Number(a.finishTimeMs) || Infinity;
+      const tb = Number(b.finishTimeMs) || Infinity;
+      if (ta !== tb) return ta - tb;
+    }
+    if (a.finished !== b.finished) return a.finished ? -1 : 1;
+    return b.totalProgress - a.totalProgress;
+  }
+
   function finishPlayerRace() {
     if (!raceState || raceState.finished) return;
     raceState.finished = true;
 
-    const sorted = [...raceState.karts].sort((a, b) => b.totalProgress - a.totalProgress);
+    const sorted = [...raceState.karts].sort(compareKartRank);
     sorted.forEach((k, i) => { k.rank = i + 1; });
 
     const rank = raceState.playerKart.rank;
@@ -1353,7 +1368,12 @@ import { kartAudio } from "./audio.js";
     // Countdown
     const cdEl = $("countdownOverlay");
     if (!rs.started) {
-      rs.countdown -= dt;
+      if (rs.goAt > 0) {
+        const srvNow = Date.now() - (roomClient.clockOffsetMs || 0);
+        rs.countdown = (rs.goAt - srvNow) / 1000;
+      } else {
+        rs.countdown -= dt;
+      }
       const ceil = Math.ceil(rs.countdown);
       if (ceil > 0 && ceil < rs.lastBeep) {
         rs.lastBeep = ceil;
@@ -1396,7 +1416,7 @@ import { kartAudio } from "./audio.js";
       if (k.isRemote || (k.isAI && rs.roomCode && !roomClient.isHost && rs.hasRemoteAi)) {
         if (k._hasNetData && k._netPos) {
           const rxAgeMs = nowMs - (k._netLastRxAt || nowMs);
-          if (rxAgeMs < 380 && Math.abs(k.speed) > 0.2) {
+          if (rs.started && rxAgeMs < 380 && Math.abs(k.speed) > 0.2) {
             k._netPos.x += Math.sin(k._netYaw || 0) * k.speed * dt;
             k._netPos.z += Math.cos(k._netYaw || 0) * k.speed * dt;
           }
@@ -1435,7 +1455,7 @@ import { kartAudio } from "./audio.js";
     }
 
     // Update rankings
-    const ranked = [...rs.karts].sort((a, b) => b.totalProgress - a.totalProgress);
+    const ranked = [...rs.karts].sort(compareKartRank);
     ranked.forEach((k, idx) => { k.rank = idx + 1; });
 
     // Render 3D & HUD
@@ -1819,7 +1839,8 @@ import { kartAudio } from "./audio.js";
             teamMode: Boolean(roomClient.roomData.teamMode),
             entryFee: Number(roomClient.roomData.entryFee) || 0,
             aiCount: Number(roomClient.roomData.aiCount) || 0,
-            roomCode: roomClient.roomData.code
+            roomCode: roomClient.roomData.code,
+            startedAt: curStartedAt
           });
           return;
         }

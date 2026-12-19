@@ -66,6 +66,18 @@ export class KartRoomClient {
     return String(Math.floor(100000 + Math.random() * 900000));
   }
 
+  _syncClock(res) {
+    try {
+      const d = res && res.headers && res.headers.get("date");
+      if (d) {
+        const srvMs = new Date(d).getTime();
+        if (Number.isFinite(srvMs) && srvMs > 0) {
+          this.clockOffsetMs = Date.now() - srvMs;
+        }
+      }
+    } catch (e) {}
+  }
+
   async _rtdbPut(path, data) {
     if (!this.rtdbUrl) return null;
     const res = await fetch(`${this.rtdbUrl}/${path}.json`, {
@@ -73,6 +85,7 @@ export class KartRoomClient {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data)
     });
+    this._syncClock(res);
     if (!res.ok) throw new Error(`RTDB PUT ${res.status}`);
     return res.json();
   }
@@ -84,6 +97,7 @@ export class KartRoomClient {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data)
     });
+    this._syncClock(res);
     if (!res.ok) throw new Error(`RTDB PATCH ${res.status}`);
     return res.json();
   }
@@ -91,6 +105,7 @@ export class KartRoomClient {
   async _rtdbGet(path) {
     if (!this.rtdbUrl) return null;
     const res = await fetch(`${this.rtdbUrl}/${path}.json`);
+    this._syncClock(res);
     if (!res.ok) return null;
     return res.json();
   }
@@ -260,6 +275,19 @@ export class KartRoomClient {
       try {
         await this._rtdbPut(`kartRooms/${this.roomCode}/raceState`, null);
         await this._rtdbPut(`kartRooms/${this.roomCode}/aiState`, null);
+        const srv = await this._rtdbPatch(`kartRooms/${this.roomCode}`, {
+          status: "racing",
+          startedAt: { ".sv": "timestamp" },
+          updatedAt: Date.now()
+        });
+        if (this.roomData) {
+          this.roomData.status = "racing";
+          this.roomData.startedAt = (srv && typeof srv.startedAt === "number") ? srv.startedAt : Date.now();
+          this.roomData.updatedAt = Date.now();
+        }
+        this._broadcastLocal();
+        if (this.onRoomUpdate) this.onRoomUpdate(this.roomData);
+        return;
       } catch (e) {}
     }
     await this.updateRoomConfig({ status: "racing", startedAt: Date.now() });
@@ -444,7 +472,7 @@ export class KartRoomClient {
           if (this.onRoomUpdate) this.onRoomUpdate(this.roomData);
         }
       } catch (e) {}
-    }, 1500);
+    }, 700);
   }
 
   cleanup() {
