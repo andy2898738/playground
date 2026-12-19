@@ -233,6 +233,69 @@ export class KartRoomClient {
     this.onRemoteRaceUpdate = onRemoteRaceUpdate;
     if (!this.roomCode || !this.playerId) return;
 
+    this._ssePlayers = {};
+    this._sseAi = {};
+    let sseHealthy = false;
+
+    const applySsePatch = (store, path, data, isPatch) => {
+      const cleanPath = String(path || "/").replace(/^\/+|\/+$/g, "");
+      if (!cleanPath) {
+        if (isPatch && data && typeof data === "object") {
+          Object.assign(store, data);
+        } else {
+          Object.keys(store).forEach((k) => delete store[k]);
+          if (data && typeof data === "object") Object.assign(store, data);
+        }
+        return;
+      }
+      const parts = cleanPath.split("/");
+      const key = parts[0];
+      if (parts.length === 1) {
+        if (data === null) {
+          delete store[key];
+        } else if (isPatch && data && typeof data === "object" && store[key] && typeof store[key] === "object") {
+          Object.assign(store[key], data);
+        } else {
+          store[key] = data;
+        }
+      } else if (parts.length >= 2) {
+        if (!store[key] || typeof store[key] !== "object") store[key] = {};
+        if (data === null) delete store[key][parts[1]];
+        else store[key][parts[1]] = data;
+      }
+    };
+
+    const bindRtdbStream = (subPath, store, isAi) => {
+      if (typeof EventSource === "undefined" || !this.isRtdbReady) return null;
+      try {
+        const es = new EventSource(`${this.rtdbUrl}/kartRooms/${this.roomCode}/${subPath}.json`);
+        const handleMsg = (ev, isPatch) => {
+          try {
+            const parsed = JSON.parse(ev.data);
+            if (!parsed || typeof parsed !== "object") return;
+            applySsePatch(store, parsed.path, parsed.data, isPatch);
+            sseHealthy = true;
+            if (this.onRemoteRaceUpdate) {
+              this.onRemoteRaceUpdate(isAi ? { players: null, ai: store } : { players: store, ai: null });
+            }
+          } catch (e) {}
+        };
+        es.addEventListener("put", (e) => handleMsg(e, false));
+        es.addEventListener("patch", (e) => handleMsg(e, true));
+        es.onerror = () => { sseHealthy = false; };
+        return es;
+      } catch (e) {
+        return null;
+      }
+    };
+
+    if (this.isRtdbReady) {
+      this._raceEs = bindRtdbStream("raceState", this._ssePlayers, false);
+      if (!this.isHost) {
+        this._aiEs = bindRtdbStream("aiState", this._sseAi, true);
+      }
+    }
+
     const pushTick = async () => {
       if (!this.roomCode || !this.playerId || this._pushBusy) return;
       const snap = getSnapshotFn ? getSnapshotFn() : null;
@@ -263,7 +326,7 @@ export class KartRoomClient {
     };
 
     const pollTick = async () => {
-      if (!this.roomCode || !this.isRtdbReady || this._pollBusy) return;
+      if (!this.roomCode || !this.isRtdbReady || this._pollBusy || sseHealthy) return;
       this._pollBusy = true;
       try {
         const [players, ai] = await Promise.all([
@@ -279,13 +342,21 @@ export class KartRoomClient {
       }
     };
 
-    this.raceSyncTimer = setInterval(pushTick, 100);
+    this.raceSyncTimer = setInterval(pushTick, 65);
     if (this.isRtdbReady) {
-      this.racePollTimer = setInterval(pollTick, 110);
+      this.racePollTimer = setInterval(pollTick, 350);
     }
   }
 
   stopRaceSync() {
+    if (this._raceEs) {
+      try { this._raceEs.close(); } catch (e) {}
+      this._raceEs = null;
+    }
+    if (this._aiEs) {
+      try { this._aiEs.close(); } catch (e) {}
+      this._aiEs = null;
+    }
     if (this.raceSyncTimer) {
       clearInterval(this.raceSyncTimer);
       this.raceSyncTimer = null;

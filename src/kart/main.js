@@ -830,6 +830,7 @@ import { kartAudio } from "./audio.js";
             k.totalProgress = Number(s.prog) || 0;
             k.finished = Boolean(s.fin);
             k.finishTimeMs = Number(s.ft) || 0;
+            k._netLastRxAt = performance.now();
             k._hasNetData = true;
           };
 
@@ -1014,18 +1015,28 @@ import { kartAudio } from "./audio.js";
       }
     }
 
-    // Step AI & Physics (or interpolate remote players / host-synced AI)
-    const lerpT = Math.min(1, dt * 12);
+    // Step AI & Physics (or dead-reckon + smoothly interpolate remote players / host-synced AI)
+    const lerpT = Math.min(1, dt * 11);
+    const yawLerpT = Math.min(1, dt * 13);
     for (const k of rs.karts) {
       if (k.isRemote || (k.isAI && rs.roomCode && !roomClient.isHost && rs.hasRemoteAi)) {
         if (k._hasNetData && k._netPos) {
-          k.pos.lerp(k._netPos, lerpT);
+          const rxAgeMs = nowMs - (k._netLastRxAt || nowMs);
+          if (rxAgeMs < 380 && Math.abs(k.speed) > 0.2) {
+            k._netPos.x += Math.sin(k._netYaw || 0) * k.speed * dt;
+            k._netPos.z += Math.cos(k._netYaw || 0) * k.speed * dt;
+          }
+          if (k.pos.distanceToSquared(k._netPos) > 324) {
+            k.pos.copy(k._netPos);
+          } else {
+            k.pos.lerp(k._netPos, lerpT);
+          }
           let diff = (k._netYaw || 0) - k.yaw;
           while (diff > Math.PI) diff -= Math.PI * 2;
           while (diff < -Math.PI) diff += Math.PI * 2;
-          k.yaw += diff * lerpT;
+          k.yaw += diff * yawLerpT;
           k.wheelSpin += k.speed * dt * 1.4;
-          k.wheelSteer += ((k._netSteer || 0) - k.wheelSteer) * lerpT;
+          k.wheelSteer += ((k._netSteer || 0) - k.wheelSteer) * yawLerpT;
         }
         continue;
       }
