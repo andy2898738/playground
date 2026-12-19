@@ -138,6 +138,7 @@
                   <button type="button" class="chip" data-val="50" onclick="SDApp.setPvpConfig('bet',50)">50🪙</button>
                   <button type="button" class="chip" data-val="100" onclick="SDApp.setPvpConfig('bet',100)">100🪙</button>
                   <button type="button" class="chip" data-val="250" onclick="SDApp.setPvpConfig('bet',250)">250🪙</button>
+                  <button type="button" class="chip" data-val="custom" onclick="SDApp.openCustomBetModal()">✏️ 自訂</button>
                 </div>
               </div>
 
@@ -364,6 +365,23 @@
     </div>
   </div>
 
-  <script src="./game.js?v=11"></script>
+  <!-- Custom Bet Modal -->
+  <div id="customBetModal" class="modal-backdrop hidden" onclick="if(event.target===this)SDApp.closeModal('customBetModal')">
+    <div class="modal-card" style="max-width:340px;">
+      <div class="modal-head">
+        <h2>✏️ 自訂賭金金額</h2>
+        <button type="button" class="btn-close" onclick="SDApp.closeModal('customBetModal')">✕</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;margin-top:8px;">
+        <input id="customBetInput" type="number" inputmode="numeric" min="1" step="1" placeholder="輸入賭金 (至少 1 🪙)" style="width:100%;box-sizing:border-box;border-radius:10px;border:1.5px solid var(--border);background:#f8fafc;color:var(--text-main);padding:10px 12px;font-size:15px;font-weight:800;text-align:center;" onkeydown="if(event.key==='Enter')SDApp.confirmCustomBet()" />
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn-ghost" style="flex:1;" onclick="SDApp.closeModal('customBetModal')">取消</button>
+          <button type="button" class="btn-primary" style="flex:1;" onclick="SDApp.confirmCustomBet()">確認套用</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./game.js?v=12"></script>
 </body>
 </html>

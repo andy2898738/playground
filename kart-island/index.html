@@ -314,8 +314,26 @@
             <button type="button" class="pill-btn active" data-fee="0" onclick="KartApp.selectFee(0);KartApp.closePicker('bet')">免費練車</button>
             <button type="button" class="pill-btn" data-fee="50" onclick="KartApp.selectFee(50);KartApp.closePicker('bet')">50 🪙</button>
             <button type="button" class="pill-btn" data-fee="200" onclick="KartApp.selectFee(200);KartApp.closePicker('bet')">200 🪙</button>
+            <button type="button" class="pill-btn" data-fee="custom" onclick="KartApp.openCustomFeeModal()">✏️ 自訂</button>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Bet Modal -->
+  <div id="customFeeModal" class="kart-modal" onclick="if(event.target===this) this.classList.remove('open')">
+    <div class="modal-card">
+      <div class="invite-modal-head">
+        <h3>✏️ 自訂底注金額</h3>
+        <button type="button" class="btn-secondary btn-xs" onclick="document.getElementById('customFeeModal').classList.remove('open')">✕</button>
+      </div>
+      <div class="room-join-row" style="margin:10px 0 12px;">
+        <input id="customFeeInput" type="number" inputmode="numeric" min="0" step="1" placeholder="輸入底注金幣 (≥0)" onkeydown="if(event.key==='Enter') KartApp.confirmCustomFee()" />
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" onclick="document.getElementById('customFeeModal').classList.remove('open')">取消</button>
+        <button type="button" class="btn-primary-race" onclick="KartApp.confirmCustomFee()">確認套用</button>
       </div>
     </div>
   </div>
@@ -337,6 +355,6 @@
     </div>
   </div>
 
-  <script src="./kart.bundle.js?v=38"></script>
+  <script src="./kart.bundle.js?v=39"></script>
 </body>
 </html>

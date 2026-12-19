@@ -209,6 +209,10 @@
               <div class="ante-amt">🪙 50</div>
               <div class="ante-desc">高手豪賭 · 建議 ≥150</div>
             </button>
+            <button type="button" id="btnRoomAnteCustom" class="ante-opt" onclick="DGApp.openCustomAnteModal()">
+              <div class="ante-amt" id="dgCustomAnteTitle">✏️ 自訂</div>
+              <div class="ante-desc" id="dgCustomAnteDesc">自行輸入金額</div>
+            </button>
           </div>
           <div class="dg-ante-info">
             開局與彩池見底投入 1 底 · 進房後可邀好友或一鍵補滿 AI
@@ -216,6 +220,21 @@
           <button id="btnCreateRoom" type="button" class="dg-ante-confirm" onclick="document.getElementById('dgAnteModal').classList.add('hidden'); DGApp.createOnlineRoom();">
             確認並開設牌桌
           </button>
+        </div>
+      </div>
+
+      <!-- 自訂底注輸入彈窗 -->
+      <div id="dgCustomAnteModal" class="dg-ante-modal hidden" onclick="if(event.target===this) this.classList.add('hidden')">
+        <div class="dg-ante-sheet">
+          <div class="dg-ante-head">
+            <span>✏️ 自訂每輪底注金額</span>
+            <button type="button" class="dg-ante-close" onclick="document.getElementById('dgCustomAnteModal').classList.add('hidden')">✕</button>
+          </div>
+          <input id="dgCustomAnteInput" type="number" inputmode="numeric" min="1" step="1" placeholder="輸入底注金幣 (至少 1 🪙)" style="width:100%;box-sizing:border-box;border-radius:10px;border:1.5px solid rgba(251,191,36,0.45);background:rgba(15,23,42,0.85);color:#f8fafc;padding:10px 12px;font-size:15px;font-weight:800;text-align:center;" onkeydown="if(event.key==='Enter') DGApp.confirmCustomAnte()" />
+          <div style="display:flex;gap:8px;margin-top:4px;">
+            <button type="button" class="dg-ante-close" style="flex:1;border-radius:10px;padding:10px;font-weight:800;" onclick="document.getElementById('dgCustomAnteModal').classList.add('hidden')">取消</button>
+            <button type="button" class="dg-ante-confirm" style="flex:1;" onclick="DGApp.confirmCustomAnte()">確認套用</button>
+          </div>
         </div>
       </div>
     </main>
@@ -519,6 +538,6 @@
     </div>
   </div>
 
-  <script src="./game.js?v=8"></script>
+  <script src="./game.js?v=9"></script>
 </body>
 </html>

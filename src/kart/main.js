@@ -286,8 +286,15 @@ import { kartAudio } from "./audio.js";
       const tm = b.getAttribute("data-team") === "true";
       b.classList.toggle("active", m === state.mode && tm === state.teamMode);
     });
+    const isPresetFee = [0, 50, 200].includes(state.entryFee);
     document.querySelectorAll("[data-fee]").forEach((b) => {
-      b.classList.toggle("active", Number(b.getAttribute("data-fee")) === state.entryFee);
+      const fAttr = b.getAttribute("data-fee");
+      if (fAttr === "custom") {
+        b.classList.toggle("active", !isPresetFee);
+        b.textContent = !isPresetFee ? `✏️ 自訂 (${state.entryFee}🪙)` : "✏️ 自訂";
+      } else {
+        b.classList.toggle("active", Number(fAttr) === state.entryFee);
+      }
     });
   }
 
@@ -520,15 +527,43 @@ import { kartAudio } from "./audio.js";
   }
 
   function selectFee(fee) {
-    const nextFee = [0, 50, 200].includes(Number(fee)) ? Number(fee) : 0;
+    const nextFee = Math.max(0, Math.round(Number(fee) || 0));
     if (nextFee > 0 && profile.coins < nextFee) {
       showToast(`⚠️ 空島金幣不足（需要 ${nextFee} 🪙，目前 ${profile.coins} 🪙）`);
-      return;
+      return false;
     }
     state.entryFee = nextFee;
     syncSelectionButtons();
     renderSelectionSummaries();
     pushHostRoomConfig();
+    return true;
+  }
+
+  function openCustomFeeModal() {
+    if (roomClient.roomData && !roomClient.isHost) {
+      showToast("⚠️ 僅房主可調整賽道、模式與賭金");
+      return;
+    }
+    const modal = $("customFeeModal");
+    const inp = $("customFeeInput");
+    if (inp) {
+      inp.value = state.entryFee > 0 ? String(state.entryFee) : "100";
+      setTimeout(() => inp.focus(), 60);
+    }
+    if (modal) modal.classList.add("open");
+  }
+
+  function confirmCustomFee() {
+    const inp = $("customFeeInput");
+    const raw = Number(inp?.value);
+    if (!Number.isFinite(raw) || raw < 0 || !Number.isInteger(raw)) {
+      showToast("⚠️ 請輸入有效的整數金額（0 以上）");
+      return;
+    }
+    if (!selectFee(raw)) return;
+    $("customFeeModal")?.classList.remove("open");
+    closePicker("bet");
+    showToast(`🪙 已設定自訂底注：${raw} 🪙`);
   }
 
   function selectAiCount(n) {
@@ -1743,6 +1778,8 @@ import { kartAudio } from "./audio.js";
     selectMode,
     toggleMyTeam,
     selectFee,
+    openCustomFeeModal,
+    confirmCustomFee,
     selectAiCount,
     selectKart,
     startQuickRace,

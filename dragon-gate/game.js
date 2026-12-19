@@ -1831,11 +1831,40 @@
   /* ---------------- Public Actions (DGApp) ---------------- */
   const DGApp = {
     setSelectedAnte(ante) {
-      if (!ANTE_TIERS.includes(ante)) return;
-      lobbyConfig.ante = ante;
+      const val = Math.max(1, Math.round(Number(ante) || 10));
+      lobbyConfig.ante = val;
+      const isPreset = ANTE_TIERS.includes(val);
       ANTE_TIERS.forEach((t) => {
-        document.getElementById(`btnRoomAnte${t}`)?.classList.toggle('active', t === ante);
+        document.getElementById(`btnRoomAnte${t}`)?.classList.toggle('active', t === val);
       });
+      const customBtn = document.getElementById('btnRoomAnteCustom');
+      const customTitle = document.getElementById('dgCustomAnteTitle');
+      const customDesc = document.getElementById('dgCustomAnteDesc');
+      if (customBtn) customBtn.classList.toggle('active', !isPreset);
+      if (customTitle) customTitle.textContent = !isPreset ? `🪙 ${val}` : '✏️ 自訂';
+      if (customDesc) customDesc.textContent = !isPreset ? `自訂底注 · 建議 ≥${val * 3}` : '自行輸入金額';
+    },
+
+    openCustomAnteModal() {
+      const modal = document.getElementById('dgCustomAnteModal');
+      const inp = document.getElementById('dgCustomAnteInput');
+      if (inp) {
+        inp.value = String(lobbyConfig.ante || 10);
+        setTimeout(() => inp.focus(), 60);
+      }
+      if (modal) modal.classList.remove('hidden');
+    },
+
+    confirmCustomAnte() {
+      const inp = document.getElementById('dgCustomAnteInput');
+      const raw = Number(inp && inp.value);
+      if (!Number.isFinite(raw) || raw < 1 || !Number.isInteger(raw)) {
+        showToast('⚠️ 請輸入有效的正整數底注（至少 1 🪙）');
+        return;
+      }
+      this.setSelectedAnte(raw);
+      document.getElementById('dgCustomAnteModal')?.classList.add('hidden');
+      showToast(`🪙 已設定自訂底注：${raw} 🪙`);
     },
 
     createOnlineRoom() {

@@ -861,11 +861,18 @@
 
   function syncPvpChipUI() {
     const groupMap = { diff: 'pvpDiffChips', bet: 'pvpBetChips', maxMistakes: 'pvpMistakeChips' };
+    const presetBets = [10, 25, 50, 100, 250];
     Object.keys(groupMap).forEach((key) => {
       const group = document.getElementById(groupMap[key]);
       if (group) {
         group.querySelectorAll('.chip').forEach((c) => {
-          c.classList.toggle('active', String(c.dataset.val) === String(state.pvpConfig[key]));
+          if (key === 'bet' && c.dataset.val === 'custom') {
+            const isCustom = !presetBets.includes(Number(state.pvpConfig.bet));
+            c.classList.toggle('active', isCustom);
+            c.textContent = isCustom ? `✏️ 自訂 (${state.pvpConfig.bet}🪙)` : '✏️ 自訂';
+          } else {
+            c.classList.toggle('active', String(c.dataset.val) === String(state.pvpConfig[key]));
+          }
         });
       }
     });
@@ -1095,6 +1102,33 @@
       state.pvpConfig[key] = val;
       syncPvpChipUI();
       net.updateRoomConfig();
+    },
+    openCustomBetModal() {
+      if (net.room && !net.isHost) {
+        showToast('僅房主可調整難度、賭金與失誤設定');
+        return;
+      }
+      const inp = document.getElementById('customBetInput');
+      if (inp) {
+        inp.value = String(state.pvpConfig.bet || 25);
+        setTimeout(() => inp.focus(), 60);
+      }
+      this.openModal('customBetModal');
+    },
+    confirmCustomBet() {
+      const inp = document.getElementById('customBetInput');
+      const raw = Number(inp && inp.value);
+      if (!Number.isFinite(raw) || raw < 1 || !Number.isInteger(raw)) {
+        showToast('請輸入有效的正整數賭金（至少 1 🪙）');
+        return;
+      }
+      if (profile.coins < raw) {
+        showToast(`金幣不足 ${raw} 🪙`);
+        return;
+      }
+      this.closeModal('customBetModal');
+      this.setPvpConfig('bet', raw);
+      showToast(`🪙 已設定自訂賭金：${raw} 🪙`);
     },
     startSoloGame() {
       const { puzzle, solution } = SudokuEngine.createPuzzle(state.soloDiff);
