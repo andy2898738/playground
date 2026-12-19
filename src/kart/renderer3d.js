@@ -178,11 +178,13 @@ export class KartRenderer3D {
     // Start/Finish Gantry
     this._buildStartGantry(track);
 
-    // Boost pads (metallic frame + glowing chevron texture)
+    // Boost pads (metallic frame + glowing chevron texture pointing forward along +Z)
     const boostTex = this._createBoostPadTexture();
     const padFrameGeo = new THREE.BoxGeometry(5.5, 0.08, 6.8);
     const padFrameMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
     const padTopGeo = new THREE.PlaneGeometry(5.0, 6.3);
+    padTopGeo.rotateX(-Math.PI / 2);
+    padTopGeo.rotateY(Math.PI);
     const padTopMat = new THREE.MeshBasicMaterial({ map: boostTex, side: THREE.DoubleSide });
     track.boostPads.forEach((pad) => {
       const yaw = Math.atan2(pad.tangent.x, pad.tangent.z);
@@ -192,7 +194,6 @@ export class KartRenderer3D {
       const frame = new THREE.Mesh(padFrameGeo, padFrameMat);
       frame.position.y = 0.04;
       const top = new THREE.Mesh(padTopGeo, padTopMat);
-      top.rotation.x = -Math.PI / 2;
       top.position.y = 0.09;
       grp.add(frame, top);
       this.worldGroup.add(grp);
