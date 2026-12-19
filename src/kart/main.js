@@ -1,3 +1,4 @@
+import * as THREE from "three";
 import { buildTrackData, TRACK_CONFIGS } from "./tracks.js";
 import {
   createKartState,
@@ -15,7 +16,7 @@ import {
   useKartItem
 } from "./items.js";
 import { AI_RACER_PRESETS, stepAIController } from "./ai.js";
-import { KART_GARAGE, getKartSpec } from "./karts.js";
+import { KART_GARAGE, getKartSpec, buildDetailedKartMesh } from "./karts.js";
 import { KartRenderer3D } from "./renderer3d.js";
 import { KartRoomClient } from "./rtdb.js";
 import { kartAudio } from "./audio.js";
@@ -348,6 +349,7 @@ import { kartAudio } from "./audio.js";
         badge.className = "kart-price-badge owned";
       }
     });
+    updateShowcaseKart(state.kartId);
   }
 
   function selectKart(kid) {
@@ -1392,6 +1394,8 @@ import { kartAudio } from "./audio.js";
     },
     openSettings: () => $("settingsModal")?.classList.add("open"),
     closeSettings: () => $("settingsModal")?.classList.remove("open"),
+    openControls: () => $("controlsModal")?.classList.add("open"),
+    closeControls: () => $("controlsModal")?.classList.remove("open"),
     toggleAutoMiniTurbo: () => {
       state.autoMiniTurbo = !state.autoMiniTurbo;
       safeSet("tower_kart_auto_mt", state.autoMiniTurbo ? "1" : "0");
@@ -1410,6 +1414,100 @@ import { kartAudio } from "./audio.js";
     exitToTower
   };
 
+  /* ======================== 3D Lobby Showroom ======================== */
+  const KART_SHOWCASE_META = {
+    formula: { tier: "CLASSIC", stats: [86, 82, 88, 84] },
+    buggy:   { tier: "R · 越野", stats: [80, 90, 84, 82] },
+    banana:  { tier: "SR · 限定", stats: [92, 88, 86, 90] },
+    bathtub: { tier: "SSR · 傳說", stats: [94, 92, 90, 95] }
+  };
+
+  let showcase = null;
+  function updateShowcaseKart(kartId) {
+    const spec = getKartSpec(kartId);
+    const meta = KART_SHOWCASE_META[spec.id] || KART_SHOWCASE_META.formula;
+    const titleEl = $("showcaseKartTitle");
+    const tagEl = $("showcaseKartTag");
+    const tierEl = $("showcaseTierBadge");
+    if (titleEl) titleEl.textContent = `${spec.icon} ${spec.name}`;
+    if (tagEl) tagEl.textContent = spec.tag;
+    if (tierEl) tierEl.textContent = meta.tier;
+    const ids = ["statSpeed", "statAccel", "statDrift", "statNitro"];
+    ids.forEach((id, i) => {
+      const el = $(id);
+      if (el) el.style.width = `${meta.stats[i]}%`;
+    });
+
+    if (!showcase || showcase.currentKartId === spec.id) return;
+    if (showcase.kartGroup) showcase.turntable.remove(showcase.kartGroup);
+    const built = buildDetailedKartMesh(spec.id, spec.color);
+    built.group.position.y = 0.04;
+    showcase.turntable.add(built.group);
+    showcase.kartGroup = built.group;
+    showcase.currentKartId = spec.id;
+  }
+
+  function initLobbyShowcase() {
+    const canvas = $("lobbyShowcaseCanvas");
+    if (!canvas || showcase) return;
+    try {
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "low-power" });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(36, 16 / 9, 0.1, 40);
+      camera.position.set(0, 2.05, 5.1);
+      camera.lookAt(0, 0.55, 0);
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+      const keyLight = new THREE.DirectionalLight(0xe0f2fe, 1.35);
+      keyLight.position.set(4, 7, 5);
+      scene.add(keyLight);
+      const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.8);
+      rimLight.position.set(-5, 3, -4);
+      scene.add(rimLight);
+
+      const turntable = new THREE.Group();
+      const discGeo = new THREE.CylinderGeometry(1.95, 2.1, 0.16, 36);
+      const discMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.7, roughness: 0.25 });
+      const disc = new THREE.Mesh(discGeo, discMat);
+      disc.position.y = -0.08;
+      turntable.add(disc);
+
+      const ringGeo = new THREE.TorusGeometry(1.98, 0.04, 10, 48);
+      ringGeo.rotateX(Math.PI / 2);
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.position.y = 0.01;
+      turntable.add(ring);
+      scene.add(turntable);
+
+      showcase = { renderer, scene, camera, turntable, kartGroup: null, currentKartId: "" };
+      updateShowcaseKart(state.kartId);
+
+      const resizeShowcase = () => {
+        if (!showcase || !canvas.parentElement) return;
+        const w = canvas.parentElement.clientWidth || 400;
+        const h = canvas.parentElement.clientHeight || 238;
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+      };
+      resizeShowcase();
+      window.addEventListener("resize", resizeShowcase);
+
+      let lastTick = 0;
+      const tick = (now) => {
+        requestAnimationFrame(tick);
+        if (state.view !== "lobby" || roomClient.roomData) return;
+        if (now - lastTick < 30) return;
+        lastTick = now;
+        turntable.rotation.y += 0.014;
+        renderer.render(scene, camera);
+      };
+      requestAnimationFrame(tick);
+    } catch (e) {}
+  }
+
   let rotatePromptDismissed = false;
   function syncRotateOverlay() {
     const el = $("rotateLandscapeOverlay");
@@ -1427,6 +1525,7 @@ import { kartAudio } from "./audio.js";
 
   // Init
   loadLocalMirror();
+  initLobbyShowcase();
   renderGarageCards();
   updateRtdbBadge();
   bindControls();
