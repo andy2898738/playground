@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
   <title>鬼島卡丁車 · Kart Island · 鬼島求生</title>
-  <link rel="stylesheet" href="./styles.css?v=13" />
+  <link rel="stylesheet" href="./styles.css?v=14" />
 </head>
 <body>
   <div id="kartToast" class="kart-toast" role="status" aria-live="polite"></div>
@@ -82,16 +82,16 @@
             </button>
             <button type="button" class="summary-chip" onclick="KartApp.openPicker('bet')">
               <span class="chip-k">🪙 底注</span>
-              <span id="summaryFeeName" class="chip-v">免費練車 · 4人</span>
+              <span id="summaryFeeName" class="chip-v">免費練車</span>
             </button>
           </div>
         </div>
 
-        <!-- RIGHT: 6-Slot Starting Grid Paddock + Launch Dock -->
+        <!-- RIGHT: 10-Slot Starting Grid Paddock + Launch Dock -->
         <div class="paddock-panel">
           <div class="room-section-head">
             <span>🏁 起跑席位</span>
-            <small id="roomCountBadge">真人 1 · 共 4 席</small>
+            <small id="roomCountBadge">真人 1 · 共 1/10 席</small>
           </div>
           <div id="roomPlayersList" class="room-players-list"></div>
 
@@ -309,33 +309,22 @@
     </div>
   </div>
 
-  <!-- Bet & AI Count Picker Modal -->
+  <!-- Bet Picker Modal -->
   <div id="betPickerModal" class="kart-modal" onclick="if(event.target===this) KartApp.closePicker('bet')">
     <div class="modal-card">
       <div class="invite-modal-head">
-        <h3>🪙 底注與人數</h3>
+        <h3>🪙 選擇底注</h3>
         <button type="button" class="btn-secondary btn-xs" onclick="KartApp.closePicker('bet')">✕</button>
       </div>
       <div class="bet-modal-body">
         <div class="bet-group">
           <div class="bet-label">底注彩池</div>
           <div class="pill-row">
-            <button type="button" class="pill-btn active" data-fee="0" onclick="KartApp.selectFee(0)">免費練車</button>
-            <button type="button" class="pill-btn" data-fee="50" onclick="KartApp.selectFee(50)">50 🪙</button>
-            <button type="button" class="pill-btn" data-fee="200" onclick="KartApp.selectFee(200)">200 🪙</button>
+            <button type="button" class="pill-btn active" data-fee="0" onclick="KartApp.selectFee(0);KartApp.closePicker('bet')">免費練車</button>
+            <button type="button" class="pill-btn" data-fee="50" onclick="KartApp.selectFee(50);KartApp.closePicker('bet')">50 🪙</button>
+            <button type="button" class="pill-btn" data-fee="200" onclick="KartApp.selectFee(200);KartApp.closePicker('bet')">200 🪙</button>
           </div>
         </div>
-        <div class="bet-group">
-          <div class="bet-label">出賽規模</div>
-          <div class="pill-row">
-            <button type="button" class="pill-btn active" data-ai="3" onclick="KartApp.selectAiCount(3)">4人賽</button>
-            <button type="button" class="pill-btn" data-ai="4" onclick="KartApp.selectAiCount(4)">5人賽</button>
-            <button type="button" class="pill-btn" data-ai="5" onclick="KartApp.selectAiCount(5)">6人賽</button>
-          </div>
-        </div>
-      </div>
-      <div class="modal-actions">
-        <button type="button" class="btn-primary-race" onclick="KartApp.closePicker('bet')">完成</button>
       </div>
     </div>
   </div>
@@ -357,6 +346,6 @@
     </div>
   </div>
 
-  <script src="./kart.bundle.js?v=17"></script>
+  <script src="./kart.bundle.js?v=18"></script>
 </body>
 </html>

@@ -95,7 +95,7 @@ export class KartRoomClient {
     return res.json();
   }
 
-  async createRoom({ hostId, hostName, kartId = "formula", trackId, mode, entryFee, aiCount = 3 }) {
+  async createRoom({ hostId, hostName, kartId = "formula", trackId, mode, entryFee, aiCount = 0 }) {
     this.cleanup();
     const code = this.genRoomCode();
     this.roomCode = code;
@@ -154,6 +154,10 @@ export class KartRoomClient {
         if (!existing || !existing.code) {
           return { ok: false, error: "找不到該房間或已結束" };
         }
+        const existingPlayers = existing.players || {};
+        if (!existingPlayers[playerId] && Object.keys(existingPlayers).length >= 10) {
+          return { ok: false, error: "房間已滿（上限 10 人）" };
+        }
         const now = Date.now();
         const rec = {
           id: playerId,
@@ -185,7 +189,7 @@ export class KartRoomClient {
       mode: "speed",
       entryFee: 0,
       status: "waiting",
-      aiCount: 3,
+      aiCount: 0,
       createdAt: now,
       updatedAt: now,
       players: {
@@ -222,8 +226,8 @@ export class KartRoomClient {
     if (this.onRoomUpdate) this.onRoomUpdate(this.roomData);
   }
 
-  async fillAI(count = 3) {
-    await this.updateRoomConfig({ aiCount: Math.max(1, Math.min(5, count)) });
+  async fillAI(count = 9) {
+    await this.updateRoomConfig({ aiCount: Math.max(0, Math.min(9, count)) });
   }
 
   async startRace() {

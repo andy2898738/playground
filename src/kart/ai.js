@@ -7,7 +7,11 @@ export const AI_RACER_PRESETS = [
   { id: "ai_2", name: "漂移小辣椒", kartId: "banana", color: 0xfacc15, accent: 0x38bdf8, skill: 0.96, lane: 2.2 },
   { id: "ai_3", name: "火山發叔", kartId: "buggy", color: 0xf97316, accent: 0xfde047, skill: 0.93, lane: -0.8 },
   { id: "ai_4", name: "海灣咪咪", kartId: "bathtub", color: 0xf8fafc, accent: 0x38bdf8, skill: 0.90, lane: 1.5 },
-  { id: "ai_5", name: "極速阿哲", kartId: "formula", color: 0x6366f1, accent: 0xfbbf24, skill: 1.01, lane: 0.5 }
+  { id: "ai_5", name: "極速阿哲", kartId: "formula", color: 0x6366f1, accent: 0xfbbf24, skill: 1.01, lane: 0.5 },
+  { id: "ai_6", name: "珊瑚小橘", kartId: "buggy", color: 0x14b8a6, accent: 0xfde047, skill: 0.94, lane: -1.6 },
+  { id: "ai_7", name: "霓虹凱蒂", kartId: "banana", color: 0xec4899, accent: 0x67e8f9, skill: 0.97, lane: 1.8 },
+  { id: "ai_8", name: "浪花阿宏", kartId: "bathtub", color: 0x06b6d4, accent: 0xfef08a, skill: 0.91, lane: -0.3 },
+  { id: "ai_9", name: "櫻花小雨", kartId: "formula", color: 0xa855f7, accent: 0xfde68a, skill: 0.95, lane: 1.0 }
 ];
 
 export function stepAIController(kart, track, itemMgr, karts, dt, onEvent) {

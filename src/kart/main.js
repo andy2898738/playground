@@ -159,6 +159,8 @@ import { kartAudio } from "./audio.js";
     });
   }
 
+  const MAX_ROOM_SLOTS = 10;
+
   /* ======================== App State ======================== */
   const state = {
     view: "lobby", // 'lobby' | 'race'
@@ -166,7 +168,7 @@ import { kartAudio } from "./audio.js";
     mode: "speed", // 'speed' | 'item'
     kartId: getKartSpec(safeGet("tower_kart_selected_id", "formula")).id,
     entryFee: 0,   // 0 | 50 | 200
-    aiCount: 3,    // 3..5
+    aiCount: 0,    // 0..9
     autoMiniTurbo: safeGet("tower_kart_auto_mt", "0") === "1"
   };
 
@@ -239,8 +241,7 @@ import { kartAudio } from "./audio.js";
     if ($("summaryTrackName")) $("summaryTrackName").textContent = `${trackCfg.icon} ${trackCfg.name}`;
     if ($("summaryModeName")) $("summaryModeName").textContent = state.mode === "item" ? "🎁 道具賽" : "⚡ 競速賽";
     if ($("summaryFeeName")) {
-      const feeTxt = state.entryFee > 0 ? `🪙 ${state.entryFee}` : "免費";
-      $("summaryFeeName").textContent = `${feeTxt} · ${state.aiCount}AI`;
+      $("summaryFeeName").textContent = state.entryFee > 0 ? `🪙 ${state.entryFee}` : "免費練車";
     }
   }
 
@@ -278,15 +279,12 @@ import { kartAudio } from "./audio.js";
     document.querySelectorAll("[data-fee]").forEach((b) => {
       b.classList.toggle("active", Number(b.getAttribute("data-fee")) === state.entryFee);
     });
-    document.querySelectorAll("[data-ai]").forEach((b) => {
-      b.classList.toggle("active", Number(b.getAttribute("data-ai")) === state.aiCount);
-    });
   }
 
   function renderRoomPanel() {
     if (!roomClient.roomData) {
       if ($("roomCodeDisplay")) $("roomCodeDisplay").textContent = "------";
-      if ($("roomCountBadge")) $("roomCountBadge").textContent = "開房中...";
+      if ($("roomCountBadge")) $("roomCountBadge").textContent = `開房中...`;
       renderSelectionSummaries();
       return;
     }
@@ -295,7 +293,7 @@ import { kartAudio } from "./audio.js";
     if (r.trackId && TRACK_CONFIGS[r.trackId]) state.trackId = r.trackId;
     if (r.mode) state.mode = r.mode === "item" ? "item" : "speed";
     if (r.entryFee !== undefined) state.entryFee = Number(r.entryFee) || 0;
-    if (r.aiCount !== undefined) state.aiCount = Math.max(3, Math.min(5, Number(r.aiCount) || 3));
+    if (r.aiCount !== undefined) state.aiCount = Math.max(0, Math.min(MAX_ROOM_SLOTS - 1, Number(r.aiCount) || 0));
     syncSelectionButtons();
     renderSelectionSummaries();
 
@@ -307,13 +305,13 @@ import { kartAudio } from "./audio.js";
       const dt = Number(a.joinedAt || 0) - Number(b.joinedAt || 0);
       return dt !== 0 ? dt : String(a.id || "").localeCompare(String(b.id || ""));
     });
-    const totalSlots = Math.min(6, players.length + (r.aiCount || 3));
-    const aiNeeded = Math.max(0, totalSlots - players.length);
+    const aiNeeded = Math.max(0, Math.min(MAX_ROOM_SLOTS - players.length, Number(r.aiCount) || 0));
+    const totalOccupied = Math.min(MAX_ROOM_SLOTS, players.length + aiNeeded);
     const countBadge = $("roomCountBadge");
-    if (countBadge) countBadge.textContent = `真人 ${players.length} 名 · 共 ${totalSlots} 席出賽`;
+    if (countBadge) countBadge.textContent = `真人 ${players.length} · AI ${aiNeeded} · 共 ${totalOccupied}/${MAX_ROOM_SLOTS} 席`;
 
     let seatIdx = 1;
-    let html = players.map((p) => {
+    let html = players.slice(0, MAX_ROOM_SLOTS).map((p) => {
       const kSpec = getKartSpec(p.kartId || "formula");
       const isMe = String(p.id) === String(myId);
       const tag = p.isHost ? `<span class="slot-tag host">👑 房主</span>` : `<span class="slot-tag ready">✅ 就緒</span>`;
@@ -350,7 +348,7 @@ import { kartAudio } from "./audio.js";
       `;
     }
 
-    while (seatIdx <= 6) {
+    while (seatIdx <= MAX_ROOM_SLOTS) {
       html += `
         <button type="button" class="paddock-card empty" onclick="KartApp.openInviteModal()">
           <span class="seat-num">P${seatIdx++}</span>
@@ -375,7 +373,7 @@ import { kartAudio } from "./audio.js";
         trackId: r.trackId || state.trackId,
         mode: r.mode || state.mode,
         entryFee: Number(r.entryFee) || 0,
-        aiCount: Number(r.aiCount) || 3,
+        aiCount: Number(r.aiCount) || 0,
         roomCode: r.code
       });
     }
@@ -422,7 +420,7 @@ import { kartAudio } from "./audio.js";
   }
 
   function selectAiCount(n) {
-    state.aiCount = Math.max(3, Math.min(5, Number(n) || 3));
+    state.aiCount = Math.max(0, Math.min(MAX_ROOM_SLOTS - 1, Number(n) || 0));
     syncSelectionButtons();
     renderSelectionSummaries();
     pushHostRoomConfig();
@@ -815,10 +813,14 @@ import { kartAudio } from "./audio.js";
     let playerKart = null;
 
     if (roomPlayers && roomPlayers.length > 0) {
-      const totalSlots = Math.min(6, roomPlayers.length + (Number(aiCount) || 3));
-      const aiNeeded = Math.max(0, totalSlots - roomPlayers.length);
+      const cappedPlayers = roomPlayers.slice(0, MAX_ROOM_SLOTS);
+      let aiNeeded = Math.max(0, Math.min(MAX_ROOM_SLOTS - cappedPlayers.length, Number(aiCount) || 0));
+      if (cappedPlayers.length + aiNeeded < 2) {
+        aiNeeded = MAX_ROOM_SLOTS - cappedPlayers.length;
+      }
+      const totalSlots = Math.min(MAX_ROOM_SLOTS, cappedPlayers.length + aiNeeded);
 
-      roomPlayers.forEach((p, idx) => {
+      cappedPlayers.forEach((p, idx) => {
         const isMe = String(p.id) === String(myId);
         const kSpec = getKartSpec(isMe ? (isKartOwned(state.kartId) ? state.kartId : "formula") : (p.kartId || "formula"));
         const st = track.getStartTransform(idx, totalSlots);
@@ -847,7 +849,7 @@ import { kartAudio } from "./audio.js";
 
       for (let i = 0; i < aiNeeded; i++) {
         const preset = AI_RACER_PRESETS[i % AI_RACER_PRESETS.length];
-        const st = track.getStartTransform(roomPlayers.length + i, totalSlots);
+        const st = track.getStartTransform(cappedPlayers.length + i, totalSlots);
         const aiKart = createKartState({
           id: preset.id,
           name: preset.name,
@@ -868,7 +870,8 @@ import { kartAudio } from "./audio.js";
     }
 
     if (!playerKart) {
-      const totalRacers = 1 + aiCount;
+      const soloAiCount = Math.max(1, Math.min(MAX_ROOM_SLOTS - 1, Number(aiCount) || (MAX_ROOM_SLOTS - 1)));
+      const totalRacers = 1 + soloAiCount;
       const playerSpec = getKartSpec(isKartOwned(state.kartId) ? state.kartId : "formula");
       const playerStart = track.getStartTransform(0, totalRacers);
       playerKart = createKartState({
@@ -885,7 +888,7 @@ import { kartAudio } from "./audio.js";
       });
       karts.push(playerKart);
 
-      for (let i = 0; i < aiCount; i++) {
+      for (let i = 0; i < soloAiCount; i++) {
         const preset = AI_RACER_PRESETS[i % AI_RACER_PRESETS.length];
         const st = track.getStartTransform(i + 1, totalRacers);
         const aiKart = createKartState({
@@ -1524,7 +1527,12 @@ import { kartAudio } from "./audio.js";
     startQuickRace,
     createRoom,
     joinRoom: () => joinRoomByCode(),
-    fillAI: () => roomClient.fillAI(Math.max(3, state.aiCount)),
+    fillAI: () => {
+      const playerCount = roomClient.roomData?.players ? Object.keys(roomClient.roomData.players).length : 1;
+      const needed = Math.max(0, MAX_ROOM_SLOTS - playerCount);
+      roomClient.fillAI(needed);
+      showToast(needed > 0 ? `🤖 已補滿 ${needed} 位 AI 車手（共 ${MAX_ROOM_SLOTS} 席）` : `🏁 真人車手已滿 ${MAX_ROOM_SLOTS} 席！`);
+    },
     startRoomRace: () => {
       if (!checkEntryFee(Number(roomClient.roomData?.entryFee) || 0)) return;
       roomClient.startRace();
