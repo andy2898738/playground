@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
   <title>鬼島卡丁車 · Kart Island · 鬼島求生</title>
-  <link rel="stylesheet" href="./styles.css?v=5" />
+  <link rel="stylesheet" href="./styles.css?v=6" />
 </head>
 <body>
   <div id="kartToast" class="kart-toast" role="status" aria-live="polite"></div>
@@ -165,28 +165,56 @@
         </div>
       </section>
 
-      <!-- Room Waiting Panel -->
+      <!-- Room Waiting Panel (Online Racing Game Paddock) -->
       <section id="roomWaitingPanel" class="panel-card room-panel" style="display:none;">
         <div class="room-head">
-          <div>
-            <h2>
-              🎈 浮空島房號：<span id="roomCodeDisplay" class="room-code">000000</span>
+          <div class="room-head-left">
+            <span class="room-live-pill">LIVE 對戰房</span>
+            <div class="room-code-wrap">
+              <span class="room-code-label">房號</span>
+              <span id="roomCodeDisplay" class="room-code">000000</span>
               <button type="button" class="btn-copy-code" onclick="KartApp.copyRoomCode()" title="複製 6 位房號">📋 複製</button>
-            </h2>
-            <div class="room-meta">
-              <span id="roomTrackDisplay">🌴 珊瑚海灣環道</span> ·
-              <span id="roomModeDisplay">🏁 競速模式</span> ·
-              <span id="roomFeeDisplay">單人練車 / AI 賽</span>
             </div>
           </div>
-          <button type="button" class="btn-secondary" onclick="KartApp.leaveRoom()">離開賽道房</button>
+          <button type="button" class="btn-secondary btn-leave-room" onclick="KartApp.leaveRoom()">🚪 離開房間</button>
         </div>
-        <div id="roomPlayersList" class="room-players-list"></div>
-        <div class="room-actions">
-          <button type="button" id="btnInviteFriends" class="btn-invite" onclick="KartApp.openInviteModal()">🎈 邀請島友</button>
-          <button type="button" id="btnFillAI" class="btn-secondary" onclick="KartApp.fillAI()">🤖 補滿 AI 車手</button>
-          <button type="button" id="btnStartRoomRace" class="btn-primary-race" onclick="KartApp.startRoomRace()">🚦 發車開賽！</button>
-          <span id="roomGuestWaitHint" class="room-guest-hint" style="display:none;">⏳ 等待房主發車開賽…</span>
+
+        <div class="room-paddock-grid">
+          <!-- Left: 6-Slot Starting Grid Paddock -->
+          <div class="room-grid-panel">
+            <div class="room-section-head">
+              <span>🏁 起跑席位</span>
+              <small id="roomCountBadge">1 / 4 車手就緒</small>
+            </div>
+            <div id="roomPlayersList" class="room-players-list"></div>
+          </div>
+
+          <!-- Right: Track Card + Prize + Room Actions -->
+          <div class="room-info-dock">
+            <div class="room-track-card">
+              <div class="room-track-kicker">🗺️ 本場賽道</div>
+              <h3 id="roomTrackDisplay">🌴 珊瑚海灣環道</h3>
+              <p id="roomTrackSub" class="room-track-sub">寬闊海岸漂移道 · 加速帶豐富</p>
+              <div class="room-badges-row">
+                <span id="roomModeDisplay" class="room-pill mode">🏁 競速模式</span>
+                <span id="roomFeeDisplay" class="room-pill fee">單人練車 / AI 賽</span>
+              </div>
+            </div>
+
+            <div class="room-prize-note" id="roomPrizeNote">
+              🏆 前兩名分彩池 70% / 30%
+            </div>
+
+            <div class="room-actions">
+              <button type="button" id="btnInviteFriends" class="btn-invite" onclick="KartApp.openInviteModal()">🎈 邀請島友</button>
+              <button type="button" id="btnFillAI" class="btn-secondary" onclick="KartApp.fillAI()">🤖 補滿 AI 車手</button>
+              <button type="button" id="btnStartRoomRace" class="btn-race-go" onclick="KartApp.startRoomRace()">
+                <span class="go-main">🚦 發車開賽！</span>
+                <span class="go-sub">點擊立即進入起跑倒數</span>
+              </button>
+              <div id="roomGuestWaitHint" class="room-guest-hint" style="display:none;">⏳ 等待房主發車開賽…</div>
+            </div>
+          </div>
         </div>
       </section>
     </div>
@@ -321,6 +349,6 @@
     </div>
   </div>
 
-  <script src="./kart.bundle.js?v=11"></script>
+  <script src="./kart.bundle.js?v=12"></script>
 </body>
 </html>

@@ -238,11 +238,21 @@ import { kartAudio } from "./audio.js";
     setupPanel.style.display = "none";
     panel.style.display = "block";
     const r = roomClient.roomData;
+    const trackCfg = TRACK_CONFIGS[r.trackId] || TRACK_CONFIGS.coral;
     $("roomCodeDisplay").textContent = r.code;
-    $("roomTrackDisplay").textContent = TRACK_CONFIGS[r.trackId]?.name || r.trackId;
+    $("roomTrackDisplay").textContent = trackCfg.name;
+    const trackSubEl = $("roomTrackSub");
+    if (trackSubEl) trackSubEl.textContent = trackCfg.subtitle || "";
     $("roomModeDisplay").textContent = r.mode === "item" ? "🎁 道具模式" : "🏁 競速模式";
-    $("roomFeeDisplay").textContent = r.entryFee > 0 ? `${r.entryFee} 🪙` : "單人練車 / AI 賽";
+    $("roomFeeDisplay").textContent = r.entryFee > 0 ? `${r.entryFee} 🪙 彩池賽` : "免費練車 / AI 賽";
+    const prizeNoteEl = $("roomPrizeNote");
+    if (prizeNoteEl) {
+      prizeNoteEl.textContent = r.entryFee > 0
+        ? `🏆 前兩名分彩池 70% / 30%（每席 ${r.entryFee} 🪙）`
+        : "🏝️ 練習賽獎勵：冠軍 +30 / 亞軍 +15 / 季軍 +10 🪙";
+    }
 
+    const myId = profile.towerPlayerId || profile.id;
     const listEl = $("roomPlayersList");
     const players = Object.values(r.players || {}).sort((a, b) => {
       const dt = Number(a.joinedAt || 0) - Number(b.joinedAt || 0);
@@ -250,21 +260,53 @@ import { kartAudio } from "./audio.js";
     });
     const totalSlots = Math.min(6, players.length + (r.aiCount || 3));
     const aiNeeded = Math.max(0, totalSlots - players.length);
+    const countBadge = $("roomCountBadge");
+    if (countBadge) countBadge.textContent = `真人 ${players.length} 名 · 共 ${totalSlots} 席出賽`;
 
-    let html = players.map((p) => `
-      <div class="room-slot player">
-        <span>🏎️ ${p.name}${p.isHost ? " (房主)" : ""}</span>
-        <span class="slot-tag ready">已準備</span>
-      </div>
-    `).join("");
+    let seatIdx = 1;
+    let html = players.map((p) => {
+      const kSpec = getKartSpec(p.kartId || "formula");
+      const isMe = String(p.id) === String(myId);
+      const tag = p.isHost ? `<span class="slot-tag host">👑 房主</span>` : `<span class="slot-tag ready">✅ 就緒</span>`;
+      return `
+        <div class="paddock-card player${isMe ? " is-me" : ""}">
+          <div class="paddock-top">
+            <span class="seat-num">P${seatIdx++}</span>
+            ${tag}
+          </div>
+          <div class="paddock-kart">
+            <span class="paddock-kart-ico">${kSpec.icon}</span>
+            <span class="paddock-kart-name">${kSpec.name}</span>
+          </div>
+          <div class="paddock-driver">${isMe ? "⭐ " : ""}${escHtml(p.name || "鬼島車手")}</div>
+        </div>
+      `;
+    }).join("");
 
     for (let i = 0; i < aiNeeded; i++) {
       const ai = AI_RACER_PRESETS[i % AI_RACER_PRESETS.length];
+      const aiKart = getKartSpec(ai.kartId);
       html += `
-        <div class="room-slot ai">
-          <span>🤖 ${ai.name}</span>
-          <span class="slot-tag ai">AI 車手</span>
+        <div class="paddock-card ai">
+          <div class="paddock-top">
+            <span class="seat-num">P${seatIdx++}</span>
+            <span class="slot-tag ai">🤖 AI</span>
+          </div>
+          <div class="paddock-kart">
+            <span class="paddock-kart-ico">${aiKart.icon}</span>
+            <span class="paddock-kart-name">${aiKart.name}</span>
+          </div>
+          <div class="paddock-driver">${escHtml(ai.name)}</div>
         </div>
+      `;
+    }
+
+    while (seatIdx <= 6) {
+      html += `
+        <button type="button" class="paddock-card empty" onclick="KartApp.openInviteModal()">
+          <span class="seat-num">P${seatIdx++}</span>
+          <span>＋ 邀請島友</span>
+        </button>
       `;
     }
     listEl.innerHTML = html;
