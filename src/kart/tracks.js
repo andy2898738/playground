@@ -440,24 +440,45 @@ export function buildTrackData(trackId) {
     const s = i / sampleCount;
     const point = curve.getPointAt(s);
     if (point.y < 0) point.y = 0;
-    const tangent = curve.getTangentAt(s).normalize();
-    // Right-hand lateral vector in XZ plane
-    const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
-
-    if (point.x < minX) minX = point.x;
-    if (point.x > maxX) maxX = point.x;
-    if (point.z < minZ) minZ = point.z;
-    if (point.z > maxZ) maxZ = point.z;
-
     samples.push({
       idx: i,
       s,
       point,
-      tangent,
-      normal,
+      tangent: new THREE.Vector3(),
+      normal: new THREE.Vector3(),
       halfWidth: cfg.halfWidth,
       curvature: 0
     });
+  }
+
+  // Smooth XZ centerline to eliminate ultra-tight hairpin kinks
+  for (let pass = 0; pass < 35; pass++) {
+    const xs = new Float64Array(sampleCount);
+    const zs = new Float64Array(sampleCount);
+    for (let i = 0; i < sampleCount; i++) {
+      const prev = samples[(i - 1 + sampleCount) % sampleCount].point;
+      const curr = samples[i].point;
+      const next = samples[(i + 1) % sampleCount].point;
+      xs[i] = curr.x * 0.5 + (prev.x + next.x) * 0.25;
+      zs[i] = curr.z * 0.5 + (prev.z + next.z) * 0.25;
+    }
+    for (let i = 0; i < sampleCount; i++) {
+      samples[i].point.x = xs[i];
+      samples[i].point.z = zs[i];
+    }
+  }
+
+  for (let i = 0; i < sampleCount; i++) {
+    const prev = samples[(i - 1 + sampleCount) % sampleCount].point;
+    const next = samples[(i + 1) % sampleCount].point;
+    const sp = samples[i];
+    sp.tangent.subVectors(next, prev).normalize();
+    sp.normal.set(-sp.tangent.z, 0, sp.tangent.x).normalize();
+
+    if (sp.point.x < minX) minX = sp.point.x;
+    if (sp.point.x > maxX) maxX = sp.point.x;
+    if (sp.point.z < minZ) minZ = sp.point.z;
+    if (sp.point.z > maxZ) maxZ = sp.point.z;
   }
 
   // Compute curvature for AI cornering/drifting

@@ -399,28 +399,23 @@ export class KartRenderer3D {
       rCurbPts.push(sp.point.clone().addScaledVector(sp.normal, cw));
     }
 
-    // Prevent inner-edge triangle folding on tight hairpins
-    const unfoldEdge = (pts) => {
-      for (let pass = 0; pass < 2; pass++) {
-        for (let i = 0; i < N; i++) {
-          const prev = pts[(i - 1 + N) % N];
-          const curr = pts[i];
-          const tang = samples[i].tangent;
-          const dx = curr.x - prev.x;
-          const dz = curr.z - prev.z;
-          const fwd = dx * tang.x + dz * tang.z;
-          if (fwd < 0.08) {
-            const push = 0.08 - fwd;
-            curr.x += tang.x * push;
-            curr.z += tang.z * push;
-          }
+    // Clamp inner-edge vertices cleanly at turn apexes so no triangle ever folds backward
+    const clampInnerApex = (pts) => {
+      for (let i = 1; i < N; i++) {
+        const prev = pts[i - 1];
+        const curr = pts[i];
+        const tang = samples[i].tangent;
+        const fwd = (curr.x - prev.x) * tang.x + (curr.z - prev.z) * tang.z;
+        if (fwd < 0) {
+          curr.x = prev.x;
+          curr.z = prev.z;
         }
       }
     };
-    unfoldEdge(lRoadPts);
-    unfoldEdge(rRoadPts);
-    unfoldEdge(lCurbPts);
-    unfoldEdge(rCurbPts);
+    clampInnerApex(lRoadPts);
+    clampInnerApex(rRoadPts);
+    clampInnerApex(lCurbPts);
+    clampInnerApex(rCurbPts);
 
     for (let i = 0; i <= N; i++) {
       const idx = i % N;
@@ -433,16 +428,28 @@ export class KartRenderer3D {
 
       const lCurb = lCurbPts[idx];
       const rCurb = rCurbPts[idx];
-      curbPositions.push(lCurb.x, lCurb.y - 0.02, lCurb.z);
-      curbPositions.push(rCurb.x, rCurb.y - 0.02, rCurb.z);
+      // Two separate outer shoulder strips: [lCurb..lRoad] and [rRoad..rCurb] (never passing under/over road)
+      curbPositions.push(
+        lCurb.x, lCurb.y + 0.01, lCurb.z,
+        lRoad.x, lRoad.y + 0.01, lRoad.z,
+        rRoad.x, rRoad.y + 0.01, rRoad.z,
+        rCurb.x, rCurb.y + 0.01, rCurb.z
+      );
 
       const c = (Math.floor(i / 4) % 2 === 0) ? colA : colB;
-      curbColors.push(c.r, c.g, c.b, c.r, c.g, c.b);
+      curbColors.push(
+        c.r, c.g, c.b, c.r, c.g, c.b,
+        c.r, c.g, c.b, c.r, c.g, c.b
+      );
 
       if (i < N) {
         const b = i * 2;
         roadIndices.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
-        curbIndices.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+        const cb = i * 4;
+        // Left shoulder quad
+        curbIndices.push(cb, cb + 1, cb + 4, cb + 1, cb + 5, cb + 4);
+        // Right shoulder quad
+        curbIndices.push(cb + 2, cb + 3, cb + 6, cb + 3, cb + 7, cb + 6);
       }
     }
 
