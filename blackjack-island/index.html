@@ -120,9 +120,10 @@
           </div>
         </div>
       </div>
+    </main>
 
-      <!-- Ante Modal -->
-      <div id="bjAnteModal" class="dg-ante-modal hidden" onclick="if(event.target===this) this.classList.add('hidden')">
+    <!-- Ante Modal -->
+    <div id="bjAnteModal" class="dg-ante-modal hidden" onclick="if(event.target===this) this.classList.add('hidden')">
         <div class="dg-ante-sheet">
           <div class="dg-ante-head">
             <span>🪙 選擇每局底注籌碼</span>
@@ -146,8 +147,8 @@
               <div class="ante-desc" id="bjCustomAnteDesc">自行輸入金額</div>
             </button>
           </div>
-          <button id="btnCreateRoom" type="button" class="dg-ante-confirm" onclick="document.getElementById('bjAnteModal').classList.add('hidden'); BJApp.createOnlineRoom();">
-            確認並開設牌桌
+          <button id="btnCreateRoom" type="button" class="dg-ante-confirm" onclick="document.getElementById('bjAnteModal').classList.add('hidden'); BJApp.confirmAnteModal();">
+            確認底注
           </button>
         </div>
       </div>
@@ -166,7 +167,7 @@
           </div>
         </div>
       </div>
-    </main>
+    </div>
 
     <!-- VIEW 2: Unified Waiting Room -->
     <section id="view-waiting" class="view-panel" aria-label="牌局候島區">
@@ -180,6 +181,7 @@
         <div class="waiting-badges-wrap">
           <span class="ante-pill">🟢 連線就緒</span>
           <span id="waitingAnteBadge" class="ante-pill">底注 10 幣</span>
+          <button id="btnEditWaitingAnte" type="button" class="btn-cta btn-ghost btn-sm" onclick="BJApp.openAnteEditor()">✏️ 改底注</button>
           <span id="waitingCountBadge" class="shoe-pill">1 / 6 席</span>
         </div>
       </div>

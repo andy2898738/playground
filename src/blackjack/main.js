@@ -148,6 +148,31 @@ import { BlackjackRoomClient } from "./rtdb.js";
     }
     if ($("hostAiControlGroup")) $("hostAiControlGroup").style.display = client.isHost ? "flex" : "none";
     if ($("btnHostStartGame")) $("btnHostStartGame").style.display = client.isHost ? "inline-flex" : "none";
+    if ($("btnEditWaitingAnte")) $("btnEditWaitingAnte").style.display = client.isHost ? "inline-flex" : "none";
+  }
+
+  function openAnteEditor() {
+    if (!client.isHost) {
+      showToast("只有房主可以更改底注");
+      return;
+    }
+    if (client.roomData && client.roomData.ante) setSelectedAnte(client.roomData.ante);
+    $("bjAnteModal")?.classList.remove("hidden");
+  }
+
+  async function confirmAnteModal() {
+    if ($("view-waiting")?.classList.contains("active") && client.roomData) {
+      if (!client.isHost) return;
+      if (state.coins < state.selectedAnte) {
+        showToast(`鬼島幣不足 ${state.selectedAnte}`);
+        return;
+      }
+      await client.patchRoom({ ante: state.selectedAnte });
+      renderWaitingRoom();
+      showToast(`已將底注更改為 🪙 ${state.selectedAnte} 幣`);
+      return;
+    }
+    await createOnlineRoom();
   }
 
   async function createOnlineRoom() {
@@ -471,6 +496,8 @@ import { BlackjackRoomClient } from "./rtdb.js";
 
   window.BJApp = {
     setSelectedAnte,
+    openAnteEditor,
+    confirmAnteModal,
     openCustomAnteModal,
     confirmCustomAnte,
     createOnlineRoom,
