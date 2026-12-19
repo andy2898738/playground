@@ -40,12 +40,12 @@ export const TRACK_CONFIGS = {
       [-42, 0, 42]
     ],
     boostPadsS: [0.09, 0.36, 0.62, 0.87],
-    itemRowsS: [0.07, 0.24, 0.46, 0.66, 0.84],
+    itemRowsS: [0.05, 0.24, 0.46, 0.66, 0.84],
     ramps: [
       { sStart: 0.41, sEnd: 0.44, launchVy: 11.0 }
     ],
     shortcutSpecs: [
-      { sStart: 0.144, sEnd: 0.300, side: 1, width: 5.2, boost: true }
+      { sStart: 0.060, sEnd: 0.167, side: 1, width: 5.4, boost: true }
     ]
   },
   volcano: {
@@ -92,7 +92,7 @@ export const TRACK_CONFIGS = {
       { sStart: 0.56, sEnd: 0.60, launchVy: 14.5 }
     ],
     shortcutSpecs: [
-      { sStart: 0.322, sEnd: 0.489, side: 1, width: 4.8, boost: true }
+      { sStart: 0.307, sEnd: 0.500, side: 1, width: 5.0, boost: true }
     ]
   },
   sakura: {
@@ -141,7 +141,7 @@ export const TRACK_CONFIGS = {
       { sStart: 0.47, sEnd: 0.51, launchVy: 13.5 }
     ],
     shortcutSpecs: [
-      { sStart: 0.167, sEnd: 0.322, side: -1, width: 5.0, boost: true }
+      { sStart: 0.153, sEnd: 0.333, side: -1, width: 5.2, boost: true }
     ]
   },
   neon: {
@@ -186,7 +186,7 @@ export const TRACK_CONFIGS = {
       { sStart: 0.69, sEnd: 0.73, launchVy: 13.5 }
     ],
     shortcutSpecs: [
-      { sStart: 0.733, sEnd: 0.900, side: 1, width: 5.0, boost: true }
+      { sStart: 0.733, sEnd: 0.907, side: 1, width: 5.2, boost: true }
     ]
   }
 };
