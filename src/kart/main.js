@@ -238,7 +238,7 @@ import { kartAudio } from "./audio.js";
     const kartSpec = getKartSpec(state.kartId);
     const trackCfg = TRACK_CONFIGS[state.trackId] || TRACK_CONFIGS.coral;
     if ($("summaryKartName")) $("summaryKartName").textContent = `${kartSpec.icon} ${kartSpec.name}`;
-    if ($("summaryTrackName")) $("summaryTrackName").textContent = `${trackCfg.icon} ${trackCfg.name}`;
+    if ($("summaryTrackName")) $("summaryTrackName").textContent = trackCfg.name;
     if ($("summaryModeName")) $("summaryModeName").textContent = state.mode === "item" ? "🎁 道具賽" : "⚡ 競速賽";
     if ($("summaryFeeName")) {
       $("summaryFeeName").textContent = state.entryFee > 0 ? `🪙 ${state.entryFee}` : "免費練車";
