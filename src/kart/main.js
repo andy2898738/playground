@@ -870,10 +870,7 @@ import { kartAudio } from "./audio.js";
 
     if (roomPlayers && roomPlayers.length > 0) {
       const cappedPlayers = roomPlayers.slice(0, MAX_ROOM_SLOTS);
-      let aiNeeded = Math.max(0, Math.min(MAX_ROOM_SLOTS - cappedPlayers.length, Number(aiCount) || 0));
-      if (cappedPlayers.length + aiNeeded < 2) {
-        aiNeeded = MAX_ROOM_SLOTS - cappedPlayers.length;
-      }
+      const aiNeeded = Math.max(0, Math.min(MAX_ROOM_SLOTS - cappedPlayers.length, Number(aiCount) || 0));
       const totalSlots = Math.min(MAX_ROOM_SLOTS, cappedPlayers.length + aiNeeded);
 
       cappedPlayers.forEach((p, idx) => {
@@ -926,7 +923,7 @@ import { kartAudio } from "./audio.js";
     }
 
     if (!playerKart) {
-      const soloAiCount = Math.max(1, Math.min(MAX_ROOM_SLOTS - 1, Number(aiCount) || (MAX_ROOM_SLOTS - 1)));
+      const soloAiCount = Math.max(0, Math.min(MAX_ROOM_SLOTS - 1, Number(aiCount) || 0));
       const totalRacers = 1 + soloAiCount;
       const playerSpec = getKartSpec(isKartOwned(state.kartId) ? state.kartId : "formula");
       const playerStart = track.getStartTransform(0, totalRacers);
@@ -1604,7 +1601,7 @@ import { kartAudio } from "./audio.js";
         trackId: raceState.track.cfg.id,
         mode: raceState.mode,
         entryFee: raceState.entryFee,
-        aiCount: raceState.karts.length - 1
+        aiCount: raceState.karts.filter((k) => k.isAI).length
       } : {
         trackId: state.trackId,
         mode: state.mode,
