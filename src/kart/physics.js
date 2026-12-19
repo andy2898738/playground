@@ -128,9 +128,8 @@ export function activateNitro(kart, type = "normal") {
 }
 
 export function resetKartToTrack(kart, track) {
-  const proj = track.projectPoint(kart.pos.x, kart.pos.z, kart.trackIdx);
+  const proj = track.projectPoint(kart.pos.x, kart.pos.z, kart.trackIdx, kart.pos.y);
   kart.pos.copy(proj.point);
-  kart.pos.y += 0.35;
   kart.yaw = Math.atan2(proj.tangent.x, proj.tangent.z);
   kart.moveYaw = kart.yaw;
   kart.vel.set(0, 0, 0);
@@ -314,11 +313,11 @@ export function stepKartPhysics(kart, track, dt, options = {}) {
   kart.pos.z += moveZ * dt;
   kart.wheelSpin += kart.speed * dt * 1.4;
 
-  // Track projection & shortcut state
-  const proj = track.projectPoint(kart.pos.x, kart.pos.z, kart.trackIdx);
+  // Track projection & shortcut state (layer-aware via kart.pos.y)
+  const proj = track.projectPoint(kart.pos.x, kart.pos.z, kart.trackIdx, kart.pos.y);
   kart.trackIdx = proj.idx;
 
-  let scInfo = track.getShortcutInfo(kart.pos.x, kart.pos.z, kart._activeShortcut);
+  let scInfo = track.getShortcutInfo(kart.pos.x, kart.pos.z, kart._activeShortcut, kart.pos.y);
   if (kart._activeShortcut >= 0) {
     if (!scInfo || scInfo.t < -0.02 || scInfo.t > 1.02) {
       kart._activeShortcut = -1;
@@ -332,35 +331,12 @@ export function stepKartPhysics(kart, track, dt, options = {}) {
     ? (scInfo.sc.start.y + (scInfo.sc.end.y - scInfo.sc.start.y) * THREE.MathUtils.clamp(scInfo.t, 0, 1))
     : proj.height;
 
-  // Ramp jump check (Volcano track)
-  if (track.cfg.ramps && track.cfg.ramps.length > 0) {
-    for (const r of track.cfg.ramps) {
-      if (proj.s >= r.sStart && proj.s <= r.sEnd && kart.grounded && kart.speed > 20 && !kart.onRampBoosted) {
-        kart.vy = r.launchVy;
-        kart.grounded = false;
-        kart.onRampBoosted = true;
-        kart.boostPadTimer = Math.max(kart.boostPadTimer, 0.9);
-        if (onEvent) onEvent("rampJump", kart);
-      } else if (proj.s < r.sStart || proj.s > r.sEnd + 0.04) {
-        kart.onRampBoosted = false;
-      }
-    }
-  }
-
-  // Vertical gravity
-  if (!kart.grounded || kart.pos.y > groundY + 0.05) {
-    kart.vy -= KART_CONSTANTS.gravity * dt;
-    kart.pos.y += kart.vy * dt;
-    if (kart.pos.y <= groundY) {
-      kart.pos.y = groundY;
-      kart.vy = 0;
-      kart.grounded = true;
-    }
-  } else {
-    kart.pos.y = THREE.MathUtils.lerp(kart.pos.y, groundY, Math.min(1, dt * 18));
-    kart.vy = 0;
-    kart.grounded = true;
-  }
+  // Keep kart smoothly planted on the road surface (no bouncing on any track)
+  kart.onRampBoosted = false;
+  kart.pos.y = THREE.MathUtils.lerp(kart.pos.y, groundY, Math.min(1, dt * 26));
+  if (Math.abs(kart.pos.y - groundY) < 0.02) kart.pos.y = groundY;
+  kart.vy = 0;
+  kart.grounded = true;
 
   // Soft track wall boundary (identical behavior for regular road and shortcut)
   if (scInfo) {

@@ -261,11 +261,12 @@ export class KartRenderer3D {
     const deckGeo = new THREE.BoxGeometry(sc.width, 0.42, len);
     const deckMat = new THREE.MeshLambertMaterial({ color: palette.deck });
     const deck = new THREE.Mesh(deckGeo, deckMat);
-    deck.position.y = -0.18;
+    deck.position.y = -0.22;
     g.add(deck);
 
-    // Side rails + glowing trim
-    const railGeo = new THREE.BoxGeometry(0.26, 0.42, len);
+    // Side rails + glowing trim (inset from ends so they don't clip into main road)
+    const railLen = Math.max(1.0, len - 2.4);
+    const railGeo = new THREE.BoxGeometry(0.26, 0.42, railLen);
     const railMat = new THREE.MeshBasicMaterial({ color: palette.rail });
     for (const side of [-1, 1]) {
       const rail = new THREE.Mesh(railGeo, railMat);
@@ -276,23 +277,39 @@ export class KartRenderer3D {
     // Center glowing boost chevrons / guide pads
     const padCount = Math.max(2, Math.floor(len / 14));
     const padGeo = new THREE.PlaneGeometry(sc.width * 0.48, 3.2);
-    const padMat = new THREE.MeshBasicMaterial({ color: palette.strip, side: THREE.DoubleSide });
+    const padMat = new THREE.MeshBasicMaterial({ color: palette.strip, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     for (let i = 0; i < padCount; i++) {
       const zOff = -len * 0.38 + (i / Math.max(1, padCount - 1)) * (len * 0.76);
       const pad = new THREE.Mesh(padGeo, padMat);
       pad.rotation.x = -Math.PI / 2;
-      pad.position.set(0, 0.05, zOff);
+      pad.position.set(0, 0.03, zOff);
       g.add(pad);
     }
 
-    // Support pilings / piers underneath
+    // Support pilings / piers underneath (skip if over a lower road)
     const postCount = Math.max(2, Math.floor(len / 20));
     const postGeo = new THREE.BoxGeometry(sc.width * 0.72, 0.7, 1.1);
     const postMat = new THREE.MeshLambertMaterial({ color: palette.post });
+    const dirX = Math.sin(angle);
+    const dirZ = Math.cos(angle);
     for (let i = 0; i < postCount; i++) {
       const zOff = -len * 0.36 + (i / Math.max(1, postCount - 1)) * (len * 0.72);
+      const wx = mid.x + dirX * zOff;
+      const wz = mid.z + dirZ * zOff;
+      let overRoad = false;
+      for (let k = 0; k < track.sampleCount; k += 6) {
+        const sp = track.samples[k];
+        if (sp.point.y >= mid.y - 1.2) continue;
+        const dx = wx - sp.point.x;
+        const dz = wz - sp.point.z;
+        if (dx * dx + dz * dz < (sp.halfWidth + 2.0) ** 2) {
+          overRoad = true;
+          break;
+        }
+      }
+      if (overRoad) continue;
       const post = new THREE.Mesh(postGeo, postMat);
-      post.position.set(0, -0.52, zOff);
+      post.position.set(0, -0.55, zOff);
       g.add(post);
     }
 
@@ -314,20 +331,55 @@ export class KartRenderer3D {
     const colA = new THREE.Color(cfg.shoulderColorA);
     const colB = new THREE.Color(cfg.shoulderColorB);
 
-    for (let i = 0; i <= N; i++) {
-      const sp = samples[i % N];
+    const lRoadPts = [];
+    const rRoadPts = [];
+    const lCurbPts = [];
+    const rCurbPts = [];
+
+    for (let i = 0; i < N; i++) {
+      const sp = samples[i];
       const hw = sp.halfWidth;
       const cw = hw + 1.1;
+      lRoadPts.push(sp.point.clone().addScaledVector(sp.normal, -hw));
+      rRoadPts.push(sp.point.clone().addScaledVector(sp.normal, hw));
+      lCurbPts.push(sp.point.clone().addScaledVector(sp.normal, -cw));
+      rCurbPts.push(sp.point.clone().addScaledVector(sp.normal, cw));
+    }
 
-      const lRoad = sp.point.clone().addScaledVector(sp.normal, -hw);
-      const rRoad = sp.point.clone().addScaledVector(sp.normal, hw);
+    // Prevent inner-edge triangle folding on tight hairpins
+    const unfoldEdge = (pts) => {
+      for (let pass = 0; pass < 2; pass++) {
+        for (let i = 0; i < N; i++) {
+          const prev = pts[(i - 1 + N) % N];
+          const curr = pts[i];
+          const tang = samples[i].tangent;
+          const dx = curr.x - prev.x;
+          const dz = curr.z - prev.z;
+          const fwd = dx * tang.x + dz * tang.z;
+          if (fwd < 0.08) {
+            const push = 0.08 - fwd;
+            curr.x += tang.x * push;
+            curr.z += tang.z * push;
+          }
+        }
+      }
+    };
+    unfoldEdge(lRoadPts);
+    unfoldEdge(rRoadPts);
+    unfoldEdge(lCurbPts);
+    unfoldEdge(rCurbPts);
+
+    for (let i = 0; i <= N; i++) {
+      const idx = i % N;
+      const lRoad = lRoadPts[idx];
+      const rRoad = rRoadPts[idx];
       roadPositions.push(lRoad.x, lRoad.y + 0.02, lRoad.z);
       roadPositions.push(rRoad.x, rRoad.y + 0.02, rRoad.z);
       const vCoord = i * 0.22;
       roadUvs.push(0, vCoord, 1, vCoord);
 
-      const lCurb = sp.point.clone().addScaledVector(sp.normal, -cw);
-      const rCurb = sp.point.clone().addScaledVector(sp.normal, cw);
+      const lCurb = lCurbPts[idx];
+      const rCurb = rCurbPts[idx];
       curbPositions.push(lCurb.x, lCurb.y - 0.02, lCurb.z);
       curbPositions.push(rCurb.x, rCurb.y - 0.02, rCurb.z);
 
@@ -347,7 +399,14 @@ export class KartRenderer3D {
     roadGeo.setIndex(roadIndices);
     roadGeo.computeVertexNormals();
     const roadTex = this._createAsphaltTexture(cfg.roadColor);
-    const roadMat = new THREE.MeshLambertMaterial({ map: roadTex, color: 0xffffff, side: THREE.DoubleSide });
+    const roadMat = new THREE.MeshLambertMaterial({
+      map: roadTex,
+      color: 0xffffff,
+      side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1
+    });
     this.worldGroup.add(new THREE.Mesh(roadGeo, roadMat));
 
     const curbGeo = new THREE.BufferGeometry();
@@ -379,6 +438,18 @@ export class KartRenderer3D {
       idxArr.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
     };
 
+    const isNearLowerRoad = (wx, wz, curIdx, curY) => {
+      for (let j = 0; j < N; j += 4) {
+        if (Math.min(Math.abs(curIdx - j), N - Math.abs(curIdx - j)) < 35) continue;
+        const other = samples[j];
+        if (other.point.y >= curY - 1.0) continue;
+        const dx = wx - other.point.x;
+        const dz = wz - other.point.z;
+        if (dx * dx + dz * dz < (other.halfWidth + 2.2) ** 2) return true;
+      }
+      return false;
+    };
+
     for (let i = 0; i < N; i++) {
       const a = samples[i];
       const b = samples[(i + 1) % N];
@@ -394,12 +465,17 @@ export class KartRenderer3D {
 
       if (maxY < 2.4) {
         // Sloped terrain/rock embankment down to island ground (y = -0.45)
-        const slopeOutA = cwA + Math.max(1.8, a.point.y * 1.35);
-        const slopeOutB = cwB + Math.max(1.8, b.point.y * 1.35);
-        const laBot = a.point.clone().addScaledVector(a.normal, -slopeOutA); laBot.y = -0.45;
-        const raBot = a.point.clone().addScaledVector(a.normal, slopeOutA);  raBot.y = -0.45;
-        const lbBot = b.point.clone().addScaledVector(b.normal, -slopeOutB); lbBot.y = -0.45;
-        const rbBot = b.point.clone().addScaledVector(b.normal, slopeOutB);  rbBot.y = -0.45;
+        const baseOutA = cwA + Math.max(1.8, a.point.y * 1.35);
+        const baseOutB = cwB + Math.max(1.8, b.point.y * 1.35);
+        const laBot = a.point.clone().addScaledVector(a.normal, -baseOutA);
+        const raBot = a.point.clone().addScaledVector(a.normal, baseOutA);
+        const lbBot = b.point.clone().addScaledVector(b.normal, -baseOutB);
+        const rbBot = b.point.clone().addScaledVector(b.normal, baseOutB);
+        if (isNearLowerRoad(laBot.x, laBot.z, i, a.point.y)) laBot.copy(laTop);
+        if (isNearLowerRoad(raBot.x, raBot.z, i, a.point.y)) raBot.copy(raTop);
+        if (isNearLowerRoad(lbBot.x, lbBot.z, i, b.point.y)) lbBot.copy(lbTop);
+        if (isNearLowerRoad(rbBot.x, rbBot.z, i, b.point.y)) rbBot.copy(rbTop);
+        laBot.y = -0.45; raBot.y = -0.45; lbBot.y = -0.45; rbBot.y = -0.45;
 
         addQuad(bankPos, bankIdx, laTop, laBot, lbTop, lbBot);
         addQuad(bankPos, bankIdx, raBot, raTop, rbBot, rbTop);
@@ -456,7 +532,7 @@ export class KartRenderer3D {
       this.worldGroup.add(new THREE.Mesh(railGeo, railMat));
     }
 
-    // 2. Concrete/steel bridge piers under elevated spans (skipping if overlapping a lower road)
+    // 2. Concrete/steel bridge piers under elevated spans (skipping if overlapping a lower road or shortcut)
     const pierMat = new THREE.MeshLambertMaterial({
       color: cfg.id === "neon" ? 0x334155 : cfg.id === "volcano" ? 0x292524 : 0xcbd5e1
     });
@@ -466,7 +542,7 @@ export class KartRenderer3D {
       const sp = samples[i];
       if (sp.point.y < 2.4) continue;
 
-      // Ensure pier does not land on a lower road segment
+      // Ensure pier does not land on a lower road segment or shortcut
       let blockedByLowerRoad = false;
       for (let j = 0; j < N; j += 4) {
         if (Math.min(Math.abs(i - j), N - Math.abs(i - j)) < 40) continue;
@@ -477,6 +553,21 @@ export class KartRenderer3D {
         if (dx * dx + dz * dz < (other.halfWidth + 4.0) ** 2) {
           blockedByLowerRoad = true;
           break;
+        }
+      }
+      if (!blockedByLowerRoad && track.shortcuts) {
+        for (const sc of track.shortcuts) {
+          const abx = sc.end.x - sc.start.x;
+          const abz = sc.end.z - sc.start.z;
+          const lenSq = abx * abx + abz * abz;
+          if (lenSq < 0.01) continue;
+          const t = Math.max(0, Math.min(1, ((sp.point.x - sc.start.x) * abx + (sp.point.z - sc.start.z) * abz) / lenSq));
+          const cx = sc.start.x + abx * t;
+          const cz = sc.start.z + abz * t;
+          if (Math.hypot(sp.point.x - cx, sp.point.z - cz) < sc.width * 0.5 + 3.5) {
+            blockedByLowerRoad = true;
+            break;
+          }
         }
       }
       if (blockedByLowerRoad) continue;

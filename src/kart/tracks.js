@@ -263,7 +263,9 @@ export const TRACK_CONFIGS = {
       [28, 8.6, -158],
       [-44, 4.2, -138],  // downhill S-bend
       [-54, 0, -74],
-      [14, 0, -34],      // lower S-bend passing under bridge 2
+      [-28, 4.6, -48],   // climb to overpass crossing start straight
+      [14, 8.8, -32],    // bridge over [0,0,0]->[0,0,-76] at y=8.8
+      [68, 4.2, 2],
       [104, 0, 28],
       [176, 3.8, 72],    // climb to bridge 2
       [122, 8.8, 108],   // elevated bridge 2 crossing OVER (104, 0, 28)..
@@ -406,12 +408,13 @@ export const TRACK_CONFIGS = {
       [196, 9.2, 68],    // high bridge crossing OVER (176, 0, 12)..(124, 0, 32)!
       [118, 9.2, 16],    // crosses over lower dock at y=9.2 vs y=0
       [52, 9.2, -18],    // crosses over container zone
-      [-18, 4.2, 24],    // dock jump ramp descent
-      [-58, 0, 88],
-      [-28, 0, 144],     // harbor hairpin
-      [-64, 0, 168],
-      [-86, 0, 96],
-      [-48, 0, 36]
+      [-18, 9.2, -14],   // stay high over start approach
+      [-104, 4.6, 20],   // dock descent well west of return road
+      [-118, 0, 92],
+      [-86, 0, 158],     // harbor hairpin
+      [-32, 0, 154],
+      [-48, 0, 92],
+      [-40, 0, 42]
     ],
     boostPadsS: [0.05, 0.34, 0.62, 0.87],
     itemRowsS: [0.05, 0.24, 0.46, 0.68, 0.88],
@@ -419,7 +422,7 @@ export const TRACK_CONFIGS = {
       { sStart: 0.70, sEnd: 0.74, launchVy: 12.5 }
     ],
     shortcutSpecs: [
-      { sStart: 0.28, sEnd: 0.36, side: 1, width: 5.2, boost: true }
+      { sStart: 0.20, sEnd: 0.29, side: 1, width: 5.2, boost: true }
     ]
   }
 };
@@ -513,47 +516,42 @@ export function buildTrackData(trackId) {
     spanZ: (maxZ - minZ) + pad * 2
   };
 
-  function projectPoint(x, z, hintIdx = -1) {
+  function projectPoint(x, z, hintIdx = -1, currentY = null) {
     let bestIdx = 0;
+    let bestScore = Infinity;
     let bestDistSq = Infinity;
+    const hasY = currentY !== null && Number.isFinite(currentY);
+
+    const evalSample = (idx) => {
+      const p = samples[idx].point;
+      const dx = x - p.x;
+      const dz = z - p.z;
+      const dSq = dx * dx + dz * dz;
+      const dy = hasY ? (p.y - currentY) : 0;
+      const score = dSq + dy * dy * 400;
+      if (score < bestScore) {
+        bestScore = score;
+        bestDistSq = dSq;
+        bestIdx = idx;
+      }
+    };
 
     if (hintIdx >= 0 && hintIdx < sampleCount) {
-      const windowRadius = 55;
+      const windowRadius = 40;
       for (let offset = -windowRadius; offset <= windowRadius; offset++) {
-        const idx = (hintIdx + offset + sampleCount) % sampleCount;
-        const p = samples[idx].point;
-        const dx = x - p.x;
-        const dz = z - p.z;
-        const dSq = dx * dx + dz * dz;
-        if (dSq < bestDistSq) {
-          bestDistSq = dSq;
-          bestIdx = idx;
-        }
+        evalSample((hintIdx + offset + sampleCount) % sampleCount);
       }
       // Fallback full search if kart jumped far (e.g. shortcut or reset)
-      if (bestDistSq > 400) {
+      if (bestScore > 625) {
+        bestScore = Infinity;
         bestDistSq = Infinity;
         for (let i = 0; i < sampleCount; i++) {
-          const p = samples[i].point;
-          const dx = x - p.x;
-          const dz = z - p.z;
-          const dSq = dx * dx + dz * dz;
-          if (dSq < bestDistSq) {
-            bestDistSq = dSq;
-            bestIdx = i;
-          }
+          evalSample(i);
         }
       }
     } else {
       for (let i = 0; i < sampleCount; i++) {
-        const p = samples[i].point;
-        const dx = x - p.x;
-        const dz = z - p.z;
-        const dSq = dx * dx + dz * dz;
-        if (dSq < bestDistSq) {
-          bestDistSq = dSq;
-          bestIdx = i;
-        }
+        evalSample(i);
       }
     }
 
@@ -606,16 +604,21 @@ export function buildTrackData(trackId) {
     return { sc, t, lateral, tx, tz, nx, nz, len };
   }
 
-  function getShortcutInfo(x, z, activeIdx = -1) {
+  function getShortcutInfo(x, z, activeIdx = -1, currentY = null) {
     if (shortcuts.length === 0) return null;
     if (activeIdx >= 0 && activeIdx < shortcuts.length) {
       const res = projectShortcut(shortcuts[activeIdx], x, z);
       if (res) res.idx = activeIdx;
       return res;
     }
+    const hasY = currentY !== null && Number.isFinite(currentY);
     for (let idx = 0; idx < shortcuts.length; idx++) {
       const res = projectShortcut(shortcuts[idx], x, z);
       if (res && res.t >= -0.02 && res.t <= 1.02 && Math.abs(res.lateral) <= res.sc.width * 0.58) {
+        if (hasY) {
+          const scY = res.sc.start.y + (res.sc.end.y - res.sc.start.y) * Math.max(0, Math.min(1, res.t));
+          if (Math.abs(scY - currentY) > 3.0) continue;
+        }
         res.idx = idx;
         return res;
       }
