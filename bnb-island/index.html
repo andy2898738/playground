@@ -99,21 +99,19 @@
       </div>
     </div>
 
-    <div class="dpad-zone">
-      <div class="dpad-bg">
-        <button type="button" class="dpad-btn dpad-up" onmousedown="BnbApp.setKey('up',1)" onmouseup="BnbApp.setKey('up',0)" onmouseleave="BnbApp.setKey('up',0)" ontouchstart="event.preventDefault();BnbApp.setKey('up',1)" ontouchend="BnbApp.setKey('up',0)" ontouchcancel="BnbApp.setKey('up',0)">▲</button>
-        <button type="button" class="dpad-btn dpad-down" onmousedown="BnbApp.setKey('down',1)" onmouseup="BnbApp.setKey('down',0)" onmouseleave="BnbApp.setKey('down',0)" ontouchstart="event.preventDefault();BnbApp.setKey('down',1)" ontouchend="BnbApp.setKey('down',0)" ontouchcancel="BnbApp.setKey('down',0)">▼</button>
-        <button type="button" class="dpad-btn dpad-left" onmousedown="BnbApp.setKey('left',1)" onmouseup="BnbApp.setKey('left',0)" onmouseleave="BnbApp.setKey('left',0)" ontouchstart="event.preventDefault();BnbApp.setKey('left',1)" ontouchend="BnbApp.setKey('left',0)" ontouchcancel="BnbApp.setKey('left',0)">◀</button>
-        <button type="button" class="dpad-btn dpad-right" onmousedown="BnbApp.setKey('right',1)" onmouseup="BnbApp.setKey('right',0)" onmouseleave="BnbApp.setKey('right',0)" ontouchstart="event.preventDefault();BnbApp.setKey('right',1)" ontouchend="BnbApp.setKey('right',0)" ontouchcancel="BnbApp.setKey('right',0)">▶</button>
+    <div id="joystickZone" class="joystick-zone">
+      <div class="joystick-base">
+        <div class="joystick-cross"></div>
+        <div id="joystickKnob" class="joystick-knob"></div>
       </div>
     </div>
 
     <div class="actions-zone">
-      <button type="button" id="btnNeedle" class="needle-btn" onclick="BnbApp.useNeedle()">
+      <button type="button" id="btnNeedle" class="needle-btn" onpointerdown="event.preventDefault();BnbApp.useNeedle()">
         <span>🪡</span>
         <span id="needleCount">×1</span>
       </button>
-      <button type="button" class="bomb-btn" onclick="BnbApp.placeBomb()">
+      <button type="button" class="bomb-btn" onpointerdown="event.preventDefault();BnbApp.placeBomb()">
         <span style="font-size:26px">💧</span>
         <span>放水球</span>
       </button>

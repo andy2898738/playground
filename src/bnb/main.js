@@ -16,6 +16,7 @@ import { BnbRoomClient } from "./rtdb.js";
     view: "lobby",
     countdownVal: 0,
     keys: { up: 0, down: 0, left: 0, right: 0 },
+    joyVec: { x: 0, y: 0 },
     lastFrameMs: performance.now(),
     rafId: 0,
     lastPushMs: 0,
@@ -388,8 +389,10 @@ import { BnbRoomClient } from "./rtdb.js";
 
     const me = state.match.players.find((p) => p.id === state.playerId) || state.match.players[0];
     if (me) {
-      me.vx = state.keys.right - state.keys.left;
-      me.vy = state.keys.down - state.keys.up;
+      const kx = state.keys.right - state.keys.left;
+      const ky = state.keys.down - state.keys.up;
+      me.vx = kx !== 0 ? kx : state.joyVec.x;
+      me.vy = ky !== 0 ? ky : state.joyVec.y;
     }
 
     const prevTimeSec = Math.ceil(state.match.matchTime);
@@ -550,8 +553,66 @@ import { BnbRoomClient } from "./rtdb.js";
     }
   };
 
+  function initJoystick() {
+    const zone = $("joystickZone");
+    const knob = $("joystickKnob");
+    if (!zone || !knob) return;
+    let activeId = null;
+    const maxR = 38;
+
+    const updateStick = (clientX, clientY) => {
+      const rect = zone.getBoundingClientRect();
+      const cx = rect.left + rect.width * 0.5;
+      const cy = rect.top + rect.height * 0.5;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) {
+        dx = (dx / dist) * maxR;
+        dy = (dy / dist) * maxR;
+      }
+      knob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+      if (dist < 10) {
+        state.joyVec.x = 0;
+        state.joyVec.y = 0;
+      } else if (Math.abs(dx) >= Math.abs(dy)) {
+        state.joyVec.x = dx > 0 ? 1 : -1;
+        state.joyVec.y = 0;
+      } else {
+        state.joyVec.x = 0;
+        state.joyVec.y = dy > 0 ? 1 : -1;
+      }
+    };
+
+    const resetStick = () => {
+      activeId = null;
+      state.joyVec.x = 0;
+      state.joyVec.y = 0;
+      knob.style.transform = "translate(0px, 0px)";
+    };
+
+    zone.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      activeId = e.pointerId;
+      try { zone.setPointerCapture(e.pointerId); } catch (err) {}
+      updateStick(e.clientX, e.clientY);
+    });
+    zone.addEventListener("pointermove", (e) => {
+      if (e.pointerId !== activeId) return;
+      e.preventDefault();
+      updateStick(e.clientX, e.clientY);
+    });
+    zone.addEventListener("pointerup", (e) => {
+      if (e.pointerId === activeId) resetStick();
+    });
+    zone.addEventListener("pointercancel", (e) => {
+      if (e.pointerId === activeId) resetStick();
+    });
+  }
+
   // Boot
   (async () => {
+    initJoystick();
     const params = new URLSearchParams(window.location.search);
     const roomParam = params.get("room");
     if (roomParam && /^\d{6}$/.test(roomParam)) {
