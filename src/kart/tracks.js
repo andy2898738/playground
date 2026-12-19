@@ -4,13 +4,13 @@ export const TRACK_CONFIGS = {
   coral: {
     id: "coral",
     name: "🌴 珊瑚海灣環道",
-    subtitle: "寬闊海岸漂移道 · 加速帶豐富",
+    subtitle: "海岸 S 彎 · 跨海立交橋 · 雙重髮夾",
     laps: 2,
-    halfWidth: 10.5,
+    halfWidth: 10.2,
     skyColor: 0x67d4ff,
     fogColor: 0x8be4ff,
-    fogNear: 90,
-    fogFar: 290,
+    fogNear: 95,
+    fogFar: 320,
     roadColor: 0x3b4252,
     shoulderColorA: 0xfef08a,
     shoulderColorB: 0x38bdf8,
@@ -18,33 +18,49 @@ export const TRACK_CONFIGS = {
     waterColor: 0x0284c7,
     waypoints: [
       [0, 0, 0],
-      [0, 0, -58],
-      [28, 0, -108],
-      [84, 0, -118],
-      [130, 0, -82],
-      [132, 0, -24],
-      [96, 0, 14],
-      [124, 0, 64],
-      [104, 0, 114],
-      [44, 0, 118],
-      [-10, 0, 86],
-      [-18, 0, 38]
+      [0, 0, -68],
+      [34, 0, -124],
+      [96, 0, -132],
+      [148, 0, -96],
+      [112, 0, -56],
+      [158, 0, -18],
+      [182, 3.5, 34],
+      [136, 6.8, 66],    // elevated coastal overpass
+      [76, 6.5, 42],
+      [34, 0, 12],
+      [58, 0, 74],       // passes under/near overpass into harbor hairpin
+      [124, 0, 108],
+      [88, 0, 152],
+      [24, 0, 134],
+      [-28, 0, 148],
+      [-58, 0, 96],
+      [-22, 0, 54],
+      [-42, 0, 18]
     ],
-    boostPadsS: [0.12, 0.45, 0.78],
-    itemRowsS: [0.08, 0.28, 0.54, 0.74, 0.90],
-    ramps: [],
-    shortcuts: []
+    boostPadsS: [0.09, 0.36, 0.62, 0.87],
+    itemRowsS: [0.07, 0.24, 0.46, 0.66, 0.84],
+    ramps: [
+      { sStart: 0.43, sEnd: 0.46, launchVy: 11.5 }
+    ],
+    shortcuts: [
+      {
+        start: new THREE.Vector3(140, 0.15, -84),
+        end: new THREE.Vector3(154, 0.15, -26),
+        width: 4.8,
+        boost: true
+      }
+    ]
   },
   volcano: {
     id: "volcano",
     name: "🌋 火山髮夾彎",
-    subtitle: "S型彎道 · 跳台飛躍 · 熔岩捷徑",
+    subtitle: "三連髮夾彎 · 熔岩飛躍 · 捷徑天橋",
     laps: 2,
-    halfWidth: 9.5,
+    halfWidth: 9.4,
     skyColor: 0x2c1215,
     fogColor: 0x451a1d,
-    fogNear: 75,
-    fogFar: 250,
+    fogNear: 80,
+    fogFar: 280,
     roadColor: 0x27272a,
     shoulderColorA: 0xf97316,
     shoulderColorB: 0x18181b,
@@ -52,29 +68,32 @@ export const TRACK_CONFIGS = {
     waterColor: 0xea580c,
     waypoints: [
       [0, 0, 0],
-      [0, 0, -56],
-      [34, 0, -98],
-      [84, 0, -92],
-      [70, 0, -44],
-      [122, 0, -24],
-      [148, 0, 26],
-      [104, 4.2, 68],   // ramp crest
-      [58, 0, 96],
-      [10, 0, 66],
-      [-32, 0, 94],
-      [-58, 0, 52],
-      [-26, 0, 18]
+      [0, 0, -64],
+      [42, 0, -112],
+      [96, 0, -104],     // hairpin 1
+      [62, 0, -56],
+      [126, 0, -48],     // hairpin 2
+      [104, 0, 4],
+      [166, 0, 14],      // hairpin 3
+      [182, 0, 68],
+      [132, 5.5, 96],    // magma jump ramp crest
+      [76, 1.5, 128],
+      [26, 0, 88],
+      [-16, 0, 134],     // S-chicane
+      [-74, 0, 118],
+      [-86, 0, 62],
+      [-40, 0, 42],
+      [-58, 0, -4]
     ],
-    boostPadsS: [0.14, 0.54, 0.84],
-    itemRowsS: [0.10, 0.32, 0.50, 0.70, 0.88],
+    boostPadsS: [0.11, 0.44, 0.69, 0.90],
+    itemRowsS: [0.08, 0.27, 0.49, 0.70, 0.88],
     ramps: [
-      { sStart: 0.545, sEnd: 0.585, launchVy: 13.5 }
+      { sStart: 0.55, sEnd: 0.59, launchVy: 14.5 }
     ],
     shortcuts: [
-      // Inner lava bridge shortcut cutting across S-curve around s=0.30..0.42
       {
-        start: new THREE.Vector3(74, 0.15, -62),
-        end: new THREE.Vector3(114, 0.15, -16),
+        start: new THREE.Vector3(68, 0.15, -58),
+        end: new THREE.Vector3(114, 0.15, 2),
         width: 4.5,
         boost: true
       }
@@ -83,13 +102,13 @@ export const TRACK_CONFIGS = {
   sakura: {
     id: "sakura",
     name: "🌸 櫻花雙連髮夾",
-    subtitle: "雙連髮夾彎 · S型花道 · 飛躍捷徑",
+    subtitle: "8字立交橋 · 四連 S 彎 · 雙連髮夾",
     laps: 2,
-    halfWidth: 9.8,
+    halfWidth: 9.6,
     skyColor: 0xfbcfe8,
     fogColor: 0xfce7f3,
-    fogNear: 90,
-    fogFar: 310,
+    fogNear: 95,
+    fogFar: 330,
     roadColor: 0x475569,
     shoulderColorA: 0xf472b6,
     shoulderColorB: 0xfef08a,
@@ -97,30 +116,34 @@ export const TRACK_CONFIGS = {
     waterColor: 0x38bdf8,
     waypoints: [
       [0, 0, 0],
-      [0, 0, -68],
-      [42, 0, -118],
-      [96, 0, -108],
-      [82, 0, -56],
-      [136, 0, -48],
-      [168, 0, -92],
-      [206, 0, -46],
-      [196, 2.4, 22],
-      [148, 4.4, 58],
-      [102, 0, 92],
-      [54, 0, 62],
-      [12, 0, 108],
-      [-44, 0, 88],
-      [-34, 0, 32]
+      [0, 0, -72],
+      [48, 0, -126],
+      [112, 0, -114],
+      [82, 0, -60],     // twin hairpin 1
+      [146, 0, -46],    // twin hairpin 2
+      [194, 0, -96],
+      [226, 0, -42],
+      [192, 3.6, 18],
+      [134, 7.0, 44],   // figure-8 overpass above lower valley
+      [78, 3.2, 22],
+      [108, 0, 86],     // passes back under/around into 4-turn S-chicane
+      [164, 0, 118],
+      [104, 0, 154],
+      [46, 0, 116],
+      [-6, 0, 148],
+      [-62, 0, 112],
+      [-74, 0, 52],
+      [-34, 0, 24]
     ],
-    boostPadsS: [0.09, 0.42, 0.68, 0.88],
-    itemRowsS: [0.07, 0.24, 0.46, 0.66, 0.84],
+    boostPadsS: [0.08, 0.34, 0.59, 0.84],
+    itemRowsS: [0.06, 0.22, 0.43, 0.65, 0.85],
     ramps: [
-      { sStart: 0.56, sEnd: 0.60, launchVy: 13.0 }
+      { sStart: 0.49, sEnd: 0.53, launchVy: 13.8 }
     ],
     shortcuts: [
       {
-        start: new THREE.Vector3(96, 0.15, 86),
-        end: new THREE.Vector3(18, 0.15, 102),
+        start: new THREE.Vector3(106, 0.15, 142),
+        end: new THREE.Vector3(4, 0.15, 138),
         width: 4.8,
         boost: true
       }
@@ -129,13 +152,13 @@ export const TRACK_CONFIGS = {
   neon: {
     id: "neon",
     name: "🌃 霓虹都會高速",
-    subtitle: "極速直線 · 連續直角甩尾 · 雙跳台",
+    subtitle: "高架迴旋 · 連續直角甩尾 · 雙跳台",
     laps: 2,
-    halfWidth: 9.6,
+    halfWidth: 9.5,
     skyColor: 0x0f172a,
     fogColor: 0x1e1b4b,
-    fogNear: 85,
-    fogFar: 290,
+    fogNear: 90,
+    fogFar: 320,
     roadColor: 0x1e293b,
     shoulderColorA: 0x22d3ee,
     shoulderColorB: 0xe879f9,
@@ -143,29 +166,33 @@ export const TRACK_CONFIGS = {
     waterColor: 0x312e81,
     waypoints: [
       [0, 0, 0],
-      [0, 0, -82],
-      [56, 0, -116],
-      [128, 0, -116],
-      [136, 3.8, -56],
-      [188, 0, -28],
-      [196, 0, 36],
-      [142, 0, 56],
-      [132, 0, 108],
-      [72, 4.0, 122],
-      [16, 0, 114],
-      [-44, 0, 84],
-      [-54, 0, 26]
+      [0, 0, -90],
+      [64, 0, -132],
+      [148, 0, -132],
+      [162, 4.2, -74],
+      [216, 7.5, -36],  // elevated neon highway overpass
+      [218, 4.0, 28],
+      [162, 0, 48],
+      [158, 0, 102],    // 90-deg city chicane
+      [204, 0, 128],
+      [164, 0, 168],
+      [96, 4.4, 154],   // jump ramp 2
+      [42, 0, 136],
+      [-12, 0, 152],
+      [-64, 0, 114],
+      [-34, 0, 64],
+      [-74, 0, 24]
     ],
-    boostPadsS: [0.08, 0.30, 0.52, 0.80],
-    itemRowsS: [0.06, 0.22, 0.44, 0.64, 0.86],
+    boostPadsS: [0.07, 0.27, 0.49, 0.70, 0.90],
+    itemRowsS: [0.06, 0.21, 0.42, 0.63, 0.85],
     ramps: [
-      { sStart: 0.32, sEnd: 0.36, launchVy: 12.5 },
-      { sStart: 0.70, sEnd: 0.74, launchVy: 12.5 }
+      { sStart: 0.28, sEnd: 0.32, launchVy: 13.5 },
+      { sStart: 0.69, sEnd: 0.73, launchVy: 13.5 }
     ],
     shortcuts: [
       {
-        start: new THREE.Vector3(186, 0.15, 22),
-        end: new THREE.Vector3(140, 0.15, 96),
+        start: new THREE.Vector3(166, 0.15, 48),
+        end: new THREE.Vector3(156, 0.15, 152),
         width: 4.8,
         boost: true
       }
@@ -178,7 +205,7 @@ export function buildTrackData(trackId) {
   const controlPts = cfg.waypoints.map(([x, y, z]) => new THREE.Vector3(x, y, z));
   const curve = new THREE.CatmullRomCurve3(controlPts, true, "catmullrom", 0.45);
 
-  const sampleCount = 600;
+  const sampleCount = 900;
   const samples = [];
   let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
 
@@ -266,7 +293,7 @@ export function buildTrackData(trackId) {
     let bestDistSq = Infinity;
 
     if (hintIdx >= 0 && hintIdx < sampleCount) {
-      const windowRadius = 38;
+      const windowRadius = 55;
       for (let offset = -windowRadius; offset <= windowRadius; offset++) {
         const idx = (hintIdx + offset + sampleCount) % sampleCount;
         const p = samples[idx].point;
@@ -349,7 +376,7 @@ export function buildTrackData(trackId) {
   function getStartTransform(slotIndex, totalRacers = 4) {
     const row = Math.floor(slotIndex / 2);
     const col = slotIndex % 2;
-    const sOffset = -0.015 - row * 0.018;
+    const sOffset = -0.012 - row * 0.013;
     const s = ((sOffset % 1) + 1) % 1;
     const idx = Math.floor(s * sampleCount) % sampleCount;
     const sp = samples[idx];

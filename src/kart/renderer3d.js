@@ -110,11 +110,14 @@ export class KartRenderer3D {
     this.worldGroup.add(sea);
 
     // Island ground pad under track
-    const groundGeo = new THREE.CircleGeometry(210, 48);
+    const cx = (track.bounds.minX + track.bounds.maxX) * 0.5;
+    const cz = (track.bounds.minZ + track.bounds.maxZ) * 0.5;
+    const groundRadius = Math.max(220, Math.max(track.bounds.spanX, track.bounds.spanZ) * 0.65);
+    const groundGeo = new THREE.CircleGeometry(groundRadius, 48);
     const groundMat = new THREE.MeshLambertMaterial({ color: cfg.groundColor });
     const ground = new THREE.Mesh(groundGeo, groundMat);
     ground.rotation.x = -Math.PI / 2;
-    ground.position.set(45, -0.35, 5);
+    ground.position.set(cx, -0.35, cz);
     this.worldGroup.add(ground);
 
     // Build road & curb geometry from spline samples
