@@ -12,6 +12,7 @@ import { BlackjackRoomClient } from "./rtdb.js";
 (() => {
   const client = new BlackjackRoomClient();
   const state = {
+    isAuthenticated: false,
     playerId: localStorage.getItem("bj_pid") || `bj_${Math.random().toString(36).slice(2, 8)}`,
     nickname: localStorage.getItem("bj_nick") || "鬼島牌手",
     coins: Number(localStorage.getItem("bj_coins") || 500),
@@ -48,10 +49,17 @@ import { BlackjackRoomClient } from "./rtdb.js";
 
   function mutateCoins(delta, reason) {
     if (!delta) return;
-    state.coins = Math.max(0, state.coins + delta);
+    state.coins = Math.max(0, Math.round(state.coins + delta));
     localStorage.setItem("bj_coins", String(state.coins));
     updateCoinsUI();
-    postParent({ type: "TOWER_MUTATE_COINS", delta, floor: "7F", reason });
+    postParent({
+      type: "TOWER_CHILD_PROFILE_SYNC",
+      coins: state.coins,
+      expectedPlayerId: state.playerId,
+      fromAuth: state.isAuthenticated,
+      persistCloud: true,
+      reason
+    });
   }
 
   function updateCoinsUI() {
@@ -375,6 +383,7 @@ import { BlackjackRoomClient } from "./rtdb.js";
   }
 
   function openInviteModal() {
+    postParent({ type: "TOWER_REQUEST_FRIENDS_STATUS" });
     const box = $("inviteFriendsContainer");
     if (box) {
       box.innerHTML = (!state.friends || state.friends.length === 0)
@@ -422,12 +431,22 @@ import { BlackjackRoomClient } from "./rtdb.js";
   window.addEventListener("message", async (ev) => {
     const d = ev && ev.data;
     if (!d) return;
-    if (d.type === "TOWER_SESSION_SYNC") {
+    if (d.type === "TOWER_SESSION_SNAPSHOT" || d.type === "TOWER_SESSION_SYNC") {
+      state.isAuthenticated = Boolean(d.isAuthenticated);
       if (d.playerId) state.playerId = d.playerId;
-      if (d.nickname) state.nickname = d.nickname;
-      if (Number.isFinite(Number(d.coins))) state.coins = Number(d.coins);
-      if (Array.isArray(d.friends)) state.friends = d.friends;
+      else if (d.guestId && !state.playerId) state.playerId = d.guestId;
+      const pd = d.playerData || d;
+      if (pd.nickname) state.nickname = pd.nickname;
+      if (Number.isFinite(Number(pd.coins))) {
+        state.coins = Math.max(0, Math.round(Number(pd.coins)));
+        localStorage.setItem("bj_coins", String(state.coins));
+      }
+      if (Array.isArray(pd.friends)) state.friends = pd.friends;
       updateCoinsUI();
+      if ($("view-waiting")?.classList.contains("active")) renderWaitingRoom();
+    } else if (d.type === "TOWER_FRIENDS_STATUS" && Array.isArray(d.friends)) {
+      state.friends = d.friends;
+      if ($("inviteModal")?.classList.contains("open")) openInviteModal();
     } else if (d.type === "TOWER_JOIN_ROOM" && /^\d{6}$/.test(String(d.roomCode || ""))) {
       try {
         await client.joinRoom(d.roomCode, { id: state.playerId, name: state.nickname, coins: state.coins });

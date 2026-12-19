@@ -6,6 +6,7 @@ import { BnbRoomClient } from "./rtdb.js";
 (() => {
   const client = new BnbRoomClient();
   const state = {
+    isAuthenticated: false,
     playerId: localStorage.getItem("bnb_pid") || `bnb_${Math.random().toString(36).slice(2, 8)}`,
     nickname: localStorage.getItem("bnb_nick") || "鬼島水手",
     coins: Number(localStorage.getItem("bnb_coins") || 500),
@@ -45,10 +46,17 @@ import { BnbRoomClient } from "./rtdb.js";
 
   function mutateCoins(delta, reason) {
     if (!delta) return;
-    state.coins = Math.max(0, state.coins + delta);
+    state.coins = Math.max(0, Math.round(state.coins + delta));
     localStorage.setItem("bnb_coins", String(state.coins));
     updateTopbar();
-    postParent({ type: "TOWER_MUTATE_COINS", delta, floor: "6F", reason });
+    postParent({
+      type: "TOWER_CHILD_PROFILE_SYNC",
+      coins: state.coins,
+      expectedPlayerId: state.playerId,
+      fromAuth: state.isAuthenticated,
+      persistCloud: true,
+      reason
+    });
   }
 
   function updateTopbar() {
@@ -482,6 +490,7 @@ import { BnbRoomClient } from "./rtdb.js";
   }
 
   function openInviteModal() {
+    postParent({ type: "TOWER_REQUEST_FRIENDS_STATUS" });
     const box = $("bnbInviteFriendsContainer");
     if (box) {
       if (!state.friends || state.friends.length === 0) {
@@ -546,12 +555,27 @@ import { BnbRoomClient } from "./rtdb.js";
   window.addEventListener("message", async (ev) => {
     const d = ev && ev.data;
     if (!d) return;
-    if (d.type === "TOWER_SESSION_SYNC") {
+    if (d.type === "TOWER_SESSION_SNAPSHOT" || d.type === "TOWER_SESSION_SYNC") {
+      state.isAuthenticated = Boolean(d.isAuthenticated);
       if (d.playerId) state.playerId = d.playerId;
-      if (d.nickname) state.nickname = d.nickname;
-      if (Number.isFinite(Number(d.coins))) state.coins = Number(d.coins);
-      if (Array.isArray(d.friends)) state.friends = d.friends;
+      else if (d.guestId && !state.playerId) state.playerId = d.guestId;
+      const pd = d.playerData || d;
+      if (pd.nickname) state.nickname = pd.nickname;
+      if (Number.isFinite(Number(pd.coins))) {
+        state.coins = Math.max(0, Math.round(Number(pd.coins)));
+        localStorage.setItem("bnb_coins", String(state.coins));
+      }
+      if (Array.isArray(pd.friends)) state.friends = pd.friends;
+      if (client.roomData && client.roomData.players) {
+        const myEntry = Object.values(client.roomData.players).find((p) => p.slotIdx === 0) || client.roomData.players[state.playerId];
+        if (myEntry) {
+          myEntry.name = state.nickname;
+        }
+      }
       renderLobby();
+    } else if (d.type === "TOWER_FRIENDS_STATUS" && Array.isArray(d.friends)) {
+      state.friends = d.friends;
+      if ($("inviteModal")?.classList.contains("open")) openInviteModal();
     } else if (d.type === "TOWER_JOIN_ROOM" && /^\d{6}$/.test(String(d.roomCode || ""))) {
       try {
         await client.joinRoom(d.roomCode, { id: state.playerId, name: state.nickname, charId: state.selectedChar });
