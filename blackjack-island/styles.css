@@ -128,10 +128,7 @@ body {
     repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.012) 0px, rgba(255, 255, 255, 0.012) 2px, transparent 2px, transparent 6px);
   display: flex;
   flex-direction: column;
-  padding-top: var(--effective-safe-top);
-  padding-bottom: var(--effective-safe-bottom);
-  padding-left: var(--effective-safe-left);
-  padding-right: var(--effective-safe-right);
+  padding: 0;
 }
 
 button {
@@ -157,26 +154,27 @@ button:disabled {
 /* App Shell */
 .app-shell {
   width: 100%;
-  max-width: 920px;
+  max-width: none;
   height: 100%;
-  margin: 0 auto;
+  margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0;
   min-height: 0;
 }
 
-/* Top Bar — Full visibility, wraps cleanly instead of clipping */
+/* Top Bar — Full-bleed edge-to-edge, wraps cleanly instead of clipping */
 .topbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 6px 8px;
-  padding: 6px 10px;
+  padding: max(6px, var(--effective-safe-top)) max(10px, var(--effective-safe-right)) 6px max(10px, var(--effective-safe-left));
   background: rgba(18, 25, 52, 0.92);
-  border: 1px solid var(--border-muted);
-  border-radius: 14px;
+  border: none;
+  border-bottom: 1px solid var(--border-muted);
+  border-radius: 0;
   flex-shrink: 0;
 }
 
@@ -294,15 +292,21 @@ button:disabled {
   min-height: 0;
   flex-direction: column;
   gap: 9px;
+  padding: 8px max(10px, var(--effective-safe-right)) max(10px, var(--effective-safe-bottom)) max(10px, var(--effective-safe-left));
 }
 
 .view-panel.active {
   display: flex;
 }
 
-/* Lobby View — Strictly One-Page Non-Scrolling Layout */
+/* Lobby View — Strictly One-Page Non-Scrolling Full-Bleed Layout */
 #view-lobby {
   overflow: hidden;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .lobby-onepage {
@@ -1706,12 +1710,13 @@ body::before {
 
 .sky-lobby-wrap {
   flex: 1;
+  width: 100%;
   min-height: 0;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   align-items: center;
-  padding: 4px 4px 2px;
+  padding: 6px max(10px, var(--effective-safe-right)) max(8px, var(--effective-safe-bottom)) max(10px, var(--effective-safe-left));
   gap: 6px;
   overflow: hidden;
 }
