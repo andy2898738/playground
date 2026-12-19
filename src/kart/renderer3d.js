@@ -24,6 +24,8 @@ export class KartRenderer3D {
     this.hazardMeshes = new Map();
     this.projectileMeshes = new Map();
     this.sparkPool = [];
+    this.skidPool = [];
+    this.skidCursor = 0;
 
     this.camPos = new THREE.Vector3(0, 6, 12);
     this.camLook = new THREE.Vector3(0, 1, 0);
@@ -31,6 +33,7 @@ export class KartRenderer3D {
 
     this._setupLights();
     this._initSparkPool();
+    this._initSkidPool();
     this.resize();
   }
 
@@ -55,6 +58,44 @@ export class KartRenderer3D {
       mesh.visible = false;
       this.scene.add(mesh);
       this.sparkPool.push({ mesh, life: 0, vx: 0, vy: 0, vz: 0 });
+    }
+  }
+
+  _initSkidPool() {
+    const geo = new THREE.PlaneGeometry(0.28, 1.15);
+    geo.rotateX(-Math.PI / 2);
+    const mat = new THREE.MeshBasicMaterial({
+      color: 0x090d16,
+      transparent: true,
+      opacity: 0.48,
+      depthWrite: false
+    });
+    for (let i = 0; i < 180; i++) {
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.visible = false;
+      this.scene.add(mesh);
+      this.skidPool.push({ mesh, life: 0 });
+    }
+  }
+
+  spawnSkidPair(kart) {
+    const totalYaw = kart.yaw + (kart.slipAngle || 0);
+    const fwdX = Math.sin(totalYaw);
+    const fwdZ = Math.cos(totalYaw);
+    const rightX = Math.cos(totalYaw);
+    const rightZ = -Math.sin(totalYaw);
+    const moveAngle = kart.moveYaw !== undefined ? kart.moveYaw : kart.yaw;
+    for (const side of [-0.72, 0.72]) {
+      const slot = this.skidPool[this.skidCursor];
+      this.skidCursor = (this.skidCursor + 1) % this.skidPool.length;
+      slot.mesh.position.set(
+        kart.pos.x - fwdX * 0.95 + rightX * side,
+        kart.pos.y + 0.045,
+        kart.pos.z - fwdZ * 0.95 + rightZ * side
+      );
+      slot.mesh.rotation.y = moveAngle;
+      slot.mesh.visible = true;
+      slot.life = 2.6;
     }
   }
 
@@ -558,15 +599,20 @@ export class KartRenderer3D {
         km.flameR.scale.set(1, 1, s);
       }
 
-      // Drift sparks
-      if (k.isDrifting && k.grounded && Math.random() < 0.65) {
-        const sparkCol = k.driftCharge > 0.7 ? 0x38bdf8 : k.driftCharge > 0.3 ? 0xf97316 : 0xfef08a;
-        const backOffset = new THREE.Vector3(
-          -Math.sin(k.yaw) * 1.1,
-          0.25,
-          -Math.cos(k.yaw) * 1.1
-        );
-        this.spawnSpark(k.pos.clone().add(backOffset), sparkCol);
+      // Drift sparks & tire skid marks
+      if (k.isDrifting && k.grounded) {
+        if (Math.random() < 0.72) {
+          this.spawnSkidPair(k);
+        }
+        if (Math.random() < 0.7) {
+          const sparkCol = k.driftCharge > 0.7 ? 0x38bdf8 : k.driftCharge > 0.3 ? 0xf97316 : 0xfef08a;
+          const backOffset = new THREE.Vector3(
+            -Math.sin(k.yaw) * 1.1,
+            0.25,
+            -Math.cos(k.yaw) * 1.1
+          );
+          this.spawnSpark(k.pos.clone().add(backOffset), sparkCol);
+        }
       }
 
       // Shield & Bubble
@@ -590,7 +636,7 @@ export class KartRenderer3D {
       }
     }
 
-    // 3. Update sparks
+    // 3. Update sparks & skid marks
     for (const sp of this.sparkPool) {
       if (sp.life > 0) {
         sp.life -= dt;
@@ -601,14 +647,26 @@ export class KartRenderer3D {
         if (sp.life <= 0) sp.mesh.visible = false;
       }
     }
+    for (const sk of this.skidPool) {
+      if (sk.life > 0) {
+        sk.life -= dt;
+        if (sk.life <= 0) sk.mesh.visible = false;
+      }
+    }
 
     // 4. Sync hazards (bananas) & projectiles (missiles)
     this._syncDynamicEntities(itemMgr);
 
-    // 5. Chase camera
+    // 5. Chase camera (blends moveYaw & yaw so player sees sideways drift drag)
     if (playerKart) {
-      const fwdX = Math.sin(playerKart.yaw);
-      const fwdZ = Math.cos(playerKart.yaw);
+      const mYaw = playerKart.moveYaw !== undefined ? playerKart.moveYaw : playerKart.yaw;
+      let yawDiff = playerKart.yaw - mYaw;
+      while (yawDiff > Math.PI) yawDiff -= Math.PI * 2;
+      while (yawDiff < -Math.PI) yawDiff += Math.PI * 2;
+      const camYaw = mYaw + yawDiff * 0.32;
+
+      const fwdX = Math.sin(camYaw);
+      const fwdZ = Math.cos(camYaw);
       const distBack = 7.4;
       const heightUp = 3.6;
 

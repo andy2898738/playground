@@ -1,21 +1,34 @@
 import * as THREE from "three";
 
 export const KART_CONSTANTS = {
-  baseMaxSpeed: 31.0,
-  accel: 26.0,
+  baseMaxSpeed: 31.5,
+  accel: 27.0,
   brakeDecel: 38.0,
   drag: 0.985,
-  steerRate: 1.32,
-  driftSteerRate: 2.05,
-  driftOutwardSlide: 0.14,
-  miniTurboSpeedBonus: 8.5,
-  miniTurboDuration: 0.95,
-  nitroSpeedBonus: 12.0,
+  steerRate: 1.34,
+  driftSteerRate: 2.35,
+  driftGripRate: 2.65,
+  driftCounterGripRate: 1.75,
+  normalGripRate: 11.5,
+  maxSlipRad: 0.78,
+  miniTurboSpeedBonus: 9.0,
+  miniTurboDuration: 1.0,
+  nitroSpeedBonus: 12.5,
   nitroDuration: 2.4,
-  boostPadSpeedBonus: 11.0,
+  boostPadSpeedBonus: 11.5,
   boostPadDuration: 1.15,
   gravity: 32.0
 };
+
+function wrapAngle(a) {
+  while (a > Math.PI) a -= Math.PI * 2;
+  while (a < -Math.PI) a += Math.PI * 2;
+  return a;
+}
+
+function lerpAngle(a, b, t) {
+  return a + wrapAngle(b - a) * Math.min(1, Math.max(0, t));
+}
 
 export function createKartState({
   id,
@@ -43,6 +56,7 @@ export function createKartState({
     pos: startTransform.pos.clone(),
     vel: new THREE.Vector3(),
     yaw: startTransform.yaw,
+    moveYaw: startTransform.yaw,
     vy: 0,
     grounded: true,
     speed: 0,
@@ -55,6 +69,7 @@ export function createKartState({
     isDrifting: false,
     driftDir: 0,         // -1 left, +1 right
     driftCharge: 0,      // 0..1
+    driftTime: 0,
     slipAngle: 0,        // visual body yaw offset
     wheelSpin: 0,
     wheelSteer: 0,
@@ -107,6 +122,7 @@ export function resetKartToTrack(kart, track) {
   kart.pos.copy(proj.point);
   kart.pos.y += 0.35;
   kart.yaw = Math.atan2(proj.tangent.x, proj.tangent.z);
+  kart.moveYaw = kart.yaw;
   kart.vel.set(0, 0, 0);
   kart.vy = 0;
   kart.grounded = true;
@@ -114,6 +130,7 @@ export function resetKartToTrack(kart, track) {
   kart.isDrifting = false;
   kart.driftDir = 0;
   kart.driftCharge = 0;
+  kart.driftTime = 0;
   kart.slipAngle = 0;
   kart.spinTimer = 0;
   kart.bubbleTimer = 0;
@@ -177,21 +194,24 @@ export function stepKartPhysics(kart, track, dt, options = {}) {
 
   // Drift state machine & smooth steering ramp-in
   const steer = THREE.MathUtils.clamp(kart.steerInput, -1, 1);
-  const steerRamp = kart.isAI ? 16 : 11;
+  const steerRamp = kart.isAI ? 16 : 12;
   kart.smoothSteer = THREE.MathUtils.lerp(kart.smoothSteer, steer, Math.min(1, dt * steerRamp));
-  kart.wheelSteer = THREE.MathUtils.lerp(kart.wheelSteer, kart.smoothSteer * 0.45, Math.min(1, dt * 14));
+  kart.wheelSteer = THREE.MathUtils.lerp(kart.wheelSteer, kart.smoothSteer * 0.48, Math.min(1, dt * 14));
 
   if (!isSpinning && !isBubbled) {
-    if (kart.driftHeld && kart.speed > 15 && kart.grounded) {
-      if (!kart.isDrifting && Math.abs(steer) > 0.15) {
+    if (kart.driftHeld && kart.speed > 13 && kart.grounded) {
+      if (!kart.isDrifting && Math.abs(steer) > 0.12) {
         kart.isDrifting = true;
         kart.driftDir = steer > 0 ? 1 : -1;
         kart.driftCharge = 0;
+        kart.driftTime = 0;
+        // Crisp KartRider-style entry kick
+        kart.yaw -= kart.driftDir * 0.11;
       }
     } else if (kart.isDrifting) {
-      // Released drift
-      if (kart.driftCharge >= 0.25) {
-        kart.miniTurboWindow = 1.25;
+      // Released drift -> mini-turbo window
+      if (kart.driftCharge >= 0.22) {
+        kart.miniTurboWindow = 1.35;
         if (autoMiniTurbo || kart.isAI) {
           if (triggerMiniTurbo(kart) && onEvent) {
             onEvent("miniTurbo", kart);
@@ -203,28 +223,54 @@ export function stepKartPhysics(kart, track, dt, options = {}) {
       kart.isDrifting = false;
       kart.driftDir = 0;
       kart.driftCharge = 0;
+      kart.driftTime = 0;
     }
   }
 
-  // Steering & Yaw update
+  // Steering, Yaw & Momentum-lagged moveYaw (KartRider drag-drift feel)
   if (!isSpinning) {
     const speedFactor = THREE.MathUtils.clamp(
-      0.45 + (Math.abs(kart.speed) / KART_CONSTANTS.baseMaxSpeed) * 0.47,
-      0.45,
-      0.92
+      0.48 + (Math.abs(kart.speed) / KART_CONSTANTS.baseMaxSpeed) * 0.46,
+      0.48,
+      0.94
     );
     if (kart.isDrifting) {
-      // Drift turning: base drift direction + fine steer adjustment
-      const driftTurn = (kart.driftDir * 0.72 + kart.smoothSteer * 0.48) * KART_CONSTANTS.driftSteerRate * speedFactor;
-      kart.yaw -= driftTurn * dt;
-      kart.slipAngle = THREE.MathUtils.lerp(kart.slipAngle, -kart.driftDir * 0.46, Math.min(1, dt * 10));
+      kart.driftTime += dt;
+      const sameDir = kart.smoothSteer * kart.driftDir; // +1 into turn, -1 counter-steer drag
 
-      // Charge drift & nitro gauge
-      const chargeRate = 0.65 + Math.abs(steer) * 0.35;
+      let turnFactor;
+      if (sameDir >= 0) {
+        // Steering into the corner: carve sharper
+        turnFactor = (0.76 + 0.54 * sameDir) * kart.driftDir;
+      } else {
+        // Counter-steering: hold/extend the sideways drag ("拖飄")
+        turnFactor = (0.30 + 0.42 * sameDir) * kart.driftDir;
+      }
+      kart.yaw -= turnFactor * KART_CONSTANTS.driftSteerRate * speedFactor * dt;
+
+      // Velocity heading lags behind nose yaw to create authentic sideways drag
+      const gripRate = sameDir < -0.15
+        ? KART_CONSTANTS.driftCounterGripRate
+        : KART_CONSTANTS.driftGripRate;
+      kart.moveYaw = lerpAngle(kart.moveYaw, kart.yaw, dt * gripRate);
+
+      // Clamp max physical slip angle so kart doesn't spin backwards
+      const slip = wrapAngle(kart.yaw - kart.moveYaw);
+      if (Math.abs(slip) > KART_CONSTANTS.maxSlipRad) {
+        kart.moveYaw = kart.yaw - Math.sign(slip) * KART_CONSTANTS.maxSlipRad;
+      }
+
+      // Exaggerate visual tail-out slightly on top of physical slip
+      const clampedSlip = wrapAngle(kart.yaw - kart.moveYaw);
+      kart.slipAngle = THREE.MathUtils.lerp(kart.slipAngle, clampedSlip * 0.32 - kart.driftDir * 0.12, Math.min(1, dt * 11));
+
+      // Charge drift & nitro faster when holding a strong drag angle
+      const dragBonus = Math.min(0.45, Math.abs(clampedSlip) * 0.75);
+      const chargeRate = 0.68 + Math.abs(steer) * 0.25 + dragBonus;
       kart.driftCharge = Math.min(1, kart.driftCharge + chargeRate * dt);
 
       if (kart.mode === "speed" && kart.nitroSlots < 2) {
-        kart.nitroGauge += (24 + Math.abs(steer) * 14) * dt;
+        kart.nitroGauge += (26 + Math.abs(steer) * 12 + dragBonus * 26) * dt;
         if (kart.nitroGauge >= 100) {
           kart.nitroGauge -= 100;
           kart.nitroSlots = Math.min(2, kart.nitroSlots + 1);
@@ -233,23 +279,14 @@ export function stepKartPhysics(kart, track, dt, options = {}) {
       }
     } else {
       kart.yaw -= kart.smoothSteer * KART_CONSTANTS.steerRate * speedFactor * dt;
+      kart.moveYaw = lerpAngle(kart.moveYaw, kart.yaw, dt * KART_CONSTANTS.normalGripRate);
       kart.slipAngle = THREE.MathUtils.lerp(kart.slipAngle, 0, Math.min(1, dt * 12));
     }
   }
 
-  // Forward movement
-  const fwdX = Math.sin(kart.yaw);
-  const fwdZ = Math.cos(kart.yaw);
-  let moveX = fwdX * kart.speed;
-  let moveZ = fwdZ * kart.speed;
-
-  // Slight outward drift slide for arcade feel
-  if (kart.isDrifting) {
-    const rightX = Math.cos(kart.yaw);
-    const rightZ = -Math.sin(kart.yaw);
-    moveX += rightX * (-kart.driftDir) * kart.speed * KART_CONSTANTS.driftOutwardSlide;
-    moveZ += rightZ * (-kart.driftDir) * kart.speed * KART_CONSTANTS.driftOutwardSlide;
-  }
+  // Movement follows momentum vector moveYaw (not rigid nose yaw!)
+  const moveX = Math.sin(kart.moveYaw) * kart.speed;
+  const moveZ = Math.cos(kart.moveYaw) * kart.speed;
 
   kart.pos.x += moveX * dt;
   kart.pos.z += moveZ * dt;
