@@ -1318,7 +1318,8 @@ export class KartRenderer3D {
       const signMat = new THREE.MeshLambertMaterial({ color: 0x15803d });
       const trimMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
       gantryS.forEach((s) => {
-        const sp = track.sampleAtS(s);
+        const idx = Math.floor(s * track.sampleCount) % track.sampleCount;
+        const sp = track.samples[idx];
         const span = sp.halfWidth * 2 + 2.4;
         const gg = new THREE.Group();
         gg.position.copy(sp.point);
