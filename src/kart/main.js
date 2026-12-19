@@ -1441,9 +1441,9 @@ import { kartAudio } from "./audio.js";
     if (!showcase || showcase.currentKartId === spec.id) return;
     if (showcase.kartGroup) showcase.turntable.remove(showcase.kartGroup);
     const built = buildDetailedKartMesh(spec.id, spec.color);
-    built.group.position.y = 0.04;
-    showcase.turntable.add(built.group);
-    showcase.kartGroup = built.group;
+    built.root.position.y = 0.04;
+    showcase.turntable.add(built.root);
+    showcase.kartGroup = built.root;
     showcase.currentKartId = spec.id;
   }
 
