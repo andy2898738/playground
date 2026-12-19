@@ -415,8 +415,9 @@ import { BlackjackRoomClient } from "./rtdb.js";
   }
 
   function flyToFloor(floorId) {
+    closeModal("travelModal");
     const map = { "1F": "../survival-camp/", "2F": "https://andy2898738.github.io/Rummikub/", "3F": "../dragon-gate/", "4F": "../sudoku/", "5F": "../kart-island/", "6F": "../bnb-island/" };
-    if (window.parent && window.parent !== window) postParent({ type: "TOWER_EXIT_GAME", targetFloor: floorId });
+    if (window.parent && window.parent !== window) postParent({ type: "TOWER_SWITCH_FLOOR", targetFloor: floorId });
     else if (map[floorId]) window.location.href = map[floorId];
   }
 
