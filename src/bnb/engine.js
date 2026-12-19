@@ -189,7 +189,12 @@ function isTileBlockedForWalk(state, gx, gy, p, dirX, dirY) {
 function movePlayer(state, p, vx, vy, dt) {
   const spd = p.trappedTimer > 0 ? 1.05 : p.speed;
   if (vx === 0 && vy === 0) return;
-  p.walkPhase += dt * 12;
+
+  // Normalize diagonal vector so diagonal speed matches cardinal speed
+  const mag = Math.hypot(vx, vy);
+  const nvx = mag > 1 ? vx / mag : vx;
+  const nvy = mag > 1 ? vy / mag : vy;
+  p.walkPhase += dt * 12 * Math.min(1, mag);
 
   if (p.passBombId !== null) {
     const b = state.bombs.find((ob) => ob.id === p.passBombId);
@@ -198,38 +203,63 @@ function movePlayer(state, p, vx, vy, dt) {
     }
   }
 
-  const cx = Math.floor(p.x);
-  const cy = Math.floor(p.y);
-  if (vx !== 0) {
-    const stepX = Math.sign(vx);
-    const nx = p.x + stepX * spd * dt;
-    const edgeX = Math.floor(nx + stepX * 0.36);
-    if (!isTileBlockedForWalk(state, edgeX, cy, p, stepX, 0)) {
+  const rad = 0.34;
+  // Horizontal step (with corner-assist slide when moving horizontally)
+  if (Math.abs(nvx) > 0.05) {
+    const stepX = Math.sign(nvx);
+    const nx = p.x + nvx * spd * dt;
+    const edgeX = Math.floor(nx + stepX * rad);
+    const cy = Math.floor(p.y);
+    const topY = Math.floor(p.y - 0.24);
+    const botY = Math.floor(p.y + 0.24);
+    const centerBlocked = isTileBlockedForWalk(state, edgeX, cy, p, stepX, 0);
+    const spanBlocked = isTileBlockedForWalk(state, edgeX, topY, p, 0, 0) || isTileBlockedForWalk(state, edgeX, botY, p, 0, 0);
+
+    if (!centerBlocked && !spanBlocked) {
       p.x = nx;
-      p.y += (cy + 0.5 - p.y) * Math.min(1, dt * 16);
-    } else {
+      // Only auto-center lane when not intentionally steering vertically
+      if (Math.abs(nvy) < 0.15) {
+        p.y += (cy + 0.5 - p.y) * Math.min(1, dt * 14);
+      }
+    } else if (!centerBlocked && spanBlocked && Math.abs(nvx) >= Math.abs(nvy)) {
+      // Gently align into open center lane along dominant axis so diagonal movement doesn't snag
+      p.y += (cy + 0.5 - p.y) * Math.min(1, dt * 20);
+    } else if (centerBlocked) {
+      // Corner-assist slide toward open adjacent row (never fight active vertical input)
       const dy = p.y - (cy + 0.5);
-      if (Math.abs(dy) > 0.08) {
+      if (Math.abs(dy) > 0.06 && (Math.abs(nvy) < 0.15 || nvy * dy > 0)) {
         const adjY = cy + Math.sign(dy);
         if (!isTileBlockedForWalk(state, edgeX, adjY, p, 0, 0)) {
-          p.y += Math.sign(dy) * spd * dt * 0.85;
+          p.y += Math.sign(dy) * spd * dt * 0.9;
         }
       }
     }
   }
-  if (vy !== 0) {
-    const stepY = Math.sign(vy);
-    const ny = p.y + stepY * spd * dt;
-    const edgeY = Math.floor(ny + stepY * 0.36);
-    if (!isTileBlockedForWalk(state, cx, edgeY, p, 0, stepY)) {
+
+  // Vertical step (with corner-assist slide when moving vertically)
+  if (Math.abs(nvy) > 0.05) {
+    const stepY = Math.sign(nvy);
+    const ny = p.y + nvy * spd * dt;
+    const edgeY = Math.floor(ny + stepY * rad);
+    const cx = Math.floor(p.x);
+    const leftX = Math.floor(p.x - 0.24);
+    const rightX = Math.floor(p.x + 0.24);
+    const centerBlocked = isTileBlockedForWalk(state, cx, edgeY, p, 0, stepY);
+    const spanBlocked = isTileBlockedForWalk(state, leftX, edgeY, p, 0, 0) || isTileBlockedForWalk(state, rightX, edgeY, p, 0, 0);
+
+    if (!centerBlocked && !spanBlocked) {
       p.y = ny;
-      p.x += (cx + 0.5 - p.x) * Math.min(1, dt * 16);
-    } else {
+      if (Math.abs(nvx) < 0.15) {
+        p.x += (cx + 0.5 - p.x) * Math.min(1, dt * 14);
+      }
+    } else if (!centerBlocked && spanBlocked && Math.abs(nvy) > Math.abs(nvx)) {
+      p.x += (cx + 0.5 - p.x) * Math.min(1, dt * 20);
+    } else if (centerBlocked) {
       const dx = p.x - (cx + 0.5);
-      if (Math.abs(dx) > 0.08) {
+      if (Math.abs(dx) > 0.06 && (Math.abs(nvx) < 0.15 || nvx * dx > 0)) {
         const adjX = cx + Math.sign(dx);
         if (!isTileBlockedForWalk(state, adjX, edgeY, p, 0, 0)) {
-          p.x += Math.sign(dx) * spd * dt * 0.85;
+          p.x += Math.sign(dx) * spd * dt * 0.9;
         }
       }
     }

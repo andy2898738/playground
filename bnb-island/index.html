@@ -107,13 +107,13 @@
     </div>
 
     <div class="actions-zone">
-      <button type="button" id="btnNeedle" class="needle-btn" onpointerdown="event.preventDefault();BnbApp.useNeedle()">
+      <button type="button" id="btnNeedle" class="needle-btn">
         <span>🪡</span>
         <span id="needleCount">×1</span>
       </button>
-      <button type="button" class="bomb-btn" onpointerdown="event.preventDefault();BnbApp.placeBomb()">
+      <button type="button" id="btnBomb" class="bomb-btn">
         <span style="font-size:26px">💧</span>
-        <span>放水球</span>
+        <span id="bombAmmo">1/1</span>
       </button>
     </div>
 

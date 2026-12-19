@@ -339,6 +339,10 @@ import { BnbRoomClient } from "./rtdb.js";
     if (me && $("gameStatsPill")) {
       $("gameStatsPill").textContent = `💧${me.maxBombs} ⚡${me.power} 👟${Math.round((me.speed - 3.4) / 0.45)}${me.hasKick ? " 🥾" : ""}`;
     }
+    if (me && $("bombAmmo")) {
+      const used = m.bombs.filter((b) => b.ownerId === me.id).length;
+      $("bombAmmo").textContent = `${Math.max(0, me.maxBombs - used)}/${me.maxBombs}`;
+    }
     if (me && $("needleCount")) $("needleCount").textContent = `×${me.needles}`;
     if (me && $("btnNeedle")) $("btnNeedle").disabled = !(me.alive && me.trappedTimer > 0 && me.needles > 0);
   }
@@ -397,7 +401,7 @@ import { BnbRoomClient } from "./rtdb.js";
 
     const prevTimeSec = Math.ceil(state.match.matchTime);
     stepBnbMatch(state.match, dt, (ev) => {
-      if (["trap", "pop", "rescue", "pickup", "finish"].includes(ev)) updateGameHud();
+      if (["trap", "pop", "rescue", "pickup", "explode", "finish"].includes(ev)) updateGameHud();
       if (ev === "finish") showFinishModal(state.match);
     });
     if (Math.ceil(state.match.matchTime) !== prevTimeSec) updateGameHud();
@@ -407,14 +411,25 @@ import { BnbRoomClient } from "./rtdb.js";
 
   async function returnToLobby() {
     closePicker("finish");
+    const rd = client.roomData;
+    if (rd) {
+      state.dismissedMatchKey = `${rd.seed}_${rd.matchStartAtMs}`;
+      rd.status = "waiting";
+      rd.matchStartAtMs = 0;
+    }
     state.view = "lobby";
     state.match = null;
     $("gameView").classList.remove("active");
     $("lobbyView").classList.add("active");
-    if (client.isHost) {
-      await client.updateSettings({ status: "waiting", matchStartAtMs: 0 });
-    }
     renderLobby();
+    if (client.isHost) {
+      client._pollPaused = true;
+      try {
+        await client.updateSettings({ status: "waiting", matchStartAtMs: 0 });
+      } finally {
+        client._pollPaused = false;
+      }
+    }
   }
 
   async function rematch() {
@@ -429,7 +444,9 @@ import { BnbRoomClient } from "./rtdb.js";
   function placeBomb() {
     if (state.view !== "game" || !state.match) return;
     const me = state.match.players.find((p) => p.id === state.playerId) || state.match.players[0];
-    placeBombForPlayer(state.match, me);
+    if (placeBombForPlayer(state.match, me)) {
+      updateGameHud();
+    }
   }
 
   function useNeedle() {
@@ -546,7 +563,8 @@ import { BnbRoomClient } from "./rtdb.js";
 
   client.onRoomUpdate = (rd) => {
     renderLobby();
-    if (rd.status === "playing" && state.view === "lobby") {
+    const matchKey = `${rd.seed}_${rd.matchStartAtMs}`;
+    if (rd.status === "playing" && state.view === "lobby" && matchKey !== state.dismissedMatchKey) {
       beginMatchFromRoom(rd);
     } else if (rd.status === "waiting" && state.view === "game" && !client.isHost) {
       returnToLobby();
@@ -572,15 +590,13 @@ import { BnbRoomClient } from "./rtdb.js";
         dy = (dy / dist) * maxR;
       }
       knob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
-      if (dist < 10) {
+      if (dist < 8) {
         state.joyVec.x = 0;
-        state.joyVec.y = 0;
-      } else if (Math.abs(dx) >= Math.abs(dy)) {
-        state.joyVec.x = dx > 0 ? 1 : -1;
         state.joyVec.y = 0;
       } else {
-        state.joyVec.x = 0;
-        state.joyVec.y = dy > 0 ? 1 : -1;
+        // Full 360-degree analog vector (diagonal-capable with engine corner sliding)
+        state.joyVec.x = dx / dist;
+        state.joyVec.y = dy / dist;
       }
     };
 
@@ -596,18 +612,33 @@ import { BnbRoomClient } from "./rtdb.js";
       activeId = e.pointerId;
       try { zone.setPointerCapture(e.pointerId); } catch (err) {}
       updateStick(e.clientX, e.clientY);
-    });
+    }, { passive: false });
     zone.addEventListener("pointermove", (e) => {
       if (e.pointerId !== activeId) return;
       e.preventDefault();
       updateStick(e.clientX, e.clientY);
-    });
+    }, { passive: false });
     zone.addEventListener("pointerup", (e) => {
       if (e.pointerId === activeId) resetStick();
     });
     zone.addEventListener("pointercancel", (e) => {
       if (e.pointerId === activeId) resetStick();
     });
+
+    const btnBomb = $("btnBomb");
+    if (btnBomb) {
+      btnBomb.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        placeBomb();
+      }, { passive: false });
+    }
+    const btnNeedle = $("btnNeedle");
+    if (btnNeedle) {
+      btnNeedle.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        useNeedle();
+      }, { passive: false });
+    }
   }
 
   // Boot

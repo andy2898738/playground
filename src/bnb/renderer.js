@@ -81,22 +81,21 @@ export function renderBnbScene(ctx, canvas, state, viewerId, tSec) {
     ctx.fillText(icon, cx, cy + 1);
   }
 
-  // 3. Animated cross water splashes
+  // 3. Animated cross water splashes (fast layered fills, zero per-frame gradient allocs)
   for (const sp of state.splashes) {
-    ctx.save();
-    ctx.globalAlpha = Math.min(1, sp.timer * 2.5);
+    const a = Math.min(1, sp.timer * 2.5);
+    ctx.globalAlpha = a * 0.85;
+    ctx.fillStyle = "#38bdf8";
     for (const c of sp.cells) {
-      const px = ox + c.x * tile;
-      const py = oy + c.y * tile;
-      const g = ctx.createRadialGradient(px + tile * 0.5, py + tile * 0.5, 2, px + tile * 0.5, py + tile * 0.5, tile * 0.62);
-      g.addColorStop(0, "#f0f9ff");
-      g.addColorStop(0.45, "#38bdf8");
-      g.addColorStop(1, "rgba(2,132,199,0.28)");
-      ctx.fillStyle = g;
-      ctx.fillRect(px + 2, py + 2, tile - 4, tile - 4);
+      ctx.fillRect(ox + c.x * tile + 2, oy + c.y * tile + 2, tile - 4, tile - 4);
     }
-    ctx.restore();
+    ctx.globalAlpha = a * 0.95;
+    ctx.fillStyle = "#e0f2fe";
+    for (const c of sp.cells) {
+      ctx.fillRect(ox + c.x * tile + tile * 0.22, oy + c.y * tile + tile * 0.22, tile * 0.56, tile * 0.56);
+    }
   }
+  ctx.globalAlpha = 1;
 
   const viewer = state.players.find((p) => p.id === viewerId) || state.players[0];
 
@@ -113,11 +112,7 @@ export function renderBnbScene(ctx, canvas, state, viewerId, tSec) {
       ctx.ellipse(cx, cy + tile * 0.25, r * 0.9, r * 0.38, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      const grad = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.1, cx, cy, r);
-      grad.addColorStop(0, "#e0f2fe");
-      grad.addColorStop(0.42, "#38bdf8");
-      grad.addColorStop(1, "#0369a1");
-      ctx.fillStyle = grad;
+      ctx.fillStyle = "#0284c7";
       ctx.beginPath();
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
       ctx.fill();
@@ -125,7 +120,12 @@ export function renderBnbScene(ctx, canvas, state, viewerId, tSec) {
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      ctx.fillStyle = "rgba(255,255,255,0.78)";
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.arc(cx - r * 0.12, cy - r * 0.12, r * 0.72, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "rgba(255,255,255,0.82)";
       ctx.beginPath();
       ctx.ellipse(cx - r * 0.28, cy - r * 0.28, r * 0.22, r * 0.12, -0.5, 0, Math.PI * 2);
       ctx.fill();

@@ -238,11 +238,14 @@ export class BnbRoomClient {
 
   startPolling() {
     this.stopPolling();
-    this.pollTimer = setInterval(async () => {
-      if (!this.isRtdbReady || !this.roomCode) return;
+    const tick = async () => {
+      if (!this.isRtdbReady || !this.roomCode || this._pollPaused) return;
+      const humans = this.roomData && this.roomData.players ? Object.keys(this.roomData.players).length : 1;
+      // Do not spam network fetches while playing solo/AI
+      if (this.roomData && this.roomData.status === "playing" && humans <= 1) return;
       try {
         const data = await this._fetchJson(this._roomPath(this.roomCode));
-        if (data) {
+        if (data && !this._pollPaused) {
           this.roomData = data;
           this.isHost = data.hostId === this.playerId;
           if (this.onRoomUpdate) this.onRoomUpdate(data);
@@ -251,7 +254,8 @@ export class BnbRoomClient {
           }
         }
       } catch (e) {}
-    }, 120);
+    };
+    this.pollTimer = setInterval(tick, 900);
   }
 
   stopPolling() {
