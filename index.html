@@ -1113,20 +1113,28 @@
     }
 
     .friend-item {
-      flex-wrap: nowrap;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+      padding: 11px 13px;
     }
 
     .friend-item > div:first-child {
-      flex: 1 1 auto;
+      flex: none;
+      width: 100%;
     }
 
     .friend-item > .friend-actions {
-      flex: 0 0 auto;
-      margin-left: auto;
+      flex: none;
+      width: 100%;
+      margin-left: 0;
       display: flex;
+      flex-wrap: wrap;
       gap: 6px;
       align-items: center;
       justify-content: flex-end;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
     }
 
     .log-item {
@@ -4316,11 +4324,12 @@
 
         let statusHtml = `<span style="color:#64748b;">⚫ 離線</span>`;
         if (isOnline) {
+          const islandLabel = getIslandDisplayName(pres.floor || "2F");
           if (canFollow) {
             const feeTxt = pres.entryFee ? ` · 底注 ${pres.entryFee} 幣` : "";
-            statusHtml = `<span style="color:#34d399;font-weight:700;">🟢 ${escapeHtmlText(getIslandDisplayName(pres.floor || "2F"))}《${escapeHtmlText(pres.gameName || "拉密")}》等待室 (房號 ${escapeHtmlText(pres.roomCode)}${escapeHtmlText(feeTxt)})</span>`;
+            statusHtml = `<span style="color:#34d399;font-weight:700;">🟢 ${escapeHtmlText(islandLabel)} · 等待室 #${escapeHtmlText(pres.roomCode)}${escapeHtmlText(feeTxt)}</span>`;
           } else if (pres.status === "playing") {
-            statusHtml = `<span style="color:#fbbf24;">🎮 ${escapeHtmlText(getIslandDisplayName(pres.floor || "2F"))}《${escapeHtmlText(pres.gameName || "拉密")}》對戰進行中</span>`;
+            statusHtml = `<span style="color:#fbbf24;font-weight:700;">🎮 ${escapeHtmlText(islandLabel)} · 對戰中</span>`;
           } else {
             statusHtml = `<span style="color:#38bdf8;">🟢 位於 ${escapeHtmlText(getIslandDisplayName(pres.floor || "1F"))}</span>`;
           }
@@ -4329,9 +4338,9 @@
         const row = document.createElement("div");
         row.className = "friend-item";
         row.innerHTML = `
-          <div>
-            <div style="font-weight: 800; font-size: 0.9rem;">${escapeHtmlText(nick)} <small style="color:#94a3b8;">(${escapeHtmlText(fid)})</small></div>
-            <div style="font-size: 0.76rem; margin-top: 3px;">${statusHtml}</div>
+          <div style="display:flex;flex-direction:column;gap:3px;">
+            <div style="font-weight: 800; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtmlText(nick)} <small style="color:#94a3b8;font-weight:600;">(${escapeHtmlText(fid)})</small></div>
+            <div style="font-size: 0.78rem; line-height: 1.35;">${statusHtml}</div>
           </div>
         `;
 
