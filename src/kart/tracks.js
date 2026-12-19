@@ -240,7 +240,7 @@ export const TRACK_CONFIGS = {
   glacier: {
     id: "glacier",
     name: "❄️ 冰河雪山迴廊",
-    subtitle: "雪山高架 · 4連S彎 · 雙飛躍捷徑",
+    subtitle: "雙重8字立交 · 4連S彎 · 雙飛躍捷徑",
     laps: 2,
     halfWidth: 9.6,
     skyColor: 0x7dd3fc,
@@ -254,41 +254,41 @@ export const TRACK_CONFIGS = {
     waterColor: 0x0284c7,
     waypoints: [
       [0, 0, 0],
-      [0, 0, -82],
-      [48, 2.2, -138],
-      [118, 5.2, -136],
-      [148, 8.8, -86],   // alpine peak overpass
-      [96, 8.8, -58],    // hairpin 1
-      [48, 6.0, -76],
-      [46, 3.2, -26],    // S-bend 1
-      [104, 1.4, -4],    // S-bend 2
-      [162, 3.8, 26],    // jump ramp 1 climb
-      [196, 7.8, 76],
-      [148, 7.8, 118],   // hairpin 2
-      [82, 4.2, 86],     // S-bend 3
-      [34, 1.8, 118],    // S-bend 4
-      [94, 4.6, 162],    // jump ramp 2
-      [34, 0.8, 194],
-      [-42, 0, 164],
-      [-74, 0, 96],
-      [-46, 0, 36]
+      [0, 0, -76],
+      [68, 0, -110],     // lower straight passing under bridge 1
+      [146, 0, -110],
+      [176, 3.6, -54],   // climb to peak
+      [124, 8.6, -34],   // elevated bridge 1 crossing OVER (68,0,-110)..(146,0,-110)?
+      [74, 8.8, -110],   // crosses directly over lower straight at (74, -110) y=8.8 vs y=0!
+      [28, 8.6, -158],
+      [-44, 4.2, -138],  // downhill S-bend
+      [-54, 0, -74],
+      [14, 0, -34],      // lower S-bend passing under bridge 2
+      [104, 0, 28],
+      [176, 3.8, 72],    // climb to bridge 2
+      [122, 8.8, 108],   // elevated bridge 2 crossing OVER (104, 0, 28)..
+      [88, 8.8, 28],     // crosses directly over lower road at (88, 28) y=8.8 vs y=0!
+      [42, 4.5, 86],     // jump ramp descent
+      [96, 0.8, 152],
+      [24, 0, 186],
+      [-56, 0, 134],
+      [-48, 0, 52]
     ],
-    boostPadsS: [0.06, 0.28, 0.52, 0.74, 0.91],
-    itemRowsS: [0.05, 0.24, 0.48, 0.70, 0.88],
+    boostPadsS: [0.07, 0.30, 0.56, 0.78, 0.92],
+    itemRowsS: [0.05, 0.25, 0.49, 0.72, 0.89],
     ramps: [
-      { sStart: 0.44, sEnd: 0.47, launchVy: 12.0 },
-      { sStart: 0.72, sEnd: 0.75, launchVy: 12.5 }
+      { sStart: 0.73, sEnd: 0.76, launchVy: 12.5 }
     ],
     shortcutSpecs: [
-      { sStart: 0.19, sEnd: 0.31, side: -1, width: 5.0, boost: true }
+      { sStart: 0.14, sEnd: 0.26, side: 1, width: 5.0, boost: true }
     ]
   },
   desert: {
     id: "desert",
     name: "🏜️ 沙漠金字塔峽谷",
-    subtitle: "峽谷波浪坡 · 神殿直角彎 · 古石橋捷徑",
+    subtitle: "四連蛇行髮夾 · 神殿十字立交 · 古石橋捷徑",
     laps: 2,
-    halfWidth: 9.8,
+    halfWidth: 9.6,
     skyColor: 0xf59e0b,
     fogColor: 0xfde68a,
     fogNear: 110,
@@ -300,35 +300,40 @@ export const TRACK_CONFIGS = {
     waterColor: 0x0ea5e9,
     waypoints: [
       [0, 0, 0],
-      [0, 2.4, -76],     // canyon wave up
-      [62, 5.5, -124],   // temple 90-deg turn 1
-      [134, 1.8, -118],  // canyon dip
-      [168, 5.2, -64],   // wave up
-      [126, 8.2, -26],   // temple elevated bridge
-      [74, 8.2, -26],
-      [58, 3.6, 22],     // canyon U-turn 1
-      [122, 1.5, 48],
-      [176, 4.4, 86],    // jump ramp crest
-      [138, 1.2, 146],   // U-turn 2
-      [68, 0, 134],
-      [42, 0, 178],      // 90-deg turn 2
-      [-34, 2.8, 172],
-      [-76, 1.2, 118],   // 90-deg turn 3
-      [-58, 0, 48]
+      [0, 0, -68],       // straight underpass entry
+      [0, 0, -142],      // passes under temple overpass at (0, -105)
+      [62, 0, -162],     // hairpin 1 (right)
+      [88, 0, -118],
+      [42, 0, -96],      // hairpin 2 (left)
+      [42, 0, -62],
+      [104, 0, -54],     // hairpin 3 (right)
+      [136, 0, -14],
+      [82, 0, 10],       // hairpin 4 (left)
+      [82, 0, 46],
+      [152, 3.6, 72],    // steep canyon climb
+      [166, 8.6, 128],   // upper desert plateau
+      [96, 8.6, 134],
+      [34, 8.6, 48],     // swinging north to temple overpass
+      [44, 8.6, -105],   // temple overpass crossing perpendicular OVER (0, 0, -105)!
+      [-48, 8.6, -105],
+      [-86, 4.2, -52],   // jump ramp descent
+      [-74, 0, 42],
+      [-48, 0, 108],     // final hairpin
+      [-16, 0, 68]
     ],
-    boostPadsS: [0.07, 0.34, 0.58, 0.85],
-    itemRowsS: [0.06, 0.25, 0.48, 0.69, 0.89],
+    boostPadsS: [0.06, 0.42, 0.68, 0.89],
+    itemRowsS: [0.05, 0.24, 0.48, 0.72, 0.90],
     ramps: [
-      { sStart: 0.54, sEnd: 0.58, launchVy: 13.0 }
+      { sStart: 0.75, sEnd: 0.78, launchVy: 13.0 }
     ],
     shortcutSpecs: [
-      { sStart: 0.42, sEnd: 0.55, side: 1, width: 5.2, boost: true }
+      { sStart: 0.16, sEnd: 0.34, side: 1, width: 5.0, boost: true }
     ]
   },
   forest: {
     id: "forest",
     name: "🌲 森林木橋瀑布",
-    subtitle: "盤山髮夾 · 跨溪原木橋 · 雙捷徑",
+    subtitle: "六連盤山髮夾 · 跨谷木橋交叉 · 雙捷徑",
     laps: 2,
     halfWidth: 9.2,
     skyColor: 0x60a5fa,
@@ -342,38 +347,40 @@ export const TRACK_CONFIGS = {
     waterColor: 0x0284c7,
     waypoints: [
       [0, 0, 0],
-      [0, 1.6, -72],
-      [54, 4.4, -124],   // spiral climb
-      [118, 6.8, -112],  // hairpin 1
-      [104, 8.4, -64],   // timber bridge crest
-      [58, 7.6, -54],    // hairpin 2
-      [62, 5.2, -14],
-      [126, 3.2, -6],    // 90-deg forest turn 1
-      [158, 1.4, 46],
-      [112, 0.8, 74],    // hairpin 3
-      [118, 2.8, 118],
-      [168, 4.2, 146],   // waterfall crest
-      [118, 1.2, 188],   // downhill S-bend
-      [48, 0, 156],
-      [2, 0, 184],       // 90-deg forest turn 2
-      [-64, 0, 144],
-      [-72, 0, 76],
-      [-38, 0, 32]
+      [0, 0, -64],
+      [58, 1.2, -104],   // hairpin 1
+      [78, 2.0, -72],
+      [34, 2.8, -50],    // hairpin 2
+      [34, 3.4, -18],
+      [96, 4.2, -10],    // hairpin 3
+      [122, 4.8, 22],
+      [72, 5.6, 44],     // hairpin 4
+      [72, 6.2, 76],
+      [134, 7.2, 88],    // hairpin 5
+      [158, 8.2, 122],
+      [104, 8.8, 146],   // hairpin 6 at summit
+      [42, 8.8, 112],    // elevated timber bridge
+      [0, 8.8, -64],     // crosses directly over [0, 0, -64] (y=8.8 vs y=0)!
+      [-54, 4.6, -42],   // waterfall downhill S-bend
+      [-76, 1.8, 12],
+      [-78, 0, 96],      // forest hairpin 7
+      [-32, 0, 142],
+      [-24, 0, 68]
     ],
-    boostPadsS: [0.08, 0.36, 0.64, 0.88],
-    itemRowsS: [0.06, 0.25, 0.47, 0.68, 0.86],
+    boostPadsS: [0.06, 0.38, 0.68, 0.88],
+    itemRowsS: [0.05, 0.25, 0.50, 0.74, 0.90],
     ramps: [
-      { sStart: 0.61, sEnd: 0.64, launchVy: 10.5 }
+      { sStart: 0.66, sEnd: 0.69, launchVy: 10.5 }
     ],
     shortcutSpecs: [
-      { sStart: 0.24, sEnd: 0.38, side: 1, width: 4.8, boost: true },
-      { sStart: 0.72, sEnd: 0.86, side: 1, width: 4.8, boost: true }
+      { sStart: 0.12, sEnd: 0.28, side: 1, width: 4.8, boost: true },
+      { sStart: 0.76, sEnd: 0.90, side: 1, width: 4.8, boost: true }
     ]
   },
   harbor: {
     id: "harbor",
     name: "⚓ 霧港貨櫃碼頭",
-    subtitle: "貨櫃直角陣 · 跨海鋼骨吊橋 · 甲板捷徑",
+    subtitle: "貨櫃迷宮90°連甩 · 跨港鋼骨立交 · 甲板捷徑",
     laps: 2,
     halfWidth: 9.6,
     skyColor: 0x64748b,
@@ -387,29 +394,33 @@ export const TRACK_CONFIGS = {
     waterColor: 0x0369a1,
     waypoints: [
       [0, 0, 0],
-      [0, 0, -78],
-      [66, 0, -82],      // container 90-deg 1
-      [72, 0, -138],     // container 90-deg 2
-      [142, 0, -136],    // container 90-deg 3
-      [148, 2.6, -72],   // bridge climb
-      [198, 6.8, -28],   // steel suspension bridge
-      [204, 9.2, 44],    // bridge apex
-      [152, 6.4, 94],    // bridge descent
-      [88, 2.8, 72],     // upper container deck
-      [44, 0.8, 114],
-      [112, 3.6, 158],   // dock jump ramp
-      [62, 0.8, 198],
-      [-24, 0, 174],
-      [-68, 0, 108],
-      [-48, 0, 38]
+      [0, 0, -68],
+      [58, 0, -68],      // container 90-deg 1
+      [58, 0, -124],     // container 90-deg 2
+      [118, 0, -124],    // container 90-deg 3
+      [118, 0, -56],     // container 90-deg 4
+      [176, 0, -56],     // container 90-deg 5
+      [176, 0, 12],      // container 90-deg 6
+      [124, 0, 32],      // underpass approach
+      [124, 0, 108],     // lower dock straight
+      [186, 4.0, 146],   // suspension bridge climb
+      [196, 9.2, 68],    // high bridge crossing OVER (176, 0, 12)..(124, 0, 32)!
+      [118, 9.2, 16],    // crosses over lower dock at y=9.2 vs y=0
+      [52, 9.2, -18],    // crosses over container zone
+      [-18, 4.2, 24],    // dock jump ramp descent
+      [-58, 0, 88],
+      [-28, 0, 144],     // harbor hairpin
+      [-64, 0, 168],
+      [-86, 0, 96],
+      [-48, 0, 36]
     ],
-    boostPadsS: [0.06, 0.38, 0.66, 0.89],
-    itemRowsS: [0.05, 0.23, 0.45, 0.68, 0.86],
+    boostPadsS: [0.05, 0.34, 0.62, 0.87],
+    itemRowsS: [0.05, 0.24, 0.46, 0.68, 0.88],
     ramps: [
-      { sStart: 0.64, sEnd: 0.68, launchVy: 12.5 }
+      { sStart: 0.70, sEnd: 0.74, launchVy: 12.5 }
     ],
     shortcutSpecs: [
-      { sStart: 0.10, sEnd: 0.26, side: 1, width: 5.2, boost: true }
+      { sStart: 0.08, sEnd: 0.26, side: 1, width: 5.2, boost: true }
     ]
   }
 };
