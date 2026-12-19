@@ -322,9 +322,10 @@ import { BlackjackRoomClient } from "./rtdb.js";
           return;
         }
         if (res.extraBet > 0) mutateCoins(-res.extraBet, `鬼島21點 ${act === "double" ? "加倍" : "分牌"}`);
-        await client.patchRoom({ roundState: state.round });
         renderTable();
         scheduleTurnAndAi();
+        const humans = client.roomData && client.roomData.players ? Object.keys(client.roomData.players).length : 1;
+        if (humans > 1) client.patchRoom({ roundState: state.round }).catch(() => {});
       } else {
         await client.sendAction(act);
       }
@@ -342,14 +343,15 @@ import { BlackjackRoomClient } from "./rtdb.js";
     const curP = r.players[r.turnPlayerIdx];
     if (!curP) return;
     if (curP.isAI && client.isHost) {
-      state.aiTimer = setTimeout(async () => {
+      state.aiTimer = setTimeout(() => {
         if (!state.round || state.round.phase !== "playing") return;
         const act = chooseAiAction(state.round, curP);
         playerAction(state.round, curP.id, act);
-        await client.patchRoom({ roundState: state.round });
         renderTable();
         scheduleTurnAndAi();
-      }, 650);
+        const humans = client.roomData && client.roomData.players ? Object.keys(client.roomData.players).length : 1;
+        if (humans > 1) client.patchRoom({ roundState: state.round }).catch(() => {});
+      }, 150);
     } else if (client.isHost) {
       state.turnDeadline = Date.now() + 20000;
       state.turnTick = setInterval(async () => {
