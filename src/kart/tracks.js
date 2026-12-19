@@ -236,6 +236,181 @@ export const TRACK_CONFIGS = {
     itemRowsS: [0.04, 0.22, 0.44, 0.68, 0.88],
     ramps: [],
     shortcutSpecs: []
+  },
+  glacier: {
+    id: "glacier",
+    name: "❄️ 冰河雪山迴廊",
+    subtitle: "雪山高架 · 4連S彎 · 雙飛躍捷徑",
+    laps: 2,
+    halfWidth: 9.6,
+    skyColor: 0x7dd3fc,
+    fogColor: 0xdbeafe,
+    fogNear: 110,
+    fogFar: 370,
+    roadColor: 0x334155,
+    shoulderColorA: 0xf8fafc,
+    shoulderColorB: 0x38bdf8,
+    groundColor: 0xe2e8f0,
+    waterColor: 0x0284c7,
+    waypoints: [
+      [0, 0, 0],
+      [0, 0, -82],
+      [48, 2.2, -138],
+      [118, 5.2, -136],
+      [148, 8.8, -86],   // alpine peak overpass
+      [96, 8.8, -58],    // hairpin 1
+      [48, 6.0, -76],
+      [46, 3.2, -26],    // S-bend 1
+      [104, 1.4, -4],    // S-bend 2
+      [162, 3.8, 26],    // jump ramp 1 climb
+      [196, 7.8, 76],
+      [148, 7.8, 118],   // hairpin 2
+      [82, 4.2, 86],     // S-bend 3
+      [34, 1.8, 118],    // S-bend 4
+      [94, 4.6, 162],    // jump ramp 2
+      [34, 0.8, 194],
+      [-42, 0, 164],
+      [-74, 0, 96],
+      [-46, 0, 36]
+    ],
+    boostPadsS: [0.06, 0.28, 0.52, 0.74, 0.91],
+    itemRowsS: [0.05, 0.24, 0.48, 0.70, 0.88],
+    ramps: [
+      { sStart: 0.44, sEnd: 0.47, launchVy: 12.0 },
+      { sStart: 0.72, sEnd: 0.75, launchVy: 12.5 }
+    ],
+    shortcutSpecs: [
+      { sStart: 0.19, sEnd: 0.31, side: -1, width: 5.0, boost: true }
+    ]
+  },
+  desert: {
+    id: "desert",
+    name: "🏜️ 沙漠金字塔峽谷",
+    subtitle: "峽谷波浪坡 · 神殿直角彎 · 古石橋捷徑",
+    laps: 2,
+    halfWidth: 9.8,
+    skyColor: 0xf59e0b,
+    fogColor: 0xfde68a,
+    fogNear: 110,
+    fogFar: 360,
+    roadColor: 0x44403c,
+    shoulderColorA: 0xfef3c7,
+    shoulderColorB: 0xd97706,
+    groundColor: 0xd97706,
+    waterColor: 0x0ea5e9,
+    waypoints: [
+      [0, 0, 0],
+      [0, 2.4, -76],     // canyon wave up
+      [62, 5.5, -124],   // temple 90-deg turn 1
+      [134, 1.8, -118],  // canyon dip
+      [168, 5.2, -64],   // wave up
+      [126, 8.2, -26],   // temple elevated bridge
+      [74, 8.2, -26],
+      [58, 3.6, 22],     // canyon U-turn 1
+      [122, 1.5, 48],
+      [176, 4.4, 86],    // jump ramp crest
+      [138, 1.2, 146],   // U-turn 2
+      [68, 0, 134],
+      [42, 0, 178],      // 90-deg turn 2
+      [-34, 2.8, 172],
+      [-76, 1.2, 118],   // 90-deg turn 3
+      [-58, 0, 48]
+    ],
+    boostPadsS: [0.07, 0.34, 0.58, 0.85],
+    itemRowsS: [0.06, 0.25, 0.48, 0.69, 0.89],
+    ramps: [
+      { sStart: 0.54, sEnd: 0.58, launchVy: 13.0 }
+    ],
+    shortcutSpecs: [
+      { sStart: 0.42, sEnd: 0.55, side: 1, width: 5.2, boost: true }
+    ]
+  },
+  forest: {
+    id: "forest",
+    name: "🌲 森林木橋瀑布",
+    subtitle: "盤山髮夾 · 跨溪原木橋 · 雙捷徑",
+    laps: 2,
+    halfWidth: 9.2,
+    skyColor: 0x60a5fa,
+    fogColor: 0xbbf7d0,
+    fogNear: 105,
+    fogFar: 350,
+    roadColor: 0x374151,
+    shoulderColorA: 0x86efac,
+    shoulderColorB: 0x78350f,
+    groundColor: 0x3f6212,
+    waterColor: 0x0284c7,
+    waypoints: [
+      [0, 0, 0],
+      [0, 1.6, -72],
+      [54, 4.4, -124],   // spiral climb
+      [118, 6.8, -112],  // hairpin 1
+      [104, 8.4, -64],   // timber bridge crest
+      [58, 7.6, -54],    // hairpin 2
+      [62, 5.2, -14],
+      [126, 3.2, -6],    // 90-deg forest turn 1
+      [158, 1.4, 46],
+      [112, 0.8, 74],    // hairpin 3
+      [118, 2.8, 118],
+      [168, 4.2, 146],   // waterfall crest
+      [118, 1.2, 188],   // downhill S-bend
+      [48, 0, 156],
+      [2, 0, 184],       // 90-deg forest turn 2
+      [-64, 0, 144],
+      [-72, 0, 76],
+      [-38, 0, 32]
+    ],
+    boostPadsS: [0.08, 0.36, 0.64, 0.88],
+    itemRowsS: [0.06, 0.25, 0.47, 0.68, 0.86],
+    ramps: [
+      { sStart: 0.61, sEnd: 0.64, launchVy: 10.5 }
+    ],
+    shortcutSpecs: [
+      { sStart: 0.24, sEnd: 0.38, side: 1, width: 4.8, boost: true },
+      { sStart: 0.72, sEnd: 0.86, side: 1, width: 4.8, boost: true }
+    ]
+  },
+  harbor: {
+    id: "harbor",
+    name: "⚓ 霧港貨櫃碼頭",
+    subtitle: "貨櫃直角陣 · 跨海鋼骨吊橋 · 甲板捷徑",
+    laps: 2,
+    halfWidth: 9.6,
+    skyColor: 0x64748b,
+    fogColor: 0x94a3b8,
+    fogNear: 105,
+    fogFar: 350,
+    roadColor: 0x1e293b,
+    shoulderColorA: 0xfacc15,
+    shoulderColorB: 0xef4444,
+    groundColor: 0x475569,
+    waterColor: 0x0369a1,
+    waypoints: [
+      [0, 0, 0],
+      [0, 0, -78],
+      [66, 0, -82],      // container 90-deg 1
+      [72, 0, -138],     // container 90-deg 2
+      [142, 0, -136],    // container 90-deg 3
+      [148, 2.6, -72],   // bridge climb
+      [198, 6.8, -28],   // steel suspension bridge
+      [204, 9.2, 44],    // bridge apex
+      [152, 6.4, 94],    // bridge descent
+      [88, 2.8, 72],     // upper container deck
+      [44, 0.8, 114],
+      [112, 3.6, 158],   // dock jump ramp
+      [62, 0.8, 198],
+      [-24, 0, 174],
+      [-68, 0, 108],
+      [-48, 0, 38]
+    ],
+    boostPadsS: [0.06, 0.38, 0.66, 0.89],
+    itemRowsS: [0.05, 0.23, 0.45, 0.68, 0.86],
+    ramps: [
+      { sStart: 0.64, sEnd: 0.68, launchVy: 12.5 }
+    ],
+    shortcutSpecs: [
+      { sStart: 0.10, sEnd: 0.26, side: 1, width: 5.2, boost: true }
+    ]
   }
 };
 

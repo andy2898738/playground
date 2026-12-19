@@ -243,7 +243,15 @@ export class KartRenderer3D {
           ? { deck: 0x57534e, rail: 0xf472b6, post: 0xfef08a, strip: 0xf9a8d4 }
           : tid === "highway"
             ? { deck: 0x334155, rail: 0xef4444, post: 0xf8fafc, strip: 0x38bdf8 }
-            : { deck: 0x0f172a, rail: 0x22d3ee, post: 0xe879f9, strip: 0xe879f9 };
+            : tid === "glacier"
+              ? { deck: 0x93c5fd, rail: 0xf8fafc, post: 0x38bdf8, strip: 0xe0f2fe }
+              : tid === "desert"
+                ? { deck: 0xb45309, rail: 0xfde68a, post: 0x78350f, strip: 0xf59e0b }
+                : tid === "forest"
+                  ? { deck: 0x78350f, rail: 0x4ade80, post: 0x451a03, strip: 0x86efac }
+                  : tid === "harbor"
+                    ? { deck: 0x475569, rail: 0xfacc15, post: 0xef4444, strip: 0x38bdf8 }
+                    : { deck: 0x0f172a, rail: 0x22d3ee, post: 0xe879f9, strip: 0xe879f9 };
 
     const g = new THREE.Group();
     g.position.copy(mid);
@@ -735,7 +743,7 @@ export class KartRenderer3D {
     ctx.fillRect(sunX - 160, sunY - 160, 320, 320);
 
     // Volumetric-style layered clouds (day/spring maps)
-    if (tid === "coral" || tid === "sakura" || tid === "highway") {
+    if (tid === "coral" || tid === "sakura" || tid === "highway" || tid === "glacier" || tid === "forest" || tid === "harbor") {
       for (let i = 0; i < 20; i++) {
         const x = (i * 115 + 25) % w;
         const y = 78 + (i % 4) * 38;
@@ -838,6 +846,52 @@ export class KartRenderer3D {
           ctx.fillRect(x + 22, wy, 9, 8);
         }
       }
+    } else if (tid === "glacier") {
+      // Snow-capped Alpine mountain peaks
+      for (let i = 0; i < 14; i++) {
+        const x = i * 165 - 20;
+        const pk = 130 + (i % 4) * 38;
+        ctx.fillStyle = "rgba(100, 116, 139, 0.55)";
+        ctx.beginPath(); ctx.moveTo(x - 35, h); ctx.lineTo(x + 80, h - pk); ctx.lineTo(x + 195, h); ctx.fill();
+        ctx.fillStyle = "rgba(248, 250, 252, 0.92)";
+        ctx.beginPath(); ctx.moveTo(x + 36, h - pk * 0.62); ctx.lineTo(x + 80, h - pk); ctx.lineTo(x + 124, h - pk * 0.62); ctx.fill();
+      }
+    } else if (tid === "desert") {
+      // Warm sunset sand dunes & distant pyramids
+      ctx.fillStyle = "rgba(180, 83, 9, 0.45)";
+      for (let i = 0; i < 9; i++) {
+        const x = i * 240;
+        ctx.beginPath(); ctx.moveTo(x, h); ctx.quadraticCurveTo(x + 120, h - 85 - (i % 2) * 24, x + 245, h); ctx.fill();
+      }
+      for (const px of [280, 720, 1240, 1680]) {
+        const ph = 140 + (px % 55);
+        ctx.fillStyle = "#b45309";
+        ctx.beginPath(); ctx.moveTo(px - 110, h); ctx.lineTo(px, h - ph); ctx.lineTo(px + 110, h); ctx.fill();
+        ctx.fillStyle = "#d97706";
+        ctx.beginPath(); ctx.moveTo(px - 110, h); ctx.lineTo(px, h - ph); ctx.lineTo(px + 10, h); ctx.fill();
+      }
+    } else if (tid === "forest") {
+      // Layered misty emerald forest ridges
+      ctx.fillStyle = "rgba(22, 101, 52, 0.45)";
+      ctx.beginPath(); ctx.moveTo(0, h);
+      for (let x = 0; x <= w; x += 48) ctx.lineTo(x, h - 125 - Math.sin(x * 0.01) * 35);
+      ctx.lineTo(w, h); ctx.fill();
+      ctx.fillStyle = "rgba(21, 128, 61, 0.72)";
+      for (let i = 0; i < 36; i++) {
+        const x = i * 60;
+        const th = 75 + (i % 4) * 22;
+        ctx.beginPath(); ctx.moveTo(x - 24, h); ctx.lineTo(x, h - th); ctx.lineTo(x + 24, h); ctx.fill();
+      }
+    } else if (tid === "harbor") {
+      // Distant port gantry cranes & cargo ships
+      ctx.fillStyle = "rgba(51, 65, 85, 0.55)";
+      ctx.fillRect(0, h - 42, w, 42);
+      for (const cxp of [260, 640, 1180, 1580]) {
+        ctx.fillStyle = "#dc2626";
+        ctx.fillRect(cxp, h - 165, 10, 125);
+        ctx.fillRect(cxp + 46, h - 165, 10, 125);
+        ctx.fillRect(cxp - 26, h - 158, 110, 9);
+      }
     } else {
       // Deep night harbor skyline + lit windows + suspension bridge
       for (let i = 0; i < 56; i++) {
@@ -936,6 +990,10 @@ export class KartRenderer3D {
     const isSakura = tid === "sakura";
     const isNeon = tid === "neon";
     const isHighway = tid === "highway";
+    const isGlacier = tid === "glacier";
+    const isDesert = tid === "desert";
+    const isForest = tid === "forest";
+    const isHarbor = tid === "harbor";
 
     const isClearOfAllRoads = (x, z, margin = 4.2) => {
       for (let k = 0; k < track.sampleCount; k += 2) {
@@ -1374,6 +1432,80 @@ export class KartRenderer3D {
       const lightPosts = bannerPosts.filter((_, idx) => idx % 2 === 0);
       addInstanced(new THREE.BoxGeometry(1.5, 0.18, 0.18), new THREE.MeshLambertMaterial({ color: 0x64748b }), lightPosts, (d, b) => {
         d.position.set(b.x, b.y + 5.3, b.z); d.rotation.set(0, b.yaw, 0); d.scale.set(1, 1, 1);
+      });
+    } else if (isGlacier) {
+      // Glacier: Snow-capped Layered Pine Trees + Ice Crystal Spires
+      const trunkMat = new THREE.MeshLambertMaterial({ color: 0x5c4033 });
+      const snowPineMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+      const tmpC = new THREE.Color();
+      const treeSpots = placements.filter((_, i) => i % 3 !== 0);
+      const iceSpots = placements.filter((_, i) => i % 3 === 0);
+      addInstanced(new THREE.CylinderGeometry(0.24, 0.36, 2.4, 7), trunkMat, treeSpots, (d, p) => {
+        d.position.set(p.x, 1.1, p.z); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1);
+      });
+      const cones = [];
+      treeSpots.forEach((p) => {
+        cones.push({ x: p.x, y: 2.7, z: p.z, r: 2.0, h: 2.4, col: 0x1e3a5f });
+        cones.push({ x: p.x, y: 4.1, z: p.z, r: 1.55, h: 2.1, col: 0x0284c7 });
+        cones.push({ x: p.x, y: 5.2, z: p.z, r: 1.05, h: 1.6, col: 0xf8fafc });
+      });
+      addInstanced(new THREE.ConeGeometry(1, 1, 8), snowPineMat, cones, (d, c, idx, im) => {
+        d.position.set(c.x, c.y, c.z); d.rotation.set(0, idx * 0.4, 0); d.scale.set(c.r, c.h, c.r);
+        im.setColorAt(idx, tmpC.setHex(c.col));
+      });
+      addInstanced(new THREE.OctahedronGeometry(2.0, 0), new THREE.MeshLambertMaterial({ color: 0x7dd3fc }), iceSpots, (d, p) => {
+        const hs = 1.1 + (p.i % 3) * 0.5;
+        d.position.set(p.x, 1.6 * hs, p.z); d.rotation.set(0.1, p.i * 0.5, 0.1); d.scale.set(0.9, hs, 0.9);
+      });
+    } else if (isDesert) {
+      // Desert: Sandstone Pyramids + Saguaro Cacti + Red Canyon Pillars
+      const pyrSpots = placements.filter((_, i) => i % 4 === 0);
+      const cacSpots = placements.filter((_, i) => i % 4 !== 0);
+      addInstanced(new THREE.ConeGeometry(4.8, 7.2, 4), new THREE.MeshLambertMaterial({ color: 0xd97706 }), pyrSpots, (d, p) => {
+        const sc = 0.9 + (p.i % 3) * 0.35;
+        d.position.set(p.x, 3.4 * sc, p.z); d.rotation.set(0, Math.PI * 0.25, 0); d.scale.setScalar(sc);
+      });
+      const cacMat = new THREE.MeshLambertMaterial({ color: 0x15803d });
+      addInstanced(new THREE.CylinderGeometry(0.32, 0.38, 3.6, 8), cacMat, cacSpots, (d, p) => {
+        d.position.set(p.x, 1.7, p.z); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1);
+      });
+      addInstanced(new THREE.CylinderGeometry(0.22, 0.24, 1.4, 7), cacMat, cacSpots, (d, p) => {
+        d.position.set(p.x + 0.55, 2.3, p.z); d.rotation.set(0, 0, -0.45); d.scale.set(1, 1, 1);
+      });
+    } else if (isForest) {
+      // Forest: Tall Multi-tiered Camp-Grade Oaks & Pines + Wooden Watchtowers
+      const trunkMat = new THREE.MeshLambertMaterial({ color: 0x5c4033 });
+      const leafMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+      const tmpC = new THREE.Color();
+      addInstanced(new THREE.CylinderGeometry(0.28, 0.42, 3.4, 7), trunkMat, placements, (d, p) => {
+        d.position.set(p.x, 1.6, p.z); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1);
+      });
+      const crowns = [];
+      placements.forEach((p, idx) => {
+        crowns.push({ x: p.x, y: 4.1, z: p.z, r: 1.85, col: idx % 2 === 0 ? 0x15803d : 0x166534 });
+        crowns.push({ x: p.x - 1.0, y: 3.4, z: p.z + 0.6, r: 1.35, col: 0x22c55e });
+        crowns.push({ x: p.x + 1.0, y: 3.5, z: p.z - 0.5, r: 1.3, col: 0x4ade80 });
+      });
+      addInstanced(new THREE.DodecahedronGeometry(1, 1), leafMat, crowns, (d, c, idx, im) => {
+        d.position.set(c.x, c.y, c.z); d.rotation.set(0, idx * 0.5, 0); d.scale.setScalar(c.r);
+        im.setColorAt(idx, tmpC.setHex(c.col));
+      });
+    } else if (isHarbor) {
+      // Harbor: Stacked Colorful Shipping Containers + Red Port Cranes
+      const boxGeo = new THREE.BoxGeometry(5.2, 2.5, 2.4);
+      const boxMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+      const tmpC = new THREE.Color();
+      const cCols = [0xef4444, 0x3b82f6, 0xf59e0b, 0x10b981, 0x6366f1];
+      const stacks = [];
+      placements.forEach((p, idx) => {
+        stacks.push({ x: p.x, y: 1.2, z: p.z, yaw: p.yaw, col: cCols[idx % cCols.length] });
+        if (idx % 2 === 0) {
+          stacks.push({ x: p.x, y: 3.7, z: p.z, yaw: p.yaw, col: cCols[(idx + 2) % cCols.length] });
+        }
+      });
+      addInstanced(boxGeo, boxMat, stacks, (d, s, idx, im) => {
+        d.position.set(s.x, s.y, s.z); d.rotation.set(0, s.yaw, 0); d.scale.set(1, 1, 1);
+        im.setColorAt(idx, tmpC.setHex(s.col));
       });
     } else {
       // Volcano: Multi-tiered Jagged Basalt Crags + Scorched Branching Dead Trees + Magma Pools
