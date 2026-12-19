@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;800;900&display=swap" rel="stylesheet" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <link rel="stylesheet" href="./styles.css?v=9" />
+  <link rel="stylesheet" href="./styles.css?v=10" />
 </head>
 <body>
   <div id="sdToast" class="toast-banner" role="status" aria-live="polite"></div>
@@ -35,67 +35,93 @@
       </div>
     </header>
 
-    <!-- VIEW 1: Lobby -->
+    <!-- VIEW 1: Unified Waiting Room (Solo & Multiplayer) -->
     <main id="view-lobby" class="view-panel active">
       <div class="lobby-wrap">
-        <section class="hero-banner">
-          <div class="hero-copy">
-            <h1>迷霧數獨古島</h1>
-            <p>單機速解賺金幣 · 連線對戰贏家全拿</p>
-            <div class="hero-badges">
-              <span class="meta-tag">🧩 唯一解</span>
-              <span class="meta-tag">⏱️ 速解賺幣</span>
-              <span class="meta-tag">⚔️ 贏家全拿</span>
+        <section class="panel-card waiting-room-card">
+          <div class="waiting-room-head">
+            <div>
+              <h1 class="wr-title">迷霧數獨古島 · 等候室</h1>
+              <p class="wr-sub">選擇單機闖關或多人連線對戰（不限人數）</p>
             </div>
+            <button type="button" class="btn-mini" onclick="SDApp.openModal('rulesModal')">📖 玩法</button>
           </div>
-        </section>
 
-        <div class="lobby-grid">
-          <!-- Solo Challenge Card -->
-          <section class="panel-card solo-card">
+          <!-- Mode Switcher -->
+          <div class="mode-switcher" role="tablist">
+            <button type="button" id="tabLobbySolo" class="mode-tab active" onclick="SDApp.selectLobbyMode('solo')">
+              <span class="mt-ico">🏔️</span>
+              <span class="mt-txt">
+                <strong>單機闖關</strong>
+                <small>各等級關卡 · 免入場費</small>
+              </span>
+            </button>
+            <button type="button" id="tabLobbyPvp" class="mode-tab" onclick="SDApp.selectLobbyMode('pvp')">
+              <span class="mt-ico">⚔️</span>
+              <span class="mt-txt">
+                <strong>連線對戰</strong>
+                <small>選等級·賭金·失誤 · 贏家全拿</small>
+              </span>
+            </button>
+          </div>
+
+          <!-- Solo Mode Panel: Difficulty Stages -->
+          <div id="soloModePanel" class="mode-panel">
             <div class="card-head">
-              <h2>🏔️ 單機闖關</h2>
-              <span class="card-badge free">免入場費</span>
+              <h2>🎯 選擇關卡等級</h2>
+              <span class="card-badge free">免入場費 · 越快越多幣</span>
             </div>
-            <p class="card-desc">越快過關，獎勵金幣越多</p>
-
             <div class="diff-selector" id="soloDiffSelector">
               <button type="button" class="diff-btn active" data-diff="easy" onclick="SDApp.selectSoloDiff('easy')">
-                <span class="diff-name">入門</span>
+                <span class="diff-name">入門關卡</span>
                 <span class="diff-reward">50~120 🪙</span>
                 <span class="diff-best" id="best-easy">最佳 --:--</span>
               </button>
               <button type="button" class="diff-btn" data-diff="medium" onclick="SDApp.selectSoloDiff('medium')">
-                <span class="diff-name">標準</span>
+                <span class="diff-name">標準關卡</span>
                 <span class="diff-reward">100~240 🪙</span>
                 <span class="diff-best" id="best-medium">最佳 --:--</span>
               </button>
               <button type="button" class="diff-btn" data-diff="hard" onclick="SDApp.selectSoloDiff('hard')">
-                <span class="diff-name">困難</span>
+                <span class="diff-name">困難關卡</span>
                 <span class="diff-reward">180~400 🪙</span>
                 <span class="diff-best" id="best-hard">最佳 --:--</span>
               </button>
               <button type="button" class="diff-btn" data-diff="expert" onclick="SDApp.selectSoloDiff('expert')">
-                <span class="diff-name">大師</span>
+                <span class="diff-name">大師關卡</span>
                 <span class="diff-reward">300~650 🪙</span>
                 <span class="diff-best" id="best-expert">最佳 --:--</span>
               </button>
             </div>
-
             <button type="button" class="btn-primary btn-block" onclick="SDApp.startSoloGame()">🚀 開始試煉</button>
-          </section>
+          </div>
 
-          <!-- Online Duel Card -->
-          <section class="panel-card pvp-card">
-            <div class="card-head">
-              <h2>⚔️ 連線對戰</h2>
-              <span class="card-badge pot">贏家全拿</span>
+          <!-- Multiplayer Mode Panel: Waiting Room + Config + Players -->
+          <div id="pvpModePanel" class="mode-panel hidden">
+            <div class="room-header">
+              <div class="room-top-row">
+                <div>
+                  <div class="room-code-label">浮空島房號</div>
+                  <div class="room-code-row">
+                    <span id="roomCodeDisplay" class="room-code">------</span>
+                  </div>
+                </div>
+                <div class="room-code-row">
+                  <button type="button" class="btn-mini" onclick="SDApp.copyRoomCode()">📋 複製</button>
+                  <button type="button" class="btn-mini invite-trigger" onclick="SDApp.openInviteModal()">🎈 邀請島友</button>
+                  <button type="button" class="btn-mini" onclick="SDApp.createRoom()" title="重新開一間新房">🔄 新房</button>
+                </div>
+              </div>
+
+              <div class="join-row compact-join">
+                <input id="joinCodeInput" type="text" inputmode="numeric" maxlength="6" placeholder="輸入好友 6 位數房號加入" autocomplete="off" />
+                <button type="button" class="btn-secondary" onclick="SDApp.joinRoomFromInput()">🎈 進房</button>
+              </div>
             </div>
-            <p class="card-desc">同題競速，先解完獨吞彩池</p>
 
             <div class="pvp-form">
               <div class="form-row">
-                <label>難度</label>
+                <label>難度等級</label>
                 <div class="chip-group" id="pvpDiffChips">
                   <button type="button" class="chip active" data-val="easy" onclick="SDApp.setPvpConfig('diff','easy')">入門</button>
                   <button type="button" class="chip" data-val="medium" onclick="SDApp.setPvpConfig('diff','medium')">標準</button>
@@ -105,7 +131,7 @@
               </div>
 
               <div class="form-row">
-                <label>賭金</label>
+                <label>賭金設定</label>
                 <div class="chip-group" id="pvpBetChips">
                   <button type="button" class="chip" data-val="10" onclick="SDApp.setPvpConfig('bet',10)">10🪙</button>
                   <button type="button" class="chip active" data-val="25" onclick="SDApp.setPvpConfig('bet',25)">25🪙</button>
@@ -116,64 +142,28 @@
               </div>
 
               <div class="form-row">
-                <label>失誤</label>
+                <label>失誤限制</label>
                 <div class="chip-group" id="pvpMistakeChips">
                   <button type="button" class="chip active" data-val="3" onclick="SDApp.setPvpConfig('maxMistakes',3)">3次淘汰</button>
                   <button type="button" class="chip" data-val="0" onclick="SDApp.setPvpConfig('maxMistakes',0)">無限</button>
                 </div>
               </div>
-
-              <button type="button" class="btn-accent btn-block" onclick="SDApp.createRoom()">🏰 建立房間</button>
-
-              <div class="join-divider"><span>或輸入房號</span></div>
-
-              <div class="join-row">
-                <input id="joinCodeInput" type="text" inputmode="numeric" maxlength="6" placeholder="6位數房號" autocomplete="off" />
-                <button type="button" class="btn-secondary" onclick="SDApp.joinRoomFromInput()">加入</button>
-              </div>
             </div>
-          </section>
-        </div>
-      </div>
-    </main>
 
-    <!-- VIEW 2: Multiplayer Room Waiting -->
-    <main id="view-room" class="view-panel">
-      <div class="room-wrap">
-        <div class="panel-card room-card">
-          <div class="room-header">
-            <div class="room-top-row">
-              <div>
-                <div class="room-code-label">浮空島房號</div>
-                <div class="room-code-row">
-                  <span id="roomCodeDisplay" class="room-code">------</span>
-                </div>
-              </div>
-              <div class="room-code-row">
-                <button type="button" class="btn-mini" onclick="SDApp.copyRoomCode()">📋 複製</button>
-                <button type="button" class="btn-mini invite-trigger" onclick="SDApp.openInviteModal()">🎈 邀請島友</button>
-              </div>
-            </div>
             <div class="pot-banner">
               <div class="pot-label">🏆 總獎金（贏家全拿）</div>
-              <div class="pot-value">🪙 <span id="roomPotValue">50</span></div>
+              <div class="pot-value">🪙 <span id="roomPotValue">25</span></div>
+            </div>
+
+            <div class="player-list-title">參賽島友（不限人數）</div>
+            <div id="roomPlayerList" class="room-player-list"></div>
+
+            <div class="room-actions">
+              <button id="btnLeaveGuestRoom" type="button" class="btn-ghost hidden" onclick="SDApp.leaveRoom()">🚪 離開</button>
+              <button id="btnRoomAction" type="button" class="btn-primary" onclick="SDApp.handleRoomPrimaryAction()">等待好友加入...</button>
             </div>
           </div>
-
-          <div class="room-meta-strip">
-            <span class="meta-tag" id="roomDiffTag">入門</span>
-            <span class="meta-tag" id="roomBetTag">賭金 25🪙</span>
-            <span class="meta-tag" id="roomRuleTag">3次淘汰</span>
-          </div>
-
-          <div class="player-list-title">參賽島友（不限人數）</div>
-          <div id="roomPlayerList" class="room-player-list"></div>
-
-          <div class="room-actions">
-            <button type="button" class="btn-ghost" onclick="SDApp.leaveRoom()">🚪 離開</button>
-            <button id="btnRoomAction" type="button" class="btn-primary" onclick="SDApp.handleRoomPrimaryAction()">等待加入...</button>
-          </div>
-        </div>
+        </section>
       </div>
     </main>
 
@@ -374,6 +364,6 @@
     </div>
   </div>
 
-  <script src="./game.js?v=10"></script>
+  <script src="./game.js?v=11"></script>
 </body>
 </html>

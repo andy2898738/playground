@@ -231,11 +231,118 @@ html, body {
   flex-direction: column;
 }
 
-/* Lobby */
+/* Lobby / Unified Waiting Room */
 .lobby-wrap {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  max-width: 680px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.waiting-room-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.waiting-room-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.wr-title {
+  margin: 0 0 2px;
+  font-size: 18px;
+  font-weight: 900;
+}
+
+.wr-sub {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.mode-switcher {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.mode-tab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border);
+  background: rgba(148, 163, 184, 0.08);
+  color: var(--text-main);
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.16s ease;
+}
+
+.mode-tab.active {
+  border-color: var(--accent);
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.18), rgba(99, 102, 241, 0.12));
+  box-shadow: 0 0 0 1px var(--accent) inset;
+}
+
+.mt-ico {
+  font-size: 22px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.mt-txt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mt-txt strong {
+  font-size: 14px;
+  font-weight: 900;
+}
+
+.mt-txt small {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mode-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mode-panel.hidden {
+  display: none;
+}
+
+.compact-join {
+  margin-top: 8px;
+}
+
+@media (max-width: 480px) {
+  .mode-tab {
+    padding: 8px 9px;
+    gap: 7px;
+  }
+  .mt-ico {
+    font-size: 18px;
+  }
+  .mt-txt small {
+    font-size: 10px;
+  }
 }
 
 .hero-banner {

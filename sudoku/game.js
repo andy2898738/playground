@@ -229,7 +229,8 @@
 
   /* ======================== Game & Room State ======================== */
   const state = {
-    view: 'lobby', // lobby | room | game
+    view: 'lobby', // lobby | game
+    lobbyMode: 'solo', // solo | pvp
     soloDiff: 'easy',
     pvpConfig: { diff: 'easy', bet: 25, maxMistakes: 3 },
     mode: 'solo', // solo | pvp
@@ -343,11 +344,16 @@
       }
     },
 
-    createRoom() {
-      const { diff, bet, maxMistakes } = state.pvpConfig;
+    createRoom(silent = false) {
+      let { diff, bet, maxMistakes } = state.pvpConfig;
       if (profile.coins < bet) {
-        showToast(`金幣不足 ${bet} 🪙，可先玩單機賺取金幣！`);
-        return;
+        if (silent) {
+          bet = 10;
+          state.pvpConfig.bet = 10;
+        } else {
+          showToast(`金幣不足 ${bet} 🪙，可先玩單機賺取金幣！`);
+          return;
+        }
       }
       this.cleanup();
       const code = String(Math.floor(100000 + Math.random() * 900000));
@@ -383,9 +389,23 @@
         } catch (e) {}
       }
 
-      switchView('room');
       renderRoom();
-      showToast(`已建立房間 ${code}，快邀請好友加入！`);
+      if (!silent) {
+        state.lobbyMode = 'pvp';
+        syncLobbyModeUI();
+        showToast(`已建立新房間 ${code}，快邀請好友加入！`);
+      }
+    },
+
+    updateRoomConfig() {
+      if (!this.isHost || !this.room || this.room.phase !== 'waiting') return;
+      const { diff, bet, maxMistakes } = state.pvpConfig;
+      this.room.diff = diff;
+      this.room.bet = bet;
+      this.room.maxMistakes = maxMistakes;
+      this.room.pot = bet * this.room.players.length;
+      this.broadcastFromHost({ type: 'ROOM_STATE', room: this.room });
+      renderRoom();
     },
 
     joinRoom(code) {
@@ -415,9 +435,10 @@
             });
             conn.on('data', (pkt) => this.onPacket(pkt, conn));
             conn.on('close', () => {
-              if (state.view === 'room' || (state.view === 'game' && state.mode === 'pvp' && !state.finished)) {
+              if (state.view === 'lobby' && !this.isHost || (state.view === 'game' && state.mode === 'pvp' && !state.finished)) {
                 showToast('房主已關閉房間或斷線');
                 this.cleanup();
+                this.createRoom(true);
                 switchView('lobby');
               }
             });
@@ -509,13 +530,16 @@
       if (pkt.type === 'JOIN_DENIED') {
         showToast(pkt.reason || '無法加入房間');
         this.cleanup();
+        this.createRoom(true);
         switchView('lobby');
       } else if (pkt.type === 'ROOM_STATE' && pkt.room) {
         this.room = pkt.room;
-        if (state.view !== 'room' && this.room.phase === 'waiting') {
-          switchView('room');
+        if (this.room.phase === 'waiting') {
+          state.lobbyMode = 'pvp';
+          syncLobbyModeUI();
+          if (state.view !== 'lobby') switchView('lobby');
+          renderRoom();
         }
-        if (state.view === 'room') renderRoom();
         if (state.view === 'game' && state.mode === 'pvp') renderPvpProgress();
       } else if (pkt.type === 'START_MATCH') {
         this.room = pkt.room;
@@ -823,7 +847,36 @@
   }
 
   /* ======================== Rendering ======================== */
+  function syncLobbyModeUI() {
+    const isPvp = state.lobbyMode === 'pvp';
+    const tabSolo = document.getElementById('tabLobbySolo');
+    const tabPvp = document.getElementById('tabLobbyPvp');
+    const soloPanel = document.getElementById('soloModePanel');
+    const pvpPanel = document.getElementById('pvpModePanel');
+    if (tabSolo) tabSolo.classList.toggle('active', !isPvp);
+    if (tabPvp) tabPvp.classList.toggle('active', isPvp);
+    if (soloPanel) soloPanel.classList.toggle('hidden', isPvp);
+    if (pvpPanel) pvpPanel.classList.toggle('hidden', !isPvp);
+  }
+
+  function syncPvpChipUI() {
+    const groupMap = { diff: 'pvpDiffChips', bet: 'pvpBetChips', maxMistakes: 'pvpMistakeChips' };
+    Object.keys(groupMap).forEach((key) => {
+      const group = document.getElementById(groupMap[key]);
+      if (group) {
+        group.querySelectorAll('.chip').forEach((c) => {
+          c.classList.toggle('active', String(c.dataset.val) === String(state.pvpConfig[key]));
+        });
+      }
+    });
+  }
+
   function switchView(name) {
+    if (name === 'room') {
+      state.lobbyMode = 'pvp';
+      syncLobbyModeUI();
+      name = 'lobby';
+    }
     state.view = name;
     document.querySelectorAll('.view-panel').forEach((el) => el.classList.remove('active'));
     const target = document.getElementById(`view-${name}`);
@@ -865,9 +918,13 @@
     const myId = profile.towerPlayerId || profile.id;
     document.getElementById('roomCodeDisplay').textContent = r.code;
     document.getElementById('roomPotValue').textContent = String(r.pot);
-    document.getElementById('roomDiffTag').textContent = `難度：${DIFF_CONFIG[r.diff].label}`;
-    document.getElementById('roomBetTag').textContent = `賭金：${r.bet} 🪙`;
-    document.getElementById('roomRuleTag').textContent = r.maxMistakes > 0 ? `規則：${r.maxMistakes} 次失誤淘汰` : '規則：無限失誤';
+    state.pvpConfig.diff = r.diff;
+    state.pvpConfig.bet = r.bet;
+    state.pvpConfig.maxMistakes = r.maxMistakes;
+    syncPvpChipUI();
+
+    const leaveBtn = document.getElementById('btnLeaveGuestRoom');
+    if (leaveBtn) leaveBtn.classList.toggle('hidden', Boolean(net.isHost));
 
     const listEl = document.getElementById('roomPlayerList');
     listEl.innerHTML = r.players.map((p) => `
@@ -1015,6 +1072,15 @@
 
   /* ======================== Public App API ======================== */
   window.SDApp = {
+    selectLobbyMode(mode) {
+      state.lobbyMode = mode === 'pvp' ? 'pvp' : 'solo';
+      syncLobbyModeUI();
+      if (state.lobbyMode === 'pvp' && !net.room) {
+        net.createRoom(true);
+      } else if (state.lobbyMode === 'pvp') {
+        renderRoom();
+      }
+    },
     selectSoloDiff(diff) {
       state.soloDiff = diff;
       document.querySelectorAll('#soloDiffSelector .diff-btn').forEach((b) => {
@@ -1022,21 +1088,20 @@
       });
     },
     setPvpConfig(key, val) {
-      state.pvpConfig[key] = val;
-      const groupMap = { diff: 'pvpDiffChips', bet: 'pvpBetChips', maxMistakes: 'pvpMistakeChips' };
-      const group = document.getElementById(groupMap[key]);
-      if (group) {
-        group.querySelectorAll('.chip').forEach((c) => {
-          c.classList.toggle('active', String(c.dataset.val) === String(val));
-        });
+      if (net.room && !net.isHost) {
+        showToast('僅房主可調整難度、賭金與失誤設定');
+        return;
       }
+      state.pvpConfig[key] = val;
+      syncPvpChipUI();
+      net.updateRoomConfig();
     },
     startSoloGame() {
       const { puzzle, solution } = SudokuEngine.createPuzzle(state.soloDiff);
       startBoard({ mode: 'solo', diff: state.soloDiff, puzzle, solution, maxMistakes: 0 });
     },
     createRoom() {
-      net.createRoom();
+      net.createRoom(false);
     },
     joinRoomFromInput() {
       const val = document.getElementById('joinCodeInput').value;
@@ -1054,6 +1119,7 @@
       const myId = profile.towerPlayerId || profile.id;
       if (!net.isHost) net.sendToHost({ type: 'LEAVE_ROOM', playerId: myId });
       net.cleanup();
+      net.createRoom(true);
       switchView('lobby');
     },
     handleRoomPrimaryAction() {
@@ -1129,6 +1195,7 @@
         const myId = profile.towerPlayerId || profile.id;
         if (!net.isHost) net.sendToHost({ type: 'LEAVE_ROOM', playerId: myId });
         net.cleanup();
+        net.createRoom(true);
       }
       switchView('lobby');
     },
@@ -1150,7 +1217,10 @@
     },
     afterResultToLobby() {
       this.closeModal('resultModal');
-      if (state.mode === 'pvp') net.cleanup();
+      if (state.mode === 'pvp') {
+        net.cleanup();
+        net.createRoom(true);
+      }
       switchView('lobby');
     },
     openModal(id) {
@@ -1433,6 +1503,8 @@
 
   loadLocalMirror();
   loadBestTimes();
+  syncLobbyModeUI();
+  net.createRoom(true);
   try {
     if (window.parent && window.parent !== window) {
       window.parent.postMessage({ type: 'TOWER_REQUEST_SESSION' }, '*');
