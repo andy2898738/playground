@@ -186,11 +186,23 @@ function isTileBlockedForWalk(state, gx, gy, p, dirX, dirY) {
   return false;
 }
 
+function canOccupy(state, x, y, p, rad = 0.35, dirX = 0, dirY = 0) {
+  const minX = Math.floor(x - rad);
+  const maxX = Math.floor(x + rad);
+  const minY = Math.floor(y - rad);
+  const maxY = Math.floor(y + rad);
+  for (let gy = minY; gy <= maxY; gy++) {
+    for (let gx = minX; gx <= maxX; gx++) {
+      if (isTileBlockedForWalk(state, gx, gy, p, dirX, dirY)) return false;
+    }
+  }
+  return true;
+}
+
 function movePlayer(state, p, vx, vy, dt) {
   const spd = p.trappedTimer > 0 ? 1.05 : p.speed;
   if (vx === 0 && vy === 0) return;
 
-  // Normalize diagonal vector so diagonal speed matches cardinal speed
   const mag = Math.hypot(vx, vy);
   const nvx = mag > 1 ? vx / mag : vx;
   const nvy = mag > 1 ? vy / mag : vy;
@@ -203,64 +215,59 @@ function movePlayer(state, p, vx, vy, dt) {
     }
   }
 
-  const rad = 0.34;
-  // Horizontal step (with corner-assist slide when moving horizontally)
+  const rad = 0.35;
+  let movedX = false;
+  let movedY = false;
+
+  // Try X movement
   if (Math.abs(nvx) > 0.05) {
     const stepX = Math.sign(nvx);
     const nx = p.x + nvx * spd * dt;
-    const edgeX = Math.floor(nx + stepX * rad);
-    const cy = Math.floor(p.y);
-    const topY = Math.floor(p.y - 0.24);
-    const botY = Math.floor(p.y + 0.24);
-    const centerBlocked = isTileBlockedForWalk(state, edgeX, cy, p, stepX, 0);
-    const spanBlocked = isTileBlockedForWalk(state, edgeX, topY, p, 0, 0) || isTileBlockedForWalk(state, edgeX, botY, p, 0, 0);
-
-    if (!centerBlocked && !spanBlocked) {
+    if (canOccupy(state, nx, p.y, p, rad, stepX, 0)) {
       p.x = nx;
-      // Only auto-center lane when not intentionally steering vertically
-      if (Math.abs(nvy) < 0.15) {
-        p.y += (cy + 0.5 - p.y) * Math.min(1, dt * 14);
-      }
-    } else if (!centerBlocked && spanBlocked && Math.abs(nvx) >= Math.abs(nvy)) {
-      // Gently align into open center lane along dominant axis so diagonal movement doesn't snag
-      p.y += (cy + 0.5 - p.y) * Math.min(1, dt * 20);
-    } else if (centerBlocked) {
-      // Corner-assist slide toward open adjacent row (never fight active vertical input)
-      const dy = p.y - (cy + 0.5);
-      if (Math.abs(dy) > 0.06 && (Math.abs(nvy) < 0.15 || nvy * dy > 0)) {
-        const adjY = cy + Math.sign(dy);
-        if (!isTileBlockedForWalk(state, edgeX, adjY, p, 0, 0)) {
-          p.y += Math.sign(dy) * spd * dt * 0.9;
-        }
-      }
+      movedX = true;
     }
   }
 
-  // Vertical step (with corner-assist slide when moving vertically)
+  // Try Y movement
   if (Math.abs(nvy) > 0.05) {
     const stepY = Math.sign(nvy);
     const ny = p.y + nvy * spd * dt;
-    const edgeY = Math.floor(ny + stepY * rad);
-    const cx = Math.floor(p.x);
-    const leftX = Math.floor(p.x - 0.24);
-    const rightX = Math.floor(p.x + 0.24);
-    const centerBlocked = isTileBlockedForWalk(state, cx, edgeY, p, 0, stepY);
-    const spanBlocked = isTileBlockedForWalk(state, leftX, edgeY, p, 0, 0) || isTileBlockedForWalk(state, rightX, edgeY, p, 0, 0);
-
-    if (!centerBlocked && !spanBlocked) {
+    if (canOccupy(state, p.x, ny, p, rad, 0, stepY)) {
       p.y = ny;
-      if (Math.abs(nvx) < 0.15) {
-        p.x += (cx + 0.5 - p.x) * Math.min(1, dt * 14);
+      movedY = true;
+    }
+  }
+
+  // If moving along a corridor (one axis blocked, other open), boost open axis to full speed
+  if (movedX && !movedY && Math.abs(nvy) > 0.05 && Math.abs(nvx) < 0.95) {
+    const extraX = p.x + (Math.sign(nvx) - nvx) * spd * dt;
+    if (canOccupy(state, extraX, p.y, p, rad, Math.sign(nvx), 0)) p.x = extraX;
+  } else if (movedY && !movedX && Math.abs(nvx) > 0.05 && Math.abs(nvy) < 0.95) {
+    const extraY = p.y + (Math.sign(nvy) - nvy) * spd * dt;
+    if (canOccupy(state, p.x, extraY, p, rad, 0, Math.sign(nvy))) p.y = extraY;
+  }
+
+  // Safe BnB corner-assist: only slide into an open lane if NOT squeezing between two diagonal blocks
+  if (!movedX && Math.abs(nvx) > 0.25) {
+    const cy = Math.floor(p.y);
+    const edgeX = Math.floor(p.x + Math.sign(nvx) * (rad + 0.08));
+    if (!isTileBlockedForWalk(state, edgeX, cy, p, 0, 0)) {
+      const dy = (cy + 0.5) - p.y;
+      if (Math.abs(dy) > 0.02) {
+        const slideY = p.y + Math.sign(dy) * Math.min(Math.abs(dy), spd * dt * 0.95);
+        if (canOccupy(state, p.x, slideY, p, rad, 0, 0)) p.y = slideY;
       }
-    } else if (!centerBlocked && spanBlocked && Math.abs(nvy) > Math.abs(nvx)) {
-      p.x += (cx + 0.5 - p.x) * Math.min(1, dt * 20);
-    } else if (centerBlocked) {
-      const dx = p.x - (cx + 0.5);
-      if (Math.abs(dx) > 0.06 && (Math.abs(nvx) < 0.15 || nvx * dx > 0)) {
-        const adjX = cx + Math.sign(dx);
-        if (!isTileBlockedForWalk(state, adjX, edgeY, p, 0, 0)) {
-          p.x += Math.sign(dx) * spd * dt * 0.9;
-        }
+    }
+  }
+  if (!movedY && Math.abs(nvy) > 0.25) {
+    const cx = Math.floor(p.x);
+    const edgeY = Math.floor(p.y + Math.sign(nvy) * (rad + 0.08));
+    if (!isTileBlockedForWalk(state, cx, edgeY, p, 0, 0)) {
+      const dx = (cx + 0.5) - p.x;
+      if (Math.abs(dx) > 0.02) {
+        const slideX = p.x + Math.sign(dx) * Math.min(Math.abs(dx), spd * dt * 0.95);
+        if (canOccupy(state, slideX, p.y, p, rad, 0, 0)) p.x = slideX;
       }
     }
   }
