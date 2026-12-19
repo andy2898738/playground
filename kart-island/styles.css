@@ -63,6 +63,13 @@ html, body {
   overflow: hidden;
 }
 
+@media (max-width: 720px), (max-height: 540px) {
+  #lobbyView {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
 .lobby-topbar {
   display: flex;
   align-items: center;
@@ -153,6 +160,13 @@ html, body {
   overflow: hidden;
 }
 
+@media (max-width: 720px), (max-height: 540px) {
+  .lobby-content {
+    flex: 1 0 auto;
+    overflow: visible;
+  }
+}
+
 .racing-cockpit {
   display: grid;
   grid-template-columns: 1.05fr 1fr;
@@ -164,7 +178,8 @@ html, body {
 @media (max-width: 720px) {
   .racing-cockpit {
     grid-template-columns: 1fr;
-    grid-template-rows: minmax(130px, 0.85fr) auto;
+    grid-template-rows: auto auto;
+    flex: none;
   }
 }
 
@@ -188,6 +203,16 @@ html, body {
     radial-gradient(circle at 50% 62%, rgba(56, 189, 248, 0.28) 0%, rgba(15, 23, 42, 0.92) 68%),
     #060b19;
   box-shadow: inset 0 0 36px rgba(14, 165, 233, 0.16), 0 8px 20px rgba(2, 6, 23, 0.45);
+}
+
+@media (max-width: 720px) {
+  .showroom-panel {
+    height: auto;
+  }
+  .showroom-stage {
+    flex: none;
+    height: 148px;
+  }
 }
 
 #lobbyShowcaseCanvas {
