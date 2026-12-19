@@ -538,64 +538,135 @@ export function buildDetailedKartMesh(kartId, fallbackColor = 0x38bdf8) {
     driver.position.set(0, 0.56, -0.10);
     bodyGroup.add(driver);
   } else if (spec.id === "banana") {
-    // Tapered Banana Supercar built with curved Lathe-like segmented hull + open cockpit tub
-    const cockpitTub = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.26, 1.24), MAT_CARBON);
-    cockpitTub.position.set(0, 0.44, -0.02);
+    // Helper: watertight tapered curved tube (closed caps, zero hollow holes or scale mismatch)
+    const buildTaperedCurveGeo = (curve, segs, radSegs, radiusFn, sx = 1.18, sy = 0.84) => {
+      const frames = curve.computeFrenetFrames(segs, false);
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+      const P = new THREE.Vector3();
+      const N = new THREE.Vector3();
+      const B = new THREE.Vector3();
+      const V = new THREE.Vector3();
+
+      for (let i = 0; i <= segs; i++) {
+        const t = i / segs;
+        curve.getPointAt(t, P);
+        N.copy(frames.normals[i]);
+        B.copy(frames.binormals[i]);
+        const r = Math.max(0.001, radiusFn(t));
+        for (let j = 0; j <= radSegs; j++) {
+          const theta = (j / radSegs) * Math.PI * 2;
+          const cos = Math.cos(theta);
+          const sin = Math.sin(theta);
+          V.copy(P)
+            .addScaledVector(N, cos * r * sy)
+            .addScaledVector(B, sin * r * sx);
+          positions.push(V.x, V.y, V.z);
+          uvs.push(j / radSegs, t);
+        }
+      }
+
+      const row = radSegs + 1;
+      for (let i = 0; i < segs; i++) {
+        for (let j = 0; j < radSegs; j++) {
+          const a = i * row + j;
+          const b = (i + 1) * row + j;
+          const c = (i + 1) * row + (j + 1);
+          const d = i * row + (j + 1);
+          indices.push(a, b, d, b, c, d);
+        }
+      }
+
+      // Close start & end caps
+      const startCenterIdx = positions.length / 3;
+      const p0 = curve.getPointAt(0);
+      positions.push(p0.x, p0.y, p0.z);
+      uvs.push(0.5, 0);
+      for (let j = 0; j < radSegs; j++) {
+        indices.push(startCenterIdx, j + 1, j);
+      }
+
+      const endCenterIdx = positions.length / 3;
+      const p1 = curve.getPointAt(1);
+      positions.push(p1.x, p1.y, p1.z);
+      uvs.push(0.5, 1);
+      const lastBase = segs * row;
+      for (let j = 0; j < radSegs; j++) {
+        indices.push(endCenterIdx, lastBase + j, lastBase + j + 1);
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    };
+
+    // Carbon open cockpit tub
+    const cockpitTub = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.24, 1.18), MAT_CARBON);
+    cockpitTub.position.set(0, 0.42, -0.02);
     bodyGroup.add(cockpitTub);
 
-    // Front banana nose curving up cleanly ahead of cockpit
+    // Front banana nose: watertight tapered curve from cowl to tip
     const frontCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 0.42, 0.46),
-      new THREE.Vector3(0, 0.48, 1.05),
-      new THREE.Vector3(0, 0.66, 1.58)
+      new THREE.Vector3(0, 0.42, 0.42),
+      new THREE.Vector3(0, 0.46, 0.96),
+      new THREE.Vector3(0, 0.56, 1.38),
+      new THREE.Vector3(0, 0.68, 1.62)
     ]);
-    const frontBanana = new THREE.Mesh(new THREE.TubeGeometry(frontCurve, 18, 0.36, 16, false), paintMat);
-    frontBanana.scale.set(1.18, 0.78, 1);
-    bodyGroup.add(frontBanana);
+    const frontGeo = buildTaperedCurveGeo(frontCurve, 22, 20, (t) => 0.38 * (1 - 0.84 * Math.pow(t, 1.4)));
+    bodyGroup.add(new THREE.Mesh(frontGeo, paintMat));
 
-    // Rear banana tail curving upward cleanly behind seat
+    // Rear banana tail: watertight tapered curve from behind seat to stem
     const rearCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 0.46, -0.52),
-      new THREE.Vector3(0, 0.62, -1.04),
-      new THREE.Vector3(0, 0.98, -1.44)
+      new THREE.Vector3(0, 0.44, -0.46),
+      new THREE.Vector3(0, 0.56, -0.92),
+      new THREE.Vector3(0, 0.78, -1.26),
+      new THREE.Vector3(0, 1.04, -1.44)
     ]);
-    const rearBanana = new THREE.Mesh(new THREE.TubeGeometry(rearCurve, 18, 0.34, 16, false), paintMat);
-    rearBanana.scale.set(1.15, 0.82, 1);
-    bodyGroup.add(rearBanana);
+    const rearGeo = buildTaperedCurveGeo(rearCurve, 22, 20, (t) => 0.36 * (1 - 0.72 * Math.pow(t, 1.35)));
+    bodyGroup.add(new THREE.Mesh(rearGeo, paintMat));
 
     // Side peeled-banana aero skirts
-    [-0.48, 0.48].forEach((x, idx) => {
-      const skirt = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.22, 1.28), paintMat);
-      skirt.position.set(x, 0.44, -0.02);
-      skirt.rotation.z = idx === 0 ? 0.24 : -0.24;
+    [-0.46, 0.46].forEach((x, idx) => {
+      const skirt = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.20, 1.22), paintMat);
+      skirt.position.set(x, 0.42, -0.02);
+      skirt.rotation.z = idx === 0 ? 0.22 : -0.22;
       bodyGroup.add(skirt);
     });
 
+    // Flush brown tip on front nose & curved stem on rear tail
     const tipMat = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.68 });
-    const frontTip = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.32, 14), tipMat);
-    frontTip.rotation.x = Math.PI * 0.40;
-    frontTip.position.set(0, 0.56, 1.70);
+    const frontTip = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 12), tipMat);
+    frontTip.scale.set(1.0, 0.9, 1.5);
+    frontTip.position.set(0, 0.69, 1.63);
+    frontTip.rotation.x = -0.35;
     bodyGroup.add(frontTip);
 
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.16, 0.34, 12), tipMat);
-    stem.rotation.x = -0.55;
-    stem.position.set(0, 1.08, -1.56);
-    bodyGroup.add(stem);
+    const stemCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 1.02, -1.43),
+      new THREE.Vector3(0, 1.18, -1.52),
+      new THREE.Vector3(0, 1.30, -1.56)
+    ]);
+    const stemGeo = buildTaperedCurveGeo(stemCurve, 10, 12, (t) => 0.11 * (1 - 0.35 * t), 1.0, 1.0);
+    bodyGroup.add(new THREE.Mesh(stemGeo, tipMat));
 
-    // Rear wing mounted on twin struts clear of banana tail
-    [-0.24, 0.24].forEach((x) => {
-      const strut = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.46, 0.14), MAT_CARBON);
-      strut.position.set(x, 0.92, -1.10);
+    // Rear wing mounted on wide outboard struts clear of banana tail
+    [-0.44, 0.44].forEach((x) => {
+      const strut = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.68, 0.14), MAT_CARBON);
+      strut.position.set(x, 0.82, -1.08);
       bodyGroup.add(strut);
     });
-    const rearWing = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.075, 0.32), MAT_CARBON);
-    rearWing.position.set(0, 1.14, -1.14);
+    const rearWing = new THREE.Mesh(new THREE.BoxGeometry(1.54, 0.075, 0.32), MAT_CARBON);
+    rearWing.position.set(0, 1.16, -1.10);
     bodyGroup.add(rearWing);
 
     bodyGroup.add(buildSteeringRig(0.80, 0.36));
 
     const driver = buildDriver(0xfacc15);
-    driver.position.set(0, 0.50, -0.08);
+    driver.position.set(0, 0.48, -0.08);
     bodyGroup.add(driver);
   } else {
     // Royal Bathtub: True hollow porcelain tub via LatheGeometry (zero z-fighting!)
