@@ -402,10 +402,7 @@ export class KartRenderer3D {
     const roadMat = new THREE.MeshLambertMaterial({
       map: roadTex,
       color: 0xffffff,
-      side: THREE.DoubleSide,
-      polygonOffset: true,
-      polygonOffsetFactor: -1,
-      polygonOffsetUnits: -1
+      side: THREE.DoubleSide
     });
     this.worldGroup.add(new THREE.Mesh(roadGeo, roadMat));
 
@@ -1676,8 +1673,10 @@ export class KartRenderer3D {
         this.kartMeshes.set(k.id, km);
       }
 
-      km.root.position.copy(k.pos);
+      km.root.position.set(k.pos.x, k.pos.y + 0.05, k.pos.z);
+      km.root.rotation.order = "YXZ";
       km.root.rotation.y = k.yaw;
+      km.root.rotation.x = -(k.pitch || 0);
       km.bodyGroup.rotation.y = k.slipAngle;
       km.bodyGroup.rotation.z = k.isDrifting ? k.driftDir * -0.09 : k.steerInput * -0.05;
 

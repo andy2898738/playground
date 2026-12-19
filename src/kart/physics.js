@@ -331,12 +331,28 @@ export function stepKartPhysics(kart, track, dt, options = {}) {
     ? (scInfo.sc.start.y + (scInfo.sc.end.y - scInfo.sc.start.y) * THREE.MathUtils.clamp(scInfo.t, 0, 1))
     : proj.height;
 
-  // Keep kart smoothly planted on the road surface (no bouncing on any track)
+  // Keep kart planted flush on the road surface (no sinking or bouncing on any track)
   kart.onRampBoosted = false;
-  kart.pos.y = THREE.MathUtils.lerp(kart.pos.y, groundY, Math.min(1, dt * 26));
-  if (Math.abs(kart.pos.y - groundY) < 0.02) kart.pos.y = groundY;
+  if (Math.abs(kart.pos.y - groundY) < 1.2) {
+    kart.pos.y = groundY;
+  } else {
+    kart.pos.y = THREE.MathUtils.lerp(kart.pos.y, groundY, Math.min(1, dt * 28));
+  }
   kart.vy = 0;
   kart.grounded = true;
+
+  // Compute road slope along kart's forward direction for visual pitch
+  let targetPitch = 0;
+  if (scInfo) {
+    const dySc = scInfo.sc.end.y - scInfo.sc.start.y;
+    const slopeSc = dySc / Math.max(1, scInfo.len);
+    const fwdDot = Math.sin(kart.yaw) * scInfo.tx + Math.cos(kart.yaw) * scInfo.tz;
+    targetPitch = Math.atan(slopeSc * fwdDot);
+  } else {
+    const fwdDot = Math.sin(kart.yaw) * proj.tangent.x + Math.cos(kart.yaw) * proj.tangent.z;
+    targetPitch = Math.asin(THREE.MathUtils.clamp(proj.tangent.y * fwdDot, -0.35, 0.35));
+  }
+  kart.pitch = THREE.MathUtils.lerp(kart.pitch || 0, targetPitch, Math.min(1, dt * 16));
 
   // Soft track wall boundary (identical behavior for regular road and shortcut)
   if (scInfo) {

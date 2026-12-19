@@ -559,6 +559,8 @@ export function buildTrackData(trackId) {
     const dx = x - sp.point.x;
     const dz = z - sp.point.z;
     const lateral = dx * sp.normal.x + dz * sp.normal.z;
+    const along = dx * sp.tangent.x + dz * sp.tangent.z;
+    const height = Math.max(0, sp.point.y + along * sp.tangent.y);
 
     return {
       idx: bestIdx,
@@ -569,7 +571,7 @@ export function buildTrackData(trackId) {
       lateral,
       distSq: bestDistSq,
       halfWidth: sp.halfWidth,
-      height: sp.point.y,
+      height,
       curvature: sp.curvature
     };
   }
