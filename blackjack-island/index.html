@@ -31,7 +31,6 @@
       <div class="sky-lobby-wrap">
         <div class="sky-title-wrap">
           <h1 class="sky-title">21點榮耀島《鬼島21點》</h1>
-          <p class="sky-sub">系統公平發牌不詐賭 · 點擊牌桌開設對戰並選擇底注</p>
         </div>
 
         <div class="island-center">
@@ -104,15 +103,8 @@
           </div>
         </div>
 
-        <div class="bj-highlights-row">
-          <span class="bj-hi-pill">✨ BlackJack 1.5x</span>
-          <span class="bj-hi-pill">🌟 過五關直接勝</span>
-          <span class="bj-hi-pill">⚡ 加倍 &amp; ✂️ 分牌</span>
-          <span class="bj-hi-pill">🎩 6 副牌公平洗牌</span>
-        </div>
-
         <div class="stele-bar">
-          <div class="stele-hint">🔑 輸入 6 碼符文房號傳送進房</div>
+          <div class="stele-hint">🔑 輸入 6 碼房號進房</div>
           <div class="stele-row">
             <div class="stele-slots" onclick="document.getElementById('joinRoomCodeInput').focus()">
               <div class="stele" id="bj-stele-0"></div>
@@ -128,11 +120,6 @@
             </div>
             <button type="button" onclick="BJApp.joinOnlineRoomFromInput()" class="orb-join">進房</button>
           </div>
-        </div>
-
-        <div class="lobby-footer-bar">
-          <span>👥 1～6 人同桌對抗系統荷官（可補 AI）</span>
-          <span>BlackJack 1.5x · 加倍 · 分牌 · 過五關</span>
         </div>
       </div>
 
@@ -193,14 +180,10 @@
           <button type="button" class="btn-cta btn-ghost btn-sm" onclick="BJApp.openInviteModal()">🎈 邀請島友</button>
         </div>
         <div class="waiting-badges-wrap">
-          <span class="ante-pill">🟢 公平 6 副牌靴</span>
+          <span class="ante-pill">🟢 連線就緒</span>
           <span id="waitingAnteBadge" class="ante-pill">底注 10 幣</span>
           <span id="waitingCountBadge" class="shoe-pill">1 / 6 席</span>
         </div>
-      </div>
-
-      <div class="waiting-tip-bar">
-        💡 系統荷官公平發牌（≤16 必補、≥17 停牌），可單人開局或補入 AI 牌友同桌對戰！
       </div>
 
       <div id="waitingSeatsGrid" class="waiting-seats-grid"></div>
@@ -222,9 +205,9 @@
     <section id="view-table" class="view-panel" aria-label="21點牌桌">
       <div class="bj-dealer-zone">
         <div class="bj-dealer-head">
-          <span>🎩 系統荷官莊家（≤16 必補 · ≥17 停牌）</span>
+          <span>🎩 莊家</span>
           <div style="display:flex;gap:8px;align-items:center;">
-            <span id="tableShoeCount" class="shoe-pill">牌靴剩餘 312 張</span>
+            <span id="tableShoeCount" class="shoe-pill">牌靴 312 張</span>
             <span id="tableAntePill" class="ante-pill">底注 10 幣</span>
             <span id="turnTimerPill" class="ante-pill">⏳ 20s</span>
           </div>
