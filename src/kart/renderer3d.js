@@ -759,6 +759,24 @@ export class KartRenderer3D {
     return tex;
   }
 
+  _createBarkTexture(hex = "#4a3222") {
+    const c = document.createElement("canvas");
+    c.width = 64;
+    c.height = 128;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = hex;
+    ctx.fillRect(0, 0, 64, 128);
+    for (let i = 0; i < 48; i++) {
+      ctx.fillStyle = i % 2 === 0 ? "rgba(0,0,0,0.22)" : "rgba(255,255,255,0.08)";
+      ctx.fillRect((i * 11) % 64, (i * 19) % 128, 3, 18 + (i % 14));
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
   _buildScenery(track) {
     const tid = track.cfg.id;
     const isCoral = tid === "coral";
@@ -766,130 +784,256 @@ export class KartRenderer3D {
     const isNeon = tid === "neon";
 
     const placements = [];
-    for (let i = 0; i < track.sampleCount; i += 10) {
+    for (let i = 0; i < track.sampleCount; i += 12) {
       const sp = track.samples[i];
-      const side = (i % 20 === 0) ? 1 : -1;
-      const dist = sp.halfWidth + 5.4 + (i % 6);
+      const side = (i % 24 === 0) ? 1 : -1;
+      const dist = sp.halfWidth + 5.6 + (i % 6);
       const pos = sp.point.clone().addScaledVector(sp.normal, side * dist);
       const check = track.projectPoint(pos.x, pos.z);
-      if (Math.abs(check.lateral) < check.halfWidth + 3.5) continue;
-      placements.push({ x: pos.x, z: pos.z, side, i });
+      if (Math.abs(check.lateral) < check.halfWidth + 3.6) continue;
+      placements.push({ x: pos.x, z: pos.z, side, i, yaw: Math.atan2(sp.tangent.x, sp.tangent.z) });
     }
     if (placements.length === 0) return;
 
     const dummy = new THREE.Object3D();
+    const upVec = new THREE.Vector3(0, 1, 0);
     const addInstanced = (geo, mat, items, setupFn) => {
-      if (items.length === 0) return;
+      if (items.length === 0) return null;
       const im = new THREE.InstancedMesh(geo, mat, items.length);
       items.forEach((p, idx) => {
-        setupFn(dummy, p, idx);
+        setupFn(dummy, p, idx, im);
         dummy.updateMatrix();
         im.setMatrixAt(idx, dummy.matrix);
       });
       im.instanceMatrix.needsUpdate = true;
+      if (im.instanceColor) im.instanceColor.needsUpdate = true;
       this.worldGroup.add(im);
+      return im;
+    };
+
+    const alignDummyDir = (d, start, end, radiusScale = 1) => {
+      const dir = end.clone().sub(start);
+      const len = dir.length();
+      d.position.copy(start).lerp(end, 0.5);
+      if (len > 0.001) {
+        d.quaternion.setFromUnitVectors(upVec, dir.normalize());
+      }
+      d.scale.set(radiusScale, len, radiusScale);
     };
 
     if (isCoral) {
-      // Realistic Coconut Palm Trees: 3-segment curved trunk + 7 arching fronds + 3 coconuts
-      const segGeo = new THREE.CylinderGeometry(0.24, 0.34, 2.0, 7);
-      const trunkMat = new THREE.MeshLambertMaterial({ color: 0x7c5338 });
-      const trunkSegs = [];
-      const fronds = [];
+      // 1. Camp-grade Coconut Palm Trees: root flares + 4-seg curved bark trunk + 9 multi-leaflet arching fronds + coconuts
+      const barkMat = new THREE.MeshLambertMaterial({ map: this._createBarkTexture("#6d4c37") });
+      const cylUnit = new THREE.CylinderGeometry(0.82, 1.0, 1.0, 8);
+      const rootItems = [];
+      const segItems = [];
+      const frondSpines = [];
+      const leaflets = [];
       const coconuts = [];
+      const rockClusters = [];
 
-      placements.forEach((p) => {
-        const lean = p.side * 0.14;
-        const hScale = 0.9 + (p.i % 3) * 0.15;
-        let cx = p.x, cy = 0.7, cz = p.z;
-        for (let s = 0; s < 3; s++) {
-          const tilt = lean * (s + 1);
-          trunkSegs.push({ x: cx, y: cy, z: cz, rz: tilt, sy: hScale, sx: 1 - s * 0.14 });
-          cx += Math.sin(-tilt) * 1.65 * hScale;
-          cy += Math.cos(tilt) * 1.75 * hScale;
+      placements.forEach((p, idx) => {
+        const sc = 1.05 + (p.i % 3) * 0.14;
+        // Root flares
+        for (let r = 0; r < 4; r++) {
+          const a = (r / 4) * Math.PI * 2 + p.i * 0.2;
+          const sPt = new THREE.Vector3(p.x + Math.cos(a) * 0.55, -0.1, p.z + Math.sin(a) * 0.55);
+          const ePt = new THREE.Vector3(p.x, 0.85, p.z);
+          rootItems.push({ sPt, ePt, r: 0.18 });
         }
-        const crownY = cy - 0.15;
-        for (let f = 0; f < 7; f++) {
-          const ang = (f / 7) * Math.PI * 2 + (p.i % 5) * 0.3;
-          fronds.push({ x: cx, y: crownY, z: cz, ry: ang, droop: 0.42 + (f % 2) * 0.14, len: 0.95 + (f % 3) * 0.12 });
+        // 4-segment curved trunk
+        let cur = new THREE.Vector3(p.x, -0.1, p.z);
+        const leanAngle = p.side * 0.11;
+        for (let s = 0; s < 4; s++) {
+          const tilt = leanAngle * (s + 0.8);
+          const next = new THREE.Vector3(
+            cur.x + Math.sin(-tilt) * 1.5 * sc,
+            cur.y + Math.cos(tilt) * 1.55 * sc,
+            cur.z + Math.cos(p.i + s) * 0.12
+          );
+          segItems.push({ sPt: cur, ePt: next, r: (0.34 - s * 0.045) * sc });
+          cur = next;
         }
-        for (let k = 0; k < 3; k++) {
-          const ang = (k / 3) * Math.PI * 2;
-          coconuts.push({ x: cx + Math.cos(ang) * 0.32, y: crownY - 0.25, z: cz + Math.sin(ang) * 0.32 });
+        // 9 arching fronds with 6 pairs of individual leaflets along each spine
+        for (let f = 0; f < 9; f++) {
+          const ang = (f / 9) * Math.PI * 2 + (p.i % 5) * 0.25;
+          const fLen = (2.7 + (f % 2) * 0.45) * sc;
+          const droop = 0.35 + (f % 3) * 0.18;
+          const fDir = new THREE.Vector3(Math.sin(ang), 0.42 - droop * 0.5, Math.cos(ang)).normalize();
+          const tip = cur.clone().addScaledVector(fDir, fLen);
+          tip.y -= 0.55 * sc;
+          frondSpines.push({ sPt: cur, ePt: tip, r: 0.055 * sc });
+
+          const right = new THREE.Vector3(-fDir.z, 0, fDir.x).normalize();
+          for (let lf = 1; lf <= 5; lf++) {
+            const t = lf / 5.5;
+            const basePt = cur.clone().lerp(tip, t);
+            basePt.y += Math.sin(t * Math.PI) * 0.35 * sc;
+            const leafW = (1.15 - Math.abs(t - 0.45) * 0.9) * sc;
+            for (const lr of [-1, 1]) {
+              const lTip = basePt.clone().addScaledVector(right, lr * leafW).addScaledVector(fDir, 0.35 * sc);
+              lTip.y -= 0.38 * sc;
+              leaflets.push({ sPt: basePt, ePt: lTip, r: 0.11 * sc, col: lf % 2 === 0 ? 0x15803d : 0x22c55e });
+            }
+          }
+        }
+        for (let k = 0; k < 4; k++) {
+          const a = (k / 4) * Math.PI * 2;
+          coconuts.push({ x: cur.x + Math.cos(a) * 0.34, y: cur.y - 0.28, z: cur.z + Math.sin(a) * 0.34 });
+        }
+        // Multi-boulder coastal reef rocks every 3rd tree
+        if (idx % 3 === 0) {
+          const rx = p.x + p.side * 3.2;
+          const rz = p.z + 1.8;
+          rockClusters.push({ x: rx, y: 0.2, z: rz, sx: 1.5, sy: 0.95, sz: 1.3, col: 0x94a3b8 });
+          rockClusters.push({ x: rx + 1.1, y: 0.0, z: rz - 0.6, sx: 0.9, sy: 0.65, sz: 0.9, col: 0x64748b });
+          rockClusters.push({ x: rx - 0.8, y: 0.1, z: rz + 0.9, sx: 0.75, sy: 0.55, sz: 0.8, col: 0xcbd5e1 });
         }
       });
 
-      addInstanced(segGeo, trunkMat, trunkSegs, (d, s) => {
-        d.position.set(s.x, s.y, s.z);
-        d.rotation.set(0, 0, s.rz);
-        d.scale.set(s.sx, s.sy, s.sx);
+      addInstanced(cylUnit, barkMat, rootItems, (d, r) => alignDummyDir(d, r.sPt, r.ePt, r.r));
+      addInstanced(cylUnit, barkMat, segItems, (d, s) => alignDummyDir(d, s.sPt, s.ePt, s.r));
+      addInstanced(cylUnit, new THREE.MeshLambertMaterial({ color: 0x3f6212 }), frondSpines, (d, f) => alignDummyDir(d, f.sPt, f.ePt, f.r));
+
+      const leafBladeGeo = new THREE.ConeGeometry(1.0, 1.0, 4);
+      leafBladeGeo.scale(1.0, 1.0, 0.22);
+      const leafMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+      const tmpC = new THREE.Color();
+      addInstanced(leafBladeGeo, leafMat, leaflets, (d, l, idx, im) => {
+        alignDummyDir(d, l.sPt, l.ePt, l.r);
+        im.setColorAt(idx, tmpC.setHex(l.col));
       });
 
-      // Arching palm frond blade (elongated tapered diamond)
-      const frondGeo = new THREE.ConeGeometry(0.46, 3.5, 4);
-      frondGeo.scale(1.0, 1.0, 0.18);
-      frondGeo.translate(0, 1.6, 0);
-      frondGeo.rotateX(Math.PI * 0.42);
-      const frondMat = new THREE.MeshLambertMaterial({ color: 0x228b22 });
-      addInstanced(frondGeo, frondMat, fronds, (d, f) => {
-        d.position.set(f.x, f.y, f.z);
-        d.rotation.set(f.droop, f.ry, 0);
-        d.scale.set(1, f.len, 1);
+      const cocoGeo = new THREE.SphereGeometry(0.24, 8, 6);
+      addInstanced(cocoGeo, new THREE.MeshLambertMaterial({ color: 0x5c3a21 }), coconuts, (d, c) => {
+        d.position.set(c.x, c.y, c.z); d.rotation.set(0, 0, 0); d.scale.set(1, 1.15, 1);
       });
 
-      const cocoGeo = new THREE.DodecahedronGeometry(0.24, 0);
-      const cocoMat = new THREE.MeshLambertMaterial({ color: 0x5c3a21 });
-      addInstanced(cocoGeo, cocoMat, coconuts, (d, c) => {
-        d.position.set(c.x, c.y, c.z);
-        d.rotation.set(0, 0, 0);
-        d.scale.set(1, 1.15, 1);
+      const boulderGeo = new THREE.IcosahedronGeometry(1.0, 1);
+      addInstanced(boulderGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }), rockClusters, (d, r, idx, im) => {
+        d.position.set(r.x, r.y, r.z);
+        d.rotation.set(0.2, idx * 0.7, 0.1);
+        d.scale.set(r.sx, r.sy, r.sz);
+        im.setColorAt(idx, tmpC.setHex(r.col));
       });
     } else if (isSakura) {
-      // Realistic Branching Sakura Trees: tapered trunk + 3 forked limbs + 6 blossom clusters
-      const trunkGeo = new THREE.CylinderGeometry(0.26, 0.46, 3.6, 7);
-      const branchGeo = new THREE.CylinderGeometry(0.11, 0.21, 2.3, 6);
-      branchGeo.translate(0, 1.0, 0);
-      const barkMat = new THREE.MeshLambertMaterial({ color: 0x4a3222 });
+      // Direct Camp-grade Sakura Trees: root flares + curved 2-seg trunk + 5 primary limbs + 15 fine twigs + 75 dispersed florets/tree + Stone Lanterns
+      const barkMat = new THREE.MeshLambertMaterial({ map: this._createBarkTexture("#3f2422") });
+      const cylUnit = new THREE.CylinderGeometry(0.75, 1.0, 1.0, 8);
 
-      const branches = [];
-      const clustersA = [];
-      const clustersB = [];
+      const barkLimbs = [];
+      const florets = [];
+      const lanterns = [];
+      let seed = 137;
+      const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 
-      addInstanced(trunkGeo, barkMat, placements, (d, p) => {
-        d.position.set(p.x, 1.5, p.z);
-        d.rotation.set(0, p.i * 0.5, p.side * 0.06);
-        d.scale.set(1, 1, 1);
+      const primaryDirs = [
+        new THREE.Vector3(-0.95, 0.58, 0.36),
+        new THREE.Vector3(1.02, 0.65, -0.26),
+        new THREE.Vector3(0.24, 0.68, 0.96),
+        new THREE.Vector3(-0.3, 0.72, -0.92),
+        new THREE.Vector3(0.08, 0.98, 0.08)
+      ];
 
-        for (let b = 0; b < 3; b++) {
-          const ang = (b / 3) * Math.PI * 2 + (p.i % 4) * 0.4;
-          branches.push({ x: p.x, y: 2.9, z: p.z, ry: ang, tilt: 0.52 });
-          const bx = p.x + Math.sin(ang) * 1.35;
-          const bz = p.z + Math.cos(ang) * 1.35;
-          (b % 2 === 0 ? clustersA : clustersB).push({ x: bx, y: 4.55 + (b % 2) * 0.35, z: bz, s: 0.95 + (b % 3) * 0.14 });
+      placements.forEach((p, idx) => {
+        const sc = 2.05 + (p.i % 3) * 0.18;
+        const ox = p.x, oz = p.z;
+        // 4 root flares
+        for (let r = 0; r < 4; r++) {
+          const a = (r / 4) * Math.PI * 2 + 0.4;
+          barkLimbs.push({
+            sPt: new THREE.Vector3(ox + Math.cos(a) * 0.48 * sc, -0.1, oz + Math.sin(a) * 0.48 * sc),
+            ePt: new THREE.Vector3(ox, 0.36 * sc, oz),
+            r: 0.11 * sc
+          });
         }
-        clustersA.push({ x: p.x, y: 5.25, z: p.z, s: 1.25 });
-        clustersB.push({ x: p.x + 0.45, y: 4.85, z: p.z - 0.35, s: 1.0 });
+        // 2-segment gnarled trunk
+        const pMid = new THREE.Vector3(ox - 0.05 * sc, 0.75 * sc, oz);
+        const pFork = new THREE.Vector3(ox + 0.12 * sc, 1.32 * sc, oz + 0.05 * sc);
+        barkLimbs.push({ sPt: new THREE.Vector3(ox, -0.1, oz), ePt: pMid, r: 0.23 * sc });
+        barkLimbs.push({ sPt: pMid, ePt: pFork, r: 0.16 * sc });
+
+        const tips = [];
+        primaryDirs.forEach((dirV, bi) => {
+          const dirN = dirV.clone().normalize();
+          const len = (bi === 4 ? 0.78 : 1.06) * sc;
+          const endPt = pFork.clone().addScaledVector(dirN, len);
+          barkLimbs.push({ sPt: pFork, ePt: endPt, r: 0.085 * sc });
+          tips.push(endPt);
+
+          // 3 fine twigs per primary limb
+          for (let ti = 0; ti < 3; ti++) {
+            const startPt = pFork.clone().lerp(endPt, 0.55 + ti * 0.2);
+            const ang = bi * 2.1 + ti * 2.09;
+            const twigDir = new THREE.Vector3(
+              dirN.x * 0.7 + Math.cos(ang) * 0.55,
+              0.25 + (ti === 1 ? 0.32 : 0.08),
+              dirN.z * 0.7 + Math.sin(ang) * 0.55
+            ).normalize();
+            const twigEnd = startPt.clone().addScaledVector(twigDir, (0.44 + (ti % 2) * 0.14) * sc);
+            barkLimbs.push({ sPt: startPt, ePt: twigEnd, r: 0.036 * sc });
+            tips.push(twigEnd);
+          }
+        });
+
+        // Dispersed fine florets around every twig tip (like Camp _makeSakuraTree!)
+        tips.forEach((tip) => {
+          for (let k = 0; k < 5; k++) {
+            const a = rand() * Math.PI * 2;
+            const rad = (0.08 + Math.pow(rand(), 0.75) * 0.36) * sc;
+            const dy = (rand() - 0.38) * 0.26 * sc;
+            const fsc = (0.11 + rand() * 0.09) * sc;
+            florets.push({
+              x: tip.x + Math.cos(a) * rad,
+              y: tip.y + dy,
+              z: tip.z + Math.sin(a) * rad,
+              sc: fsc,
+              rx: rand() * Math.PI,
+              ry: rand() * Math.PI,
+              tone: rand()
+            });
+          }
+        });
+
+        // Japanese Stone Lanterns every 3rd tree
+        if (idx % 3 === 0) {
+          lanterns.push({ x: ox - p.side * 2.2, z: oz });
+        }
       });
 
-      addInstanced(branchGeo, barkMat, branches, (d, b) => {
-        d.position.set(b.x, b.y, b.z);
-        d.rotation.set(b.tilt, b.ry, 0);
-        d.scale.set(1, 1, 1);
+      addInstanced(cylUnit, barkMat, barkLimbs, (d, b) => alignDummyDir(d, b.sPt, b.ePt, b.r));
+
+      const blossomGeo = new THREE.DodecahedronGeometry(1, 0);
+      const blossomMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+      const colDeep = new THREE.Color(0xf472b6);
+      const colMid = new THREE.Color(0xf9a8d4);
+      const colTip = new THREE.Color(0xfff1f7);
+      const tmpC = new THREE.Color();
+      addInstanced(blossomGeo, blossomMat, florets, (d, fl, idx, im) => {
+        d.position.set(fl.x, fl.y, fl.z);
+        d.rotation.set(fl.rx, fl.ry, 0);
+        d.scale.set(fl.sc * 1.25, fl.sc * 0.78, fl.sc * 1.25);
+        im.setColorAt(idx, tmpC.copy(fl.tone < 0.33 ? colDeep : fl.tone < 0.72 ? colMid : colTip));
       });
 
-      const leafGeo = new THREE.IcosahedronGeometry(1.35, 1);
-      addInstanced(leafGeo, new THREE.MeshLambertMaterial({ color: 0xf472b6 }), clustersA, (d, c) => {
-        d.position.set(c.x, c.y, c.z);
-        d.rotation.set(0, c.x, 0);
-        d.scale.set(c.s * 1.15, c.s * 0.78, c.s * 1.15);
-      });
-      addInstanced(leafGeo, new THREE.MeshLambertMaterial({ color: 0xfbcfe8 }), clustersB, (d, c) => {
-        d.position.set(c.x, c.y, c.z);
-        d.rotation.set(0, c.z, 0);
-        d.scale.set(c.s * 1.1, c.s * 0.75, c.s * 1.1);
-      });
+      // Detailed Japanese Stone Lanterns (base + post + warm firebox + pagoda roof)
+      if (lanterns.length > 0) {
+        const stoneMat = new THREE.MeshLambertMaterial({ color: 0x94a3b8 });
+        addInstanced(new THREE.BoxGeometry(0.9, 0.35, 0.9), stoneMat, lanterns, (d, l) => {
+          d.position.set(l.x, 0.05, l.z); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1);
+        });
+        addInstanced(new THREE.CylinderGeometry(0.2, 0.28, 1.35, 6), stoneMat, lanterns, (d, l) => {
+          d.position.set(l.x, 0.85, l.z); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1);
+        });
+        addInstanced(new THREE.BoxGeometry(0.55, 0.55, 0.55), new THREE.MeshBasicMaterial({ color: 0xfef08a }), lanterns, (d, l) => {
+          d.position.set(l.x, 1.75, l.z); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1);
+        });
+        addInstanced(new THREE.ConeGeometry(0.85, 0.5, 4), stoneMat, lanterns, (d, l) => {
+          d.position.set(l.x, 2.25, l.z); d.rotation.set(0, Math.PI * 0.25, 0); d.scale.set(1, 1, 1);
+        });
+      }
     } else if (isNeon) {
-      // Realistic Lit-Window Skyscrapers + rooftop spires
+      // Multi-tiered Architectural Skyscrapers + Highway Streetlights
       const facCvs = document.createElement("canvas");
       facCvs.width = 128;
       facCvs.height = 256;
@@ -906,40 +1050,67 @@ export class KartRenderer3D {
       const facTex = new THREE.CanvasTexture(facCvs);
       facTex.colorSpace = THREE.SRGBColorSpace;
 
-      const towerGeo = new THREE.BoxGeometry(3.8, 14, 3.8);
       const towerMat = new THREE.MeshLambertMaterial({ map: facTex, color: 0xffffff });
-      addInstanced(towerGeo, towerMat, placements, (d, p) => {
+      const podiumMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+      addInstanced(new THREE.BoxGeometry(4.8, 2.4, 4.8), podiumMat, placements, (d, p) => {
+        d.position.set(p.x, 0.8, p.z); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1);
+      });
+      addInstanced(new THREE.BoxGeometry(3.8, 13.5, 3.8), towerMat, placements, (d, p) => {
         const hs = 0.75 + (p.i % 4) * 0.42;
-        d.position.set(p.x, 6.2 * hs - 0.5, p.z);
-        d.rotation.set(0, 0, 0);
-        d.scale.set(1, hs, 1);
+        d.position.set(p.x, 6.2 * hs + 1.0, p.z); d.rotation.set(0, 0, 0); d.scale.set(1, hs, 1);
+      });
+      addInstanced(new THREE.BoxGeometry(2.4, 2.2, 2.4), towerMat, placements, (d, p) => {
+        const hs = 0.75 + (p.i % 4) * 0.42;
+        d.position.set(p.x, 13.0 * hs + 2.0, p.z); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1);
+      });
+      addInstanced(new THREE.CylinderGeometry(0.05, 0.18, 3.2, 6), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }), placements, (d, p) => {
+        const hs = 0.75 + (p.i % 4) * 0.42;
+        d.position.set(p.x, 13.0 * hs + 4.4, p.z); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1);
       });
 
-      const spireGeo = new THREE.CylinderGeometry(0.05, 0.22, 3.2, 6);
-      addInstanced(spireGeo, new THREE.MeshBasicMaterial({ color: 0x38bdf8 }), placements, (d, p) => {
-        const hs = 0.75 + (p.i % 4) * 0.42;
-        d.position.set(p.x, 13.2 * hs + 0.8, p.z);
-        d.rotation.set(0, 0, 0);
-        d.scale.set(1, 1, 1);
+      // Highway Streetlights closer to track edge
+      const metalMat = new THREE.MeshLambertMaterial({ color: 0x64748b });
+      addInstanced(new THREE.CylinderGeometry(0.1, 0.14, 5.2, 6), metalMat, placements, (d, p) => {
+        d.position.set(p.x - p.side * 2.5, 2.3, p.z); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1);
+      });
+      addInstanced(new THREE.BoxGeometry(1.1, 0.18, 0.35), new THREE.MeshBasicMaterial({ color: 0xe0f2fe }), placements, (d, p) => {
+        d.position.set(p.x - p.side * 3.0, 4.9, p.z); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1);
       });
     } else {
-      // Realistic Multi-tiered Basalt Crags + Magma Vents
-      const rockGeo = new THREE.IcosahedronGeometry(2.6, 1);
-      const rockMat = new THREE.MeshLambertMaterial({ color: 0x292524 });
-      addInstanced(rockGeo, rockMat, placements, (d, p) => {
-        const sy = 1.6 + (p.i % 3) * 0.65;
-        d.position.set(p.x, 1.1, p.z);
-        d.rotation.set(0.15, p.i * 0.3, 0.1);
-        d.scale.set(1.15, sy, 1.05);
+      // Volcano: Multi-tiered Jagged Basalt Crags + Scorched Branching Dead Trees + Magma Pools
+      const rockGeo = new THREE.IcosahedronGeometry(2.4, 1);
+      const rockMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+      const tmpC = new THREE.Color();
+      const crags = [];
+      const scorchedLimbs = [];
+
+      placements.forEach((p, idx) => {
+        crags.push({ x: p.x, y: 1.0, z: p.z, sx: 1.1, sy: 1.6 + (p.i % 3) * 0.65, sz: 1.0, col: 0x292524 });
+        crags.push({ x: p.x + 1.4, y: 0.3, z: p.z - 1.1, sx: 0.75, sy: 0.9, sz: 0.8, col: 0x44403c });
+        if (idx % 2 === 1) {
+          const tx = p.x - p.side * 2.0, tz = p.z + 1.6;
+          const trunkTop = new THREE.Vector3(tx + 0.3, 3.4, tz);
+          scorchedLimbs.push({ sPt: new THREE.Vector3(tx, -0.2, tz), ePt: trunkTop, r: 0.24 });
+          scorchedLimbs.push({ sPt: trunkTop, ePt: new THREE.Vector3(tx - 1.1, 4.7, tz + 0.7), r: 0.1 });
+          scorchedLimbs.push({ sPt: trunkTop, ePt: new THREE.Vector3(tx + 1.3, 4.5, tz - 0.6), r: 0.09 });
+        }
       });
 
+      addInstanced(rockGeo, rockMat, crags, (d, c, idx, im) => {
+        d.position.set(c.x, c.y, c.z);
+        d.rotation.set(0.15, idx * 0.5, 0.1);
+        d.scale.set(c.sx, c.sy, c.sz);
+        im.setColorAt(idx, tmpC.setHex(c.col));
+      });
+
+      const cylUnit = new THREE.CylinderGeometry(0.7, 1.0, 1.0, 7);
+      addInstanced(cylUnit, new THREE.MeshLambertMaterial({ color: 0x1c1917 }), scorchedLimbs, (d, b) => alignDummyDir(d, b.sPt, b.ePt, b.r));
+
       const lavaItems = placements.filter((_, idx) => idx % 3 === 0);
-      const poolGeo = new THREE.CircleGeometry(4.0, 12);
+      const poolGeo = new THREE.CircleGeometry(4.0, 14);
       poolGeo.rotateX(-Math.PI / 2);
       addInstanced(poolGeo, new THREE.MeshBasicMaterial({ color: 0xea580c }), lavaItems, (d, p) => {
-        d.position.set(p.x + p.side * 4.2, -0.25, p.z);
-        d.rotation.set(0, 0, 0);
-        d.scale.set(1, 1, 1);
+        d.position.set(p.x + p.side * 4.2, -0.25, p.z); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1);
       });
     }
   }
