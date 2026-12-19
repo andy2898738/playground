@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
   <title>鬼島卡丁車 · Kart Island · 鬼島求生</title>
-  <link rel="stylesheet" href="./styles.css?v=8" />
+  <link rel="stylesheet" href="./styles.css?v=9" />
 </head>
 <body>
   <div id="kartToast" class="kart-toast" role="status" aria-live="polite"></div>
@@ -46,23 +46,22 @@
     <div class="lobby-content">
       <!-- Racing Game Setup Cockpit -->
       <section id="lobbySetupGrid" class="racing-cockpit">
-        <!-- LEFT: 3D Live Kart Showroom + Garage Strip -->
+        <!-- LEFT: 3D Live Kart Showroom + Info Bar + Garage Strip -->
         <div class="showroom-panel">
           <div class="showroom-stage">
             <canvas id="lobbyShowcaseCanvas"></canvas>
             <div class="showroom-hud-top">
               <span id="showcaseTierBadge" class="tier-badge">CLASSIC</span>
             </div>
-            <div class="showroom-hud-bottom">
-              <div class="showcase-title-block">
-                <h2 id="showcaseKartTitle">🏎️ 烈焰 F1 廠車</h2>
-              </div>
-              <div class="showcase-stats">
-                <div class="stat-row"><span>極速</span><div class="stat-track"><i id="statSpeed" style="width:86%"></i></div></div>
-                <div class="stat-row"><span>加速</span><div class="stat-track"><i id="statAccel" style="width:82%"></i></div></div>
-                <div class="stat-row"><span>甩尾</span><div class="stat-track"><i id="statDrift" style="width:88%"></i></div></div>
-                <div class="stat-row"><span>集氣</span><div class="stat-track"><i id="statNitro" style="width:84%"></i></div></div>
-              </div>
+          </div>
+
+          <div class="showcase-info-bar">
+            <h2 id="showcaseKartTitle">🏎️ 烈焰 F1 廠車</h2>
+            <div class="showcase-stats">
+              <div class="stat-row"><span>極速</span><div class="stat-track"><i id="statSpeed" style="width:86%"></i></div></div>
+              <div class="stat-row"><span>加速</span><div class="stat-track"><i id="statAccel" style="width:82%"></i></div></div>
+              <div class="stat-row"><span>甩尾</span><div class="stat-track"><i id="statDrift" style="width:88%"></i></div></div>
+              <div class="stat-row"><span>集氣</span><div class="stat-track"><i id="statNitro" style="width:84%"></i></div></div>
             </div>
           </div>
 
