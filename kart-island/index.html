@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
   <title>鬼島卡丁車 · Kart Island · 鬼島求生</title>
-  <link rel="stylesheet" href="./styles.css?v=14" />
+  <link rel="stylesheet" href="./styles.css?v=15" />
 </head>
 <body>
   <div id="kartToast" class="kart-toast" role="status" aria-live="polite"></div>
@@ -47,26 +47,18 @@
     </header>
 
     <div class="lobby-content">
-      <section id="roomMainGrid" class="room-cockpit">
-        <!-- LEFT: 3D Kart Showroom + 4 Selected-Choice Triggers -->
-        <div class="showroom-panel">
-          <div class="showroom-stage">
-            <canvas id="lobbyShowcaseCanvas"></canvas>
-            <div class="showroom-hud-top">
-              <span id="showcaseTierBadge" class="tier-badge">CLASSIC</span>
-            </div>
+      <section id="roomMainGrid" class="room-vertical-cockpit">
+        <!-- TOP: 10-Slot Fixed-Size Starting Grid Paddock -->
+        <div class="paddock-panel">
+          <div class="room-section-head">
+            <span>🏁 起跑席位</span>
+            <small id="roomCountBadge">真人 1 · 共 1/10 席</small>
           </div>
+          <div id="roomPlayersList" class="room-players-list"></div>
+        </div>
 
-          <div class="showcase-info-bar">
-            <h2 id="showcaseKartTitle">🏎️ 烈焰 F1 廠車</h2>
-            <div class="showcase-stats">
-              <div class="stat-row"><span>極速</span><div class="stat-track"><i id="statSpeed" style="width:86%"></i></div></div>
-              <div class="stat-row"><span>加速</span><div class="stat-track"><i id="statAccel" style="width:82%"></i></div></div>
-              <div class="stat-row"><span>甩尾</span><div class="stat-track"><i id="statDrift" style="width:88%"></i></div></div>
-              <div class="stat-row"><span>集氣</span><div class="stat-track"><i id="statNitro" style="width:84%"></i></div></div>
-            </div>
-          </div>
-
+        <!-- BOTTOM: Compact Pickers + Action Buttons -->
+        <div class="bottom-command-dock">
           <div class="selected-summary-grid">
             <button type="button" class="summary-chip" onclick="KartApp.openPicker('kart')">
               <span class="chip-k">🏎️ 車輛</span>
@@ -85,22 +77,11 @@
               <span id="summaryFeeName" class="chip-v">免費練車</span>
             </button>
           </div>
-        </div>
 
-        <!-- RIGHT: 10-Slot Starting Grid Paddock + Launch Dock -->
-        <div class="paddock-panel">
-          <div class="room-section-head">
-            <span>🏁 起跑席位</span>
-            <small id="roomCountBadge">真人 1 · 共 1/10 席</small>
-          </div>
-          <div id="roomPlayersList" class="room-players-list"></div>
-
-          <div class="room-actions">
-            <div class="room-sub-actions">
-              <button type="button" id="btnInviteFriends" class="btn-invite" onclick="KartApp.openInviteModal()">🎈 邀請島友</button>
-              <button type="button" id="btnFillAI" class="btn-secondary" onclick="KartApp.fillAI()">🤖 補滿 AI</button>
-            </div>
-            <button type="button" id="btnStartRoomRace" class="btn-race-go" onclick="KartApp.startRoomRace()">
+          <div class="bottom-action-row">
+            <button type="button" id="btnInviteFriends" class="btn-invite btn-compact" onclick="KartApp.openInviteModal()">🎈 邀請島友</button>
+            <button type="button" id="btnFillAI" class="btn-secondary btn-compact" onclick="KartApp.fillAI()">🤖 補滿 AI</button>
+            <button type="button" id="btnStartRoomRace" class="btn-race-go btn-compact-go" onclick="KartApp.startRoomRace()">
               <span class="go-main">🚦 發車開賽！</span>
             </button>
             <div id="roomGuestWaitHint" class="room-guest-hint" style="display:none;">⏳ 等待房主發車開賽…</div>
@@ -346,6 +327,6 @@
     </div>
   </div>
 
-  <script src="./kart.bundle.js?v=18"></script>
+  <script src="./kart.bundle.js?v=19"></script>
 </body>
 </html>

@@ -62,16 +62,7 @@ html, body {
   height: 100dvh;
   width: 100%;
   max-width: 100vw;
-  overflow-x: hidden;
-  overflow-y: hidden;
-}
-
-@media (max-width: 720px), (max-height: 540px) {
-  #lobbyView {
-    overflow-y: auto;
-    overflow-x: hidden;
-    -webkit-overflow-scrolling: touch;
-  }
+  overflow: hidden;
 }
 
 .lobby-topbar {
@@ -178,12 +169,7 @@ html, body {
   overflow: hidden;
 }
 
-@media (max-width: 720px), (max-height: 540px) {
-  .lobby-content {
-    flex: 1 0 auto;
-    overflow: visible;
-  }
-}
+/* Single-screen fit on all viewports */
 
 .room-live-dot {
   font-size: 0.62rem;
@@ -673,11 +659,21 @@ html, body {
 }
 
 .room-players-list {
+  flex: 1;
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 5px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 6px;
   min-height: 0;
-  overflow-y: auto;
+  min-width: 0;
+  overflow: hidden;
+}
+@media (max-width: 560px) {
+  .room-players-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(5, minmax(0, 1fr));
+    gap: 5px;
+  }
 }
 
 .paddock-card {
@@ -685,11 +681,15 @@ html, body {
   flex-direction: column;
   justify-content: space-between;
   gap: 2px;
-  min-height: 44px;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
   background: rgba(30, 41, 59, 0.72);
   border: 1px solid rgba(148, 163, 184, 0.24);
   border-radius: 10px;
-  padding: 4px 7px;
+  padding: 4px 6px;
   position: relative;
 }
 .paddock-card.player {
@@ -698,7 +698,7 @@ html, body {
 }
 .paddock-card.is-me {
   border-color: #fbbf24;
-  box-shadow: 0 0 14px rgba(251, 191, 36, 0.2);
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.22);
 }
 .paddock-card.ai {
   background: rgba(15, 23, 42, 0.75);
@@ -711,7 +711,7 @@ html, body {
   justify-content: center;
   text-align: center;
   color: #64748b;
-  font-size: 0.76rem;
+  font-size: 0.7rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -724,38 +724,60 @@ html, body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
+  flex-shrink: 0;
 }
 .seat-num {
-  font-size: 0.68rem;
+  font-size: 0.62rem;
   font-weight: 900;
   color: #94a3b8;
   font-family: monospace;
 }
-.slot-tag { font-size: 0.66rem; font-weight: 800; padding: 2px 6px; border-radius: 999px; }
+.slot-tag { font-size: 0.58rem; font-weight: 800; padding: 1px 5px; border-radius: 999px; white-space: nowrap; }
 .slot-tag.host { background: rgba(251, 191, 36, 0.22); color: #fde047; }
 .slot-tag.ready { background: rgba(16, 185, 129, 0.22); color: #34d399; }
 .slot-tag.ai { background: rgba(56, 189, 248, 0.18); color: #38bdf8; }
 
 .paddock-kart {
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   text-align: center;
-  gap: 2px;
-  padding: 2px 0;
+  gap: 1px;
+  overflow: hidden;
 }
-.paddock-kart-ico { font-size: 1.65rem; line-height: 1.1; }
-.paddock-kart-name { font-size: 0.7rem; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.paddock-kart-img {
+  height: 36px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.5));
+}
+.paddock-kart-ico { font-size: 1.25rem; line-height: 1; }
+.paddock-kart-name {
+  font-size: 0.62rem;
+  color: #94a3b8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  line-height: 1.1;
+}
 
 .paddock-driver {
-  font-size: 0.82rem;
+  font-size: 0.72rem;
   font-weight: 800;
   color: #f8fafc;
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  flex-shrink: 0;
+  line-height: 1.15;
 }
 
 .room-info-dock {
@@ -1292,22 +1314,66 @@ html, body {
   .minimap-canvas { width: 88px; height: 68px; }
 }
 
-/* ======================== ALWAYS-IN-ROOM SUMMARY & PICKER MODALS ======================== */
+/* ======================== ALWAYS-IN-ROOM TOP-PADDOCK + BOTTOM-DOCK ======================== */
+.room-vertical-cockpit {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+}
+
+.paddock-panel {
+  background: rgba(15, 23, 42, 0.82);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  border-radius: 14px;
+  padding: 7px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.bottom-command-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+  width: 100%;
+  max-width: 100%;
+}
+
 .selected-summary-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
   flex-shrink: 0;
 }
+@media (max-width: 560px) {
+  .selected-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+}
+
 .summary-chip {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
+  gap: 1px;
   background: rgba(15, 23, 42, 0.86);
   border: 1.5px solid rgba(56, 189, 248, 0.35);
-  border-radius: 11px;
-  padding: 6px 9px;
+  border-radius: 10px;
+  padding: 5px 8px;
   color: #f8fafc;
   text-align: left;
   cursor: pointer;
@@ -1319,12 +1385,12 @@ html, body {
   background: rgba(14, 116, 144, 0.3);
 }
 .summary-chip .chip-k {
-  font-size: 0.66rem;
+  font-size: 0.62rem;
   color: #94a3b8;
   font-weight: 800;
 }
 .summary-chip .chip-v {
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   font-weight: 900;
   color: #e0f2fe;
   width: 100%;
@@ -1333,25 +1399,40 @@ html, body {
   text-overflow: ellipsis;
 }
 
-.paddock-panel {
-  background: rgba(15, 23, 42, 0.82);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(56, 189, 248, 0.25);
-  border-radius: 14px;
-  padding: 8px 9px;
+.bottom-action-row {
   display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 7px;
-  min-height: 0;
-  min-width: 0;
-  width: 100%;
-  max-width: 100%;
-}
-.room-sub-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  align-items: stretch;
   gap: 6px;
+  flex-shrink: 0;
+}
+.btn-compact {
+  padding: 7px 10px !important;
+  font-size: 0.76rem !important;
+  border-radius: 10px !important;
+  white-space: nowrap;
+  flex: 1;
+}
+.btn-compact-go {
+  padding: 7px 14px !important;
+  font-size: 0.84rem !important;
+  border-radius: 10px !important;
+  flex: 1.45;
+  white-space: nowrap;
+}
+
+@media (max-height: 440px) {
+  .room-vertical-cockpit { gap: 4px; }
+  .paddock-panel { padding: 5px 7px; gap: 4px; }
+  .room-players-list { gap: 4px; }
+  .paddock-card { padding: 3px 5px; }
+  .paddock-kart-img { height: 24px; }
+  .paddock-kart-name { display: none; }
+  .paddock-driver { font-size: 0.66rem; }
+  .bottom-command-dock { gap: 4px; }
+  .summary-chip { padding: 3px 7px; }
+  .summary-chip .chip-k { font-size: 0.58rem; }
+  .summary-chip .chip-v { font-size: 0.7rem; }
+  .btn-compact, .btn-compact-go { padding: 5px 8px !important; font-size: 0.72rem !important; }
 }
 
 .picker-grid-2 {

@@ -281,6 +281,56 @@ import { kartAudio } from "./audio.js";
     });
   }
 
+  const kartThumbCache = new Map();
+  let thumbRenderer = null;
+  let thumbScene = null;
+  let thumbCamera = null;
+
+  function getKartThumbUrl(kartId, color, accentColor) {
+    const spec = getKartSpec(kartId);
+    const c = color !== undefined ? color : spec.color;
+    const ac = accentColor !== undefined ? accentColor : spec.accent;
+    const key = `${spec.id}_${c}_${ac}`;
+    if (kartThumbCache.has(key)) return kartThumbCache.get(key);
+
+    try {
+      if (!thumbRenderer) {
+        const cvs = document.createElement("canvas");
+        cvs.width = 160;
+        cvs.height = 96;
+        thumbRenderer = new THREE.WebGLRenderer({ canvas: cvs, antialias: true, alpha: true, preserveDrawingBuffer: true });
+        thumbRenderer.setPixelRatio(1);
+        thumbRenderer.setSize(160, 96, false);
+        thumbScene = new THREE.Scene();
+        thumbScene.add(new THREE.HemisphereLight(0xf0f9ff, 0x1e293b, 1.35));
+        const keyLight = new THREE.DirectionalLight(0xffffff, 1.6);
+        keyLight.position.set(4, 7, 5);
+        thumbScene.add(keyLight);
+        thumbCamera = new THREE.PerspectiveCamera(34, 160 / 96, 0.1, 40);
+        thumbCamera.position.set(3.2, 2.05, 3.7);
+        thumbCamera.lookAt(0, 0.48, 0);
+      }
+      const mesh = buildDetailedKartMesh(spec.id, c, ac);
+      mesh.rotation.y = Math.PI * 0.22;
+      thumbScene.add(mesh);
+      thumbRenderer.render(thumbScene, thumbCamera);
+      const url = thumbRenderer.domElement.toDataURL("image/png");
+      thumbScene.remove(mesh);
+      kartThumbCache.set(key, url);
+      return url;
+    } catch (e) {
+      kartThumbCache.set(key, "");
+      return "";
+    }
+  }
+
+  function renderPaddockKartVisual(spec, color, accent) {
+    const url = getKartThumbUrl(spec.id, color, accent);
+    return url
+      ? `<img class="paddock-kart-img" src="${url}" alt="${escHtml(spec.name)}" />`
+      : `<span class="paddock-kart-ico">${spec.icon}</span>`;
+  }
+
   function renderRoomPanel() {
     if (!roomClient.roomData) {
       if ($("roomCodeDisplay")) $("roomCodeDisplay").textContent = "------";
@@ -322,7 +372,7 @@ import { kartAudio } from "./audio.js";
             ${tag}
           </div>
           <div class="paddock-kart">
-            <span class="paddock-kart-ico">${kSpec.icon}</span>
+            ${renderPaddockKartVisual(kSpec)}
             <span class="paddock-kart-name">${kSpec.name}</span>
           </div>
           <div class="paddock-driver">${isMe ? "⭐ " : ""}${escHtml(p.name || "鬼島車手")}</div>
@@ -340,7 +390,7 @@ import { kartAudio } from "./audio.js";
             <span class="slot-tag ai">🤖 AI</span>
           </div>
           <div class="paddock-kart">
-            <span class="paddock-kart-ico">${aiKart.icon}</span>
+            ${renderPaddockKartVisual(aiKart, ai.color, ai.accent)}
             <span class="paddock-kart-name">${aiKart.name}</span>
           </div>
           <div class="paddock-driver">${escHtml(ai.name)}</div>
