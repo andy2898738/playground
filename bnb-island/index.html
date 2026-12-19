@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>鬼島爆爆王 · BnB Island · 鬼島求生</title>
+  <link rel="stylesheet" href="./styles.css?v=1" />
+</head>
+<body>
+  <div id="bnbToast" class="bnb-toast" role="status" aria-live="polite"></div>
+
+  <!-- Rotate to Landscape Prompt on Portrait Mobile -->
+  <div id="rotateLandscapeOverlay" class="rotate-overlay" role="dialog" aria-modal="true" aria-labelledby="rotateTitle">
+    <div class="rotate-card">
+      <div class="rotate-phone-anim">📱↻</div>
+      <h2 id="rotateTitle">請將手機打橫遊玩</h2>
+      <p>橫向雙拇指操控可獲得《鬼島爆爆王》最佳水球對戰體驗！</p>
+      <button type="button" class="btn-secondary" onclick="document.getElementById('rotateLandscapeOverlay').classList.add('dismissed')">先這樣繼續</button>
+    </div>
+  </div>
+
+  <!-- VIEW 1: ALWAYS-IN-ROOM LOBBY -->
+  <main id="lobbyView" class="view-screen active">
+    <header class="lobby-topbar">
+      <div class="brand-group">
+        <span class="brand-emblem">💣</span>
+        <div class="room-code-wrap">
+          <span class="room-live-dot">LIVE</span>
+          <span id="roomCodeDisplay" class="room-code">------</span>
+          <button type="button" class="btn-copy-code" onclick="BnbApp.copyRoomCode()" title="複製房號">📋</button>
+          <button type="button" class="btn-switch-room" onclick="BnbApp.openPicker('join')" title="輸入房號進房或開新房">🔑 換房</button>
+        </div>
+        <span id="rtdbStatusBadge" class="rtdb-badge">🤖 單人 / AI</span>
+      </div>
+      <div class="topbar-actions">
+        <div class="coin-pill" title="鬼島幣">
+          <span>👤 <strong id="lobbyNickValue">鬼島水手</strong></span>
+          <span class="sep">|</span>
+          <span>🪙 <strong id="lobbyCoinValue">500</strong></span>
+        </div>
+        <button type="button" class="btn-exit-hub" onclick="document.getElementById('controlsModal').classList.add('open')" title="操作與道具說明">📖</button>
+        <button type="button" class="btn-exit-hub accent" onclick="BnbApp.exitToTower()" title="搭乘飛艇前往其他島嶼">🎈 飛艇</button>
+      </div>
+    </header>
+
+    <div class="lobby-content">
+      <section class="room-vertical-cockpit">
+        <div class="paddock-panel">
+          <div class="room-section-head">
+            <span>💣 對戰席位</span>
+            <small id="roomCountBadge">真人 1 · 共 4/4 席</small>
+          </div>
+          <div id="roomPlayersList" class="room-players-list"></div>
+        </div>
+
+        <div class="bottom-command-dock">
+          <div class="selected-summary-grid">
+            <button type="button" class="summary-chip" onclick="BnbApp.openPicker('char')">
+              <span class="chip-k">🧢 角色</span>
+              <span id="summaryCharName" class="chip-v">藍寶（經典水手）</span>
+            </button>
+            <button type="button" class="summary-chip" onclick="BnbApp.openPicker('map')">
+              <span class="chip-k">🗺️ 地圖</span>
+              <span id="summaryMapName" class="chip-v">🏘️ 海盜村莊</span>
+            </button>
+            <button type="button" class="summary-chip" onclick="BnbApp.openPicker('mode')">
+              <span class="chip-k">🎮 模式</span>
+              <span id="summaryModeName" class="chip-v">⚔️ 個人混戰</span>
+            </button>
+            <button type="button" class="summary-chip" onclick="BnbApp.openPicker('bet')">
+              <span class="chip-k">🪙 底注</span>
+              <span id="summaryFeeName" class="chip-v">免費練手</span>
+            </button>
+          </div>
+
+          <div class="bottom-action-row">
+            <button type="button" class="btn-invite btn-compact" onclick="BnbApp.openInviteModal()">🎈 邀請島友</button>
+            <button type="button" id="btnFillAI" class="btn-secondary btn-compact" onclick="BnbApp.fillAI()">🤖 補滿 AI</button>
+            <button type="button" id="btnStartRoomMatch" class="btn-race-go btn-compact-go" onclick="BnbApp.startRoomMatch()">
+              <span class="go-main">💣 開始對戰！</span>
+            </button>
+            <div id="roomGuestWaitHint" class="room-guest-hint" style="display:none;">⏳ 等待房主開局…</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- VIEW 2: IN-GAME ARENA -->
+  <section id="gameView" class="view-screen game-view">
+    <canvas id="bnbCanvas"></canvas>
+
+    <div class="hud-top">
+      <div id="gamePlayersStrip" class="players-strip"></div>
+      <div id="gameTimerPill" class="timer-pill">03:00</div>
+      <div class="hud-right-group">
+        <div id="gameStatsPill" class="stats-pill">💧1 ⚡1 👟1</div>
+        <button type="button" class="hud-icon-btn" onclick="BnbApp.exitToTower()" title="搭乘飛艇">🎈</button>
+      </div>
+    </div>
+
+    <div class="dpad-zone">
+      <div class="dpad-bg">
+        <button type="button" class="dpad-btn dpad-up" onmousedown="BnbApp.setKey('up',1)" onmouseup="BnbApp.setKey('up',0)" onmouseleave="BnbApp.setKey('up',0)" ontouchstart="event.preventDefault();BnbApp.setKey('up',1)" ontouchend="BnbApp.setKey('up',0)" ontouchcancel="BnbApp.setKey('up',0)">▲</button>
+        <button type="button" class="dpad-btn dpad-down" onmousedown="BnbApp.setKey('down',1)" onmouseup="BnbApp.setKey('down',0)" onmouseleave="BnbApp.setKey('down',0)" ontouchstart="event.preventDefault();BnbApp.setKey('down',1)" ontouchend="BnbApp.setKey('down',0)" ontouchcancel="BnbApp.setKey('down',0)">▼</button>
+        <button type="button" class="dpad-btn dpad-left" onmousedown="BnbApp.setKey('left',1)" onmouseup="BnbApp.setKey('left',0)" onmouseleave="BnbApp.setKey('left',0)" ontouchstart="event.preventDefault();BnbApp.setKey('left',1)" ontouchend="BnbApp.setKey('left',0)" ontouchcancel="BnbApp.setKey('left',0)">◀</button>
+        <button type="button" class="dpad-btn dpad-right" onmousedown="BnbApp.setKey('right',1)" onmouseup="BnbApp.setKey('right',0)" onmouseleave="BnbApp.setKey('right',0)" ontouchstart="event.preventDefault();BnbApp.setKey('right',1)" ontouchend="BnbApp.setKey('right',0)" ontouchcancel="BnbApp.setKey('right',0)">▶</button>
+      </div>
+    </div>
+
+    <div class="actions-zone">
+      <button type="button" id="btnNeedle" class="needle-btn" onclick="BnbApp.useNeedle()">
+        <span>🪡</span>
+        <span id="needleCount">×1</span>
+      </button>
+      <button type="button" class="bomb-btn" onclick="BnbApp.placeBomb()">
+        <span style="font-size:26px">💧</span>
+        <span>放水球</span>
+      </button>
+    </div>
+
+    <div id="countdownOverlay" class="countdown-overlay" style="display:none;">3</div>
+  </section>
+
+  <!-- MODALS -->
+  <div id="charPickerModal" class="bnb-modal" onclick="if(event.target===this) BnbApp.closePicker('char')">
+    <div class="modal-card">
+      <div class="modal-head"><span>🧢 選擇角色外觀</span><button type="button" class="btn-secondary btn-xs" onclick="BnbApp.closePicker('char')">✕</button></div>
+      <div id="charPickerGrid" class="picker-grid"></div>
+    </div>
+  </div>
+
+  <div id="mapPickerModal" class="bnb-modal" onclick="if(event.target===this) BnbApp.closePicker('map')">
+    <div class="modal-card">
+      <div class="modal-head"><span>🗺️ 選擇爆爆王地圖</span><button type="button" class="btn-secondary btn-xs" onclick="BnbApp.closePicker('map')">✕</button></div>
+      <div id="mapPickerGrid" class="picker-grid"></div>
+    </div>
+  </div>
+
+  <div id="modePickerModal" class="bnb-modal" onclick="if(event.target===this) BnbApp.closePicker('mode')">
+    <div class="modal-card">
+      <div class="modal-head"><span>🎮 選擇對戰模式</span><button type="button" class="btn-secondary btn-xs" onclick="BnbApp.closePicker('mode')">✕</button></div>
+      <div class="picker-grid">
+        <button type="button" class="choice-card" onclick="BnbApp.selectMode('ffa')">⚔️ 個人混戰<br><small style="color:#94a3b8">各自為戰，最後存活獲勝</small></button>
+        <button type="button" class="choice-card" onclick="BnbApp.selectMode('team')">🛡️ 2v2 組隊<br><small style="color:#94a3b8">藍紅分隊，碰觸隊友救援水泡</small></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="betPickerModal" class="bnb-modal" onclick="if(event.target===this) BnbApp.closePicker('bet')">
+    <div class="modal-card">
+      <div class="modal-head"><span>🪙 選擇對戰底注</span><button type="button" class="btn-secondary btn-xs" onclick="BnbApp.closePicker('bet')">✕</button></div>
+      <div class="picker-grid">
+        <button type="button" class="choice-card" onclick="BnbApp.selectBet(0)">🆓 免費練手</button>
+        <button type="button" class="choice-card" onclick="BnbApp.selectBet(100)">🪙 100 鬼島幣</button>
+        <button type="button" class="choice-card" onclick="BnbApp.selectBet(300)">🪙 300 鬼島幣</button>
+        <button type="button" class="choice-card" onclick="BnbApp.promptCustomBet()">✏️ 自訂金額</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="joinRoomModal" class="bnb-modal" onclick="if(event.target===this) BnbApp.closePicker('join')">
+    <div class="modal-card">
+      <div class="modal-head"><span>🔑 換房 / 加入房間</span><button type="button" class="btn-secondary btn-xs" onclick="BnbApp.closePicker('join')">✕</button></div>
+      <div style="display:flex;gap:8px;">
+        <input id="joinRoomInput" type="text" maxlength="6" placeholder="輸入 6 位數房號" style="flex:1;padding:8px 10px;border-radius:10px;border:1px solid #475569;background:#1e293b;color:#fff;font-size:14px;" />
+        <button type="button" class="btn-invite" onclick="BnbApp.joinRoomByInput()">進房</button>
+      </div>
+      <button type="button" class="btn-secondary" onclick="BnbApp.createNewRoom()">➕ 開設新房間</button>
+    </div>
+  </div>
+
+  <div id="inviteModal" class="bnb-modal" onclick="if(event.target===this) BnbApp.closePicker('invite')">
+    <div class="modal-card">
+      <div class="modal-head"><span>🎈 邀請島友對戰</span><button type="button" class="btn-secondary btn-xs" onclick="BnbApp.closePicker('invite')">✕</button></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;background:#1e293b;padding:8px 12px;border-radius:10px;">
+        <span>房號：<strong id="bnbInviteRoomCode" style="color:#7dd3fc;">------</strong></span>
+        <button type="button" class="btn-secondary btn-xs" onclick="BnbApp.copyRoomCode()">📋 複製</button>
+      </div>
+      <div id="bnbInviteFriendsContainer" class="friend-invite-list"></div>
+    </div>
+  </div>
+
+  <div id="controlsModal" class="bnb-modal" onclick="if(event.target===this) BnbApp.closePicker('controls')">
+    <div class="modal-card">
+      <div class="modal-head"><span>📖 爆爆王玩法與道具</span><button type="button" class="btn-secondary btn-xs" onclick="BnbApp.closePicker('controls')">✕</button></div>
+      <div style="font-size:12px;line-height:1.6;color:#cbd5e1;">
+        • <b>操作</b>：方向鍵 / WASD 移動，空白鍵放水球，<b>E</b> 用針自救。<br>
+        • <b>水泡困人</b>：被水柱炸中會困在水泡內；敵人碰觸即刺破淘汰，2v2 隊友碰觸可救援。<br>
+        • <b>道具</b>：💧水球+1 · ⚡威力+1 · 🟣滿格威力 · 👟溜冰鞋 · 🥾踢水球鞋 · 🪡針。
+      </div>
+    </div>
+  </div>
+
+  <div id="finishModal" class="bnb-modal">
+    <div class="modal-card" style="text-align:center;">
+      <h3 id="finishTitle" style="margin:0;color:#fef08a;">🏆 對戰結束</h3>
+      <p id="finishDesc" style="margin:6px 0 12px;font-size:13px;color:#cbd5e1;"></p>
+      <div style="display:flex;gap:8px;justify-content:center;">
+        <button type="button" id="btnRematch" class="btn-race-go" style="padding:8px 16px;" onclick="BnbApp.rematch()">🔄 再來一局</button>
+        <button type="button" class="btn-secondary" onclick="BnbApp.returnToLobby()">🏠 回等候房</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="travelModal" class="bnb-modal" onclick="if(event.target===this) BnbApp.closePicker('travel')">
+    <div class="modal-card">
+      <div class="modal-head"><span>🎈 飛艇碼頭・前往其他島嶼</span><button type="button" class="btn-secondary btn-xs" onclick="BnbApp.closePicker('travel')">✕</button></div>
+      <div class="picker-grid">
+        <button type="button" class="choice-card" onclick="BnbApp.flyToFloor('1F')">🏕️ 1F 求生營地</button>
+        <button type="button" class="choice-card" onclick="BnbApp.flyToFloor('2F')">🀄 2F 線上拉密</button>
+        <button type="button" class="choice-card" onclick="BnbApp.flyToFloor('3F')">🐉 3F 射龍門</button>
+        <button type="button" class="choice-card" onclick="BnbApp.flyToFloor('4F')">🧩 4F 九宮數獨</button>
+        <button type="button" class="choice-card" onclick="BnbApp.flyToFloor('5F')">🏎️ 5F 鬼島卡丁車</button>
+        <button type="button" class="choice-card active" onclick="BnbApp.closePicker('travel')">💣 6F 鬼島爆爆王（目前）</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./bnb.bundle.js?v=1"></script>
+</body>
+</html>

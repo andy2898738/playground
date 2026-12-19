@@ -2238,6 +2238,19 @@
         rewardHint: "競速模式 · 道具模式",
         tags: ["#3D卡丁車", "#漂移氮氣", "#多人連線"],
         desc: "3D 浮空賽道競速，支援單人練車與好友即時連線對戰。"
+      },
+      {
+        id: "6F",
+        zone: "東島",
+        name: "鬼島爆爆王",
+        island: "水球競技島《鬼島爆爆王》",
+        url: "./bnb-island/?v=1",
+        open: true,
+        entryFee: 0,
+        feeLabel: "免費練習 · 100 / 300 幣或自訂彩池",
+        rewardHint: "個人混戰 · 2v2 組隊",
+        tags: ["#經典爆爆王", "#水泡救援", "#多人連線"],
+        desc: "經典 2.5D 水球競技，支援個人混戰、2v2 組隊與好友即時對戰。"
       }
     ];
 
@@ -2559,7 +2572,7 @@
     };
 
     function isHubManagedPresenceFloor() {
-      return !isEmbeddedGameOpen || embeddedFloorId === "1F" || embeddedFloorId === "4F" || embeddedFloorId === "5F";
+      return !isEmbeddedGameOpen || embeddedFloorId === "1F" || embeddedFloorId === "4F" || embeddedFloorId === "5F" || embeddedFloorId === "6F";
     }
 
     function buildPublicCampSnapshot(camp) {
@@ -2592,11 +2605,11 @@
       const hubManaged = isHubManagedPresenceFloor();
       let presencePayload = null;
       if (hubManaged) {
-        if (isEmbeddedGameOpen && (embeddedFloorId === "4F" || embeddedFloorId === "5F")) {
+        if (isEmbeddedGameOpen && (embeddedFloorId === "4F" || embeddedFloorId === "5F" || embeddedFloorId === "6F")) {
           const st = embeddedPresenceState.floor === embeddedFloorId ? embeddedPresenceState : null;
           presencePayload = {
             floor: embeddedFloorId,
-            gameName: embeddedFloorId === "5F" ? "鬼島卡丁車" : "九宮數獨",
+            gameName: embeddedFloorId === "6F" ? "鬼島爆爆王" : embeddedFloorId === "5F" ? "鬼島卡丁車" : "九宮數獨",
             status: (st && st.status) || "lobby",
             roomCode: (st && st.status === "waiting" && st.roomCode) ? String(st.roomCode) : "",
             entryFee: (st && (st.status === "waiting" || st.status === "playing")) ? (Number(st.entryFee) || 0) : 0,
@@ -2642,7 +2655,7 @@
 
     function buildSelfFallbackProfile(now = Date.now()) {
       const embFloor = embeddedFloorId || "2F";
-      const embName = embFloor === "5F" ? "鬼島卡丁車" : embFloor === "4F" ? "九宮數獨" : embFloor === "3F" ? "射龍門" : embFloor === "1F" ? "求生營地" : "線上拉密";
+      const embName = embFloor === "6F" ? "鬼島爆爆王" : embFloor === "5F" ? "鬼島卡丁車" : embFloor === "4F" ? "九宮數獨" : embFloor === "3F" ? "射龍門" : embFloor === "1F" ? "求生營地" : "線上拉密";
       return {
         accountId: playerId,
         nickname: (playerData.nickname || "").trim() || playerId,
@@ -2773,7 +2786,7 @@
 
       const list = onlinePlayersCache.length > 0 ? onlinePlayersCache : [buildSelfFallbackProfile()];
       const total = list.length;
-      const floorCounts = { "1F": 0, "2F": 0, "3F": 0, "4F": 0, "5F": 0 };
+      const floorCounts = { "1F": 0, "2F": 0, "3F": 0, "4F": 0, "5F": 0, "6F": 0 };
       list.forEach((p) => {
         const fl = getEffectivePresenceFloor(p.presence);
         floorCounts[fl] = (floorCounts[fl] || 0) + 1;
@@ -2801,6 +2814,10 @@
           <div class="radar-floor-card clickable" onclick="closeModal('onlineRadarModal'); selectFloor('5F');" title="切換查看鬼島卡丁車">
             <div style="font-size:0.72rem;color:#cbd5e1;font-weight:700;">🏎️ 卡丁車</div>
             <div style="font-size:1.15rem;font-weight:900;color:#fb923c;margin-top:2px;">${floorCounts["5F"] || 0} <small style="font-size:0.75rem;">人</small></div>
+          </div>
+          <div class="radar-floor-card clickable" onclick="closeModal('onlineRadarModal'); selectFloor('6F');" title="切換查看鬼島爆爆王">
+            <div style="font-size:0.72rem;color:#cbd5e1;font-weight:700;">💣 爆爆王</div>
+            <div style="font-size:1.15rem;font-weight:900;color:#38bdf8;margin-top:2px;">${floorCounts["6F"] || 0} <small style="font-size:0.75rem;">人</small></div>
           </div>
         `;
       }
@@ -3318,7 +3335,7 @@
 
       const banner = document.getElementById("globalInviteBanner");
       const dmBanner = document.getElementById("globalDmBanner");
-      const allowOverlayBanner = !isEmbeddedGameOpen || embeddedFloorId === "1F" || embeddedFloorId === "3F" || embeddedFloorId === "4F" || embeddedFloorId === "5F";
+      const allowOverlayBanner = !isEmbeddedGameOpen || embeddedFloorId === "1F" || embeddedFloorId === "3F" || embeddedFloorId === "4F" || embeddedFloorId === "5F" || embeddedFloorId === "6F";
       const showInvite = Boolean(banner && isAuthenticated && allowOverlayBanner && freshInvites.length > 0);
       if (banner) {
         if (!showInvite) {
@@ -3380,7 +3397,7 @@
       const targetFloor = String(inv.floor || "2F").toUpperCase();
       const targetRoom = String(inv.roomCode || "").trim();
       const frame = document.getElementById("gameShellFrame");
-      if (isEmbeddedGameOpen && embeddedFloorId === targetFloor && (targetFloor === "3F" || targetFloor === "4F" || targetFloor === "5F") && /^\d{6}$/.test(targetRoom) && frame && frame.contentWindow) {
+      if (isEmbeddedGameOpen && embeddedFloorId === targetFloor && (targetFloor === "3F" || targetFloor === "4F" || targetFloor === "5F" || targetFloor === "6F") && /^\d{6}$/.test(targetRoom) && frame && frame.contentWindow) {
         try {
           frame.contentWindow.postMessage({ type: "TOWER_JOIN_ROOM", roomCode: targetRoom }, "*");
           return;
@@ -3445,7 +3462,7 @@
         const bootJoin = (bootParams.get("join") || "").trim();
         if (!bootFloor && !bootJoin) {
           window.enterFloor("1F");
-        } else if (["1F", "2F", "3F", "4F", "5F"].includes(bootFloor)) {
+        } else if (["1F", "2F", "3F", "4F", "5F", "6F"].includes(bootFloor)) {
           if (bootFloor !== "1F") setBootProgress(72, `🎈 飛艇正前往${getIslandDisplayName(bootFloor)}…`);
           window.enterFloor(bootFloor, bootJoin);
         } else {
@@ -5052,7 +5069,7 @@
         const tf = String(data.targetFloor || "").toUpperCase();
         if (tf === "OVERVIEW") {
           window.enterFloor("1F");
-        } else if (["1F", "2F", "3F", "4F", "5F"].includes(tf)) {
+        } else if (["1F", "2F", "3F", "4F", "5F", "6F"].includes(tf)) {
           window.enterFloor(tf, data.joinRoomCode || "");
         }
       } else if (data.type === "TOWER_OPEN_AUTH") {
@@ -5743,6 +5760,10 @@
 
     loadLocalFallback();
     initCloudConnection();
+  </script>
+</body>
+</html>
+);
   </script>
 </body>
 </html>

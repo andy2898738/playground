@@ -1964,7 +1964,8 @@ function openAirshipModal() {
       { floor: "2F", name: "浮空拉密島", img: "assets/rummikub_2f.jpg", current: false },
       { floor: "3F", name: "龍門競技島", img: "assets/dragongate_3f.jpg", current: false },
       { floor: "4F", name: "迷霧數獨古島", img: "assets/sudoku_4f.jpg", current: false },
-      { floor: "5F", name: "鬼島卡丁車", img: "assets/kart_5f.jpg", current: false }
+      { floor: "5F", name: "鬼島卡丁車", img: "assets/kart_5f.jpg", current: false },
+      { floor: "6F", name: "鬼島爆爆王", img: "assets/bnb_6f.jpg", current: false }
     ];
     body.innerHTML = `
       <div class="airship-map-grid">
