@@ -1072,7 +1072,7 @@ import { kartAudio } from "./audio.js";
     $("hudRank").textContent = `${ordinal(pk.rank)} / ${rs.karts.length}`;
     $("hudLap").textContent = `LAP ${pk.lap}/${rs.track.cfg.laps}`;
     $("hudTimer").textContent = fmtRaceTime(rs.elapsedMs);
-    $("hudSpeed").textContent = `${Math.round(Math.abs(pk.speed) * 3.6)} km/h`;
+    $("hudSpeed").textContent = `${Math.round(Math.abs(pk.speed) * 4.6)} km/h`;
 
     if (rs.mode === "speed") {
       $("nitroGaugeFill").style.width = `${Math.min(100, Math.round(pk.nitroGauge))}%`;

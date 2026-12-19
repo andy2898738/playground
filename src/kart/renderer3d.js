@@ -268,15 +268,26 @@ export class KartRenderer3D {
   }
 
   _buildScenery(track) {
-    const isCoral = track.cfg.id === "coral";
+    const tid = track.cfg.id;
+    const isCoral = tid === "coral";
+    const isSakura = tid === "sakura";
+    const isNeon = tid === "neon";
+
     const trunkGeo = new THREE.CylinderGeometry(0.28, 0.45, 5.2, 6);
-    const trunkMat = new THREE.MeshLambertMaterial({ color: 0x92400e });
+    const trunkMat = new THREE.MeshLambertMaterial({ color: isSakura ? 0x5c3a21 : 0x92400e });
     const leafGeo = new THREE.ConeGeometry(2.6, 1.6, 6);
     const leafMat = new THREE.MeshLambertMaterial({ color: 0x16a34a });
+    const sakuraCrownGeo = new THREE.DodecahedronGeometry(2.4, 0);
+    const sakuraCrownMat = new THREE.MeshLambertMaterial({ color: 0xf472b6 });
+    const sakuraLightMat = new THREE.MeshLambertMaterial({ color: 0xfbcfe8 });
 
     const rockGeo = new THREE.DodecahedronGeometry(2.8, 0);
-    const rockMat = new THREE.MeshLambertMaterial({ color: isCoral ? 0xfb7185 : 0x1c1917 });
+    const rockMat = new THREE.MeshLambertMaterial({ color: isCoral ? 0xfb7185 : isSakura ? 0x94a3b8 : 0x1c1917 });
     const lavaGlowMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
+    const neonCyanMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
+    const neonPinkMat = new THREE.MeshBasicMaterial({ color: 0xe879f9 });
+    const towerGeo = new THREE.BoxGeometry(3.2, 12, 3.2);
+    const towerMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
 
     for (let i = 0; i < track.sampleCount; i += 18) {
       const sp = track.samples[i];
@@ -307,6 +318,41 @@ export class KartRenderer3D {
           coral.scale.set(0.7, 0.9, 0.7);
           this.worldGroup.add(coral);
         }
+      } else if (isSakura) {
+        const tree = new THREE.Group();
+        tree.position.set(pos.x, -0.3, pos.z);
+        const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+        trunk.position.y = 2.4;
+        trunk.rotation.z = side * 0.08;
+        tree.add(trunk);
+
+        const crown = new THREE.Mesh(sakuraCrownGeo, i % 36 === 0 ? sakuraCrownMat : sakuraLightMat);
+        crown.position.set(0, 5.2, 0);
+        crown.scale.set(1.2, 0.85, 1.2);
+        tree.add(crown);
+        this.worldGroup.add(tree);
+
+        if (i % 54 === 0) {
+          const lantern = new THREE.Mesh(rockGeo, rockMat);
+          lantern.position.set(pos.x + side * 2.8, 0.4, pos.z);
+          lantern.scale.set(0.45, 0.8, 0.45);
+          this.worldGroup.add(lantern);
+        }
+      } else if (isNeon) {
+        const tower = new THREE.Group();
+        const hScale = 0.8 + (i % 4) * 0.45;
+        tower.position.set(pos.x, 5 * hScale - 0.5, pos.z);
+        const body = new THREE.Mesh(towerGeo, towerMat);
+        body.scale.y = hScale;
+        tower.add(body);
+
+        const band = new THREE.Mesh(
+          new THREE.BoxGeometry(3.35, 0.45, 3.35),
+          i % 36 === 0 ? neonCyanMat : neonPinkMat
+        );
+        band.position.y = 3.5 * hScale;
+        tower.add(band);
+        this.worldGroup.add(tower);
       } else {
         const pillar = new THREE.Mesh(rockGeo, rockMat);
         pillar.position.set(pos.x, 1.4, pos.z);

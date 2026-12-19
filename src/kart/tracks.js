@@ -6,7 +6,7 @@ export const TRACK_CONFIGS = {
     name: "🌴 珊瑚海灣環道",
     subtitle: "寬闊海岸漂移道 · 加速帶豐富",
     laps: 2,
-    halfWidth: 8.2,
+    halfWidth: 10.5,
     skyColor: 0x67d4ff,
     fogColor: 0x8be4ff,
     fogNear: 90,
@@ -40,7 +40,7 @@ export const TRACK_CONFIGS = {
     name: "🌋 火山髮夾彎",
     subtitle: "S型彎道 · 跳台飛躍 · 熔岩捷徑",
     laps: 2,
-    halfWidth: 7.4,
+    halfWidth: 9.5,
     skyColor: 0x2c1215,
     fogColor: 0x451a1d,
     fogNear: 75,
@@ -76,6 +76,97 @@ export const TRACK_CONFIGS = {
         start: new THREE.Vector3(74, 0.15, -62),
         end: new THREE.Vector3(114, 0.15, -16),
         width: 4.5,
+        boost: true
+      }
+    ]
+  },
+  sakura: {
+    id: "sakura",
+    name: "🌸 櫻花雙連髮夾",
+    subtitle: "雙連髮夾彎 · S型花道 · 飛躍捷徑",
+    laps: 2,
+    halfWidth: 9.8,
+    skyColor: 0xfbcfe8,
+    fogColor: 0xfce7f3,
+    fogNear: 90,
+    fogFar: 310,
+    roadColor: 0x475569,
+    shoulderColorA: 0xf472b6,
+    shoulderColorB: 0xfef08a,
+    groundColor: 0xbbf7d0,
+    waterColor: 0x38bdf8,
+    waypoints: [
+      [0, 0, 0],
+      [0, 0, -68],
+      [42, 0, -118],
+      [96, 0, -108],
+      [82, 0, -56],
+      [136, 0, -48],
+      [168, 0, -92],
+      [206, 0, -46],
+      [196, 2.4, 22],
+      [148, 4.4, 58],
+      [102, 0, 92],
+      [54, 0, 62],
+      [12, 0, 108],
+      [-44, 0, 88],
+      [-34, 0, 32]
+    ],
+    boostPadsS: [0.09, 0.42, 0.68, 0.88],
+    itemRowsS: [0.07, 0.24, 0.46, 0.66, 0.84],
+    ramps: [
+      { sStart: 0.56, sEnd: 0.60, launchVy: 13.0 }
+    ],
+    shortcuts: [
+      {
+        start: new THREE.Vector3(96, 0.15, 86),
+        end: new THREE.Vector3(18, 0.15, 102),
+        width: 4.8,
+        boost: true
+      }
+    ]
+  },
+  neon: {
+    id: "neon",
+    name: "🌃 霓虹都會高速",
+    subtitle: "極速直線 · 連續直角甩尾 · 雙跳台",
+    laps: 2,
+    halfWidth: 9.6,
+    skyColor: 0x0f172a,
+    fogColor: 0x1e1b4b,
+    fogNear: 85,
+    fogFar: 290,
+    roadColor: 0x1e293b,
+    shoulderColorA: 0x22d3ee,
+    shoulderColorB: 0xe879f9,
+    groundColor: 0x0f172a,
+    waterColor: 0x312e81,
+    waypoints: [
+      [0, 0, 0],
+      [0, 0, -82],
+      [56, 0, -116],
+      [128, 0, -116],
+      [136, 3.8, -56],
+      [188, 0, -28],
+      [196, 0, 36],
+      [142, 0, 56],
+      [132, 0, 108],
+      [72, 4.0, 122],
+      [16, 0, 114],
+      [-44, 0, 84],
+      [-54, 0, 26]
+    ],
+    boostPadsS: [0.08, 0.30, 0.52, 0.80],
+    itemRowsS: [0.06, 0.22, 0.44, 0.64, 0.86],
+    ramps: [
+      { sStart: 0.32, sEnd: 0.36, launchVy: 12.5 },
+      { sStart: 0.70, sEnd: 0.74, launchVy: 12.5 }
+    ],
+    shortcuts: [
+      {
+        start: new THREE.Vector3(186, 0.15, 22),
+        end: new THREE.Vector3(140, 0.15, 96),
+        width: 4.8,
         boost: true
       }
     ]

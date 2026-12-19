@@ -1,18 +1,18 @@
 import * as THREE from "three";
 
 export const KART_CONSTANTS = {
-  baseMaxSpeed: 42.0,
-  accel: 34.0,
-  brakeDecel: 48.0,
+  baseMaxSpeed: 31.0,
+  accel: 26.0,
+  brakeDecel: 38.0,
   drag: 0.985,
   steerRate: 1.32,
   driftSteerRate: 2.05,
   driftOutwardSlide: 0.14,
-  miniTurboSpeedBonus: 11.5,
+  miniTurboSpeedBonus: 8.5,
   miniTurboDuration: 0.95,
-  nitroSpeedBonus: 16.5,
+  nitroSpeedBonus: 12.0,
   nitroDuration: 2.4,
-  boostPadSpeedBonus: 15.0,
+  boostPadSpeedBonus: 11.0,
   boostPadDuration: 1.15,
   gravity: 32.0
 };
