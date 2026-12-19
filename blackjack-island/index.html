@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>21點榮耀島 · 鬼島21點 · 鬼島求生</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=1" />
+</head>
+<body>
+  <div id="bjToast" class="toast-banner" role="status" aria-live="polite"></div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" class="player-pill" onclick="BJApp.openModal('accountModal')" title="查看空島金幣">
+          <span class="pill-coins">🪙 <span id="topCoinValue">500</span></span>
+        </button>
+      </div>
+      <div class="topbar-right">
+        <button type="button" class="icon-btn" onclick="BJApp.openModal('rulesModal')" title="21點規則">📖</button>
+        <button type="button" class="btn-back-hub" onclick="BJApp.openModal('travelModal')">✈️ 他島</button>
+        <button type="button" class="btn-back-hub" onclick="BJApp.handleBackAction()">🏕️ 營地</button>
+      </div>
+    </header>
+
+    <!-- VIEW 1: Sky Island Lobby (Matching Dragon Gate & Rummikub) -->
+    <main id="view-lobby" class="view-panel active">
+      <div class="sky-lobby-wrap">
+        <div class="sky-title-wrap">
+          <h1 class="sky-title">21點榮耀島《鬼島21點》</h1>
+          <p class="sky-sub">系統公平發牌不詐賭 · 點擊牌桌開設對戰並選擇底注</p>
+        </div>
+
+        <div class="island-center">
+          <div class="floating-island-card">
+            <svg viewBox="0 0 280 240" width="100%" height="100%">
+              <polygon points="34,122 95,146 116,204 52,162" fill="#475569" />
+              <polygon points="95,146 185,146 146,222 116,204" fill="#334155" />
+              <polygon points="185,146 246,122 224,164 146,222" fill="#1e293b" />
+              <polygon points="24,116 86,84 196,84 256,116 196,144 86,144" fill="#34d399" opacity="0.22" />
+              <polygon points="28,114 88,86 140,80 120,122 64,132" fill="#4ade80" opacity="0.72" />
+              <polygon points="140,80 198,86 252,114 216,132 162,122" fill="#22c55e" opacity="0.72" />
+              <polygon points="64,132 120,122 162,122 216,132 184,146 96,146" fill="#16a34a" opacity="0.82" />
+              <ellipse cx="140" cy="108" rx="64" ry="30" fill="#5c3118" />
+              <ellipse cx="140" cy="103" rx="58" ry="26" fill="#065f46" stroke="#fbbf24" stroke-width="1.5" />
+              <text x="140" y="109" text-anchor="middle" fill="#fef08a" font-size="16" font-weight="900">♠ A ♥ K 21</text>
+            </svg>
+            <button type="button" class="island-table-cta" onclick="document.getElementById('bjAnteModal').classList.remove('hidden')">
+              ✨ 開設牌桌
+            </button>
+          </div>
+        </div>
+
+        <div class="stele-bar">
+          <div class="stele-hint">🔑 輸入 6 碼符文房號傳送進房</div>
+          <div class="stele-row">
+            <div class="stele-slots" onclick="document.getElementById('joinRoomCodeInput').focus()">
+              <div class="stele" id="bj-stele-0"></div>
+              <div class="stele" id="bj-stele-1"></div>
+              <div class="stele" id="bj-stele-2"></div>
+              <div class="stele" id="bj-stele-3"></div>
+              <div class="stele" id="bj-stele-4"></div>
+              <div class="stele" id="bj-stele-5"></div>
+              <input id="joinRoomCodeInput" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6"
+                oninput="this.value=this.value.replace(/[^0-9]/g,'');for(let i=0;i<6;i++){const el=document.getElementById('bj-stele-'+i);if(el){el.textContent=this.value[i]||'';el.classList.toggle('filled',!!this.value[i]);}}"
+                onkeydown="if(event.key==='Enter') BJApp.joinOnlineRoomFromInput()"
+                class="stele-hidden-input" aria-label="輸入 6 位登島房號" />
+            </div>
+            <button type="button" onclick="BJApp.joinOnlineRoomFromInput()" class="orb-join">進房</button>
+          </div>
+        </div>
+
+        <div class="lobby-footer-bar">
+          <span>👥 1～6 人同桌對抗系統荷官（可補 AI）</span>
+          <span>BlackJack 1.5x · 加倍 · 分牌 · 過五關</span>
+        </div>
+      </div>
+
+      <!-- Ante Modal -->
+      <div id="bjAnteModal" class="dg-ante-modal hidden" onclick="if(event.target===this) this.classList.add('hidden')">
+        <div class="dg-ante-sheet">
+          <div class="dg-ante-head">
+            <span>🪙 選擇每局底注籌碼</span>
+            <button type="button" class="dg-ante-close" onclick="document.getElementById('bjAnteModal').classList.add('hidden')">✕</button>
+          </div>
+          <div class="dg-ante-grid" id="roomAnteGroup">
+            <button type="button" id="btnRoomAnte10" class="ante-opt active" onclick="BJApp.setSelectedAnte(10)">
+              <div class="ante-amt">🪙 10</div>
+              <div class="ante-desc">輕鬆小局</div>
+            </button>
+            <button type="button" id="btnRoomAnte20" class="ante-opt" onclick="BJApp.setSelectedAnte(20)">
+              <div class="ante-amt">🪙 20</div>
+              <div class="ante-desc">標準對戰</div>
+            </button>
+            <button type="button" id="btnRoomAnte50" class="ante-opt" onclick="BJApp.setSelectedAnte(50)">
+              <div class="ante-amt">🪙 50</div>
+              <div class="ante-desc">高手豪賭</div>
+            </button>
+            <button type="button" id="btnRoomAnteCustom" class="ante-opt" onclick="BJApp.openCustomAnteModal()">
+              <div class="ante-amt" id="bjCustomAnteTitle">✏️ 自訂</div>
+              <div class="ante-desc" id="bjCustomAnteDesc">自行輸入金額</div>
+            </button>
+          </div>
+          <button id="btnCreateRoom" type="button" class="dg-ante-confirm" onclick="document.getElementById('bjAnteModal').classList.add('hidden'); BJApp.createOnlineRoom();">
+            確認並開設牌桌
+          </button>
+        </div>
+      </div>
+
+      <!-- Custom Ante Modal -->
+      <div id="bjCustomAnteModal" class="dg-ante-modal hidden" onclick="if(event.target===this) this.classList.add('hidden')">
+        <div class="dg-ante-sheet">
+          <div class="dg-ante-head">
+            <span>✏️ 自訂每局底注金額</span>
+            <button type="button" class="dg-ante-close" onclick="document.getElementById('bjCustomAnteModal').classList.add('hidden')">✕</button>
+          </div>
+          <input id="bjCustomAnteInput" type="number" inputmode="numeric" min="1" step="1" placeholder="輸入底注金幣 (至少 1 🪙)" style="width:100%;box-sizing:border-box;border-radius:10px;border:1.5px solid rgba(251,191,36,0.45);background:rgba(15,23,42,0.85);color:#f8fafc;padding:10px 12px;font-size:15px;font-weight:800;text-align:center;" onkeydown="if(event.key==='Enter') BJApp.confirmCustomAnte()" />
+          <div style="display:flex;gap:8px;margin-top:4px;">
+            <button type="button" class="dg-ante-close" style="flex:1;border-radius:10px;padding:10px;font-weight:800;" onclick="document.getElementById('bjCustomAnteModal').classList.add('hidden')">取消</button>
+            <button type="button" class="dg-ante-confirm" style="flex:1;" onclick="BJApp.confirmCustomAnte()">確認套用</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- VIEW 2: Unified Waiting Room -->
+    <section id="view-waiting" class="view-panel" aria-label="牌局候島區">
+      <div class="waiting-header-card">
+        <div class="room-code-box">
+          <span class="room-code-caption">浮空島房號</span>
+          <span id="waitingRoomCode" class="room-code-digits">------</span>
+          <button type="button" class="btn-cta btn-ghost btn-sm" onclick="BJApp.copyRoomCode()">📋 複製房號</button>
+          <button type="button" class="btn-cta btn-ghost btn-sm" onclick="BJApp.openInviteModal()">🎈 邀請島友</button>
+        </div>
+        <div class="waiting-badges-wrap">
+          <span class="ante-pill">🟢 公平 6 副牌靴</span>
+          <span id="waitingAnteBadge" class="ante-pill">底注 10 幣</span>
+          <span id="waitingCountBadge" class="shoe-pill">1 / 6 席</span>
+        </div>
+      </div>
+
+      <div class="waiting-tip-bar">
+        💡 系統荷官公平發牌（≤16 必補、≥17 停牌），可單人開局或補入 AI 牌友同桌對戰！
+      </div>
+
+      <div id="waitingSeatsGrid" class="waiting-seats-grid"></div>
+
+      <div class="waiting-footer">
+        <div id="hostAiControlGroup" class="waiting-actions-left">
+          <button type="button" class="btn-cta btn-ghost btn-sm" onclick="BJApp.addAiBot()">🤖 +1 AI</button>
+          <button type="button" class="btn-cta btn-ghost btn-sm" onclick="BJApp.fillAiToCount(6)">⚡ 補滿 6 人</button>
+        </div>
+        <div class="waiting-actions-right">
+          <button id="btnHostStartGame" type="button" class="btn-cta btn-gold" style="padding:9px 18px;font-size:0.92rem;" onclick="BJApp.hostStartGame()">
+            🃏 開桌發牌
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: Live Blackjack Table -->
+    <section id="view-table" class="view-panel" aria-label="21點牌桌">
+      <div class="bj-dealer-zone">
+        <div class="bj-dealer-head">
+          <span>🎩 系統荷官莊家（≤16 必補 · ≥17 停牌）</span>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span id="tableShoeCount" class="shoe-pill">牌靴剩餘 312 張</span>
+            <span id="tableAntePill" class="ante-pill">底注 10 幣</span>
+            <span id="turnTimerPill" class="ante-pill">⏳ 20s</span>
+          </div>
+        </div>
+        <div id="dealerCardsWrap" class="bj-cards-row"></div>
+        <div id="dealerScorePill" class="ante-pill">明牌 --</div>
+      </div>
+
+      <div id="tablePlayersGrid" class="bj-players-grid"></div>
+
+      <div id="bjActionBar" class="bj-action-bar">
+        <button id="btnHit" type="button" class="btn-cta btn-gold" onclick="BJApp.doAction('hit')">🃏 要牌 (Hit)</button>
+        <button id="btnStand" type="button" class="btn-cta btn-ghost" onclick="BJApp.doAction('stand')">✋ 停牌 (Stand)</button>
+        <button id="btnDouble" type="button" class="btn-cta btn-ghost" onclick="BJApp.doAction('double')">⚡ 加倍 (Double)</button>
+        <button id="btnSplit" type="button" class="btn-cta btn-ghost" onclick="BJApp.doAction('split')">✂️ 分牌 (Split)</button>
+      </div>
+
+      <div id="bjSettledBar" class="bj-action-bar" style="display:none;">
+        <button id="btnNextRound" type="button" class="btn-cta btn-gold" onclick="BJApp.nextRound()">🔄 下一局</button>
+        <button type="button" class="btn-cta btn-ghost" onclick="BJApp.backToWaiting()">🏠 回等候房</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Modals -->
+  <div id="rulesModal" class="modal-backdrop" onclick="if(event.target===this) BJApp.closeModal('rulesModal')">
+    <div class="modal-card">
+      <div class="modal-head"><h2>📖 鬼島21點規則</h2><button type="button" class="btn-cta btn-ghost btn-sm" onclick="BJApp.closeModal('rulesModal')">✕</button></div>
+      <div style="font-size:0.85rem;line-height:1.65;color:#cbd5e1;">
+        • <b>公平發牌</b>：採用 6 副牌標準牌靴 Fisher-Yates 洗牌，系統荷官 16 點以下必補牌、17 點以上必停牌。<br>
+        • <b>BlackJack</b>：起手兩張 A + 10/J/Q/K，賠率 <b>1.5 倍</b>。<br>
+        • <b>過五關</b>：抽滿 5 張牌且未超過 21 點直接獲勝（1 倍賠率）。<br>
+        • <b>加倍（Double）</b>：起手兩張時再押 1 倍底注，僅補 1 張牌並自動停牌。<br>
+        • <b>分牌（Split）</b>：起手兩張點數相同可拆為兩手獨立對戰。
+      </div>
+    </div>
+  </div>
+
+  <div id="accountModal" class="modal-backdrop" onclick="if(event.target===this) BJApp.closeModal('accountModal')">
+    <div class="modal-card">
+      <div class="modal-head"><h2>🪙 空島金幣帳戶</h2><button type="button" class="btn-cta btn-ghost btn-sm" onclick="BJApp.closeModal('accountModal')">✕</button></div>
+      <div style="font-size:1.25rem;font-weight:900;color:#fbbf24;text-align:center;padding:12px;">🪙 <span id="modalCoinBalance">500</span> 幣</div>
+    </div>
+  </div>
+
+  <div id="inviteModal" class="modal-backdrop" onclick="if(event.target===this) BJApp.closeModal('inviteModal')">
+    <div class="modal-card">
+      <div class="modal-head"><h2>🎈 邀請島友</h2><button type="button" class="btn-cta btn-ghost btn-sm" onclick="BJApp.closeModal('inviteModal')">✕</button></div>
+      <div id="inviteFriendsContainer"></div>
+    </div>
+  </div>
+
+  <div id="travelModal" class="modal-backdrop" onclick="if(event.target===this) BJApp.closeModal('travelModal')">
+    <div class="modal-card">
+      <div class="modal-head"><h2>🎈 搭乘飛艇・前往其他島嶼</h2><button type="button" class="btn-cta btn-ghost btn-sm" onclick="BJApp.closeModal('travelModal')">✕</button></div>
+      <div class="airship-map-grid">
+        <button type="button" class="airship-map-card" onclick="BJApp.flyToFloor('1F')"><div class="airship-map-thumb"><img src="../survival-camp/assets/camp_1f.jpg" alt="求生營地" /></div><div class="airship-map-title">求生營地</div></button>
+        <button type="button" class="airship-map-card" onclick="BJApp.flyToFloor('2F')"><div class="airship-map-thumb"><img src="../survival-camp/assets/rummikub_2f.jpg" alt="浮空拉密島" /></div><div class="airship-map-title">浮空拉密島</div></button>
+        <button type="button" class="airship-map-card" onclick="BJApp.flyToFloor('3F')"><div class="airship-map-thumb"><img src="../survival-camp/assets/dragongate_3f.jpg" alt="龍門競技島" /></div><div class="airship-map-title">龍門競技島</div></button>
+        <button type="button" class="airship-map-card" onclick="BJApp.flyToFloor('4F')"><div class="airship-map-thumb"><img src="../survival-camp/assets/sudoku_4f.jpg" alt="迷霧數獨古島" /></div><div class="airship-map-title">迷霧數獨古島</div></button>
+        <button type="button" class="airship-map-card" onclick="BJApp.flyToFloor('5F')"><div class="airship-map-thumb"><img src="../survival-camp/assets/kart_5f.jpg" alt="鬼島卡丁車" /></div><div class="airship-map-title">鬼島卡丁車</div></button>
+        <button type="button" class="airship-map-card" onclick="BJApp.flyToFloor('6F')"><div class="airship-map-thumb"><img src="../survival-camp/assets/bnb_6f.jpg" alt="鬼島爆爆王" /></div><div class="airship-map-title">鬼島爆爆王</div></button>
+        <button type="button" class="airship-map-card is-current" onclick="BJApp.closeModal('travelModal')"><div class="airship-map-thumb"><img src="../survival-camp/assets/blackjack_7f.jpg" alt="鬼島21點" /><span class="airship-current-pill">目前所在</span></div><div class="airship-map-title">鬼島21點</div></button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./bj.bundle.js?v=1"></script>
+</body>
+</html>

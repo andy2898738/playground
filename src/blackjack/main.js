@@ -1,0 +1,463 @@
+import {
+  canDoubleHand,
+  canSplitHand,
+  chooseAiAction,
+  createRoundState,
+  createShoe,
+  evaluateHand,
+  playerAction
+} from "./engine.js";
+import { BlackjackRoomClient } from "./rtdb.js";
+
+(() => {
+  const client = new BlackjackRoomClient();
+  const state = {
+    playerId: localStorage.getItem("bj_pid") || `bj_${Math.random().toString(36).slice(2, 8)}`,
+    nickname: localStorage.getItem("bj_nick") || "鬼島牌手",
+    coins: Number(localStorage.getItem("bj_coins") || 500),
+    friends: [],
+    selectedAnte: 10,
+    shoe: createShoe(6),
+    roundSeq: 0,
+    settledRoundId: 0,
+    round: null,
+    actionBusy: false,
+    aiTimer: null,
+    turnDeadline: 0,
+    turnTick: null,
+    lastPendingAt: 0
+  };
+  localStorage.setItem("bj_pid", state.playerId);
+
+  const $ = (id) => document.getElementById(id);
+
+  function showToast(msg) {
+    const el = $("bjToast");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+  }
+
+  function postParent(payload) {
+    try {
+      if (window.parent && window.parent !== window) window.parent.postMessage(payload, "*");
+    } catch (e) {}
+  }
+
+  function mutateCoins(delta, reason) {
+    if (!delta) return;
+    state.coins = Math.max(0, state.coins + delta);
+    localStorage.setItem("bj_coins", String(state.coins));
+    updateCoinsUI();
+    postParent({ type: "TOWER_MUTATE_COINS", delta, floor: "7F", reason });
+  }
+
+  function updateCoinsUI() {
+    if ($("topCoinValue")) $("topCoinValue").textContent = String(state.coins);
+    if ($("modalCoinBalance")) $("modalCoinBalance").textContent = String(state.coins);
+  }
+
+  function switchView(viewId) {
+    ["view-lobby", "view-waiting", "view-table"].forEach((id) => {
+      const el = $(id);
+      if (el) el.classList.toggle("active", id === viewId);
+    });
+  }
+
+  function setSelectedAnte(amt) {
+    state.selectedAnte = Math.max(1, Math.floor(Number(amt) || 10));
+    document.querySelectorAll("#roomAnteGroup .ante-opt").forEach((b) => b.classList.remove("active"));
+    const map = { 10: "btnRoomAnte10", 20: "btnRoomAnte20", 50: "btnRoomAnte50" };
+    const btn = $(map[state.selectedAnte] || "btnRoomAnteCustom");
+    if (btn) btn.classList.add("active");
+    if (!map[state.selectedAnte] && $("bjCustomAnteTitle")) {
+      $("bjCustomAnteTitle").textContent = `🪙 ${state.selectedAnte}`;
+      $("bjCustomAnteDesc").textContent = "自訂底注金額";
+    }
+  }
+
+  function openCustomAnteModal() {
+    $("bjCustomAnteModal").classList.remove("hidden");
+    setTimeout(() => $("bjCustomAnteInput")?.focus(), 60);
+  }
+
+  function confirmCustomAnte() {
+    const val = Math.floor(Number($("bjCustomAnteInput")?.value || 0));
+    if (!Number.isFinite(val) || val < 1) {
+      showToast("請輸入至少 1 🪙 的底注");
+      return;
+    }
+    setSelectedAnte(val);
+    $("bjCustomAnteModal").classList.add("hidden");
+  }
+
+  function buildSeatsFromRoom(rd) {
+    const humans = rd && rd.players ? Object.values(rd.players).sort((a, b) => (a.slotIdx || 0) - (b.slotIdx || 0)) : [];
+    const seats = [];
+    for (const h of humans) {
+      seats.push({ id: h.id, name: h.name, coins: h.id === state.playerId ? state.coins : Number(h.coins ?? 500), isAI: false });
+    }
+    const aiNames = ["AI 荷官學徒", "AI 算牌手", "AI 幸運星", "AI 賭神貓", "AI 夜鷹"];
+    const aiCount = Math.min(6 - seats.length, Number((rd && rd.aiCount) || 0));
+    for (let i = 0; i < aiCount; i++) {
+      seats.push({ id: `ai_${i + 1}`, name: aiNames[i % aiNames.length], coins: 500, isAI: true });
+    }
+    return seats;
+  }
+
+  function renderWaitingRoom() {
+    const rd = client.roomData;
+    if (!rd) return;
+    if ($("waitingRoomCode")) $("waitingRoomCode").textContent = rd.code || "------";
+    if ($("waitingAnteBadge")) $("waitingAnteBadge").textContent = `底注 ${rd.ante} 幣`;
+    const seats = buildSeatsFromRoom(rd);
+    if ($("waitingCountBadge")) $("waitingCountBadge").textContent = `${seats.length} / 6 席`;
+    if ($("waitingSeatsGrid")) {
+      const cells = [];
+      for (let i = 0; i < 6; i++) {
+        const s = seats[i];
+        if (!s) {
+          cells.push(`<div class="waiting-seat-card empty"><div class="seat-idx">#${i + 1}</div><div>空位</div></div>`);
+        } else {
+          cells.push(`
+            <div class="waiting-seat-card">
+              <div class="seat-idx">#${i + 1} ${s.isAI ? "🤖 AI" : (rd.hostId === s.id ? "👑 房主" : "👤 玩家")}</div>
+              <div class="seat-name">${s.name}</div>
+            </div>
+          `);
+        }
+      }
+      $("waitingSeatsGrid").innerHTML = cells.join("");
+    }
+    if ($("hostAiControlGroup")) $("hostAiControlGroup").style.display = client.isHost ? "flex" : "none";
+    if ($("btnHostStartGame")) $("btnHostStartGame").style.display = client.isHost ? "inline-flex" : "none";
+  }
+
+  async function createOnlineRoom() {
+    if (state.coins < state.selectedAnte) {
+      showToast(`鬼島幣不足 ${state.selectedAnte}，請先調整底注或領取救濟金`);
+      return;
+    }
+    await client.createRoom({ id: state.playerId, name: state.nickname, coins: state.coins }, state.selectedAnte);
+    switchView("view-waiting");
+    renderWaitingRoom();
+  }
+
+  async function joinOnlineRoomFromInput() {
+    const code = ($("joinRoomCodeInput")?.value || "").trim();
+    try {
+      await client.joinRoom(code, { id: state.playerId, name: state.nickname, coins: state.coins });
+      switchView("view-waiting");
+      renderWaitingRoom();
+      showToast(`已進入牌桌 ${code}`);
+    } catch (e) {
+      showToast(e.message || "加入房間失敗");
+    }
+  }
+
+  async function addAiBot() {
+    if (!client.isHost || !client.roomData) return;
+    const humans = Object.keys(client.roomData.players || {}).length;
+    const curAi = Number(client.roomData.aiCount || 0);
+    if (humans + curAi >= 6) return;
+    await client.patchRoom({ aiCount: curAi + 1 });
+    renderWaitingRoom();
+  }
+
+  async function fillAiToCount(target = 6) {
+    if (!client.isHost || !client.roomData) return;
+    const humans = Object.keys(client.roomData.players || {}).length;
+    await client.patchRoom({ aiCount: Math.max(0, Math.min(6, target) - humans) });
+    renderWaitingRoom();
+  }
+
+  async function hostStartGame() {
+    const rd = client.roomData;
+    if (!rd || !client.isHost) return;
+    const ante = Number(rd.ante || 10);
+    if (state.coins < ante) {
+      showToast(`鬼島幣不足 ${ante}，無法開局`);
+      return;
+    }
+    const seats = buildSeatsFromRoom(rd);
+    state.roundSeq += 1;
+    const roundState = createRoundState({
+      shoe: state.shoe,
+      seats,
+      ante,
+      roundId: state.roundSeq
+    });
+    state.shoe = roundState.shoe;
+    state.round = roundState;
+    mutateCoins(-ante, "鬼島21點下注");
+    await client.patchRoom({ status: "playing", roundState });
+    switchView("view-table");
+    renderTable();
+    scheduleTurnAndAi();
+  }
+
+  function renderCardHtml(card, hidden = false) {
+    if (hidden) {
+      return `<div class="bj-card back">🂠</div>`;
+    }
+    const isRed = card.suit === "♥" || card.suit === "♦";
+    return `<div class="bj-card ${isRed ? "red" : ""}"><span>${card.rank}</span><span>${card.suit}</span></div>`;
+  }
+
+  function resultLabel(res) {
+    if (res === "blackjack") return "✨ BlackJack (1.5x)";
+    if (res === "charlie") return "🌟 過五關勝！";
+    if (res === "win") return "🏆 獲勝";
+    if (res === "push") return "🤝 平手";
+    if (res === "bust") return "💥 爆牌";
+    if (res === "lose") return "💧 莊家勝";
+    return "";
+  }
+
+  function renderTable() {
+    const r = state.round;
+    if (!r) return;
+    if ($("tableShoeCount")) $("tableShoeCount").textContent = `牌靴剩餘 ${r.shoe.length} 張`;
+    if ($("tableAntePill")) $("tableAntePill").textContent = `底注 ${r.ante} 幣`;
+
+    // Dealer area
+    const dCards = r.dealer.cards;
+    const dEv = r.dealer.revealed
+      ? evaluateHand(dCards)
+      : evaluateHand([dCards[0]]);
+    if ($("dealerCardsWrap")) {
+      $("dealerCardsWrap").innerHTML = dCards.map((c, idx) => renderCardHtml(c, !r.dealer.revealed && idx === 1)).join("");
+    }
+    if ($("dealerScorePill")) {
+      $("dealerScorePill").textContent = r.dealer.revealed
+        ? (dEv.isBlackjack ? "BlackJack 21!" : dEv.isBust ? `爆牌 (${dEv.total})` : `${dEv.total} 點`)
+        : `明牌 ${dEv.total} 點`;
+    }
+
+    // Players grid
+    const curTurnP = r.phase === "playing" ? r.players[r.turnPlayerIdx] : null;
+    if ($("tablePlayersGrid")) {
+      $("tablePlayersGrid").innerHTML = r.players
+        .map((p) => {
+          const isTurn = curTurnP && curTurnP.id === p.id;
+          return `
+            <div class="bj-seat-box ${isTurn ? "active-turn" : ""} ${p.id === state.playerId ? "is-me" : ""}">
+              <div class="bj-seat-head">
+                <span>${p.isAI ? "🤖" : "👤"} ${p.name}</span>
+                <span>🪙 ${p.id === state.playerId ? state.coins : p.coins}</span>
+              </div>
+              <div class="bj-hands-wrap">
+                ${p.hands
+                  .map((h, hIdx) => {
+                    const ev = evaluateHand(h.cards, { isSplitHand: h.isSplitHand });
+                    const activeHand = isTurn && p.activeHandIdx === hIdx;
+                    return `
+                      <div class="bj-hand ${activeHand ? "active-hand" : ""}">
+                        <div class="bj-cards-row">${h.cards.map((c) => renderCardHtml(c, false)).join("")}</div>
+                        <div class="bj-hand-meta">
+                          <span>${ev.isBlackjack ? "BJ 21" : ev.isBust ? `爆 (${ev.total})` : `${ev.isSoft ? "軟 " : ""}${ev.total}點`}</span>
+                          <span>注 ${h.bet}</span>
+                          ${h.result ? `<strong class="res-${h.result}">${resultLabel(h.result)}</strong>` : ""}
+                        </div>
+                      </div>
+                    `;
+                  })
+                  .join("")}
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    // Action buttons for local human
+    const myTurn = curTurnP && curTurnP.id === state.playerId && r.phase === "playing";
+    const myHand = myTurn ? curTurnP.hands[curTurnP.activeHandIdx] : null;
+    if ($("bjActionBar")) $("bjActionBar").style.display = r.phase === "settled" ? "none" : "flex";
+    if ($("bjSettledBar")) $("bjSettledBar").style.display = r.phase === "settled" ? "flex" : "none";
+    if ($("btnHit")) $("btnHit").disabled = !myTurn || state.actionBusy;
+    if ($("btnStand")) $("btnStand").disabled = !myTurn || state.actionBusy;
+    if ($("btnDouble")) $("btnDouble").disabled = !myTurn || state.actionBusy || !canDoubleHand(myHand, state.coins);
+    if ($("btnSplit")) $("btnSplit").disabled = !myTurn || state.actionBusy || !canSplitHand(myHand, curTurnP.hands.length, state.coins);
+    if ($("btnNextRound")) $("btnNextRound").style.display = client.isHost ? "inline-flex" : "none";
+
+    // Settle local player payout once per roundId
+    if (r.phase === "settled" && state.settledRoundId !== r.roundId) {
+      state.settledRoundId = r.roundId;
+      const me = r.players.find((p) => p.id === state.playerId);
+      if (me) {
+        const totalPayout = me.hands.reduce((sum, h) => sum + (h.payout || 0), 0);
+        if (totalPayout > 0) mutateCoins(totalPayout, "鬼島21點結算派彩");
+      }
+    }
+  }
+
+  async function doAction(act) {
+    if (!state.round || state.round.phase !== "playing" || state.actionBusy) return;
+    const curP = state.round.players[state.round.turnPlayerIdx];
+    if (!curP || curP.id !== state.playerId) return;
+    state.actionBusy = true;
+    try {
+      if (client.isHost) {
+        const res = playerAction(state.round, state.playerId, act);
+        if (!res.ok) {
+          showToast(res.reason);
+          return;
+        }
+        if (res.extraBet > 0) mutateCoins(-res.extraBet, `鬼島21點 ${act === "double" ? "加倍" : "分牌"}`);
+        await client.patchRoom({ roundState: state.round });
+        renderTable();
+        scheduleTurnAndAi();
+      } else {
+        await client.sendAction(act);
+      }
+    } finally {
+      state.actionBusy = false;
+    }
+  }
+
+  function scheduleTurnAndAi() {
+    clearTimeout(state.aiTimer);
+    clearInterval(state.turnTick);
+    const r = state.round;
+    if (!r || r.phase !== "playing") return;
+
+    const curP = r.players[r.turnPlayerIdx];
+    if (!curP) return;
+    if (curP.isAI && client.isHost) {
+      state.aiTimer = setTimeout(async () => {
+        if (!state.round || state.round.phase !== "playing") return;
+        const act = chooseAiAction(state.round, curP);
+        playerAction(state.round, curP.id, act);
+        await client.patchRoom({ roundState: state.round });
+        renderTable();
+        scheduleTurnAndAi();
+      }, 650);
+    } else if (client.isHost) {
+      state.turnDeadline = Date.now() + 20000;
+      state.turnTick = setInterval(async () => {
+        const rem = Math.max(0, Math.ceil((state.turnDeadline - Date.now()) / 1000));
+        if ($("turnTimerPill")) $("turnTimerPill").textContent = `⏳ ${rem}s`;
+        if (rem <= 0) {
+          clearInterval(state.turnTick);
+          playerAction(state.round, curP.id, "stand");
+          await client.patchRoom({ roundState: state.round });
+          renderTable();
+          scheduleTurnAndAi();
+        }
+      }, 400);
+    }
+  }
+
+  async function nextRound() {
+    if (!client.isHost) return;
+    await hostStartGame();
+  }
+
+  async function backToWaiting() {
+    clearTimeout(state.aiTimer);
+    clearInterval(state.turnTick);
+    if (client.isHost) await client.patchRoom({ status: "waiting", roundState: null });
+    switchView("view-waiting");
+    renderWaitingRoom();
+  }
+
+  function openModal(id) { $(id)?.classList.add("open"); }
+  function closeModal(id) { $(id)?.classList.remove("open"); }
+
+  function copyRoomCode() {
+    const c = client.roomData && client.roomData.code;
+    if (!c) return;
+    navigator.clipboard?.writeText(c).catch(() => {});
+    showToast(`已複製房號：${c}`);
+  }
+
+  function openInviteModal() {
+    const box = $("inviteFriendsContainer");
+    if (box) {
+      box.innerHTML = (!state.friends || state.friends.length === 0)
+        ? `<div style="color:#94a3b8;font-size:12px;text-align:center;padding:12px;">目前沒有在線島友，可複製房號分享！</div>`
+        : state.friends.map((f) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:#1e293b;border-radius:8px;margin-bottom:6px;"><span>👤 ${f.name || f.id}</span><button type="button" class="btn-cta btn-ghost btn-sm" onclick="BJApp.inviteFriend('${f.id}')">🎈 邀請</button></div>`).join("");
+    }
+    openModal("inviteModal");
+  }
+
+  function inviteFriend(targetId) {
+    const code = client.roomData && client.roomData.code;
+    if (!code) return;
+    postParent({ type: "TOWER_SEND_ROOM_INVITE", targetId, floor: "7F", gameName: "鬼島21點", roomCode: code });
+    showToast("已送出房間邀請！");
+  }
+
+  function handleBackAction() {
+    if (window.parent && window.parent !== window) postParent({ type: "TOWER_EXIT_GAME", targetFloor: "7F" });
+    else window.location.href = "../survival-camp/";
+  }
+
+  function flyToFloor(floorId) {
+    const map = { "1F": "../survival-camp/", "2F": "https://andy2898738.github.io/Rummikub/", "3F": "../dragon-gate/", "4F": "../sudoku/", "5F": "../kart-island/", "6F": "../bnb-island/" };
+    if (window.parent && window.parent !== window) postParent({ type: "TOWER_EXIT_GAME", targetFloor: floorId });
+    else if (map[floorId]) window.location.href = map[floorId];
+  }
+
+  client.onRoomUpdate = async (rd) => {
+    if (rd.status === "waiting") {
+      if ($("view-table")?.classList.contains("active")) switchView("view-waiting");
+      renderWaitingRoom();
+    } else if (rd.status === "playing" && rd.roundState) {
+      if (client.isHost && rd.pendingAction && rd.pendingAction.at > state.lastPendingAt) {
+        state.lastPendingAt = rd.pendingAction.at;
+        const res = playerAction(state.round, rd.pendingAction.playerId, rd.pendingAction.action);
+        if (res.ok) await client.patchRoom({ roundState: state.round });
+      } else if (!client.isHost) {
+        state.round = rd.roundState;
+      }
+      switchView("view-table");
+      renderTable();
+    }
+  };
+
+  window.addEventListener("message", async (ev) => {
+    const d = ev && ev.data;
+    if (!d) return;
+    if (d.type === "TOWER_SESSION_SYNC") {
+      if (d.playerId) state.playerId = d.playerId;
+      if (d.nickname) state.nickname = d.nickname;
+      if (Number.isFinite(Number(d.coins))) state.coins = Number(d.coins);
+      if (Array.isArray(d.friends)) state.friends = d.friends;
+      updateCoinsUI();
+    } else if (d.type === "TOWER_JOIN_ROOM" && /^\d{6}$/.test(String(d.roomCode || ""))) {
+      try {
+        await client.joinRoom(d.roomCode, { id: state.playerId, name: state.nickname, coins: state.coins });
+        switchView("view-waiting");
+        renderWaitingRoom();
+      } catch (e) {}
+    }
+  });
+
+  updateCoinsUI();
+  postParent({ type: "TOWER_REQUEST_SESSION" });
+
+  window.BJApp = {
+    setSelectedAnte,
+    openCustomAnteModal,
+    confirmCustomAnte,
+    createOnlineRoom,
+    joinOnlineRoomFromInput,
+    addAiBot,
+    fillAiToCount,
+    hostStartGame,
+    doAction,
+    nextRound,
+    backToWaiting,
+    openModal,
+    closeModal,
+    copyRoomCode,
+    openInviteModal,
+    inviteFriend,
+    handleBackAction,
+    flyToFloor
+  };
+})();

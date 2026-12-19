@@ -518,7 +518,7 @@ import { BnbRoomClient } from "./rtdb.js";
   }
 
   function flyToFloor(floorId) {
-    const map = { "1F": "../survival-camp/", "2F": "https://andy2898738.github.io/Rummikub/", "3F": "../dragon-gate/", "4F": "../sudoku/", "5F": "../kart-island/" };
+    const map = { "1F": "../survival-camp/", "2F": "https://andy2898738.github.io/Rummikub/", "3F": "../dragon-gate/", "4F": "../sudoku/", "5F": "../kart-island/", "7F": "../blackjack-island/" };
     if (window.parent && window.parent !== window) {
       postParent({ type: "TOWER_EXIT_GAME", targetFloor: floorId });
     } else if (map[floorId]) {
