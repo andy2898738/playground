@@ -783,14 +783,38 @@ export class KartRenderer3D {
     const isSakura = tid === "sakura";
     const isNeon = tid === "neon";
 
+    const isClearOfAllRoads = (x, z, margin = 4.2) => {
+      for (let k = 0; k < track.sampleCount; k += 2) {
+        const s = track.samples[k];
+        const dx = x - s.point.x;
+        const dz = z - s.point.z;
+        const minR = s.halfWidth + margin;
+        if (dx * dx + dz * dz < minR * minR) return false;
+      }
+      const scList = track.shortcuts || [];
+      for (const sc of scList) {
+        const abx = sc.end.x - sc.start.x;
+        const abz = sc.end.z - sc.start.z;
+        const lenSq = abx * abx + abz * abz;
+        if (lenSq < 0.01) continue;
+        const t = ((x - sc.start.x) * abx + (z - sc.start.z) * abz) / lenSq;
+        if (t >= -0.15 && t <= 1.15) {
+          const cx = sc.start.x + abx * Math.max(0, Math.min(1, t));
+          const cz = sc.start.z + abz * Math.max(0, Math.min(1, t));
+          const dist = Math.hypot(x - cx, z - cz);
+          if (dist < sc.width * 0.5 + margin) return false;
+        }
+      }
+      return true;
+    };
+
     const placements = [];
     for (let i = 0; i < track.sampleCount; i += 12) {
       const sp = track.samples[i];
       const side = (i % 24 === 0) ? 1 : -1;
-      const dist = sp.halfWidth + 5.6 + (i % 6);
+      const dist = sp.halfWidth + 6.2 + (i % 6);
       const pos = sp.point.clone().addScaledVector(sp.normal, side * dist);
-      const check = track.projectPoint(pos.x, pos.z);
-      if (Math.abs(check.lateral) < check.halfWidth + 3.6) continue;
+      if (!isClearOfAllRoads(pos.x, pos.z, 4.6)) continue;
       placements.push({ x: pos.x, z: pos.z, side, i, yaw: Math.atan2(sp.tangent.x, sp.tangent.z) });
     }
     if (placements.length === 0) return;
@@ -854,7 +878,7 @@ export class KartRenderer3D {
           segItems.push({ sPt: cur, ePt: next, r: (0.34 - s * 0.045) * sc });
           cur = next;
         }
-        // 9 arching fronds with 6 pairs of individual leaflets along each spine
+        // 9 arching fronds with 5 pairs of individual leaflets along each spine
         for (let f = 0; f < 9; f++) {
           const ang = (f / 9) * Math.PI * 2 + (p.i % 5) * 0.25;
           const fLen = (2.7 + (f % 2) * 0.45) * sc;
@@ -881,13 +905,15 @@ export class KartRenderer3D {
           const a = (k / 4) * Math.PI * 2;
           coconuts.push({ x: cur.x + Math.cos(a) * 0.34, y: cur.y - 0.28, z: cur.z + Math.sin(a) * 0.34 });
         }
-        // Multi-boulder coastal reef rocks every 3rd tree
+        // Multi-boulder coastal reef rocks every 3rd tree (only if clear of all roads & shortcuts)
         if (idx % 3 === 0) {
           const rx = p.x + p.side * 3.2;
           const rz = p.z + 1.8;
-          rockClusters.push({ x: rx, y: 0.2, z: rz, sx: 1.5, sy: 0.95, sz: 1.3, col: 0x94a3b8 });
-          rockClusters.push({ x: rx + 1.1, y: 0.0, z: rz - 0.6, sx: 0.9, sy: 0.65, sz: 0.9, col: 0x64748b });
-          rockClusters.push({ x: rx - 0.8, y: 0.1, z: rz + 0.9, sx: 0.75, sy: 0.55, sz: 0.8, col: 0xcbd5e1 });
+          if (isClearOfAllRoads(rx, rz, 3.2)) {
+            rockClusters.push({ x: rx, y: 0.2, z: rz, sx: 1.5, sy: 0.95, sz: 1.3, col: 0x94a3b8 });
+            rockClusters.push({ x: rx + 1.1, y: 0.0, z: rz - 0.6, sx: 0.9, sy: 0.65, sz: 0.9, col: 0x64748b });
+            rockClusters.push({ x: rx - 0.8, y: 0.1, z: rz + 0.9, sx: 0.75, sy: 0.55, sz: 0.8, col: 0xcbd5e1 });
+          }
         }
       });
 
@@ -995,9 +1021,13 @@ export class KartRenderer3D {
           }
         });
 
-        // Japanese Stone Lanterns every 3rd tree
+        // Japanese Stone Lanterns every 3rd tree (only if clear of all roads & shortcuts)
         if (idx % 3 === 0) {
-          lanterns.push({ x: ox - p.side * 2.2, z: oz });
+          const lx = ox - p.side * 2.2;
+          const lz = oz;
+          if (isClearOfAllRoads(lx, lz, 2.6)) {
+            lanterns.push({ x: lx, z: lz });
+          }
         }
       });
 
@@ -1068,13 +1098,14 @@ export class KartRenderer3D {
         d.position.set(p.x, 13.0 * hs + 4.4, p.z); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1);
       });
 
-      // Highway Streetlights closer to track edge
+      // Highway Streetlights (verified clear of all roads & shortcuts)
+      const lights = placements.filter((p) => isClearOfAllRoads(p.x - p.side * 2.4, p.z, 2.4));
       const metalMat = new THREE.MeshLambertMaterial({ color: 0x64748b });
-      addInstanced(new THREE.CylinderGeometry(0.1, 0.14, 5.2, 6), metalMat, placements, (d, p) => {
-        d.position.set(p.x - p.side * 2.5, 2.3, p.z); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1);
+      addInstanced(new THREE.CylinderGeometry(0.1, 0.14, 5.2, 6), metalMat, lights, (d, p) => {
+        d.position.set(p.x - p.side * 2.4, 2.3, p.z); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1);
       });
-      addInstanced(new THREE.BoxGeometry(1.1, 0.18, 0.35), new THREE.MeshBasicMaterial({ color: 0xe0f2fe }), placements, (d, p) => {
-        d.position.set(p.x - p.side * 3.0, 4.9, p.z); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1);
+      addInstanced(new THREE.BoxGeometry(1.1, 0.18, 0.35), new THREE.MeshBasicMaterial({ color: 0xe0f2fe }), lights, (d, p) => {
+        d.position.set(p.x - p.side * 2.9, 4.9, p.z); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1);
       });
     } else {
       // Volcano: Multi-tiered Jagged Basalt Crags + Scorched Branching Dead Trees + Magma Pools
@@ -1083,16 +1114,27 @@ export class KartRenderer3D {
       const tmpC = new THREE.Color();
       const crags = [];
       const scorchedLimbs = [];
+      const lavaItems = [];
 
       placements.forEach((p, idx) => {
         crags.push({ x: p.x, y: 1.0, z: p.z, sx: 1.1, sy: 1.6 + (p.i % 3) * 0.65, sz: 1.0, col: 0x292524 });
-        crags.push({ x: p.x + 1.4, y: 0.3, z: p.z - 1.1, sx: 0.75, sy: 0.9, sz: 0.8, col: 0x44403c });
+        if (isClearOfAllRoads(p.x + 1.4, p.z - 1.1, 2.8)) {
+          crags.push({ x: p.x + 1.4, y: 0.3, z: p.z - 1.1, sx: 0.75, sy: 0.9, sz: 0.8, col: 0x44403c });
+        }
         if (idx % 2 === 1) {
           const tx = p.x - p.side * 2.0, tz = p.z + 1.6;
-          const trunkTop = new THREE.Vector3(tx + 0.3, 3.4, tz);
-          scorchedLimbs.push({ sPt: new THREE.Vector3(tx, -0.2, tz), ePt: trunkTop, r: 0.24 });
-          scorchedLimbs.push({ sPt: trunkTop, ePt: new THREE.Vector3(tx - 1.1, 4.7, tz + 0.7), r: 0.1 });
-          scorchedLimbs.push({ sPt: trunkTop, ePt: new THREE.Vector3(tx + 1.3, 4.5, tz - 0.6), r: 0.09 });
+          if (isClearOfAllRoads(tx, tz, 3.0)) {
+            const trunkTop = new THREE.Vector3(tx + 0.3, 3.4, tz);
+            scorchedLimbs.push({ sPt: new THREE.Vector3(tx, -0.2, tz), ePt: trunkTop, r: 0.24 });
+            scorchedLimbs.push({ sPt: trunkTop, ePt: new THREE.Vector3(tx - 1.1, 4.7, tz + 0.7), r: 0.1 });
+            scorchedLimbs.push({ sPt: trunkTop, ePt: new THREE.Vector3(tx + 1.3, 4.5, tz - 0.6), r: 0.09 });
+          }
+        }
+        if (idx % 3 === 0) {
+          const lx = p.x + p.side * 4.2, lz = p.z;
+          if (isClearOfAllRoads(lx, lz, 4.6)) {
+            lavaItems.push({ x: lx, z: lz });
+          }
         }
       });
 
@@ -1106,11 +1148,10 @@ export class KartRenderer3D {
       const cylUnit = new THREE.CylinderGeometry(0.7, 1.0, 1.0, 7);
       addInstanced(cylUnit, new THREE.MeshLambertMaterial({ color: 0x1c1917 }), scorchedLimbs, (d, b) => alignDummyDir(d, b.sPt, b.ePt, b.r));
 
-      const lavaItems = placements.filter((_, idx) => idx % 3 === 0);
       const poolGeo = new THREE.CircleGeometry(4.0, 14);
       poolGeo.rotateX(-Math.PI / 2);
       addInstanced(poolGeo, new THREE.MeshBasicMaterial({ color: 0xea580c }), lavaItems, (d, p) => {
-        d.position.set(p.x + p.side * 4.2, -0.25, p.z); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1);
+        d.position.set(p.x, -0.25, p.z); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1);
       });
     }
   }
