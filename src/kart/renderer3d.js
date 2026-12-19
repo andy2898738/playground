@@ -282,6 +282,7 @@ export class KartRenderer3D {
     const cfg = track.cfg;
 
     const roadPositions = [];
+    const roadUvs = [];
     const roadIndices = [];
     const curbPositions = [];
     const curbColors = [];
@@ -299,6 +300,8 @@ export class KartRenderer3D {
       const rRoad = sp.point.clone().addScaledVector(sp.normal, hw);
       roadPositions.push(lRoad.x, lRoad.y + 0.02, lRoad.z);
       roadPositions.push(rRoad.x, rRoad.y + 0.02, rRoad.z);
+      const vCoord = i * 0.22;
+      roadUvs.push(0, vCoord, 1, vCoord);
 
       const lCurb = sp.point.clone().addScaledVector(sp.normal, -cw);
       const rCurb = sp.point.clone().addScaledVector(sp.normal, cw);
@@ -317,9 +320,11 @@ export class KartRenderer3D {
 
     const roadGeo = new THREE.BufferGeometry();
     roadGeo.setAttribute("position", new THREE.Float32BufferAttribute(roadPositions, 3));
+    roadGeo.setAttribute("uv", new THREE.Float32BufferAttribute(roadUvs, 2));
     roadGeo.setIndex(roadIndices);
     roadGeo.computeVertexNormals();
-    const roadMat = new THREE.MeshLambertMaterial({ color: cfg.roadColor, side: THREE.DoubleSide });
+    const roadTex = this._createAsphaltTexture(cfg.roadColor);
+    const roadMat = new THREE.MeshLambertMaterial({ map: roadTex, color: 0xffffff, side: THREE.DoubleSide });
     this.worldGroup.add(new THREE.Mesh(roadGeo, roadMat));
 
     const curbGeo = new THREE.BufferGeometry();
@@ -715,6 +720,45 @@ export class KartRenderer3D {
     this.worldGroup.add(cyl);
   }
 
+  _createAsphaltTexture(roadColorHex) {
+    const c = document.createElement("canvas");
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext("2d");
+    const baseHex = `#${roadColorHex.toString(16).padStart(6, "0")}`;
+    ctx.fillStyle = baseHex;
+    ctx.fillRect(0, 0, 256, 256);
+
+    // Subtle tire-wear racing lines
+    ctx.fillStyle = "rgba(0, 0, 0, 0.14)";
+    ctx.fillRect(54, 0, 38, 256);
+    ctx.fillRect(164, 0, 38, 256);
+
+    // Fine asphalt aggregate grain
+    for (let i = 0; i < 650; i++) {
+      const x = (i * 73) % 256;
+      const y = (i * 139) % 256;
+      ctx.fillStyle = i % 2 === 0 ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.12)";
+      ctx.fillRect(x, y, 2, 2);
+    }
+
+    // Crisp outer edge lines
+    ctx.fillStyle = "rgba(248, 250, 252, 0.72)";
+    ctx.fillRect(8, 0, 4, 256);
+    ctx.fillRect(244, 0, 4, 256);
+
+    // Dashed center lane line
+    ctx.fillStyle = "rgba(248, 250, 252, 0.55)";
+    ctx.fillRect(126, 16, 4, 96);
+    ctx.fillRect(126, 144, 4, 96);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
   _buildScenery(track) {
     const tid = track.cfg.id;
     const isCoral = tid === "coral";
@@ -725,7 +769,7 @@ export class KartRenderer3D {
     for (let i = 0; i < track.sampleCount; i += 10) {
       const sp = track.samples[i];
       const side = (i % 20 === 0) ? 1 : -1;
-      const dist = sp.halfWidth + 5.2 + (i % 6);
+      const dist = sp.halfWidth + 5.4 + (i % 6);
       const pos = sp.point.clone().addScaledVector(sp.normal, side * dist);
       const check = track.projectPoint(pos.x, pos.z);
       if (Math.abs(check.lateral) < check.halfWidth + 3.5) continue;
@@ -746,61 +790,153 @@ export class KartRenderer3D {
       this.worldGroup.add(im);
     };
 
-    if (isCoral || isSakura) {
-      const trunkGeo = new THREE.CylinderGeometry(0.28, 0.45, 5.2, 6);
-      const trunkMat = new THREE.MeshLambertMaterial({ color: isSakura ? 0x5c3a21 : 0x92400e });
-      addInstanced(trunkGeo, trunkMat, placements, (d, p) => {
-        d.position.set(p.x, 2.2, p.z);
-        d.rotation.set(0, 0, p.side * 0.1);
+    if (isCoral) {
+      // Realistic Coconut Palm Trees: 3-segment curved trunk + 7 arching fronds + 3 coconuts
+      const segGeo = new THREE.CylinderGeometry(0.24, 0.34, 2.0, 7);
+      const trunkMat = new THREE.MeshLambertMaterial({ color: 0x7c5338 });
+      const trunkSegs = [];
+      const fronds = [];
+      const coconuts = [];
+
+      placements.forEach((p) => {
+        const lean = p.side * 0.14;
+        const hScale = 0.9 + (p.i % 3) * 0.15;
+        let cx = p.x, cy = 0.7, cz = p.z;
+        for (let s = 0; s < 3; s++) {
+          const tilt = lean * (s + 1);
+          trunkSegs.push({ x: cx, y: cy, z: cz, rz: tilt, sy: hScale, sx: 1 - s * 0.14 });
+          cx += Math.sin(-tilt) * 1.65 * hScale;
+          cy += Math.cos(tilt) * 1.75 * hScale;
+        }
+        const crownY = cy - 0.15;
+        for (let f = 0; f < 7; f++) {
+          const ang = (f / 7) * Math.PI * 2 + (p.i % 5) * 0.3;
+          fronds.push({ x: cx, y: crownY, z: cz, ry: ang, droop: 0.42 + (f % 2) * 0.14, len: 0.95 + (f % 3) * 0.12 });
+        }
+        for (let k = 0; k < 3; k++) {
+          const ang = (k / 3) * Math.PI * 2;
+          coconuts.push({ x: cx + Math.cos(ang) * 0.32, y: crownY - 0.25, z: cz + Math.sin(ang) * 0.32 });
+        }
+      });
+
+      addInstanced(segGeo, trunkMat, trunkSegs, (d, s) => {
+        d.position.set(s.x, s.y, s.z);
+        d.rotation.set(0, 0, s.rz);
+        d.scale.set(s.sx, s.sy, s.sx);
+      });
+
+      // Arching palm frond blade (elongated tapered diamond)
+      const frondGeo = new THREE.ConeGeometry(0.46, 3.5, 4);
+      frondGeo.scale(1.0, 1.0, 0.18);
+      frondGeo.translate(0, 1.6, 0);
+      frondGeo.rotateX(Math.PI * 0.42);
+      const frondMat = new THREE.MeshLambertMaterial({ color: 0x228b22 });
+      addInstanced(frondGeo, frondMat, fronds, (d, f) => {
+        d.position.set(f.x, f.y, f.z);
+        d.rotation.set(f.droop, f.ry, 0);
+        d.scale.set(1, f.len, 1);
+      });
+
+      const cocoGeo = new THREE.DodecahedronGeometry(0.24, 0);
+      const cocoMat = new THREE.MeshLambertMaterial({ color: 0x5c3a21 });
+      addInstanced(cocoGeo, cocoMat, coconuts, (d, c) => {
+        d.position.set(c.x, c.y, c.z);
+        d.rotation.set(0, 0, 0);
+        d.scale.set(1, 1.15, 1);
+      });
+    } else if (isSakura) {
+      // Realistic Branching Sakura Trees: tapered trunk + 3 forked limbs + 6 blossom clusters
+      const trunkGeo = new THREE.CylinderGeometry(0.26, 0.46, 3.6, 7);
+      const branchGeo = new THREE.CylinderGeometry(0.11, 0.21, 2.3, 6);
+      branchGeo.translate(0, 1.0, 0);
+      const barkMat = new THREE.MeshLambertMaterial({ color: 0x4a3222 });
+
+      const branches = [];
+      const clustersA = [];
+      const clustersB = [];
+
+      addInstanced(trunkGeo, barkMat, placements, (d, p) => {
+        d.position.set(p.x, 1.5, p.z);
+        d.rotation.set(0, p.i * 0.5, p.side * 0.06);
+        d.scale.set(1, 1, 1);
+
+        for (let b = 0; b < 3; b++) {
+          const ang = (b / 3) * Math.PI * 2 + (p.i % 4) * 0.4;
+          branches.push({ x: p.x, y: 2.9, z: p.z, ry: ang, tilt: 0.52 });
+          const bx = p.x + Math.sin(ang) * 1.35;
+          const bz = p.z + Math.cos(ang) * 1.35;
+          (b % 2 === 0 ? clustersA : clustersB).push({ x: bx, y: 4.55 + (b % 2) * 0.35, z: bz, s: 0.95 + (b % 3) * 0.14 });
+        }
+        clustersA.push({ x: p.x, y: 5.25, z: p.z, s: 1.25 });
+        clustersB.push({ x: p.x + 0.45, y: 4.85, z: p.z - 0.35, s: 1.0 });
+      });
+
+      addInstanced(branchGeo, barkMat, branches, (d, b) => {
+        d.position.set(b.x, b.y, b.z);
+        d.rotation.set(b.tilt, b.ry, 0);
         d.scale.set(1, 1, 1);
       });
 
-      const crownGeo = isCoral ? new THREE.ConeGeometry(2.7, 1.7, 6) : new THREE.DodecahedronGeometry(2.4, 0);
-      const crownMat = new THREE.MeshLambertMaterial({ color: isCoral ? 0x16a34a : 0xf472b6 });
-      addInstanced(crownGeo, crownMat, placements, (d, p) => {
-        d.position.set(p.x + p.side * -0.25, 5.0, p.z);
-        d.rotation.set(0, p.i * 0.4, 0);
-        d.scale.set(isCoral ? 1 : 1.25, isCoral ? 1 : 0.85, isCoral ? 1 : 1.25);
+      const leafGeo = new THREE.IcosahedronGeometry(1.35, 1);
+      addInstanced(leafGeo, new THREE.MeshLambertMaterial({ color: 0xf472b6 }), clustersA, (d, c) => {
+        d.position.set(c.x, c.y, c.z);
+        d.rotation.set(0, c.x, 0);
+        d.scale.set(c.s * 1.15, c.s * 0.78, c.s * 1.15);
+      });
+      addInstanced(leafGeo, new THREE.MeshLambertMaterial({ color: 0xfbcfe8 }), clustersB, (d, c) => {
+        d.position.set(c.x, c.y, c.z);
+        d.rotation.set(0, c.z, 0);
+        d.scale.set(c.s * 1.1, c.s * 0.75, c.s * 1.1);
       });
     } else if (isNeon) {
-      const towerGeo = new THREE.BoxGeometry(3.4, 12, 3.4);
-      const towerMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+      // Realistic Lit-Window Skyscrapers + rooftop spires
+      const facCvs = document.createElement("canvas");
+      facCvs.width = 128;
+      facCvs.height = 256;
+      const fctx = facCvs.getContext("2d");
+      fctx.fillStyle = "#111827";
+      fctx.fillRect(0, 0, 128, 256);
+      for (let y = 10; y < 246; y += 16) {
+        for (let x = 8; x < 120; x += 18) {
+          const lit = ((x * 7 + y * 13) % 5) !== 0;
+          fctx.fillStyle = lit ? (((x + y) % 3 === 0) ? "#bae6fd" : "#fde68a") : "#1f2937";
+          fctx.fillRect(x, y, 10, 9);
+        }
+      }
+      const facTex = new THREE.CanvasTexture(facCvs);
+      facTex.colorSpace = THREE.SRGBColorSpace;
+
+      const towerGeo = new THREE.BoxGeometry(3.8, 14, 3.8);
+      const towerMat = new THREE.MeshLambertMaterial({ map: facTex, color: 0xffffff });
       addInstanced(towerGeo, towerMat, placements, (d, p) => {
-        const hs = 0.75 + (p.i % 4) * 0.45;
-        d.position.set(p.x, 5.2 * hs - 0.5, p.z);
+        const hs = 0.75 + (p.i % 4) * 0.42;
+        d.position.set(p.x, 6.2 * hs - 0.5, p.z);
         d.rotation.set(0, 0, 0);
         d.scale.set(1, hs, 1);
       });
 
-      const bandGeo = new THREE.BoxGeometry(3.55, 0.45, 3.55);
-      const cyanItems = placements.filter((_, idx) => idx % 2 === 0);
-      const pinkItems = placements.filter((_, idx) => idx % 2 === 1);
-      addInstanced(bandGeo, new THREE.MeshBasicMaterial({ color: 0x22d3ee }), cyanItems, (d, p) => {
-        const hs = 0.75 + (p.i % 4) * 0.45;
-        d.position.set(p.x, 9.2 * hs, p.z);
-        d.rotation.set(0, 0, 0);
-        d.scale.set(1, 1, 1);
-      });
-      addInstanced(bandGeo, new THREE.MeshBasicMaterial({ color: 0xe879f9 }), pinkItems, (d, p) => {
-        const hs = 0.75 + (p.i % 4) * 0.45;
-        d.position.set(p.x, 9.2 * hs, p.z);
+      const spireGeo = new THREE.CylinderGeometry(0.05, 0.22, 3.2, 6);
+      addInstanced(spireGeo, new THREE.MeshBasicMaterial({ color: 0x38bdf8 }), placements, (d, p) => {
+        const hs = 0.75 + (p.i % 4) * 0.42;
+        d.position.set(p.x, 13.2 * hs + 0.8, p.z);
         d.rotation.set(0, 0, 0);
         d.scale.set(1, 1, 1);
       });
     } else {
-      const rockGeo = new THREE.DodecahedronGeometry(2.8, 0);
-      const rockMat = new THREE.MeshLambertMaterial({ color: 0x1c1917 });
+      // Realistic Multi-tiered Basalt Crags + Magma Vents
+      const rockGeo = new THREE.IcosahedronGeometry(2.6, 1);
+      const rockMat = new THREE.MeshLambertMaterial({ color: 0x292524 });
       addInstanced(rockGeo, rockMat, placements, (d, p) => {
-        const sy = 1.9 + (p.i % 3) * 0.65;
-        d.position.set(p.x, 1.3, p.z);
-        d.rotation.set(0, p.i * 0.3, 0);
-        d.scale.set(1.1, sy, 1.1);
+        const sy = 1.6 + (p.i % 3) * 0.65;
+        d.position.set(p.x, 1.1, p.z);
+        d.rotation.set(0.15, p.i * 0.3, 0.1);
+        d.scale.set(1.15, sy, 1.05);
       });
 
       const lavaItems = placements.filter((_, idx) => idx % 3 === 0);
-      const poolGeo = new THREE.CircleGeometry(4.0, 10);
+      const poolGeo = new THREE.CircleGeometry(4.0, 12);
       poolGeo.rotateX(-Math.PI / 2);
-      addInstanced(poolGeo, new THREE.MeshBasicMaterial({ color: 0xf97316 }), lavaItems, (d, p) => {
+      addInstanced(poolGeo, new THREE.MeshBasicMaterial({ color: 0xea580c }), lavaItems, (d, p) => {
         d.position.set(p.x + p.side * 4.2, -0.25, p.z);
         d.rotation.set(0, 0, 0);
         d.scale.set(1, 1, 1);
