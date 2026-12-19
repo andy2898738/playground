@@ -6,7 +6,7 @@ export const TRACK_CONFIGS = {
     name: "🌴 珊瑚海灣環道",
     subtitle: "海岸 S 彎 · 跨海立交橋 · 雙重髮夾",
     laps: 2,
-    halfWidth: 10.2,
+    halfWidth: 10.0,
     skyColor: 0x67d4ff,
     fogColor: 0x8be4ff,
     fogNear: 95,
@@ -18,34 +18,36 @@ export const TRACK_CONFIGS = {
     waterColor: 0x0284c7,
     waypoints: [
       [0, 0, 0],
-      [0, 0, -68],
-      [34, 0, -124],
-      [96, 0, -132],
-      [148, 0, -96],
-      [112, 0, -56],
-      [158, 0, -18],
-      [182, 3.5, 34],
-      [136, 6.8, 66],    // elevated coastal overpass
-      [76, 6.5, 42],
-      [34, 0, 12],
-      [58, 0, 74],       // passes under/near overpass into harbor hairpin
-      [124, 0, 108],
-      [88, 0, 152],
-      [24, 0, 134],
-      [-28, 0, 148],
-      [-58, 0, 96],
-      [-22, 0, 54],
-      [-42, 0, 18]
+      [0, 0, -76],
+      [38, 0, -134],
+      [108, 0, -142],
+      [168, 0, -104],
+      [172, 0, -48],
+      [126, 0, -28],
+      [126, 0, -4],
+      [168, 0, 22],
+      [196, 3.6, 72],
+      [146, 7.6, 108],   // elevated coastal overpass crossing above lower bay road
+      [78, 7.6, 72],
+      [24, 2.2, 42],
+      [-26, 0, 74],
+      [22, 0, 126],
+      [92, 0, 118],      // passes cleanly underneath overpass (y=0 vs y=7.6)
+      [126, 0, 166],
+      [64, 0, 198],
+      [-14, 0, 168],
+      [-62, 0, 104],
+      [-42, 0, 42]
     ],
     boostPadsS: [0.09, 0.36, 0.62, 0.87],
     itemRowsS: [0.07, 0.24, 0.46, 0.66, 0.84],
     ramps: [
-      { sStart: 0.43, sEnd: 0.46, launchVy: 11.5 }
+      { sStart: 0.41, sEnd: 0.44, launchVy: 11.0 }
     ],
     shortcuts: [
       {
-        start: new THREE.Vector3(140, 0.15, -84),
-        end: new THREE.Vector3(154, 0.15, -26),
+        start: new THREE.Vector3(162, 0.15, -96),
+        end: new THREE.Vector3(166, 0.15, -36),
         width: 4.8,
         boost: true
       }
@@ -56,7 +58,7 @@ export const TRACK_CONFIGS = {
     name: "🌋 火山髮夾彎",
     subtitle: "三連髮夾彎 · 熔岩飛躍 · 捷徑天橋",
     laps: 2,
-    halfWidth: 9.4,
+    halfWidth: 9.2,
     skyColor: 0x2c1215,
     fogColor: 0x451a1d,
     fogNear: 80,
@@ -68,32 +70,36 @@ export const TRACK_CONFIGS = {
     waterColor: 0xea580c,
     waypoints: [
       [0, 0, 0],
-      [0, 0, -64],
-      [42, 0, -112],
-      [96, 0, -104],     // hairpin 1
-      [62, 0, -56],
-      [126, 0, -48],     // hairpin 2
-      [104, 0, 4],
-      [166, 0, 14],      // hairpin 3
-      [182, 0, 68],
-      [132, 5.5, 96],    // magma jump ramp crest
-      [76, 1.5, 128],
-      [26, 0, 88],
-      [-16, 0, 134],     // S-chicane
-      [-74, 0, 118],
-      [-86, 0, 62],
-      [-40, 0, 42],
-      [-58, 0, -4]
+      [0, 0, -72],
+      [48, 0, -128],
+      [112, 0, -132],   // hairpin 1
+      [130, 0, -96],
+      [78, 0, -68],
+      [74, 0, -40],
+      [124, 0, -24],     // hairpin 2
+      [172, 0, -6],
+      [174, 0, 36],
+      [124, 0, 50],      // hairpin 3
+      [122, 0, 76],
+      [168, 0, 102],
+      [126, 5.6, 144],   // magma jump ramp crest
+      [68, 1.4, 164],
+      [18, 0, 120],
+      [-26, 0, 158],     // S-chicane
+      [-86, 0, 136],
+      [-98, 0, 74],
+      [-52, 0, 44],
+      [-32, 0, 26]
     ],
     boostPadsS: [0.11, 0.44, 0.69, 0.90],
     itemRowsS: [0.08, 0.27, 0.49, 0.70, 0.88],
     ramps: [
-      { sStart: 0.55, sEnd: 0.59, launchVy: 14.5 }
+      { sStart: 0.56, sEnd: 0.60, launchVy: 14.5 }
     ],
     shortcuts: [
       {
-        start: new THREE.Vector3(68, 0.15, -58),
-        end: new THREE.Vector3(114, 0.15, 2),
+        start: new THREE.Vector3(78, 0.15, -56),
+        end: new THREE.Vector3(124, 0.15, 48),
         width: 4.5,
         boost: true
       }
@@ -104,7 +110,7 @@ export const TRACK_CONFIGS = {
     name: "🌸 櫻花雙連髮夾",
     subtitle: "8字立交橋 · 四連 S 彎 · 雙連髮夾",
     laps: 2,
-    halfWidth: 9.6,
+    halfWidth: 9.4,
     skyColor: 0xfbcfe8,
     fogColor: 0xfce7f3,
     fogNear: 95,
@@ -116,34 +122,38 @@ export const TRACK_CONFIGS = {
     waterColor: 0x38bdf8,
     waypoints: [
       [0, 0, 0],
-      [0, 0, -72],
-      [48, 0, -126],
-      [112, 0, -114],
-      [82, 0, -60],     // twin hairpin 1
-      [146, 0, -46],    // twin hairpin 2
-      [194, 0, -96],
-      [226, 0, -42],
-      [192, 3.6, 18],
-      [134, 7.0, 44],   // figure-8 overpass above lower valley
-      [78, 3.2, 22],
-      [108, 0, 86],     // passes back under/around into 4-turn S-chicane
-      [164, 0, 118],
-      [104, 0, 154],
-      [46, 0, 116],
-      [-6, 0, 148],
-      [-62, 0, 112],
-      [-74, 0, 52],
-      [-34, 0, 24]
+      [0, 0, -76],
+      [52, 0, -134],
+      [124, 0, -124],
+      [118, 0, -76],     // twin hairpin 1
+      [74, 0, -60],
+      [82, 0, -32],
+      [142, 0, -34],     // twin hairpin 2
+      [204, 0, -82],
+      [246, 0, -30],
+      [214, 3.5, 28],
+      [152, 7.6, 56],    // figure-8 overpass above lower valley
+      [88, 7.2, 34],
+      [38, 1.8, 66],
+      [82, 0, 114],      // passes cleanly underneath overpass (y=0 vs y=7.6)
+      [148, 0, 98],
+      [182, 0, 146],
+      [118, 0, 182],
+      [54, 0, 144],
+      [-6, 0, 168],
+      [-68, 0, 126],
+      [-76, 0, 58],
+      [-36, 0, 26]
     ],
     boostPadsS: [0.08, 0.34, 0.59, 0.84],
     itemRowsS: [0.06, 0.22, 0.43, 0.65, 0.85],
     ramps: [
-      { sStart: 0.49, sEnd: 0.53, launchVy: 13.8 }
+      { sStart: 0.47, sEnd: 0.51, launchVy: 13.5 }
     ],
     shortcuts: [
       {
-        start: new THREE.Vector3(106, 0.15, 142),
-        end: new THREE.Vector3(4, 0.15, 138),
+        start: new THREE.Vector3(114, 0.15, 174),
+        end: new THREE.Vector3(4, 0.15, 160),
         width: 4.8,
         boost: true
       }
@@ -154,7 +164,7 @@ export const TRACK_CONFIGS = {
     name: "🌃 霓虹都會高速",
     subtitle: "高架迴旋 · 連續直角甩尾 · 雙跳台",
     laps: 2,
-    halfWidth: 9.5,
+    halfWidth: 9.4,
     skyColor: 0x0f172a,
     fogColor: 0x1e1b4b,
     fogNear: 90,
@@ -166,22 +176,23 @@ export const TRACK_CONFIGS = {
     waterColor: 0x312e81,
     waypoints: [
       [0, 0, 0],
-      [0, 0, -90],
-      [64, 0, -132],
-      [148, 0, -132],
-      [162, 4.2, -74],
-      [216, 7.5, -36],  // elevated neon highway overpass
-      [218, 4.0, 28],
-      [162, 0, 48],
-      [158, 0, 102],    // 90-deg city chicane
-      [204, 0, 128],
-      [164, 0, 168],
-      [96, 4.4, 154],   // jump ramp 2
-      [42, 0, 136],
-      [-12, 0, 152],
-      [-64, 0, 114],
-      [-34, 0, 64],
-      [-74, 0, 24]
+      [0, 0, -94],
+      [66, 0, -138],
+      [154, 0, -138],
+      [172, 4.2, -78],
+      [226, 7.6, -36],   // elevated neon highway overpass
+      [228, 4.0, 28],
+      [172, 0, 52],
+      [164, 0, 108],     // 90-deg city chicane
+      [216, 0, 128],
+      [208, 0, 166],
+      [168, 0, 186],
+      [98, 4.5, 164],    // jump ramp 2
+      [42, 0, 144],
+      [-14, 0, 158],
+      [-68, 0, 118],
+      [-38, 0, 66],
+      [-64, 0, 26]
     ],
     boostPadsS: [0.07, 0.27, 0.49, 0.70, 0.90],
     itemRowsS: [0.06, 0.21, 0.42, 0.63, 0.85],
@@ -191,8 +202,8 @@ export const TRACK_CONFIGS = {
     ],
     shortcuts: [
       {
-        start: new THREE.Vector3(166, 0.15, 48),
-        end: new THREE.Vector3(156, 0.15, 152),
+        start: new THREE.Vector3(174, 0.15, 56),
+        end: new THREE.Vector3(168, 0.15, 174),
         width: 4.8,
         boost: true
       }
@@ -203,7 +214,7 @@ export const TRACK_CONFIGS = {
 export function buildTrackData(trackId) {
   const cfg = TRACK_CONFIGS[trackId] || TRACK_CONFIGS.coral;
   const controlPts = cfg.waypoints.map(([x, y, z]) => new THREE.Vector3(x, y, z));
-  const curve = new THREE.CatmullRomCurve3(controlPts, true, "catmullrom", 0.45);
+  const curve = new THREE.CatmullRomCurve3(controlPts, true, "centripetal");
 
   const sampleCount = 900;
   const samples = [];
@@ -212,6 +223,7 @@ export function buildTrackData(trackId) {
   for (let i = 0; i < sampleCount; i++) {
     const s = i / sampleCount;
     const point = curve.getPointAt(s);
+    if (point.y < 0) point.y = 0;
     const tangent = curve.getTangentAt(s).normalize();
     // Right-hand lateral vector in XZ plane
     const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();

@@ -122,6 +122,7 @@ export class KartRenderer3D {
 
     // Build road & curb geometry from spline samples
     this._buildRoadRibbon(track);
+    this._buildElevatedSupports(track);
 
     // Shortcuts (e.g., Volcano lava bridge)
     if (cfg.shortcuts && cfg.shortcuts.length > 0) {
@@ -232,6 +233,154 @@ export class KartRenderer3D {
     curbGeo.computeVertexNormals();
     const curbMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
     this.worldGroup.add(new THREE.Mesh(curbGeo, curbMat));
+  }
+
+  _buildElevatedSupports(track) {
+    const samples = track.samples;
+    const N = samples.length;
+    const cfg = track.cfg;
+
+    // 1. Sloped terrain embankments for ramp approaches (0.2 < y < 2.2)
+    //    and solid 3D bridge box-deck + parapets for elevated spans (y >= 2.2)
+    const bankPos = [];
+    const bankIdx = [];
+    const deckPos = [];
+    const deckIdx = [];
+    const railPos = [];
+    const railIdx = [];
+
+    const addQuad = (posArr, idxArr, p0, p1, p2, p3) => {
+      const base = posArr.length / 3;
+      posArr.push(p0.x, p0.y, p0.z, p1.x, p1.y, p1.z, p2.x, p2.y, p2.z, p3.x, p3.y, p3.z);
+      idxArr.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+    };
+
+    for (let i = 0; i < N; i++) {
+      const a = samples[i];
+      const b = samples[(i + 1) % N];
+      const maxY = Math.max(a.point.y, b.point.y);
+      if (maxY <= 0.22) continue;
+
+      const cwA = a.halfWidth + 1.1;
+      const cwB = b.halfWidth + 1.1;
+      const laTop = a.point.clone().addScaledVector(a.normal, -cwA); laTop.y -= 0.02;
+      const raTop = a.point.clone().addScaledVector(a.normal, cwA);  raTop.y -= 0.02;
+      const lbTop = b.point.clone().addScaledVector(b.normal, -cwB); lbTop.y -= 0.02;
+      const rbTop = b.point.clone().addScaledVector(b.normal, cwB);  rbTop.y -= 0.02;
+
+      if (maxY < 2.4) {
+        // Sloped terrain/rock embankment down to island ground (y = -0.45)
+        const slopeOutA = cwA + Math.max(1.8, a.point.y * 1.35);
+        const slopeOutB = cwB + Math.max(1.8, b.point.y * 1.35);
+        const laBot = a.point.clone().addScaledVector(a.normal, -slopeOutA); laBot.y = -0.45;
+        const raBot = a.point.clone().addScaledVector(a.normal, slopeOutA);  raBot.y = -0.45;
+        const lbBot = b.point.clone().addScaledVector(b.normal, -slopeOutB); lbBot.y = -0.45;
+        const rbBot = b.point.clone().addScaledVector(b.normal, slopeOutB);  rbBot.y = -0.45;
+
+        addQuad(bankPos, bankIdx, laTop, laBot, lbTop, lbBot);
+        addQuad(bankPos, bankIdx, raBot, raTop, rbBot, rbTop);
+      } else {
+        // Solid 3D viaduct bridge deck (thickness 0.9m) + low side parapets
+        const depth = 0.9;
+        const laBot = laTop.clone(); laBot.y -= depth;
+        const raBot = raTop.clone(); raBot.y -= depth;
+        const lbBot = lbTop.clone(); lbBot.y -= depth;
+        const rbBot = rbTop.clone(); rbBot.y -= depth;
+
+        // Left wall, right wall, underside soffit
+        addQuad(deckPos, deckIdx, laTop, laBot, lbTop, lbBot);
+        addQuad(deckPos, deckIdx, raBot, raTop, rbBot, rbTop);
+        addQuad(deckPos, deckIdx, laBot, raBot, lbBot, rbBot);
+
+        // Low side parapet walls (0.45m high)
+        const laRail = laTop.clone(); laRail.y += 0.45;
+        const raRail = raTop.clone(); raRail.y += 0.45;
+        const lbRail = lbTop.clone(); lbRail.y += 0.45;
+        const rbRail = rbTop.clone(); rbRail.y += 0.45;
+        addQuad(railPos, railIdx, laRail, laTop, lbRail, lbTop);
+        addQuad(railPos, railIdx, raTop, raRail, rbTop, rbRail);
+      }
+    }
+
+    if (bankPos.length > 0) {
+      const bankGeo = new THREE.BufferGeometry();
+      bankGeo.setAttribute("position", new THREE.Float32BufferAttribute(bankPos, 3));
+      bankGeo.setIndex(bankIdx);
+      bankGeo.computeVertexNormals();
+      const bankMat = new THREE.MeshLambertMaterial({ color: cfg.groundColor, side: THREE.DoubleSide });
+      this.worldGroup.add(new THREE.Mesh(bankGeo, bankMat));
+    }
+
+    if (deckPos.length > 0) {
+      const deckGeo = new THREE.BufferGeometry();
+      deckGeo.setAttribute("position", new THREE.Float32BufferAttribute(deckPos, 3));
+      deckGeo.setIndex(deckIdx);
+      deckGeo.computeVertexNormals();
+      const deckMat = new THREE.MeshLambertMaterial({
+        color: cfg.id === "neon" ? 0x1e293b : cfg.id === "volcano" ? 0x44403c : 0x94a3b8,
+        side: THREE.DoubleSide
+      });
+      this.worldGroup.add(new THREE.Mesh(deckGeo, deckMat));
+    }
+
+    if (railPos.length > 0) {
+      const railGeo = new THREE.BufferGeometry();
+      railGeo.setAttribute("position", new THREE.Float32BufferAttribute(railPos, 3));
+      railGeo.setIndex(railIdx);
+      railGeo.computeVertexNormals();
+      const railMat = new THREE.MeshLambertMaterial({ color: cfg.shoulderColorA, side: THREE.DoubleSide });
+      this.worldGroup.add(new THREE.Mesh(railGeo, railMat));
+    }
+
+    // 2. Concrete/steel bridge piers under elevated spans (skipping if overlapping a lower road)
+    const pierMat = new THREE.MeshLambertMaterial({
+      color: cfg.id === "neon" ? 0x334155 : cfg.id === "volcano" ? 0x292524 : 0xcbd5e1
+    });
+    const footMat = new THREE.MeshLambertMaterial({ color: 0x475569 });
+
+    for (let i = 0; i < N; i += 24) {
+      const sp = samples[i];
+      if (sp.point.y < 2.4) continue;
+
+      // Ensure pier does not land on a lower road segment
+      let blockedByLowerRoad = false;
+      for (let j = 0; j < N; j += 4) {
+        if (Math.min(Math.abs(i - j), N - Math.abs(i - j)) < 40) continue;
+        const other = samples[j];
+        if (other.point.y >= sp.point.y - 1.5) continue;
+        const dx = sp.point.x - other.point.x;
+        const dz = sp.point.z - other.point.z;
+        if (dx * dx + dz * dz < (other.halfWidth + 4.0) ** 2) {
+          blockedByLowerRoad = true;
+          break;
+        }
+      }
+      if (blockedByLowerRoad) continue;
+
+      const yaw = Math.atan2(sp.tangent.x, sp.tangent.z);
+      const pierGroup = new THREE.Group();
+      pierGroup.position.set(sp.point.x, 0, sp.point.z);
+      pierGroup.rotation.y = yaw;
+
+      const deckBottomY = sp.point.y - 0.9;
+      const capGeo = new THREE.BoxGeometry(sp.halfWidth * 1.5, 0.7, 1.8);
+      const cap = new THREE.Mesh(capGeo, pierMat);
+      cap.position.y = deckBottomY - 0.35;
+      pierGroup.add(cap);
+
+      const colH = Math.max(1.0, deckBottomY - 0.35 + 0.5);
+      const colGeo = new THREE.BoxGeometry(1.9, colH, 1.6);
+      const col = new THREE.Mesh(colGeo, pierMat);
+      col.position.y = -0.5 + colH * 0.5;
+      pierGroup.add(col);
+
+      const footGeo = new THREE.BoxGeometry(3.1, 0.7, 2.8);
+      const foot = new THREE.Mesh(footGeo, footMat);
+      foot.position.y = -0.25;
+      pierGroup.add(foot);
+
+      this.worldGroup.add(pierGroup);
+    }
   }
 
   _buildStartGantry(track) {
