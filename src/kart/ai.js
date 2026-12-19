@@ -61,8 +61,9 @@ export function stepAIController(kart, track, itemMgr, karts, dt, onEvent) {
 
   // Speed mode: use nitro on straightaways
   if (kart.mode === "speed" && kart.nitroSlots > 0 && kart.nitroTimer <= 0 && curv < 0.08) {
-    kart.nitroSlots -= 1;
-    activateNitro(kart);
+    const nType = (kart.nitroQueue && kart.nitroQueue.length > 0) ? kart.nitroQueue.shift() : "normal";
+    kart.nitroSlots = kart.nitroQueue ? kart.nitroQueue.length : Math.max(0, kart.nitroSlots - 1);
+    activateNitro(kart, nType);
     if (onEvent) onEvent("nitro", kart);
   }
 

@@ -95,7 +95,7 @@ export class KartRoomClient {
     return res.json();
   }
 
-  async createRoom({ hostId, hostName, kartId = "formula", trackId, mode, entryFee, aiCount = 0 }) {
+  async createRoom({ hostId, hostName, kartId = "formula", trackId, mode, teamMode = false, entryFee, aiCount = 0 }) {
     this.cleanup();
     const code = this.genRoomCode();
     this.roomCode = code;
@@ -108,6 +108,7 @@ export class KartRoomClient {
       hostId,
       trackId,
       mode,
+      teamMode: !!teamMode,
       entryFee,
       status: "waiting",
       aiCount,
@@ -118,6 +119,7 @@ export class KartRoomClient {
           id: hostId,
           name: hostName,
           kartId,
+          team: "red",
           ready: true,
           isHost: true,
           joinedAt: now
@@ -158,11 +160,19 @@ export class KartRoomClient {
         if (!existingPlayers[playerId] && Object.keys(existingPlayers).length >= 10) {
           return { ok: false, error: "房間已滿（上限 10 人）" };
         }
+        let redCount = 0;
+        let blueCount = 0;
+        Object.values(existingPlayers).forEach((p) => {
+          if (p && p.team === "blue") blueCount += 1;
+          else redCount += 1;
+        });
+        const assignedTeam = (existingPlayers[playerId] && existingPlayers[playerId].team) || (redCount <= blueCount ? "red" : "blue");
         const now = Date.now();
         const rec = {
           id: playerId,
           name: playerName,
           kartId,
+          team: assignedTeam,
           ready: true,
           isHost: false,
           joinedAt: now
@@ -220,6 +230,21 @@ export class KartRoomClient {
     if (this.isRtdbReady && this.roomCode) {
       try {
         await this._rtdbPatch(`kartRooms/${this.roomCode}/players/${this.playerId}`, { kartId });
+      } catch (e) {}
+    }
+    this._broadcastLocal();
+    if (this.onRoomUpdate) this.onRoomUpdate(this.roomData);
+  }
+
+  async updatePlayerTeam(team) {
+    if (!this.roomData || !this.playerId) return;
+    const cleanTeam = team === "blue" ? "blue" : "red";
+    if (this.roomData.players && this.roomData.players[this.playerId]) {
+      this.roomData.players[this.playerId].team = cleanTeam;
+    }
+    if (this.isRtdbReady && this.roomCode) {
+      try {
+        await this._rtdbPatch(`kartRooms/${this.roomCode}/players/${this.playerId}`, { team: cleanTeam });
       } catch (e) {}
     }
     this._broadcastLocal();

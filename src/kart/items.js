@@ -88,8 +88,8 @@ export function useKartItem(mgr, kart, karts, slotIndex = 0, onEvent) {
   }
 
   if (itemId === "missile") {
-    // Target nearest kart ahead in rank or in front
-    const sorted = [...karts].filter((o) => o.id !== kart.id && !o.finished);
+    // Target nearest opponent kart ahead in rank or in front
+    const sorted = [...karts].filter((o) => o.id !== kart.id && !o.finished && !(o.team && kart.team && o.team === kart.team));
     let target = sorted.find((o) => o.rank === kart.rank - 1) || sorted[0] || null;
     const fwdX = Math.sin(kart.yaw) * 2.2;
     const fwdZ = Math.cos(kart.yaw) * 2.2;
@@ -108,9 +108,9 @@ export function useKartItem(mgr, kart, karts, slotIndex = 0, onEvent) {
   }
 
   if (itemId === "bubble") {
-    // Trap the leading opponent (or 2nd place if user is 1st)
+    // Trap the leading opponent (excluding teammates)
     const candidates = [...karts]
-      .filter((o) => o.id !== kart.id && !o.finished)
+      .filter((o) => o.id !== kart.id && !o.finished && !(o.team && kart.team && o.team === kart.team))
       .sort((a, b) => a.rank - b.rank);
     const target = candidates[0];
     if (target) {

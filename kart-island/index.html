@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
   <title>鬼島卡丁車 · Kart Island · 鬼島求生</title>
-  <link rel="stylesheet" href="./styles.css?v=18" />
+  <link rel="stylesheet" href="./styles.css?v=19" />
 </head>
 <body>
   <div id="kartToast" class="kart-toast" role="status" aria-live="polite"></div>
@@ -107,6 +107,10 @@
       <div id="nitroGaugeWrap" class="nitro-gauge-wrap">
         <span class="gauge-label">N2O 集氣</span>
         <div class="nitro-gauge-bar"><div id="nitroGaugeFill" class="nitro-gauge-fill"></div></div>
+        <div id="teamNitroWrap" class="team-nitro-wrap" style="display:none;">
+          <span class="gauge-label team-label">組隊藍氣</span>
+          <div class="team-nitro-bar"><div id="teamNitroFill" class="team-nitro-fill"></div></div>
+        </div>
       </div>
 
       <div class="hud-right">
@@ -280,11 +284,17 @@
         <button type="button" class="btn-secondary btn-xs" onclick="KartApp.closePicker('mode')">✕</button>
       </div>
       <div class="picker-grid-2">
-        <button type="button" class="mode-tab active" data-mode="speed" onclick="KartApp.selectMode('speed');KartApp.closePicker('mode')">
-          <span>🏁 競速模式</span>
+        <button type="button" class="mode-tab active" data-mode="speed" data-team="false" onclick="KartApp.selectMode('speed', false);KartApp.closePicker('mode')">
+          <span>🏁 個人競速</span>
         </button>
-        <button type="button" class="mode-tab" data-mode="item" onclick="KartApp.selectMode('item');KartApp.closePicker('mode')">
-          <span>🎁 道具模式</span>
+        <button type="button" class="mode-tab" data-mode="item" data-team="false" onclick="KartApp.selectMode('item', false);KartApp.closePicker('mode')">
+          <span>🎁 個人道具</span>
+        </button>
+        <button type="button" class="mode-tab" data-mode="speed" data-team="true" onclick="KartApp.selectMode('speed', true);KartApp.closePicker('mode')">
+          <span>🔴🔵 組隊競速</span>
+        </button>
+        <button type="button" class="mode-tab" data-mode="item" data-team="true" onclick="KartApp.selectMode('item', true);KartApp.closePicker('mode')">
+          <span>🛡️🎁 組隊道具</span>
         </button>
       </div>
     </div>
@@ -327,6 +337,6 @@
     </div>
   </div>
 
-  <script src="./kart.bundle.js?v=35"></script>
+  <script src="./kart.bundle.js?v=36"></script>
 </body>
 </html>

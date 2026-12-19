@@ -704,6 +704,22 @@ html, body {
   background: rgba(15, 23, 42, 0.75);
   border-color: rgba(148, 163, 184, 0.22);
 }
+.paddock-card.team-red {
+  border-width: 2.5px;
+  border-color: #ef4444;
+  box-shadow: inset 0 0 14px rgba(239, 68, 68, 0.22), 0 0 10px rgba(239, 68, 68, 0.28);
+}
+.paddock-card.team-blue {
+  border-width: 2.5px;
+  border-color: #3b82f6;
+  box-shadow: inset 0 0 14px rgba(59, 130, 246, 0.22), 0 0 10px rgba(59, 130, 246, 0.28);
+}
+.paddock-card.team-red.is-me {
+  box-shadow: inset 0 0 14px rgba(239, 68, 68, 0.28), 0 0 0 2px #fbbf24, 0 0 12px rgba(251, 191, 36, 0.35);
+}
+.paddock-card.team-blue.is-me {
+  box-shadow: inset 0 0 14px rgba(59, 130, 246, 0.28), 0 0 0 2px #fbbf24, 0 0 12px rgba(251, 191, 36, 0.35);
+}
 .paddock-card.empty {
   background: rgba(2, 6, 23, 0.36);
   border: 1.5px dashed rgba(148, 163, 184, 0.28);
@@ -740,6 +756,8 @@ html, body {
 .slot-tag.host { background: rgba(251, 191, 36, 0.28); color: #fde047; }
 .slot-tag.ready { background: rgba(16, 185, 129, 0.28); color: #34d399; }
 .slot-tag.ai { background: rgba(56, 189, 248, 0.24); color: #38bdf8; }
+.slot-tag.team-red { background: rgba(239, 68, 68, 0.85); color: #fff; }
+.slot-tag.team-blue { background: rgba(59, 130, 246, 0.85); color: #fff; }
 
 .paddock-kart {
   position: absolute;
@@ -1096,11 +1114,40 @@ html, body {
   background: radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.36), rgba(30, 58, 138, 0.65));
   box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
 }
+.slot-btn.has-team-nitro {
+  border-color: #60a5fa;
+  background: radial-gradient(circle at 50% 45%, rgba(59, 130, 246, 0.55), rgba(14, 165, 233, 0.78));
+  box-shadow: 0 0 16px rgba(59, 130, 246, 0.78), inset 0 0 8px rgba(186, 230, 253, 0.55);
+}
 .n2o-icon-svg {
   width: 38px;
   height: 38px;
   display: block;
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55));
+}
+.team-nitro-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+}
+.gauge-label.team-label {
+  color: #60a5fa;
+  font-size: 0.65rem;
+}
+.team-nitro-bar {
+  width: 96px;
+  height: 7px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(59, 130, 246, 0.55);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.team-nitro-fill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #2563eb, #38bdf8, #bae6fd);
+  transition: width 0.08s linear;
 }
 
 .right-main-row {

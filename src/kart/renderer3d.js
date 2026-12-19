@@ -1288,6 +1288,20 @@ export class KartRenderer3D {
 
   _createKartMesh(kart) {
     const built = buildDetailedKartMesh(kart.kartId || "formula", kart.color);
+    if (kart.team === "red" || kart.team === "blue") {
+      const ringGeo = new THREE.RingGeometry(1.15, 1.42, 24);
+      ringGeo.rotateX(-Math.PI / 2);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: kart.team === "red" ? 0xef4444 : 0x3b82f6,
+        transparent: true,
+        opacity: 0.72,
+        side: THREE.DoubleSide
+      });
+      const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+      ringMesh.position.y = 0.04;
+      built.root.add(ringMesh);
+      built.teamRing = ringMesh;
+    }
     this.worldGroup.add(built.root);
     return built;
   }
@@ -1317,10 +1331,13 @@ export class KartRenderer3D {
       km.flameL.visible = boosting;
       km.flameR.visible = boosting;
       if (boosting) {
-        const s = 0.85 + Math.sin(nowSec * 36) * 0.25;
-        km.flameMat.color.setHex(k.nitroTimer > 0 ? 0x38bdf8 : 0xf97316);
-        km.flameL.scale.set(1, 1, s);
-        km.flameR.scale.set(1, 1, s);
+        const isTeam = k.nitroTimer > 0 && k.isTeamNitro;
+        const s = (isTeam ? 1.25 : 0.85) + Math.sin(nowSec * 36) * 0.25;
+        km.flameMat.color.setHex(
+          isTeam ? 0x0ea5e9 : k.nitroTimer > 0 ? 0x38bdf8 : 0xf97316
+        );
+        km.flameL.scale.set(isTeam ? 1.35 : 1, isTeam ? 1.35 : 1, s);
+        km.flameR.scale.set(isTeam ? 1.35 : 1, isTeam ? 1.35 : 1, s);
       }
 
       // Drift sparks & tire skid marks

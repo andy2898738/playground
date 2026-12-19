@@ -166,6 +166,7 @@ import { kartAudio } from "./audio.js";
     view: "lobby", // 'lobby' | 'race'
     trackId: "coral",
     mode: "speed", // 'speed' | 'item'
+    teamMode: false,
     kartId: getKartSpec(safeGet("tower_kart_selected_id", "formula")).id,
     entryFee: 0,   // 0 | 50 | 200
     aiCount: 0,    // 0..9
@@ -239,7 +240,13 @@ import { kartAudio } from "./audio.js";
     const trackCfg = TRACK_CONFIGS[state.trackId] || TRACK_CONFIGS.coral;
     if ($("summaryKartName")) $("summaryKartName").textContent = `${kartSpec.icon} ${kartSpec.name}`;
     if ($("summaryTrackName")) $("summaryTrackName").textContent = trackCfg.name;
-    if ($("summaryModeName")) $("summaryModeName").textContent = state.mode === "item" ? "🎁 道具賽" : "⚡ 競速賽";
+    if ($("summaryModeName")) {
+      if (state.teamMode) {
+        $("summaryModeName").textContent = state.mode === "item" ? "🛡️🎁 組隊道具" : "🔴🔵 組隊競速";
+      } else {
+        $("summaryModeName").textContent = state.mode === "item" ? "🎁 個人道具" : "🏁 個人競速";
+      }
+    }
     if ($("summaryFeeName")) {
       $("summaryFeeName").textContent = state.entryFee > 0 ? `🪙 ${state.entryFee}` : "免費練車";
     }
@@ -274,7 +281,9 @@ import { kartAudio } from "./audio.js";
       b.classList.toggle("active", b.getAttribute("data-track") === state.trackId);
     });
     document.querySelectorAll("[data-mode]").forEach((b) => {
-      b.classList.toggle("active", b.getAttribute("data-mode") === state.mode);
+      const m = b.getAttribute("data-mode");
+      const tm = b.getAttribute("data-team") === "true";
+      b.classList.toggle("active", m === state.mode && tm === state.teamMode);
     });
     document.querySelectorAll("[data-fee]").forEach((b) => {
       b.classList.toggle("active", Number(b.getAttribute("data-fee")) === state.entryFee);
@@ -348,6 +357,7 @@ import { kartAudio } from "./audio.js";
     const r = roomClient.roomData;
     if (r.trackId && TRACK_CONFIGS[r.trackId]) state.trackId = r.trackId;
     if (r.mode) state.mode = r.mode === "item" ? "item" : "speed";
+    if (r.teamMode !== undefined) state.teamMode = Boolean(r.teamMode);
     if (r.entryFee !== undefined) state.entryFee = Number(r.entryFee) || 0;
     if (r.aiCount !== undefined) state.aiCount = Math.max(0, Math.min(MAX_ROOM_SLOTS - 1, Number(r.aiCount) || 0));
     syncSelectionButtons();
@@ -364,15 +374,33 @@ import { kartAudio } from "./audio.js";
     const aiNeeded = Math.max(0, Math.min(MAX_ROOM_SLOTS - players.length, Number(r.aiCount) || 0));
     const totalOccupied = Math.min(MAX_ROOM_SLOTS, players.length + aiNeeded);
     const countBadge = $("roomCountBadge");
-    if (countBadge) countBadge.textContent = `真人 ${players.length} · AI ${aiNeeded} · 共 ${totalOccupied}/${MAX_ROOM_SLOTS} 席`;
+    if (countBadge) {
+      countBadge.textContent = state.teamMode
+        ? `紅藍組隊 · 真人 ${players.length} · AI ${aiNeeded} · 點自己席位換隊`
+        : `真人 ${players.length} · AI ${aiNeeded} · 共 ${totalOccupied}/${MAX_ROOM_SLOTS} 席`;
+    }
+
+    let redCount = 0;
+    let blueCount = 0;
+    const playerTeams = players.slice(0, MAX_ROOM_SLOTS).map((p, idx) => {
+      const t = p.team === "blue" ? "blue" : p.team === "red" ? "red" : (idx % 2 === 0 ? "red" : "blue");
+      if (t === "blue") blueCount += 1;
+      else redCount += 1;
+      return t;
+    });
 
     let seatIdx = 1;
-    let html = players.slice(0, MAX_ROOM_SLOTS).map((p) => {
+    let html = players.slice(0, MAX_ROOM_SLOTS).map((p, idx) => {
       const kSpec = getKartSpec(p.kartId || "formula");
       const isMe = String(p.id) === String(myId);
-      const tag = p.isHost ? `<span class="slot-tag host">👑 房主</span>` : `<span class="slot-tag ready">✅ 就緒</span>`;
+      const pTeam = playerTeams[idx];
+      const teamClass = state.teamMode ? ` team-${pTeam}` : "";
+      const tag = state.teamMode
+        ? `<span class="slot-tag team-${pTeam}">${pTeam === "red" ? "🔴 紅隊" : "🔵 藍隊"}</span>`
+        : (p.isHost ? `<span class="slot-tag host">👑 房主</span>` : `<span class="slot-tag ready">✅ 就緒</span>`);
+      const clickAttr = (state.teamMode && isMe) ? ` onclick="KartApp.toggleMyTeam()" style="cursor:pointer;" title="點擊切換紅/藍隊"` : "";
       return `
-        <div class="paddock-card player${isMe ? " is-me" : ""}">
+        <div class="paddock-card player${isMe ? " is-me" : ""}${teamClass}"${clickAttr}>
           <div class="paddock-top">
             <span class="seat-num">P${seatIdx++}</span>
             ${tag}
@@ -389,11 +417,23 @@ import { kartAudio } from "./audio.js";
     for (let i = 0; i < aiNeeded; i++) {
       const ai = AI_RACER_PRESETS[i % AI_RACER_PRESETS.length];
       const aiKart = getKartSpec(ai.kartId);
+      let aiTeam = "red";
+      if (redCount <= blueCount) {
+        aiTeam = "red";
+        redCount += 1;
+      } else {
+        aiTeam = "blue";
+        blueCount += 1;
+      }
+      const teamClass = state.teamMode ? ` team-${aiTeam}` : "";
+      const aiTag = state.teamMode
+        ? `<span class="slot-tag team-${aiTeam}">${aiTeam === "red" ? "🔴 紅隊AI" : "🔵 藍隊AI"}</span>`
+        : `<span class="slot-tag ai">🤖 AI</span>`;
       html += `
-        <div class="paddock-card ai">
+        <div class="paddock-card ai${teamClass}">
           <div class="paddock-top">
             <span class="seat-num">P${seatIdx++}</span>
-            <span class="slot-tag ai">🤖 AI</span>
+            ${aiTag}
           </div>
           <div class="paddock-kart">
             ${renderPaddockKartVisual(aiKart, ai.color, ai.accent)}
@@ -428,6 +468,7 @@ import { kartAudio } from "./audio.js";
       launchRace({
         trackId: r.trackId || state.trackId,
         mode: r.mode || state.mode,
+        teamMode: Boolean(r.teamMode),
         entryFee: Number(r.entryFee) || 0,
         aiCount: Number(r.aiCount) || 0,
         roomCode: r.code
@@ -441,6 +482,7 @@ import { kartAudio } from "./audio.js";
       roomClient.updateRoomConfig({
         trackId: state.trackId,
         mode: state.mode,
+        teamMode: state.teamMode,
         entryFee: state.entryFee,
         aiCount: state.aiCount
       });
@@ -455,12 +497,23 @@ import { kartAudio } from "./audio.js";
     closePicker("track");
   }
 
-  function selectMode(mode) {
+  function selectMode(mode, teamMode = false) {
     state.mode = mode === "item" ? "item" : "speed";
+    state.teamMode = Boolean(teamMode);
     syncSelectionButtons();
     renderSelectionSummaries();
     pushHostRoomConfig();
     closePicker("mode");
+  }
+
+  function toggleMyTeam() {
+    if (!state.teamMode || !roomClient.roomData) return;
+    const myId = profile.towerPlayerId || profile.id;
+    const me = roomClient.roomData.players && roomClient.roomData.players[myId];
+    const curTeam = (me && me.team === "blue") ? "blue" : "red";
+    const nextTeam = curTeam === "red" ? "blue" : "red";
+    roomClient.updatePlayerTeam(nextTeam);
+    showToast(nextTeam === "red" ? "🔴 已切換至紅隊" : "🔵 已切換至藍隊");
   }
 
   function selectFee(fee) {
@@ -584,6 +637,7 @@ import { kartAudio } from "./audio.js";
     launchRace({
       trackId: state.trackId,
       mode: state.mode,
+      teamMode: state.teamMode,
       entryFee: state.entryFee,
       aiCount: state.aiCount
     });
@@ -617,6 +671,7 @@ import { kartAudio } from "./audio.js";
       kartId: state.kartId,
       trackId: state.trackId,
       mode: state.mode,
+      teamMode: state.teamMode,
       entryFee: state.entryFee,
       aiCount: state.aiCount
     });
@@ -830,7 +885,7 @@ import { kartAudio } from "./audio.js";
   }
 
   /* ======================== Race Lifecycle ======================== */
-  function launchRace({ trackId, mode, entryFee, aiCount, roomCode = "" }) {
+  function launchRace({ trackId, mode, teamMode = false, entryFee, aiCount, roomCode = "" }) {
     if (entryFee > 0) {
       if (!checkEntryFee(entryFee)) return;
       addCoinDelta(-entryFee, `鬼島卡丁車報名費 (${TRACK_CONFIGS[trackId]?.name || trackId})`);
@@ -867,6 +922,8 @@ import { kartAudio } from "./audio.js";
 
     const karts = [];
     let playerKart = null;
+    let redCount = 0;
+    let blueCount = 0;
 
     if (roomPlayers && roomPlayers.length > 0) {
       const cappedPlayers = roomPlayers.slice(0, MAX_ROOM_SLOTS);
@@ -877,6 +934,12 @@ import { kartAudio } from "./audio.js";
         const isMe = String(p.id) === String(myId);
         const kSpec = getKartSpec(isMe ? (isKartOwned(state.kartId) ? state.kartId : "formula") : (p.kartId || "formula"));
         const st = track.getStartTransform(idx, totalSlots);
+        let pTeam = null;
+        if (teamMode) {
+          pTeam = p.team === "blue" ? "blue" : p.team === "red" ? "red" : (idx % 2 === 0 ? "red" : "blue");
+          if (pTeam === "blue") blueCount += 1;
+          else redCount += 1;
+        }
         const k = createKartState({
           id: isMe ? myId : String(p.id),
           name: p.name || "鬼島車手",
@@ -887,7 +950,8 @@ import { kartAudio } from "./audio.js";
           accentColor: kSpec.accent,
           startTransform: st,
           skill: 1.0,
-          mode
+          mode,
+          team: pTeam
         });
         k.isRemote = !isMe;
         if (k.isRemote) {
@@ -903,6 +967,11 @@ import { kartAudio } from "./audio.js";
       for (let i = 0; i < aiNeeded; i++) {
         const preset = AI_RACER_PRESETS[i % AI_RACER_PRESETS.length];
         const st = track.getStartTransform(cappedPlayers.length + i, totalSlots);
+        let aiTeam = null;
+        if (teamMode) {
+          if (redCount <= blueCount) { aiTeam = "red"; redCount += 1; }
+          else { aiTeam = "blue"; blueCount += 1; }
+        }
         const aiKart = createKartState({
           id: preset.id,
           name: preset.name,
@@ -913,7 +982,8 @@ import { kartAudio } from "./audio.js";
           accentColor: preset.accent,
           startTransform: st,
           skill: preset.skill,
-          mode
+          mode,
+          team: aiTeam
         });
         aiKart._laneOffset = preset.lane;
         aiKart._netPos = aiKart.pos.clone();
@@ -927,6 +997,8 @@ import { kartAudio } from "./audio.js";
       const totalRacers = 1 + soloAiCount;
       const playerSpec = getKartSpec(isKartOwned(state.kartId) ? state.kartId : "formula");
       const playerStart = track.getStartTransform(0, totalRacers);
+      const pTeam = teamMode ? "red" : null;
+      if (teamMode) redCount += 1;
       playerKart = createKartState({
         id: "player",
         name: profile.nickname || "鬼島車手",
@@ -937,13 +1009,19 @@ import { kartAudio } from "./audio.js";
         accentColor: playerSpec.accent,
         startTransform: playerStart,
         skill: 1.0,
-        mode
+        mode,
+        team: pTeam
       });
       karts.push(playerKart);
 
       for (let i = 0; i < soloAiCount; i++) {
         const preset = AI_RACER_PRESETS[i % AI_RACER_PRESETS.length];
         const st = track.getStartTransform(i + 1, totalRacers);
+        let aiTeam = null;
+        if (teamMode) {
+          if (redCount <= blueCount) { aiTeam = "red"; redCount += 1; }
+          else { aiTeam = "blue"; blueCount += 1; }
+        }
         const aiKart = createKartState({
           id: preset.id,
           name: preset.name,
@@ -954,7 +1032,8 @@ import { kartAudio } from "./audio.js";
           accentColor: preset.accent,
           startTransform: st,
           skill: preset.skill,
-          mode
+          mode,
+          team: aiTeam
         });
         aiKart._laneOffset = preset.lane;
         karts.push(aiKart);
@@ -965,6 +1044,8 @@ import { kartAudio } from "./audio.js";
     raceState = {
       track,
       mode,
+      teamMode: Boolean(teamMode),
+      teamGauge: { red: 0, blue: 0 },
       entryFee,
       roomCode,
       karts,
@@ -990,6 +1071,7 @@ import { kartAudio } from "./audio.js";
         str: Math.round(k.wheelSteer * 100) / 100,
         drf: k.isDrifting ? (k.driftDir || 1) : 0,
         nt: Math.round((k.nitroTimer || 0) * 100) / 100,
+        itn: k.isTeamNitro ? 1 : 0,
         sp: Math.round((k.spinTimer || 0) * 100) / 100,
         sh: Math.round((k.shieldTimer || 0) * 100) / 100,
         bb: Math.round((k.bubbleTimer || 0) * 100) / 100,
@@ -1025,6 +1107,7 @@ import { kartAudio } from "./audio.js";
             k.isDrifting = Boolean(s.drf);
             k.driftDir = Number(s.drf) || 0;
             k.nitroTimer = Number(s.nt) || 0;
+            k.isTeamNitro = Boolean(s.itn);
             k.spinTimer = Number(s.sp) || 0;
             k.shieldTimer = Number(s.sh) || 0;
             k.bubbleTimer = Number(s.bb) || 0;
@@ -1065,12 +1148,38 @@ import { kartAudio } from "./audio.js";
     renderer3d.camPos.set(playerKart.pos.x - fwdX * 8, playerKart.pos.y + 4, playerKart.pos.z - fwdZ * 8);
     renderer3d.camLook.set(playerKart.pos.x + fwdX * 5, playerKart.pos.y + 1, playerKart.pos.z + fwdZ * 5);
 
-    updateHudMode(mode);
+    updateHudMode(mode, teamMode);
     if (rafId) cancelAnimationFrame(rafId);
     rafId = requestAnimationFrame(raceLoop);
   }
 
   function handleRaceEvent(type, kart, extra) {
+    if (type === "teamDriftCharge" && raceState && raceState.teamMode && raceState.mode === "speed" && kart && kart.team) {
+      const t = kart.team;
+      raceState.teamGauge[t] = (raceState.teamGauge[t] || 0) + (Number(extra) || 0);
+      if (raceState.teamGauge[t] >= 100) {
+        raceState.teamGauge[t] -= 100;
+        for (const mate of raceState.karts) {
+          if (mate.team !== t) continue;
+          if (!mate.nitroQueue) mate.nitroQueue = [];
+          const normalIdx = mate.nitroQueue.indexOf("normal");
+          if (normalIdx !== -1) {
+            mate.nitroQueue[normalIdx] = "team";
+          } else if (mate.nitroQueue.length < 2) {
+            mate.nitroQueue.push("team");
+          } else {
+            mate.nitroQueue[0] = "team";
+          }
+          mate.nitroSlots = mate.nitroQueue.length;
+        }
+        if (raceState.playerKart && raceState.playerKart.team === t) {
+          kartAudio.itemPickup();
+          showToast("💙 組隊集氣完成！獲得藍氣 N2O！");
+        }
+      }
+      return;
+    }
+
     if (!kart || !kart.isPlayer) return;
     if (type === "miniTurbo") {
       kartAudio.miniTurbo();
@@ -1144,11 +1253,27 @@ import { kartAudio } from "./audio.js";
     const subEl = $("finishSubtitle");
     const listEl = $("finishRankList");
 
-    titleEl.textContent = rank === 1 ? "🏆 冠軍衝線！" : `🏁 第 ${rank} 名完賽！`;
-    if (fee > 0) {
-      subEl.textContent = `總彩池 ${totalPool} 🪙（70% 冠軍 +${firstPrize} / 30% 亞軍 +${secondPrize}）` + (reward > 0 ? ` · 你獲得 +${reward} 🪙` : "");
+    if (raceState.teamMode) {
+      const rankPts = [10, 8, 6, 5, 4, 3, 2, 1, 0, 0];
+      let redScore = 0;
+      let blueScore = 0;
+      sorted.forEach((k, idx) => {
+        const pts = rankPts[idx] || 0;
+        if (k.team === "blue") blueScore += pts;
+        else redScore += pts;
+      });
+      const winTeam = redScore === blueScore ? (sorted[0]?.team || "red") : (redScore > blueScore ? "red" : "blue");
+      const playerTeam = raceState.playerKart.team || "red";
+      const didWin = playerTeam === winTeam;
+      titleEl.textContent = winTeam === "red" ? "🏆 紅隊勝利！" : "🏆 藍隊勝利！";
+      subEl.textContent = `紅隊 ${redScore} 分 vs 藍隊 ${blueScore} 分 · ${didWin ? "你所屬隊伍獲勝！" : "再接再厲！"}` + (reward > 0 ? ` · 個人獎勵 +${reward} 🪙` : "");
     } else {
-      subEl.textContent = reward > 0 ? `單人練車 / AI 賽獎勵 +${reward} 🪙` : "再接再厲，下次奪冠！";
+      titleEl.textContent = rank === 1 ? "🏆 冠軍衝線！" : `🏁 第 ${rank} 名完賽！`;
+      if (fee > 0) {
+        subEl.textContent = `總彩池 ${totalPool} 🪙（70% 冠軍 +${firstPrize} / 30% 亞軍 +${secondPrize}）` + (reward > 0 ? ` · 你獲得 +${reward} 🪙` : "");
+      } else {
+        subEl.textContent = reward > 0 ? `單人練車 / AI 賽獎勵 +${reward} 🪙` : "再接再厲，下次奪冠！";
+      }
     }
 
     listEl.innerHTML = sorted.map((k, idx) => {
@@ -1157,10 +1282,13 @@ import { kartAudio } from "./audio.js";
       const pAmt = prizeForRank(rNum);
       const prizeBadge = pAmt > 0 ? `<span class="f-prize">+${pAmt} 🪙</span>` : "";
       const kSpec = getKartSpec(k.kartId);
+      const teamBadge = raceState.teamMode && k.team
+        ? `<span class="slot-tag team-${k.team}">${k.team === "red" ? "紅" : "藍"}</span> `
+        : "";
       return `
         <div class="finish-row ${k.isPlayer ? "me" : ""}">
           <span class="f-rank">${ordinal(rNum)}</span>
-          <span class="f-name">${k.isPlayer ? "⭐ " : ""}${kSpec.icon} ${k.name}</span>
+          <span class="f-name">${teamBadge}${k.isPlayer ? "⭐ " : ""}${kSpec.icon} ${k.name}</span>
           ${prizeBadge}
           <span class="f-time">${timeStr}</span>
         </div>
@@ -1275,9 +1403,11 @@ import { kartAudio } from "./audio.js";
   }
 
   /* ======================== HUD & Minimap ======================== */
-  function updateHudMode(mode) {
+  function updateHudMode(mode, teamMode = false) {
     const gaugeWrap = $("nitroGaugeWrap");
     if (gaugeWrap) gaugeWrap.style.display = mode === "speed" ? "flex" : "none";
+    const teamWrap = $("teamNitroWrap");
+    if (teamWrap) teamWrap.style.display = (mode === "speed" && teamMode) ? "flex" : "none";
   }
 
   function updateRaceHud(rs) {
@@ -1289,6 +1419,10 @@ import { kartAudio } from "./audio.js";
 
     if (rs.mode === "speed") {
       $("nitroGaugeFill").style.width = `${Math.min(100, Math.round(pk.nitroGauge))}%`;
+      if (rs.teamMode && pk.team) {
+        const tFill = $("teamNitroFill");
+        if (tFill) tFill.style.width = `${Math.min(100, Math.round(rs.teamGauge[pk.team] || 0))}%`;
+      }
     }
 
     // Mini-turbo button visibility/glow
@@ -1300,17 +1434,22 @@ import { kartAudio } from "./audio.js";
     }
 
     const N2O_ICON_SVG = `<svg class="n2o-icon-svg" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="n2oBody" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ef4444"/><stop offset="55%" stop-color="#dc2626"/><stop offset="100%" stop-color="#1d4ed8"/></linearGradient></defs><rect x="19" y="4" width="10" height="5" rx="2" fill="#e2e8f0"/><rect x="21" y="8" width="6" height="4" fill="#94a3b8"/><rect x="10" y="11" width="28" height="32" rx="9" fill="url(#n2oBody)" stroke="#38bdf8" stroke-width="2.2"/><path d="M13 17h22" stroke="rgba(255,255,255,0.45)" stroke-width="2" stroke-linecap="round"/><text x="24" y="31" text-anchor="middle" fill="#ffffff" font-family="Arial Black,Impact,sans-serif" font-weight="900" font-size="13" letter-spacing="-0.5">N<tspan dy="2" font-size="9">2</tspan><tspan dy="-2">O</tspan></text></svg>`;
+    const N2O_TEAM_ICON_SVG = `<svg class="n2o-icon-svg" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="n2oTeamBody" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="55%" stop-color="#2563eb"/><stop offset="100%" stop-color="#1e3a8a"/></linearGradient></defs><rect x="19" y="4" width="10" height="5" rx="2" fill="#bae6fd"/><rect x="21" y="8" width="6" height="4" fill="#7dd3fc"/><rect x="10" y="11" width="28" height="32" rx="9" fill="url(#n2oTeamBody)" stroke="#bae6fd" stroke-width="2.4"/><path d="M13 17h22" stroke="rgba(255,255,255,0.65)" stroke-width="2.2" stroke-linecap="round"/><text x="24" y="29" text-anchor="middle" fill="#ffffff" font-family="Arial Black,Impact,sans-serif" font-weight="900" font-size="11.5" letter-spacing="-0.5">N<tspan dy="2" font-size="8">2</tspan><tspan dy="-2">O</tspan></text><text x="24" y="39" text-anchor="middle" fill="#bae6fd" font-family="Arial,sans-serif" font-weight="900" font-size="6.5" letter-spacing="0.5">TEAM</text></svg>`;
 
     // 2 Action slots (Nitro or Items)
     for (let i = 0; i < 2; i++) {
       const slotBtn = $(`actionSlot${i}`);
       if (!slotBtn) continue;
       if (rs.mode === "speed") {
-        const hasNitro = i < pk.nitroSlots;
+        const q = pk.nitroQueue || [];
+        const hasNitro = i < q.length || i < pk.nitroSlots;
+        const nType = q[i] || "normal";
+        const isTeam = hasNitro && nType === "team";
         if (hasNitro) {
-          if (slotBtn.dataset.slotKind !== "n2o") {
-            slotBtn.innerHTML = N2O_ICON_SVG;
-            slotBtn.dataset.slotKind = "n2o";
+          const wantKind = isTeam ? "n2o_team" : "n2o";
+          if (slotBtn.dataset.slotKind !== wantKind) {
+            slotBtn.innerHTML = isTeam ? N2O_TEAM_ICON_SVG : N2O_ICON_SVG;
+            slotBtn.dataset.slotKind = wantKind;
           }
         } else {
           if (slotBtn.dataset.slotKind !== "empty") {
@@ -1320,13 +1459,14 @@ import { kartAudio } from "./audio.js";
         }
         slotBtn.classList.toggle("has-item", hasNitro);
         slotBtn.classList.toggle("has-nitro", hasNitro);
+        slotBtn.classList.toggle("has-team-nitro", isTeam);
       } else {
         const itemId = pk.itemSlots[i];
         const it = itemId ? ITEM_TYPES[itemId] : null;
         slotBtn.dataset.slotKind = itemId || "empty";
         slotBtn.textContent = it ? it.icon : "—";
         slotBtn.classList.toggle("has-item", Boolean(it));
-        slotBtn.classList.remove("has-nitro");
+        slotBtn.classList.remove("has-nitro", "has-team-nitro");
       }
     }
   }
@@ -1382,11 +1522,12 @@ import { kartAudio } from "./audio.js";
     if (!raceState || !raceState.started || raceState.finished) return;
     const pk = raceState.playerKart;
     if (raceState.mode === "speed") {
-      if (pk.nitroSlots > 0) {
-        pk.nitroSlots -= 1;
-        activateNitro(pk);
+      if (pk.nitroSlots > 0 || (pk.nitroQueue && pk.nitroQueue.length > 0)) {
+        const nType = (pk.nitroQueue && pk.nitroQueue.length > 0) ? pk.nitroQueue.shift() : "normal";
+        pk.nitroSlots = pk.nitroQueue ? pk.nitroQueue.length : Math.max(0, pk.nitroSlots - 1);
+        activateNitro(pk, nType);
         kartAudio.nitro();
-        showToast("🔥 氮氣加速！");
+        showToast(nType === "team" ? "💙 藍氣 N2O 加速！" : "🔥 氮氣加速！");
       }
     } else {
       useKartItem(raceState.itemMgr, pk, raceState.karts, slotIdx, handleRaceEvent);
@@ -1589,6 +1730,7 @@ import { kartAudio } from "./audio.js";
     closePicker,
     selectTrack,
     selectMode,
+    toggleMyTeam,
     selectFee,
     selectAiCount,
     selectKart,

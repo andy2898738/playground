@@ -15,6 +15,8 @@ export const KART_CONSTANTS = {
   miniTurboDuration: 1.0,
   nitroSpeedBonus: 12.5,
   nitroDuration: 2.4,
+  teamNitroSpeedBonus: 14.8,
+  teamNitroDuration: 3.2,
   boostPadSpeedBonus: 11.5,
   boostPadDuration: 1.15,
   gravity: 32.0
@@ -40,7 +42,8 @@ export function createKartState({
   accentColor = 0xfef08a,
   startTransform,
   skill = 1.0,
-  mode = "speed"
+  mode = "speed",
+  team = null
 }) {
   return {
     id,
@@ -52,6 +55,7 @@ export function createKartState({
     accentColor,
     skill,
     mode,
+    team,
 
     pos: startTransform.pos.clone(),
     vel: new THREE.Vector3(),
@@ -76,11 +80,13 @@ export function createKartState({
 
     // Boosts & Gauges
     nitroGauge: 0,       // 0..100
+    nitroQueue: mode === "speed" ? ["normal"] : [],
     nitroSlots: mode === "speed" ? 1 : 0, // start with 1 nitro in speed mode!
     itemSlots: [],       // up to 2 items in item mode
     miniTurboWindow: 0,  // >0 means mini-turbo ready to trigger
     miniTurboTimer: 0,
     nitroTimer: 0,
+    isTeamNitro: false,
     boostPadTimer: 0,
 
     // Item status effects
@@ -112,9 +118,12 @@ export function triggerMiniTurbo(kart) {
   return true;
 }
 
-export function activateNitro(kart) {
-  kart.nitroTimer = KART_CONSTANTS.nitroDuration;
-  kart.speed = Math.max(kart.speed, KART_CONSTANTS.baseMaxSpeed * kart.skill + KART_CONSTANTS.nitroSpeedBonus * 0.7);
+export function activateNitro(kart, type = "normal") {
+  const isTeam = type === "team";
+  kart.isTeamNitro = isTeam;
+  kart.nitroTimer = isTeam ? KART_CONSTANTS.teamNitroDuration : KART_CONSTANTS.nitroDuration;
+  const bonus = isTeam ? KART_CONSTANTS.teamNitroSpeedBonus : KART_CONSTANTS.nitroSpeedBonus;
+  kart.speed = Math.max(kart.speed, KART_CONSTANTS.baseMaxSpeed * kart.skill + bonus * 0.7);
   return true;
 }
 
@@ -145,7 +154,10 @@ export function stepKartPhysics(kart, track, dt, options = {}) {
   // Timers
   if (kart.miniTurboWindow > 0) kart.miniTurboWindow = Math.max(0, kart.miniTurboWindow - dt);
   if (kart.miniTurboTimer > 0) kart.miniTurboTimer = Math.max(0, kart.miniTurboTimer - dt);
-  if (kart.nitroTimer > 0) kart.nitroTimer = Math.max(0, kart.nitroTimer - dt);
+  if (kart.nitroTimer > 0) {
+    kart.nitroTimer = Math.max(0, kart.nitroTimer - dt);
+    if (kart.nitroTimer === 0) kart.isTeamNitro = false;
+  }
   if (kart.boostPadTimer > 0) kart.boostPadTimer = Math.max(0, kart.boostPadTimer - dt);
   if (kart.shieldTimer > 0) kart.shieldTimer = Math.max(0, kart.shieldTimer - dt);
   if (kart.invulnTimer > 0) kart.invulnTimer = Math.max(0, kart.invulnTimer - dt);
@@ -172,8 +184,9 @@ export function stepKartPhysics(kart, track, dt, options = {}) {
 
   // Compute effective max speed
   let maxSpeed = KART_CONSTANTS.baseMaxSpeed * (kart.isAI ? kart.skill : 1.0);
-  if (kart.nitroTimer > 0) maxSpeed += KART_CONSTANTS.nitroSpeedBonus;
-  else if (kart.boostPadTimer > 0) maxSpeed += KART_CONSTANTS.boostPadSpeedBonus;
+  if (kart.nitroTimer > 0) {
+    maxSpeed += kart.isTeamNitro ? KART_CONSTANTS.teamNitroSpeedBonus : KART_CONSTANTS.nitroSpeedBonus;
+  } else if (kart.boostPadTimer > 0) maxSpeed += KART_CONSTANTS.boostPadSpeedBonus;
   else if (kart.miniTurboTimer > 0) maxSpeed += KART_CONSTANTS.miniTurboSpeedBonus;
 
   if (kart.isDrifting) maxSpeed *= 0.94;
@@ -271,12 +284,19 @@ export function stepKartPhysics(kart, track, dt, options = {}) {
       const chargeRate = 0.68 + Math.abs(steer) * 0.25 + dragBonus;
       kart.driftCharge = Math.min(1, kart.driftCharge + chargeRate * dt);
 
-      if (kart.mode === "speed" && kart.nitroSlots < 2) {
-        kart.nitroGauge += (26 + Math.abs(steer) * 12 + dragBonus * 26) * dt;
-        if (kart.nitroGauge >= 100) {
-          kart.nitroGauge -= 100;
-          kart.nitroSlots = Math.min(2, kart.nitroSlots + 1);
-          if (onEvent) onEvent("nitroEarned", kart);
+      if (kart.mode === "speed") {
+        const gain = (26 + Math.abs(steer) * 12 + dragBonus * 26) * dt;
+        if (kart.nitroQueue.length < 2) {
+          kart.nitroGauge += gain;
+          if (kart.nitroGauge >= 100) {
+            kart.nitroGauge -= 100;
+            kart.nitroQueue.push("normal");
+            kart.nitroSlots = kart.nitroQueue.length;
+            if (onEvent) onEvent("nitroEarned", kart);
+          }
+        }
+        if (kart.team && onEvent) {
+          onEvent("teamDriftCharge", kart, gain * 0.72);
         }
       }
     } else {
