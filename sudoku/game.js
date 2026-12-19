@@ -464,10 +464,6 @@
             if (conn) conn.send({ type: 'JOIN_DENIED', reason: '對戰已開始' });
             return;
           }
-          if (this.room.players.length >= 4 && !this.room.players.some((p) => p.id === pkt.player.id)) {
-            if (conn) conn.send({ type: 'JOIN_DENIED', reason: '房間已滿（上限 4 人）' });
-            return;
-          }
           if (conn) this.guestConns.set(pkt.player.id, conn);
           const idx = this.room.players.findIndex((p) => p.id === pkt.player.id);
           if (idx >= 0) this.room.players[idx] = { ...pkt.player, isHost: false };
