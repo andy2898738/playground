@@ -224,33 +224,82 @@ import { kartAudio } from "./audio.js";
     }
   }
 
-  function renderRoomPanel() {
-    const panel = $("roomWaitingPanel");
-    const setupPanel = $("lobbySetupGrid");
-    if (!panel || !setupPanel) return;
+  const PICKER_MODAL_IDS = {
+    kart: "kartPickerModal",
+    track: "trackPickerModal",
+    mode: "modePickerModal",
+    bet: "betPickerModal",
+    join: "joinRoomModal"
+  };
 
+  function renderSelectionSummaries() {
+    const kartSpec = getKartSpec(state.kartId);
+    const trackCfg = TRACK_CONFIGS[state.trackId] || TRACK_CONFIGS.coral;
+    if ($("summaryKartName")) $("summaryKartName").textContent = `${kartSpec.icon} ${kartSpec.name}`;
+    if ($("summaryTrackName")) $("summaryTrackName").textContent = `${trackCfg.icon} ${trackCfg.name}`;
+    if ($("summaryModeName")) $("summaryModeName").textContent = state.mode === "item" ? "🎁 道具賽" : "⚡ 競速賽";
+    if ($("summaryFeeName")) {
+      const feeTxt = state.entryFee > 0 ? `🪙 ${state.entryFee}` : "免費";
+      $("summaryFeeName").textContent = `${feeTxt} · ${state.aiCount}AI`;
+    }
+  }
+
+  function openPicker(kind) {
+    if ((kind === "track" || kind === "mode" || kind === "bet") && roomClient.roomData && !roomClient.isHost) {
+      showToast("⚠️ 僅房主可調整賽道、模式與賭金");
+      return;
+    }
+    const id = PICKER_MODAL_IDS[kind];
+    if (!id) return;
+    const el = $(id);
+    if (!el) return;
+    el.classList.add("open");
+    if (kind === "track") {
+      requestAnimationFrame(() => renderTrackPreviews());
+    }
+  }
+
+  function closePicker(kind) {
+    if (!kind) {
+      Object.values(PICKER_MODAL_IDS).forEach((id) => $(id)?.classList.remove("open"));
+      return;
+    }
+    const id = PICKER_MODAL_IDS[kind];
+    if (id) $(id)?.classList.remove("open");
+  }
+
+  function syncSelectionButtons() {
+    document.querySelectorAll("[data-track]").forEach((b) => {
+      b.classList.toggle("active", b.getAttribute("data-track") === state.trackId);
+    });
+    document.querySelectorAll("[data-mode]").forEach((b) => {
+      b.classList.toggle("active", b.getAttribute("data-mode") === state.mode);
+    });
+    document.querySelectorAll("[data-fee]").forEach((b) => {
+      b.classList.toggle("active", Number(b.getAttribute("data-fee")) === state.entryFee);
+    });
+    document.querySelectorAll("[data-ai]").forEach((b) => {
+      b.classList.toggle("active", Number(b.getAttribute("data-ai")) === state.aiCount);
+    });
+  }
+
+  function renderRoomPanel() {
     if (!roomClient.roomData) {
-      panel.style.display = "none";
-      setupPanel.style.display = "grid";
+      if ($("roomCodeDisplay")) $("roomCodeDisplay").textContent = "------";
+      if ($("roomCountBadge")) $("roomCountBadge").textContent = "開房中...";
+      renderSelectionSummaries();
       return;
     }
 
-    setupPanel.style.display = "none";
-    panel.style.display = "flex";
     const r = roomClient.roomData;
-    const trackCfg = TRACK_CONFIGS[r.trackId] || TRACK_CONFIGS.coral;
-    $("roomCodeDisplay").textContent = r.code;
-    $("roomTrackDisplay").textContent = trackCfg.name;
-    const trackSubEl = $("roomTrackSub");
-    if (trackSubEl) trackSubEl.textContent = trackCfg.subtitle || "";
-    $("roomModeDisplay").textContent = r.mode === "item" ? "🎁 道具模式" : "🏁 競速模式";
-    $("roomFeeDisplay").textContent = r.entryFee > 0 ? `${r.entryFee} 🪙 彩池賽` : "免費練車 / AI 賽";
-    const prizeNoteEl = $("roomPrizeNote");
-    if (prizeNoteEl) {
-      prizeNoteEl.textContent = r.entryFee > 0
-        ? `🏆 前兩名分彩池 70% / 30%（每席 ${r.entryFee} 🪙）`
-        : "🏝️ 練習賽獎勵：冠軍 +30 / 亞軍 +15 / 季軍 +10 🪙";
-    }
+    if (r.trackId && TRACK_CONFIGS[r.trackId]) state.trackId = r.trackId;
+    if (r.mode) state.mode = r.mode === "item" ? "item" : "speed";
+    if (r.entryFee !== undefined) state.entryFee = Number(r.entryFee) || 0;
+    if (r.aiCount !== undefined) state.aiCount = Math.max(3, Math.min(5, Number(r.aiCount) || 3));
+    syncSelectionButtons();
+    renderSelectionSummaries();
+
+    if ($("roomCodeDisplay")) $("roomCodeDisplay").textContent = r.code;
 
     const myId = profile.towerPlayerId || profile.id;
     const listEl = $("roomPlayersList");
@@ -333,32 +382,50 @@ import { kartAudio } from "./audio.js";
   };
 
   /* ======================== Lobby Actions ======================== */
+  function pushHostRoomConfig() {
+    if (roomClient.roomData && roomClient.isHost) {
+      roomClient.updateRoomConfig({
+        trackId: state.trackId,
+        mode: state.mode,
+        entryFee: state.entryFee,
+        aiCount: state.aiCount
+      });
+    }
+  }
+
   function selectTrack(tid) {
     state.trackId = TRACK_CONFIGS[tid] ? tid : "coral";
-    document.querySelectorAll("[data-track]").forEach((b) => {
-      b.classList.toggle("active", b.getAttribute("data-track") === state.trackId);
-    });
+    syncSelectionButtons();
+    renderSelectionSummaries();
+    pushHostRoomConfig();
+    closePicker("track");
   }
 
   function selectMode(mode) {
     state.mode = mode === "item" ? "item" : "speed";
-    document.querySelectorAll("[data-mode]").forEach((b) => {
-      b.classList.toggle("active", b.getAttribute("data-mode") === state.mode);
-    });
+    syncSelectionButtons();
+    renderSelectionSummaries();
+    pushHostRoomConfig();
+    closePicker("mode");
   }
 
   function selectFee(fee) {
-    state.entryFee = [0, 50, 200].includes(Number(fee)) ? Number(fee) : 0;
-    document.querySelectorAll("[data-fee]").forEach((b) => {
-      b.classList.toggle("active", Number(b.getAttribute("data-fee")) === state.entryFee);
-    });
+    const nextFee = [0, 50, 200].includes(Number(fee)) ? Number(fee) : 0;
+    if (nextFee > 0 && profile.coins < nextFee) {
+      showToast(`⚠️ 空島金幣不足（需要 ${nextFee} 🪙，目前 ${profile.coins} 🪙）`);
+      return;
+    }
+    state.entryFee = nextFee;
+    syncSelectionButtons();
+    renderSelectionSummaries();
+    pushHostRoomConfig();
   }
 
   function selectAiCount(n) {
     state.aiCount = Math.max(3, Math.min(5, Number(n) || 3));
-    document.querySelectorAll("[data-ai]").forEach((b) => {
-      b.classList.toggle("active", Number(b.getAttribute("data-ai")) === state.aiCount);
-    });
+    syncSelectionButtons();
+    renderSelectionSummaries();
+    pushHostRoomConfig();
   }
 
   function renderGarageCards() {
@@ -420,6 +487,8 @@ import { kartAudio } from "./audio.js";
         saveLocalMirror();
         renderLobbyProfile();
         renderGarageCards();
+        renderSelectionSummaries();
+        if (roomClient.roomData) roomClient.updatePlayerKart(state.kartId);
         showToast(`🎉 已購買並裝備「${spec.icon} ${spec.name}」！`);
       } else {
         addCoinDelta(-spec.price, `購買卡丁車：${spec.name}`);
@@ -428,14 +497,20 @@ import { kartAudio } from "./audio.js";
         safeSet("tower_kart_selected_id", state.kartId);
         saveLocalMirror();
         renderGarageCards();
+        renderSelectionSummaries();
+        if (roomClient.roomData) roomClient.updatePlayerKart(state.kartId);
         showToast(`🎉 已購買並裝備「${spec.icon} ${spec.name}」！`);
       }
+      closePicker("kart");
       return;
     }
 
     state.kartId = spec.id;
     safeSet("tower_kart_selected_id", state.kartId);
     renderGarageCards();
+    renderSelectionSummaries();
+    if (roomClient.roomData) roomClient.updatePlayerKart(state.kartId);
+    closePicker("kart");
   }
 
   function checkEntryFee(fee) {
@@ -460,12 +535,27 @@ import { kartAudio } from "./audio.js";
     });
   }
 
-  async function createRoom() {
+  let autoRoomPromise = null;
+
+  async function createRoom(silent = false) {
     if (!isKartOwned(state.kartId)) {
-      showToast("⚠️ 請先解鎖或選擇已擁有的車輛！");
-      return;
+      if (silent) {
+        state.kartId = "starter";
+      } else {
+        showToast("⚠️ 請先解鎖或選擇已擁有的車輛！");
+        return;
+      }
     }
-    if (!checkEntryFee(state.entryFee)) return;
+    if (!checkEntryFee(state.entryFee)) {
+      if (silent) {
+        state.entryFee = 0;
+      } else {
+        return;
+      }
+    }
+    if (roomClient.roomData) {
+      await roomClient.leaveRoom();
+    }
     const myId = profile.towerPlayerId || profile.id;
     await roomClient.createRoom({
       hostId: myId,
@@ -477,7 +567,17 @@ import { kartAudio } from "./audio.js";
       aiCount: state.aiCount
     });
     notifyHubPresence("waiting", roomClient.roomCode, state.entryFee);
-    showToast(`🎈 已開啟浮空島賽道房 ${roomClient.roomCode}`);
+    if (!silent) {
+      showToast(`🎈 已開啟浮空島賽道房 ${roomClient.roomCode}`);
+    }
+  }
+
+  async function ensureAutoRoom() {
+    if (roomClient.roomData || autoRoomPromise) return autoRoomPromise;
+    autoRoomPromise = createRoom(true).finally(() => {
+      autoRoomPromise = null;
+    });
+    return autoRoomPromise;
   }
 
   async function joinRoomByCode(codeInput) {
@@ -499,6 +599,8 @@ import { kartAudio } from "./audio.js";
       showToast(`⚠️ ${res.error}`);
       return;
     }
+    closePicker("join");
+    if ($("joinCodeInput")) $("joinCodeInput").value = "";
     if (res.fallbackSolo) {
       showToast(`🤖 已開啟本機 AI 練車房 ${code}`);
     } else {
@@ -1243,9 +1345,15 @@ import { kartAudio } from "./audio.js";
     $("settingsModal").classList.remove("open");
     $("raceView").classList.remove("active");
     $("lobbyView").classList.add("active");
-    roomClient.leaveRoom();
+    if (roomClient.roomData && roomClient.isHost) {
+      roomClient.resetRoomToWaiting().catch(() => {});
+    } else if (roomClient.roomData) {
+      roomClient.leaveRoom().then(() => ensureAutoRoom()).catch(() => {});
+    } else {
+      ensureAutoRoom();
+    }
     renderRoomPanel();
-    notifyHubPresence("lobby", "", 0);
+    renderSelectionSummaries();
   }
 
   function exitToTower() {
@@ -1382,7 +1490,12 @@ import { kartAudio } from "./audio.js";
       }
       renderLobbyProfile();
       renderGarageCards();
-      notifyHubPresence(state.view === "race" ? "playing" : "lobby", roomClient.roomCode, state.entryFee);
+      renderSelectionSummaries();
+      if (state.view === "lobby" && !roomClient.roomData) {
+        ensureAutoRoom();
+      } else {
+        notifyHubPresence(state.view === "race" ? "playing" : "waiting", roomClient.roomCode, state.entryFee);
+      }
     } else if (d.type === "TOWER_KART_UNLOCKED") {
       if (d.ok && d.kartId) {
         profile.ownedKarts = Array.from(new Set([...profile.ownedKarts, d.kartId]));
@@ -1401,6 +1514,8 @@ import { kartAudio } from "./audio.js";
 
   // Expose UI handlers
   window.KartApp = {
+    openPicker,
+    closePicker,
     selectTrack,
     selectMode,
     selectFee,
@@ -1540,7 +1655,7 @@ import { kartAudio } from "./audio.js";
       let lastTick = 0;
       const tick = (now) => {
         requestAnimationFrame(tick);
-        if (state.view !== "lobby" || roomClient.roomData) return;
+        if (state.view !== "lobby") return;
         if (now - lastTick < 30) return;
         lastTick = now;
         turntable.rotation.y += 0.014;
@@ -1626,6 +1741,8 @@ import { kartAudio } from "./audio.js";
   initLobbyShowcase();
   renderTrackPreviews();
   renderGarageCards();
+  syncSelectionButtons();
+  renderSelectionSummaries();
   updateRtdbBadge();
   bindControls();
   syncRotateOverlay();
@@ -1647,5 +1764,11 @@ import { kartAudio } from "./audio.js";
   const joinParam = urlParams.get("join");
   if (joinParam && /^\d{6}$/.test(joinParam.trim())) {
     setTimeout(() => joinRoomByCode(joinParam.trim()), 250);
+  } else {
+    setTimeout(() => {
+      if (state.view === "lobby" && !roomClient.roomData) {
+        ensureAutoRoom();
+      }
+    }, 450);
   }
 })();

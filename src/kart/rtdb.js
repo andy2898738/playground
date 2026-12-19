@@ -208,6 +208,20 @@ export class KartRoomClient {
     if (this.onRoomUpdate) this.onRoomUpdate(this.roomData);
   }
 
+  async updatePlayerKart(kartId) {
+    if (!this.roomData || !this.playerId) return;
+    if (this.roomData.players && this.roomData.players[this.playerId]) {
+      this.roomData.players[this.playerId].kartId = kartId;
+    }
+    if (this.isRtdbReady && this.roomCode) {
+      try {
+        await this._rtdbPatch(`kartRooms/${this.roomCode}/players/${this.playerId}`, { kartId });
+      } catch (e) {}
+    }
+    this._broadcastLocal();
+    if (this.onRoomUpdate) this.onRoomUpdate(this.roomData);
+  }
+
   async fillAI(count = 3) {
     await this.updateRoomConfig({ aiCount: Math.max(1, Math.min(5, count)) });
   }
