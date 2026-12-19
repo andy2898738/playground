@@ -417,6 +417,29 @@ import { BlackjackRoomClient } from "./rtdb.js";
   }
 
   function openInviteModal() {
+    if (window.TowerInviteDm) {
+      window.TowerInviteDm.open({
+        floor: "7F",
+        gameName: "鬼島21點",
+        shortName: "21點",
+        roomCode: (client.roomData && client.roomData.code) || "",
+        entryFee: Number((client.roomData && client.roomData.ante) || 0),
+        isAuthenticated: Boolean(state.isAuthenticated),
+        playerId: state.playerId || "",
+        friends: state.friends || [],
+        onToast: (msg) => showToast(msg),
+        onCopyCode: () => copyRoomCode(),
+        onOpenAuth: () => postParent({ type: "TOWER_OPEN_AUTH" }),
+        onJoinRoom: async (code) => {
+          try {
+            await client.joinRoom(code, { id: state.playerId, name: state.nickname, coins: state.coins });
+            switchView("view-waiting");
+            renderWaitingRoom();
+          } catch (e) {}
+        }
+      });
+      return;
+    }
     postParent({ type: "TOWER_REQUEST_FRIENDS_STATUS" });
     const box = $("inviteFriendsContainer");
     const code = (client.roomData && client.roomData.code) || "------";

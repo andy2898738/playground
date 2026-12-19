@@ -796,6 +796,23 @@ import { kartAudio } from "./audio.js";
   }
 
   function openInviteModal() {
+    if (window.TowerInviteDm) {
+      window.TowerInviteDm.open({
+        floor: "5F",
+        gameName: "鬼島卡丁車",
+        shortName: "卡丁車",
+        roomCode: roomClient.roomCode || "",
+        entryFee: Number(roomClient.roomData?.entryFee) || 0,
+        isAuthenticated: Boolean(profile.isAuthenticated),
+        playerId: profile.towerPlayerId || profile.id || "",
+        friends: inviteFriendsCache || [],
+        onToast: (msg) => showToast(msg),
+        onCopyCode: (code) => copyRoomCode(code),
+        onOpenAuth: () => postToHub({ type: "TOWER_OPEN_AUTH" }),
+        onJoinRoom: (code) => joinRoomByCode(code)
+      });
+      return;
+    }
     const modal = $("inviteModal");
     const box = $("kartInviteFriendsContainer");
     const codeEl = $("kartInviteRoomCode");

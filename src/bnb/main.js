@@ -490,6 +490,28 @@ import { BnbRoomClient } from "./rtdb.js";
   }
 
   function openInviteModal() {
+    if (window.TowerInviteDm) {
+      window.TowerInviteDm.open({
+        floor: "6F",
+        gameName: "鬼島爆爆王",
+        shortName: "爆爆王",
+        roomCode: (client.roomData && client.roomData.code) || "",
+        entryFee: Number((client.roomData && client.roomData.entryFee) || 0),
+        isAuthenticated: Boolean(state.isAuthenticated),
+        playerId: state.playerId || "",
+        friends: state.friends || [],
+        onToast: (msg) => showToast(msg),
+        onOpenAuth: () => postParent({ type: "TOWER_OPEN_AUTH" }),
+        onJoinRoom: async (code) => {
+          try {
+            await client.joinRoom(code, { id: state.playerId, name: state.nickname, charId: state.selectedChar });
+            showView("waiting");
+            renderWaitingRoom();
+          } catch (e) {}
+        }
+      });
+      return;
+    }
     postParent({ type: "TOWER_REQUEST_FRIENDS_STATUS" });
     const box = $("bnbInviteFriendsContainer");
     if (box) {

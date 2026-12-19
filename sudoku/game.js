@@ -1294,6 +1294,23 @@
     },
     openInviteModal() {
       if (!net.code) return;
+      if (window.TowerInviteDm) {
+        window.TowerInviteDm.open({
+          floor: '4F',
+          gameName: '九宮數獨',
+          shortName: '數獨',
+          roomCode: net.code || '',
+          entryFee: Number(net.room?.bet) || 0,
+          isAuthenticated: Boolean(profile.isAuthenticated),
+          playerId: profile.towerPlayerId || profile.id || '',
+          friends: inviteState.friends || [],
+          onToast: (msg) => showToast(msg),
+          onCopyCode: () => this.copyRoomCode(),
+          onOpenAuth: () => this.openHubAuth(),
+          onJoinRoom: (code) => net.joinRoom(code)
+        });
+        return;
+      }
       document.getElementById('inviteModalRoomCode').textContent = net.code;
       const guestBox = document.getElementById('inviteGuestBox');
       const authBox = document.getElementById('inviteAuthedBox');

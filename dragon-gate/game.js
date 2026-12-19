@@ -2196,6 +2196,24 @@
     },
 
     async openInviteModal() {
+      if (window.TowerInviteDm) {
+        window.TowerInviteDm.open({
+          floor: '3F',
+          gameName: '射龍門',
+          shortName: '射龍門',
+          roomCode: net.roomCode || '',
+          entryFee: Number(net.room?.ante) || 0,
+          isAuthenticated: Boolean(profile.isAuthenticated),
+          playerId: profile.towerPlayerId || profile.id || '',
+          onToast: (msg) => showToast(msg),
+          onCopyCode: () => this.copyRoomCode(),
+          onOpenAuth: () => this.openHubAuth(),
+          onJoinRoom: (code) => {
+            if (net && typeof net.joinRoom === 'function') net.joinRoom(code);
+          }
+        });
+        return;
+      }
       const box = document.getElementById('inviteFriendsContainer');
       const codeEl = document.getElementById('dgInviteModalRoomCode');
       if (codeEl) codeEl.textContent = net.roomCode || '------';

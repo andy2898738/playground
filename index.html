@@ -3562,6 +3562,9 @@
       const safePlayerData = (isAuthenticated && playerId && playerData && (!playerData.nickname || playerData.nickname === "訪客玩家"))
         ? { ...playerData, nickname: playerId }
         : playerData;
+      const unreadDmIds = Array.isArray(incomingFriendDms)
+        ? [...new Set(incomingFriendDms.map((d) => normalizeAccountId(d.fromId)).filter(Boolean))]
+        : [];
       return {
         type: "TOWER_SESSION_SNAPSHOT",
         isAuthenticated,
@@ -3570,6 +3573,7 @@
         isOfflineMode,
         rtdbUrl: firebaseConfig.databaseURL || window.TOWER_RTDB_URL || "",
         skyMode: document.body.classList.contains("day-mode") ? "day" : "night",
+        incomingDmSenderIds: unreadDmIds,
         playerData: safePlayerData
       };
     }
@@ -4810,7 +4814,16 @@
         const d = new Date(Number(m.ts || Date.now()));
         const hhmm = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
         const roomFloor = m.floor || "2F";
-        const roomLabel = roomFloor === "3F" ? "🐉 射龍門等待房" : (roomFloor === "4F" ? "🔢 數獨對戰房" : "🀄 拉密等待房");
+        const floorLabelMap = {
+          "1F": "🏕️ 求生營地",
+          "2F": "🀄 拉密等待房",
+          "3F": "🐉 射龍門等待房",
+          "4F": "🔢 數獨對戰房",
+          "5F": "🏎️ 鬼島卡丁車",
+          "6F": "💣 鬼島爆爆王",
+          "7F": "🃏 鬼島21點"
+        };
+        const roomLabel = floorLabelMap[roomFloor] || (m.gameName ? `🏝️ ${m.gameName}` : "🀄 拉密等待房");
         const roomHtml = (m.roomCode && /^\d{6}$/.test(String(m.roomCode))) ? `
           <div class="dm-room-card">
             <div style="font-size:0.75rem;line-height:1.3;">
@@ -5292,7 +5305,111 @@
           }
           try {
             if (ev.source && typeof ev.source.postMessage === "function") {
-              ev.source.postMessage({ type: "TOWER_FRIENDS_STATUS", friends: list }, "*");
+              const unreadDmIds = Array.isArray(incomingFriendDms)
+                ? [...new Set(incomingFriendDms.map((d) => normalizeAccountId(d.fromId)).filter(Boolean))]
+                : [];
+              ev.source.postMessage({ type: "TOWER_FRIENDS_STATUS", friends: list, unreadDmIds }, "*");
+            }
+          } catch (e) {}
+        })();
+      } else if (data.type === "TOWER_OPEN_DM_WATCH") {
+        (async () => {
+          const cleanFid = normalizeAccountId(data.targetId || "");
+          if (window.__unsubChildDmChat) {
+            try { window.__unsubChildDmChat(); } catch (e) {}
+            window.__unsubChildDmChat = null;
+          }
+          if (!isAuthenticated || !playerId || !cleanFid || cleanFid === playerId) return;
+          try {
+            await deleteInboxItem(`dm_${cleanFid}`);
+            incomingFriendDms = incomingFriendDms.filter((d) => normalizeAccountId(d.fromId) !== cleanFid);
+            updateSocialBadgesAndBanner();
+          } catch (e) {}
+          const chatId = getFriendChatId(playerId, cleanFid);
+          const reply = (msgs) => {
+            try {
+              if (ev.source && typeof ev.source.postMessage === "function") {
+                ev.source.postMessage({ type: "TOWER_DM_HISTORY", friendId: cleanFid, messages: Array.isArray(msgs) ? msgs : [] }, "*");
+              }
+            } catch (e) {}
+          };
+          if (isOfflineMode || !db || !fsApi) {
+            const map = getMockDmChatsMap();
+            reply(map[chatId]?.messages || []);
+            return;
+          }
+          try {
+            const ref = fsApi.doc(db, "friendChats", chatId);
+            window.__unsubChildDmChat = fsApi.onSnapshot(ref, (snap) => {
+              const docData = snap.exists() ? (snap.data() || {}) : {};
+              reply(docData.messages || []);
+            }, () => {
+              reply([]);
+            });
+          } catch (e) {
+            reply([]);
+          }
+        })();
+      } else if (data.type === "TOWER_CLOSE_DM_WATCH") {
+        if (window.__unsubChildDmChat) {
+          try { window.__unsubChildDmChat(); } catch (e) {}
+          window.__unsubChildDmChat = null;
+        }
+      } else if (data.type === "TOWER_SEND_FRIEND_DM") {
+        (async () => {
+          const cleanFid = normalizeAccountId(data.targetId || "");
+          const text = String(data.text || "").trim().slice(0, 80);
+          let ok = false;
+          let nextMsgs = [];
+          if (isAuthenticated && playerId && cleanFid && cleanFid !== playerId && text) {
+            const chatId = getFriendChatId(playerId, cleanFid);
+            const participants = [playerId, cleanFid].sort();
+            const myNick = (playerData.nickname || "").trim() || playerId;
+            const roomCode = /^\d{6}$/.test(String(data.roomCode || "")) ? String(data.roomCode) : "";
+            const msgObj = {
+              id: `m_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+              fromId: playerId,
+              fromNick: myNick,
+              text,
+              ts: Date.now(),
+              ...(roomCode ? {
+                roomCode,
+                floor: String(data.floor || ""),
+                gameName: String(data.gameName || ""),
+                entryFee: Number(data.entryFee) || 0
+              } : {})
+            };
+            const inboxPayload = {
+              type: "friend_dm",
+              fromId: playerId,
+              fromNick: myNick,
+              text,
+              roomCode,
+              createdAt: Date.now()
+            };
+            try {
+              if (isOfflineMode || !db || !fsApi) {
+                const map = getMockDmChatsMap();
+                const prev = Array.isArray(map[chatId]?.messages) ? map[chatId].messages : [];
+                nextMsgs = [...prev, msgObj].slice(-DM_MAX_MESSAGES);
+                map[chatId] = { participants, messages: nextMsgs, updatedAt: Date.now() };
+                saveMockDmChatsMap(map);
+                await pushInboxItemToTarget(cleanFid, `dm_${playerId}`, inboxPayload);
+                ok = true;
+              } else {
+                const ref = fsApi.doc(db, "friendChats", chatId);
+                const snap = await fsApi.getDoc(ref);
+                const prev = snap.exists() && Array.isArray(snap.data()?.messages) ? snap.data().messages : [];
+                nextMsgs = [...prev, msgObj].slice(-DM_MAX_MESSAGES);
+                await fsApi.setDoc(ref, { participants, messages: nextMsgs, updatedAt: Date.now() });
+                await pushInboxItemToTarget(cleanFid, `dm_${playerId}`, inboxPayload);
+                ok = true;
+              }
+            } catch (e) {}
+          }
+          try {
+            if (ev.source && typeof ev.source.postMessage === "function") {
+              ev.source.postMessage({ type: "TOWER_DM_SENT", ok, friendId: cleanFid, messages: nextMsgs }, "*");
             }
           } catch (e) {}
         })();
