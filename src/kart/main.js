@@ -321,12 +321,12 @@ import { kartAudio } from "./audio.js";
         rimLight.position.set(-5, 3, -4);
         thumbScene.add(rimLight);
         thumbCamera = new THREE.PerspectiveCamera(34, 240 / 144, 0.1, 40);
-        thumbCamera.position.set(2.3, 1.45, 2.7);
+        thumbCamera.position.set(0, 1.45, 3.55);
         thumbCamera.lookAt(0, 0.45, 0);
       }
       const built = buildDetailedKartMesh(spec.id, c, ac);
       const mesh = built && built.root ? built.root : built;
-      mesh.rotation.y = Math.PI * 0.24;
+      mesh.rotation.y = Math.PI * 0.25;
       thumbScene.add(mesh);
       thumbRenderer.clear();
       thumbRenderer.render(thumbScene, thumbCamera);
