@@ -44,13 +44,8 @@ export const TRACK_CONFIGS = {
     ramps: [
       { sStart: 0.41, sEnd: 0.44, launchVy: 11.0 }
     ],
-    shortcuts: [
-      {
-        start: new THREE.Vector3(162, 0.15, -96),
-        end: new THREE.Vector3(166, 0.15, -36),
-        width: 4.8,
-        boost: true
-      }
+    shortcutSpecs: [
+      { sStart: 0.144, sEnd: 0.300, side: 1, width: 5.2, boost: true }
     ]
   },
   volcano: {
@@ -96,13 +91,8 @@ export const TRACK_CONFIGS = {
     ramps: [
       { sStart: 0.56, sEnd: 0.60, launchVy: 14.5 }
     ],
-    shortcuts: [
-      {
-        start: new THREE.Vector3(78, 0.15, -56),
-        end: new THREE.Vector3(124, 0.15, 48),
-        width: 4.5,
-        boost: true
-      }
+    shortcutSpecs: [
+      { sStart: 0.322, sEnd: 0.489, side: 1, width: 4.8, boost: true }
     ]
   },
   sakura: {
@@ -150,13 +140,8 @@ export const TRACK_CONFIGS = {
     ramps: [
       { sStart: 0.47, sEnd: 0.51, launchVy: 13.5 }
     ],
-    shortcuts: [
-      {
-        start: new THREE.Vector3(114, 0.15, 174),
-        end: new THREE.Vector3(4, 0.15, 160),
-        width: 4.8,
-        boost: true
-      }
+    shortcutSpecs: [
+      { sStart: 0.167, sEnd: 0.322, side: -1, width: 5.0, boost: true }
     ]
   },
   neon: {
@@ -200,13 +185,8 @@ export const TRACK_CONFIGS = {
       { sStart: 0.28, sEnd: 0.32, launchVy: 13.5 },
       { sStart: 0.69, sEnd: 0.73, launchVy: 13.5 }
     ],
-    shortcuts: [
-      {
-        start: new THREE.Vector3(174, 0.15, 56),
-        end: new THREE.Vector3(168, 0.15, 174),
-        width: 4.8,
-        boost: true
-      }
+    shortcutSpecs: [
+      { sStart: 0.733, sEnd: 0.900, side: 1, width: 5.0, boost: true }
     ]
   }
 };
@@ -363,9 +343,22 @@ export function buildTrackData(trackId) {
     };
   }
 
+  // Resolve shortcuts flush to track road edges
+  const shortcuts = (cfg.shortcutSpecs || []).map((spec) => {
+    const i1 = Math.floor(spec.sStart * sampleCount) % sampleCount;
+    const i2 = Math.floor(spec.sEnd * sampleCount) % sampleCount;
+    const sp1 = samples[i1];
+    const sp2 = samples[i2];
+    const start = sp1.point.clone().addScaledVector(sp1.normal, spec.side * (sp1.halfWidth - 1.2));
+    const end = sp2.point.clone().addScaledVector(sp2.normal, spec.side * (sp2.halfWidth - 1.2));
+    start.y += 0.05;
+    end.y += 0.05;
+    return { start, end, width: spec.width || 4.8, boost: Boolean(spec.boost) };
+  });
+
   function isOnShortcut(x, z) {
-    if (!cfg.shortcuts || cfg.shortcuts.length === 0) return null;
-    for (const sc of cfg.shortcuts) {
+    if (shortcuts.length === 0) return null;
+    for (const sc of shortcuts) {
       const abx = sc.end.x - sc.start.x;
       const abz = sc.end.z - sc.start.z;
       const lenSq = abx * abx + abz * abz;
@@ -406,6 +399,7 @@ export function buildTrackData(trackId) {
     totalLength,
     boostPads,
     itemBoxes,
+    shortcuts,
     bounds,
     projectPoint,
     isOnShortcut,

@@ -165,21 +165,9 @@ export class KartRenderer3D {
     this._buildRoadRibbon(track);
     this._buildElevatedSupports(track);
 
-    // Shortcuts (e.g., Volcano lava bridge)
-    if (cfg.shortcuts && cfg.shortcuts.length > 0) {
-      cfg.shortcuts.forEach((sc) => {
-        const len = sc.start.distanceTo(sc.end);
-        const mid = sc.start.clone().add(sc.end).multiplyScalar(0.5);
-        const angle = Math.atan2(sc.end.x - sc.start.x, sc.end.z - sc.start.z);
-        const bridgeGeo = new THREE.BoxGeometry(sc.width, 0.35, len);
-        const bridgeMat = new THREE.MeshLambertMaterial({ color: 0xf97316, emissive: 0x9a3412, emissiveIntensity: 0.45 });
-        const bridge = new THREE.Mesh(bridgeGeo, bridgeMat);
-        bridge.position.copy(mid);
-        bridge.position.y -= 0.08;
-        bridge.rotation.y = angle;
-        this.worldGroup.add(bridge);
-      });
-    }
+    // Themed 3D Shortcut Bridges
+    const shortcuts = track.shortcuts || cfg.shortcuts || [];
+    shortcuts.forEach((sc) => this._buildShortcutBridge(track, sc));
 
     // Start/Finish Gantry
     this._buildStartGantry(track);
@@ -219,6 +207,67 @@ export class KartRenderer3D {
 
     // Scenery props
     this._buildScenery(track);
+  }
+
+  _buildShortcutBridge(track, sc) {
+    const tid = track.cfg.id;
+    const len = sc.start.distanceTo(sc.end);
+    if (len < 1) return;
+    const mid = sc.start.clone().add(sc.end).multiplyScalar(0.5);
+    const angle = Math.atan2(sc.end.x - sc.start.x, sc.end.z - sc.start.z);
+
+    const palette = tid === "coral"
+      ? { deck: 0xb45309, rail: 0x38bdf8, post: 0xfef08a, strip: 0x22d3ee }
+      : tid === "volcano"
+        ? { deck: 0x292524, rail: 0xf97316, post: 0x44403c, strip: 0xfbbf24 }
+        : tid === "sakura"
+          ? { deck: 0x57534e, rail: 0xf472b6, post: 0xfef08a, strip: 0xf9a8d4 }
+          : { deck: 0x0f172a, rail: 0x22d3ee, post: 0xe879f9, strip: 0xe879f9 };
+
+    const g = new THREE.Group();
+    g.position.copy(mid);
+    g.rotation.y = angle;
+
+    // Main solid bridge deck
+    const deckGeo = new THREE.BoxGeometry(sc.width, 0.42, len);
+    const deckMat = new THREE.MeshLambertMaterial({ color: palette.deck });
+    const deck = new THREE.Mesh(deckGeo, deckMat);
+    deck.position.y = -0.18;
+    g.add(deck);
+
+    // Side rails + glowing trim
+    const railGeo = new THREE.BoxGeometry(0.26, 0.42, len);
+    const railMat = new THREE.MeshBasicMaterial({ color: palette.rail });
+    for (const side of [-1, 1]) {
+      const rail = new THREE.Mesh(railGeo, railMat);
+      rail.position.set(side * (sc.width * 0.5 - 0.14), 0.18, 0);
+      g.add(rail);
+    }
+
+    // Center glowing boost chevrons / guide pads
+    const padCount = Math.max(2, Math.floor(len / 14));
+    const padGeo = new THREE.PlaneGeometry(sc.width * 0.48, 3.2);
+    const padMat = new THREE.MeshBasicMaterial({ color: palette.strip, side: THREE.DoubleSide });
+    for (let i = 0; i < padCount; i++) {
+      const zOff = -len * 0.38 + (i / Math.max(1, padCount - 1)) * (len * 0.76);
+      const pad = new THREE.Mesh(padGeo, padMat);
+      pad.rotation.x = -Math.PI / 2;
+      pad.position.set(0, 0.05, zOff);
+      g.add(pad);
+    }
+
+    // Support pilings / piers underneath
+    const postCount = Math.max(2, Math.floor(len / 20));
+    const postGeo = new THREE.BoxGeometry(sc.width * 0.72, 0.7, 1.1);
+    const postMat = new THREE.MeshLambertMaterial({ color: palette.post });
+    for (let i = 0; i < postCount; i++) {
+      const zOff = -len * 0.36 + (i / Math.max(1, postCount - 1)) * (len * 0.72);
+      const post = new THREE.Mesh(postGeo, postMat);
+      post.position.set(0, -0.52, zOff);
+      g.add(post);
+    }
+
+    this.worldGroup.add(g);
   }
 
   _buildRoadRibbon(track) {
