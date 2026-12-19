@@ -192,44 +192,44 @@ export const TRACK_CONFIGS = {
   highway: {
     id: "highway",
     name: "🛣️ 城鎮高速公路",
-    subtitle: "跑跑經典復刻 · 雙連續髮夾彎 · 高速直線",
+    subtitle: "跑跑經典復刻 · 高低起伏高架 · 雙連髮夾",
     laps: 2,
     halfWidth: 10.2,
-    skyColor: 0x5ca8f0,
-    fogColor: 0xbadcf7,
-    fogNear: 115,
-    fogFar: 380,
-    roadColor: 0x2c323a,
-    shoulderColorA: 0xf8fafc,
-    shoulderColorB: 0xef4444,
-    groundColor: 0x4e8c45,
+    skyColor: 0x3fa9f5,
+    fogColor: 0xaedcf9,
+    fogNear: 120,
+    fogFar: 390,
+    roadColor: 0x3a4759,
+    shoulderColorA: 0xfacc15,
+    shoulderColorB: 0x1e293b,
+    groundColor: 0x56a346,
     waterColor: 0x1d70b8,
     waypoints: [
       [-80, 0, 120],     // Start/Finish straight (bottom, heading right +X)
       [10, 0, 120],
       [82, 0, 120],
-      [114, 0, 102],    // Bottom-right corner turning up (-Z)
-      [116, 0, 62],
-      [136, 0, 44],     // Classic right-side outward jog
-      [136, 0, 18],
-      [116, 0, 2],
-      [116, 0, -68],    // Up to top-right U-turn
-      [90, 0, -96],     // Top-right 180-deg U-turn
-      [64, 0, -68],
-      [64, 0, -34],     // Down into middle-right U-turn
-      [38, 0, -10],     // Middle-right 180-deg U-turn
-      [14, 0, -34],
-      [14, 0, -108],    // Up to top highway straight
-      [-8, 0, -118],    // Top straight heading left (-X)
-      [-62, 0, -118],
-      [-82, 3.8, -134], // Elevated highway step-up
-      [-124, 5.2, -134],
-      [-132, 3.2, -108],// Top-left corner heading down (+Z)
-      [-132, 0, -56],
-      [-170, 0, -38],   // Iconic left-side semicircular ear loop
-      [-172, 0, 4],
+      [114, 0.8, 102],  // Turn 1 climbing up
+      [116, 2.4, 62],
+      [136, 3.8, 44],   // Right-side outward jog (uphill)
+      [136, 4.4, 18],
+      [116, 4.6, 2],
+      [116, 5.0, -68],  // Up to top-right U-turn
+      [90, 5.2, -96],   // Top-right 180-deg U-turn crest
+      [64, 4.0, -68],
+      [64, 2.2, -34],   // Downhill into middle-right U-turn
+      [38, 1.6, -10],   // Middle-right 180-deg U-turn valley
+      [14, 2.8, -34],
+      [14, 6.2, -108],  // Steep climb onto elevated highway
+      [-8, 7.8, -118],  // Elevated highway straight (heading left -X)
+      [-62, 7.8, -118],
+      [-82, 8.6, -134], // Upper highway step-up
+      [-124, 8.6, -134],
+      [-132, 7.2, -108],// Top-left corner heading downhill (+Z)
+      [-132, 4.2, -56],
+      [-170, 2.2, -38], // Iconic left-side C-loop (downhill)
+      [-172, 0.8, 4],
       [-132, 0, 22],
-      [-132, 0, 96],    // Down to bottom-left 90-deg corner
+      [-132, 0, 96],    // Fast final straight to 90-deg corner
       [-112, 0, 120]
     ],
     boostPadsS: [0.05, 0.42, 0.56, 0.86],

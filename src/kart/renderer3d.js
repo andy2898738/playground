@@ -1313,9 +1313,9 @@ export class KartRenderer3D {
       });
 
       // Overhead Green Highway Gantry Signs at key straights
-      const gantryS = [0.04, 0.23, 0.45, 0.67, 0.88];
-      const poleMat = new THREE.MeshLambertMaterial({ color: 0x94a3b8 });
-      const signMat = new THREE.MeshLambertMaterial({ color: 0x15803d });
+      const gantryS = [0.04, 0.42, 0.56, 0.88];
+      const poleMat = new THREE.MeshLambertMaterial({ color: 0x15803d });
+      const signMat = new THREE.MeshLambertMaterial({ color: 0x16a34a });
       const trimMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
       gantryS.forEach((s) => {
         const idx = Math.floor(s * track.sampleCount) % track.sampleCount;
@@ -1339,6 +1339,41 @@ export class KartRenderer3D {
         border.position.set(0, 7.45, 0);
         gg.add(border);
         this.worldGroup.add(gg);
+      });
+
+      // Iconic KartRider Town Highway Yellow & Purple Roadside Banners + Curved Streetlights
+      const bannerPosts = [];
+      for (let i = 0; i < track.sampleCount; i += 14) {
+        const sp = track.samples[i];
+        const yaw = Math.atan2(sp.tangent.x, sp.tangent.z);
+        for (const side of [-1, 1]) {
+          const bx = sp.point.x + sp.normal.x * side * (sp.halfWidth + 1.55);
+          const bz = sp.point.z + sp.normal.z * side * (sp.halfWidth + 1.55);
+          bannerPosts.push({
+            x: bx,
+            y: sp.point.y,
+            z: bz,
+            side,
+            yaw,
+            isYellow: ((i / 14) + (side > 0 ? 1 : 0)) % 2 === 0
+          });
+        }
+      }
+      const bPoleMat = new THREE.MeshLambertMaterial({ color: 0x166534 });
+      addInstanced(new THREE.CylinderGeometry(0.11, 0.13, 5.4, 6), bPoleMat, bannerPosts, (d, b) => {
+        d.position.set(b.x, b.y + 2.7, b.z); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1);
+      });
+      const flagMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      addInstanced(new THREE.BoxGeometry(0.08, 2.3, 0.95), flagMat, bannerPosts, (d, b, idx, im) => {
+        d.position.set(b.x, b.y + 3.6, b.z);
+        d.rotation.set(0, b.yaw, 0);
+        d.scale.set(1, 1, 1);
+        im.setColorAt(idx, tmpC.setHex(b.isYellow ? 0xfacc15 : 0x9333ea));
+      });
+      // Streetlight arms
+      const lightPosts = bannerPosts.filter((_, idx) => idx % 2 === 0);
+      addInstanced(new THREE.BoxGeometry(1.5, 0.18, 0.18), new THREE.MeshLambertMaterial({ color: 0x64748b }), lightPosts, (d, b) => {
+        d.position.set(b.x, b.y + 5.3, b.z); d.rotation.set(0, b.yaw, 0); d.scale.set(1, 1, 1);
       });
     } else {
       // Volcano: Multi-tiered Jagged Basalt Crags + Scorched Branching Dead Trees + Magma Pools
