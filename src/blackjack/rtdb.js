@@ -181,7 +181,7 @@ export class BlackjackRoomClient {
           if (this.onRoomUpdate) this.onRoomUpdate(data);
         }
       } catch (e) {}
-    }, 650);
+    }, 350);
   }
 
   stopPolling() {

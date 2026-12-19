@@ -232,7 +232,12 @@ import { BlackjackRoomClient } from "./rtdb.js";
     state.shoe = roundState.shoe;
     state.round = roundState;
     mutateCoins(-ante, "鬼島21點下注");
-    await client.patchRoom({ status: "playing", roundState });
+    const humans = rd.players ? Object.keys(rd.players).length : 1;
+    if (humans > 1) {
+      await client.patchRoom({ status: "playing", roundState });
+    } else {
+      client.patchRoom({ status: "playing", roundState }).catch(() => {});
+    }
     switchView("view-table");
     renderTable();
     scheduleTurnAndAi();
@@ -343,15 +348,18 @@ import { BlackjackRoomClient } from "./rtdb.js";
       if (client.isHost) {
         const res = playerAction(state.round, state.playerId, act);
         if (!res.ok) {
+          state.actionBusy = false;
           showToast(res.reason);
           return;
         }
         if (res.extraBet > 0) mutateCoins(-res.extraBet, `鬼島21點 ${act === "double" ? "加倍" : "分牌"}`);
+        state.actionBusy = false;
         renderTable();
         scheduleTurnAndAi();
         const humans = client.roomData && client.roomData.players ? Object.keys(client.roomData.players).length : 1;
         if (humans > 1) client.patchRoom({ roundState: state.round }).catch(() => {});
       } else {
+        if ($("turnTimerPill")) $("turnTimerPill").textContent = "⚡ 傳送中...";
         await client.sendAction(act);
       }
     } finally {
@@ -363,11 +371,15 @@ import { BlackjackRoomClient } from "./rtdb.js";
     clearTimeout(state.aiTimer);
     clearInterval(state.turnTick);
     const r = state.round;
-    if (!r || r.phase !== "playing") return;
+    if (!r || r.phase !== "playing") {
+      if ($("turnTimerPill")) $("turnTimerPill").textContent = r && r.phase === "settled" ? "✅ 本局結算" : "⏳ 準備中";
+      return;
+    }
 
     const curP = r.players[r.turnPlayerIdx];
     if (!curP) return;
     if (curP.isAI && client.isHost) {
+      if ($("turnTimerPill")) $("turnTimerPill").textContent = "🤖 AI 行動中";
       state.aiTimer = setTimeout(() => {
         if (!state.round || state.round.phase !== "playing") return;
         const act = chooseAiAction(state.round, curP);
@@ -376,9 +388,10 @@ import { BlackjackRoomClient } from "./rtdb.js";
         scheduleTurnAndAi();
         const humans = client.roomData && client.roomData.players ? Object.keys(client.roomData.players).length : 1;
         if (humans > 1) client.patchRoom({ roundState: state.round }).catch(() => {});
-      }, 150);
+      }, 50);
     } else if (client.isHost) {
       state.turnDeadline = Date.now() + 20000;
+      if ($("turnTimerPill")) $("turnTimerPill").textContent = "⏳ 20s";
       state.turnTick = setInterval(async () => {
         const rem = Math.max(0, Math.ceil((state.turnDeadline - Date.now()) / 1000));
         if ($("turnTimerPill")) $("turnTimerPill").textContent = `⏳ ${rem}s`;
@@ -390,6 +403,8 @@ import { BlackjackRoomClient } from "./rtdb.js";
           scheduleTurnAndAi();
         }
       }, 400);
+    } else {
+      if ($("turnTimerPill")) $("turnTimerPill").textContent = curP.id === state.playerId ? "👉 輪到你" : `⏳ ${curP.name}`;
     }
   }
 
@@ -501,9 +516,14 @@ import { BlackjackRoomClient } from "./rtdb.js";
       if (client.isHost && rd.pendingAction && rd.pendingAction.at > state.lastPendingAt) {
         state.lastPendingAt = rd.pendingAction.at;
         const res = playerAction(state.round, rd.pendingAction.playerId, rd.pendingAction.action);
-        if (res.ok) await client.patchRoom({ roundState: state.round });
+        if (res.ok) {
+          renderTable();
+          scheduleTurnAndAi();
+          client.patchRoom({ roundState: state.round }).catch(() => {});
+        }
       } else if (!client.isHost) {
         state.round = rd.roundState;
+        scheduleTurnAndAi();
       }
       switchView("view-table");
       renderTable();
