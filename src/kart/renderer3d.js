@@ -253,47 +253,100 @@ export class KartRenderer3D {
                     ? { deck: 0x475569, rail: 0xfacc15, post: 0xef4444, strip: 0x38bdf8 }
                     : { deck: 0x0f172a, rail: 0x22d3ee, post: 0xe879f9, strip: 0xe879f9 };
 
+    const dir = sc.end.clone().sub(sc.start).normalize();
+    const scNormal = new THREE.Vector3(-dir.z, 0, dir.x).normalize();
+    const halfW = sc.width * 0.5;
+
+    // Trim left/right start & end corners flush along main road outer edges (never overlapping existing road)
+    const trimToEdge = (basePt, sideOffset, edgePt, nOut, dirSign) => {
+      const p = basePt.clone().addScaledVector(scNormal, sideOffset);
+      if (edgePt && nOut) {
+        const denom = dir.x * nOut.x + dir.z * nOut.z;
+        if (Math.abs(denom) > 0.15) {
+          const u = -((p.x - edgePt.x) * nOut.x + (p.z - edgePt.z) * nOut.z) / denom;
+          const clampedU = Math.max(-halfW * 2.5, Math.min(halfW * 2.5, u));
+          p.addScaledVector(dir, clampedU);
+        }
+      }
+      // Ensure corner never overlaps onto existing road even on tangent/curved exits
+      for (let step = 0; step < 30; step++) {
+        const pr = track.projectPoint(p.x, p.z, -1, p.y);
+        if (Math.abs(pr.lateral) >= pr.halfWidth - 0.02) break;
+        p.addScaledVector(dir, dirSign * 0.35);
+      }
+      return p;
+    };
+
+    const sL = trimToEdge(sc.start, -halfW, sc.edge1, sc.nOut1, 1);
+    const sR = trimToEdge(sc.start, halfW, sc.edge1, sc.nOut1, 1);
+    const eL = trimToEdge(sc.end, -halfW, sc.edge2, sc.nOut2, -1);
+    const eR = trimToEdge(sc.end, halfW, sc.edge2, sc.nOut2, -1);
+
+    // Build custom flush-trimmed 3D prism deck (top at y, bottom at y - 0.42)
+    const depth = 0.42;
+    const sLb = sL.clone(); sLb.y -= depth;
+    const sRb = sR.clone(); sRb.y -= depth;
+    const eLb = eL.clone(); eLb.y -= depth;
+    const eRb = eR.clone(); eRb.y -= depth;
+
+    const dPos = [];
+    const dIdx = [];
+    const pushQuad = (a, b, c, d) => {
+      const base = dPos.length / 3;
+      dPos.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, d.x, d.y, d.z);
+      dIdx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+    };
+    pushQuad(sL, sR, eL, eR);     // top
+    pushQuad(sRb, sLb, eRb, eLb); // bottom
+    pushQuad(sL, sLb, eL, eLb);   // left wall
+    pushQuad(sRb, sR, eRb, eR);   // right wall
+
+    const deckGeo = new THREE.BufferGeometry();
+    deckGeo.setAttribute("position", new THREE.Float32BufferAttribute(dPos, 3));
+    deckGeo.setIndex(dIdx);
+    deckGeo.computeVertexNormals();
+    const deckMat = new THREE.MeshLambertMaterial({ color: palette.deck, side: THREE.DoubleSide });
+    this.worldGroup.add(new THREE.Mesh(deckGeo, deckMat));
+
+    // Side rails (trimmed between start & end corners, inset 0.8m from road edges)
+    const railMat = new THREE.MeshBasicMaterial({ color: palette.rail });
+    for (const [pA, pB, inSign] of [[sL, eL, 1], [sR, eR, -1]]) {
+      const rLen = pA.distanceTo(pB);
+      if (rLen <= 2.0) continue;
+      const rMid = pA.clone().add(pB).multiplyScalar(0.5);
+      const rYaw = Math.atan2(pB.x - pA.x, pB.z - pA.z);
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.42, rLen - 1.6), railMat);
+      rail.position.copy(rMid).addScaledVector(scNormal, inSign * 0.14);
+      rail.position.y += 0.20;
+      rail.rotation.y = rYaw;
+      this.worldGroup.add(rail);
+    }
+
     const g = new THREE.Group();
     g.position.copy(mid);
     g.rotation.y = angle;
 
-    // Main solid bridge deck
-    const deckGeo = new THREE.BoxGeometry(sc.width, 0.42, len);
-    const deckMat = new THREE.MeshLambertMaterial({ color: palette.deck });
-    const deck = new THREE.Mesh(deckGeo, deckMat);
-    deck.position.y = -0.22;
-    g.add(deck);
-
-    // Side rails + glowing trim (inset from ends so they don't clip into main road)
-    const railLen = Math.max(1.0, len - 2.4);
-    const railGeo = new THREE.BoxGeometry(0.26, 0.42, railLen);
-    const railMat = new THREE.MeshBasicMaterial({ color: palette.rail });
-    for (const side of [-1, 1]) {
-      const rail = new THREE.Mesh(railGeo, railMat);
-      rail.position.set(side * (sc.width * 0.5 - 0.14), 0.18, 0);
-      g.add(rail);
-    }
-
-    // Center glowing boost chevrons / guide pads
+    // Center glowing boost chevrons / guide pads (kept strictly inside shortcut span)
     const padCount = Math.max(2, Math.floor(len / 14));
-    const padGeo = new THREE.PlaneGeometry(sc.width * 0.48, 3.2);
+    const padGeo = new THREE.PlaneGeometry(sc.width * 0.46, 3.0);
     const padMat = new THREE.MeshBasicMaterial({ color: palette.strip, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    const innerSpan = Math.max(4, len - halfW * 2.4);
     for (let i = 0; i < padCount; i++) {
-      const zOff = -len * 0.38 + (i / Math.max(1, padCount - 1)) * (len * 0.76);
+      const zOff = -innerSpan * 0.42 + (i / Math.max(1, padCount - 1)) * (innerSpan * 0.84);
       const pad = new THREE.Mesh(padGeo, padMat);
       pad.rotation.x = -Math.PI / 2;
-      pad.position.set(0, 0.03, zOff);
+      pad.position.set(0, 0.025, zOff);
       g.add(pad);
     }
 
-    // Support pilings / piers underneath (skip if over a lower road)
+    // Support pilings / piers underneath (skip if over a lower road or too close to ends)
     const postCount = Math.max(2, Math.floor(len / 20));
     const postGeo = new THREE.BoxGeometry(sc.width * 0.72, 0.7, 1.1);
     const postMat = new THREE.MeshLambertMaterial({ color: palette.post });
     const dirX = Math.sin(angle);
     const dirZ = Math.cos(angle);
     for (let i = 0; i < postCount; i++) {
-      const zOff = -len * 0.36 + (i / Math.max(1, postCount - 1)) * (len * 0.72);
+      const zOff = -innerSpan * 0.38 + (i / Math.max(1, postCount - 1)) * (innerSpan * 0.76);
       const wx = mid.x + dirX * zOff;
       const wz = mid.z + dirZ * zOff;
       let overRoad = false;

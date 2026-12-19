@@ -576,17 +576,30 @@ export function buildTrackData(trackId) {
     };
   }
 
-  // Resolve shortcuts flush to track road edges
+  // Resolve shortcuts flush to track road edges (never overlapping existing road)
   const shortcuts = (cfg.shortcutSpecs || []).map((spec) => {
     const i1 = Math.floor(spec.sStart * sampleCount) % sampleCount;
     const i2 = Math.floor(spec.sEnd * sampleCount) % sampleCount;
     const sp1 = samples[i1];
     const sp2 = samples[i2];
-    const start = sp1.point.clone().addScaledVector(sp1.normal, spec.side * (sp1.halfWidth - 1.2));
-    const end = sp2.point.clone().addScaledVector(sp2.normal, spec.side * (sp2.halfWidth - 1.2));
-    start.y += 0.05;
-    end.y += 0.05;
-    return { start, end, width: spec.width || 4.8, boost: Boolean(spec.boost) };
+    const nOut1 = sp1.normal.clone().multiplyScalar(spec.side);
+    const nOut2 = sp2.normal.clone().multiplyScalar(spec.side);
+    const edge1 = sp1.point.clone().addScaledVector(nOut1, sp1.halfWidth);
+    const edge2 = sp2.point.clone().addScaledVector(nOut2, sp2.halfWidth);
+    edge1.y += 0.02;
+    edge2.y += 0.02;
+    const start = edge1.clone().addScaledVector(nOut1, 0.1);
+    const end = edge2.clone().addScaledVector(nOut2, 0.1);
+    return {
+      start,
+      end,
+      edge1,
+      edge2,
+      nOut1,
+      nOut2,
+      width: spec.width || 4.8,
+      boost: Boolean(spec.boost)
+    };
   });
 
   function projectShortcut(sc, x, z) {
