@@ -1565,9 +1565,66 @@ import { kartAudio } from "./audio.js";
     el.classList.toggle("open", shouldShow);
   }
 
+  function renderTrackPreviews() {
+    document.querySelectorAll("[data-track-preview]").forEach((canvas) => {
+      const tid = canvas.getAttribute("data-track-preview");
+      const track = buildTrackData(tid);
+      const ctx = canvas.getContext("2d");
+      if (!ctx || !track) return;
+
+      const w = canvas.width;
+      const h = canvas.height;
+      const cfg = track.cfg;
+      const pad = 10;
+      const scale = Math.min((w - pad * 2) / track.bounds.spanX, (h - pad * 2) / track.bounds.spanZ);
+      const ox = (w - track.bounds.spanX * scale) * 0.5;
+      const oz = (h - track.bounds.spanZ * scale) * 0.5;
+      const toX = (x) => ox + (x - track.bounds.minX) * scale;
+      const toY = (z) => oz + (z - track.bounds.minZ) * scale;
+
+      const bgHex = `#${cfg.waterColor.toString(16).padStart(6, "0")}`;
+      const groundHex = `#${cfg.groundColor.toString(16).padStart(6, "0")}`;
+      const grad = ctx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, bgHex);
+      grad.addColorStop(1, groundHex);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "rgba(15, 23, 42, 0.42)";
+      ctx.fillRect(0, 0, w, h);
+
+      // Shoulder outline
+      ctx.beginPath();
+      track.samples.forEach((sp, i) => {
+        const px = toX(sp.point.x);
+        const py = toY(sp.point.z);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      ctx.closePath();
+      ctx.lineWidth = 7;
+      ctx.strokeStyle = `#${cfg.shoulderColorA.toString(16).padStart(6, "0")}`;
+      ctx.stroke();
+
+      // Road core
+      ctx.lineWidth = 4.5;
+      ctx.strokeStyle = `#${cfg.roadColor.toString(16).padStart(6, "0")}`;
+      ctx.stroke();
+
+      // Start/finish marker
+      const sp0 = track.samples[0];
+      if (sp0) {
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(toX(sp0.point.x), toY(sp0.point.z), 3.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+  }
+
   // Init
   loadLocalMirror();
   initLobbyShowcase();
+  renderTrackPreviews();
   renderGarageCards();
   updateRtdbBadge();
   bindControls();

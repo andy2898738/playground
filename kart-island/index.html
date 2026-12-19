@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
   <title>鬼島卡丁車 · Kart Island · 鬼島求生</title>
-  <link rel="stylesheet" href="./styles.css?v=9" />
+  <link rel="stylesheet" href="./styles.css?v=10" />
 </head>
 <body>
   <div id="kartToast" class="kart-toast" role="status" aria-live="polite"></div>
@@ -93,16 +93,20 @@
           </div>
 
           <div class="track-cards">
-            <button type="button" class="choice-card active" data-track="coral" onclick="KartApp.selectTrack('coral')">
+            <button type="button" class="choice-card track-card active" data-track="coral" onclick="KartApp.selectTrack('coral')">
+              <canvas class="track-thumb-canvas" data-track-preview="coral" width="136" height="72"></canvas>
               <div class="choice-title">🌴 珊瑚海灣環道</div>
             </button>
-            <button type="button" class="choice-card" data-track="volcano" onclick="KartApp.selectTrack('volcano')">
+            <button type="button" class="choice-card track-card" data-track="volcano" onclick="KartApp.selectTrack('volcano')">
+              <canvas class="track-thumb-canvas" data-track-preview="volcano" width="136" height="72"></canvas>
               <div class="choice-title">🌋 火山髮夾彎</div>
             </button>
-            <button type="button" class="choice-card" data-track="sakura" onclick="KartApp.selectTrack('sakura')">
+            <button type="button" class="choice-card track-card" data-track="sakura" onclick="KartApp.selectTrack('sakura')">
+              <canvas class="track-thumb-canvas" data-track-preview="sakura" width="136" height="72"></canvas>
               <div class="choice-title">🌸 櫻花雙連髮夾</div>
             </button>
-            <button type="button" class="choice-card" data-track="neon" onclick="KartApp.selectTrack('neon')">
+            <button type="button" class="choice-card track-card" data-track="neon" onclick="KartApp.selectTrack('neon')">
+              <canvas class="track-thumb-canvas" data-track-preview="neon" width="136" height="72"></canvas>
               <div class="choice-title">🌃 霓虹都會高速</div>
             </button>
           </div>
@@ -309,6 +313,6 @@
     </div>
   </div>
 
-  <script src="./kart.bundle.js?v=15"></script>
+  <script src="./kart.bundle.js?v=16"></script>
 </body>
 </html>
