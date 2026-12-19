@@ -356,26 +356,43 @@ export function buildTrackData(trackId) {
     return { start, end, width: spec.width || 4.8, boost: Boolean(spec.boost) };
   });
 
-  function isOnShortcut(x, z) {
+  function projectShortcut(sc, x, z) {
+    const abx = sc.end.x - sc.start.x;
+    const abz = sc.end.z - sc.start.z;
+    const lenSq = abx * abx + abz * abz;
+    if (lenSq < 0.01) return null;
+    const len = Math.sqrt(lenSq);
+    const tx = abx / len;
+    const tz = abz / len;
+    const nx = -tz;
+    const nz = tx;
+    const apx = x - sc.start.x;
+    const apz = z - sc.start.z;
+    const t = (apx * abx + apz * abz) / lenSq;
+    const lateral = apx * nx + apz * nz;
+    return { sc, t, lateral, tx, tz, nx, nz, len };
+  }
+
+  function getShortcutInfo(x, z, activeIdx = -1) {
     if (shortcuts.length === 0) return null;
-    for (const sc of shortcuts) {
-      const abx = sc.end.x - sc.start.x;
-      const abz = sc.end.z - sc.start.z;
-      const lenSq = abx * abx + abz * abz;
-      if (lenSq < 0.01) continue;
-      const apx = x - sc.start.x;
-      const apz = z - sc.start.z;
-      const t = (apx * abx + apz * abz) / lenSq;
-      if (t >= -0.05 && t <= 1.05) {
-        const cx = sc.start.x + abx * t;
-        const cz = sc.start.z + abz * t;
-        const dist = Math.hypot(x - cx, z - cz);
-        if (dist <= sc.width * 0.55) {
-          return sc;
-        }
+    if (activeIdx >= 0 && activeIdx < shortcuts.length) {
+      const res = projectShortcut(shortcuts[activeIdx], x, z);
+      if (res) res.idx = activeIdx;
+      return res;
+    }
+    for (let idx = 0; idx < shortcuts.length; idx++) {
+      const res = projectShortcut(shortcuts[idx], x, z);
+      if (res && res.t >= -0.02 && res.t <= 1.02 && Math.abs(res.lateral) <= res.sc.width * 0.58) {
+        res.idx = idx;
+        return res;
       }
     }
     return null;
+  }
+
+  function isOnShortcut(x, z) {
+    const info = getShortcutInfo(x, z, -1);
+    return info ? info.sc : null;
   }
 
   function getStartTransform(slotIndex, totalRacers = 4) {
@@ -402,6 +419,7 @@ export function buildTrackData(trackId) {
     shortcuts,
     bounds,
     projectPoint,
+    getShortcutInfo,
     isOnShortcut,
     getStartTransform
   };

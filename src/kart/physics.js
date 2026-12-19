@@ -99,7 +99,8 @@ export function createKartState({
     finishTimeMs: 0,
     totalProgress: startTransform.s,
     rank: 1,
-    onRampBoosted: false
+    onRampBoosted: false,
+    _activeShortcut: -1
   };
 }
 
@@ -132,6 +133,7 @@ export function resetKartToTrack(kart, track) {
   kart.driftCharge = 0;
   kart.driftTime = 0;
   kart.slipAngle = 0;
+  kart._activeShortcut = -1;
   kart.spinTimer = 0;
   kart.bubbleTimer = 0;
   kart.invulnTimer = 1.0;
@@ -292,12 +294,23 @@ export function stepKartPhysics(kart, track, dt, options = {}) {
   kart.pos.z += moveZ * dt;
   kart.wheelSpin += kart.speed * dt * 1.4;
 
-  // Track projection & boundary
+  // Track projection & shortcut state
   const proj = track.projectPoint(kart.pos.x, kart.pos.z, kart.trackIdx);
   kart.trackIdx = proj.idx;
 
-  const shortcut = track.isOnShortcut(kart.pos.x, kart.pos.z);
-  const groundY = shortcut ? shortcut.start.y : proj.height;
+  let scInfo = track.getShortcutInfo(kart.pos.x, kart.pos.z, kart._activeShortcut);
+  if (kart._activeShortcut >= 0) {
+    if (!scInfo || scInfo.t < -0.02 || scInfo.t > 1.02) {
+      kart._activeShortcut = -1;
+      scInfo = null;
+    }
+  } else if (scInfo) {
+    kart._activeShortcut = scInfo.idx;
+  }
+
+  const groundY = scInfo
+    ? (scInfo.sc.start.y + (scInfo.sc.end.y - scInfo.sc.start.y) * THREE.MathUtils.clamp(scInfo.t, 0, 1))
+    : proj.height;
 
   // Ramp jump check (Volcano track)
   if (track.cfg.ramps && track.cfg.ramps.length > 0) {
@@ -329,8 +342,22 @@ export function stepKartPhysics(kart, track, dt, options = {}) {
     kart.grounded = true;
   }
 
-  // Soft track wall boundary (unless on shortcut)
-  if (!shortcut) {
+  // Soft track wall boundary (identical behavior for regular road and shortcut)
+  if (scInfo) {
+    const maxScLat = scInfo.sc.width * 0.5 - 0.75;
+    if (Math.abs(scInfo.lateral) > maxScLat) {
+      const sign = scInfo.lateral > 0 ? 1 : -1;
+      const excess = Math.abs(scInfo.lateral) - maxScLat;
+      kart.pos.x -= scInfo.nx * sign * excess;
+      kart.pos.z -= scInfo.nz * sign * excess;
+      kart.speed *= Math.pow(0.75, dt * 4);
+      const scYaw = Math.atan2(scInfo.tx, scInfo.tz);
+      let diff = scYaw - kart.yaw;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      kart.yaw += diff * Math.min(1, dt * 3.5);
+    }
+  } else {
     const maxLat = proj.halfWidth - 0.95;
     if (Math.abs(proj.lateral) > maxLat) {
       const sign = proj.lateral > 0 ? 1 : -1;
@@ -345,8 +372,6 @@ export function stepKartPhysics(kart, track, dt, options = {}) {
       while (diff < -Math.PI) diff += Math.PI * 2;
       kart.yaw += diff * Math.min(1, dt * 3.5);
     }
-  } else if (shortcut.boost) {
-    kart.boostPadTimer = Math.max(kart.boostPadTimer, 0.35);
   }
 
   // Boost pad detection
