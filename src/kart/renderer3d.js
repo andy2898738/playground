@@ -8,13 +8,13 @@ export class KartRenderer3D {
     this.renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: true,
-      powerPreference: "high-performance"
+      powerPreference: isMobile ? "default" : "high-performance"
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(62, 16 / 9, 0.5, 450);
+    this.camera = new THREE.PerspectiveCamera(62, 16 / 9, 0.5, 820);
 
     this.worldGroup = new THREE.Group();
     this.scene.add(this.worldGroup);
@@ -140,26 +140,32 @@ export class KartRenderer3D {
     const cfg = track.cfg;
 
     this.scene.background = new THREE.Color(cfg.skyColor);
-    this.scene.fog = new THREE.Fog(cfg.fogColor, cfg.fogNear, cfg.fogFar);
+    this.scene.fog = new THREE.Fog(cfg.fogColor, cfg.fogNear, cfg.fogFar + 80);
 
-    // Base water / lava sea
-    const seaGeo = new THREE.PlaneGeometry(900, 900);
-    const seaMat = new THREE.MeshBasicMaterial({ color: cfg.waterColor });
-    const sea = new THREE.Mesh(seaGeo, seaMat);
-    sea.rotation.x = -Math.PI / 2;
-    sea.position.y = -1.6;
-    this.worldGroup.add(sea);
-
-    // Island ground pad under track
     const cx = (track.bounds.minX + track.bounds.maxX) * 0.5;
     const cz = (track.bounds.minZ + track.bounds.maxZ) * 0.5;
     const groundRadius = Math.max(220, Math.max(track.bounds.spanX, track.bounds.spanZ) * 0.65);
+
+    const { seaTex, groundTex } = this._createEnvTextures(cfg);
+
+    // Base water / lava sea with baked pattern
+    const seaGeo = new THREE.PlaneGeometry(1100, 1100);
+    const seaMat = new THREE.MeshBasicMaterial({ map: seaTex, color: 0xffffff });
+    const sea = new THREE.Mesh(seaGeo, seaMat);
+    sea.rotation.x = -Math.PI / 2;
+    sea.position.set(cx, -1.6, cz);
+    this.worldGroup.add(sea);
+
+    // Island ground pad under track with baked terrain texture
     const groundGeo = new THREE.CircleGeometry(groundRadius, 48);
-    const groundMat = new THREE.MeshLambertMaterial({ color: cfg.groundColor });
+    const groundMat = new THREE.MeshLambertMaterial({ map: groundTex, color: 0xffffff });
     const ground = new THREE.Mesh(groundGeo, groundMat);
     ground.rotation.x = -Math.PI / 2;
     ground.position.set(cx, -0.35, cz);
     this.worldGroup.add(ground);
+
+    // 2.5D Layered Horizon Panorama Cylinder (1 draw call!)
+    this._createHorizonBackdrop(cfg, cx, cz, Math.max(360, groundRadius + 115));
 
     // Build road & curb geometry from spline samples
     this._buildRoadRibbon(track);
@@ -509,105 +515,296 @@ export class KartRenderer3D {
     this.worldGroup.add(gantry);
   }
 
+  _createEnvTextures(cfg) {
+    const tid = cfg.id;
+    const makeTex = (size, drawFn, rep) => {
+      const c = document.createElement("canvas");
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext("2d");
+      drawFn(ctx, size);
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(rep, rep);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    };
+
+    const waterHex = `#${cfg.waterColor.toString(16).padStart(6, "0")}`;
+    const groundHex = `#${cfg.groundColor.toString(16).padStart(6, "0")}`;
+
+    const seaTex = makeTex(256, (ctx, s) => {
+      ctx.fillStyle = waterHex;
+      ctx.fillRect(0, 0, s, s);
+      if (tid === "neon") {
+        ctx.strokeStyle = "rgba(34, 211, 238, 0.28)";
+        ctx.lineWidth = 2;
+        for (let g = 0; g < s; g += 32) {
+          ctx.beginPath(); ctx.moveTo(g, 0); ctx.lineTo(g, s); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, g); ctx.lineTo(s, g); ctx.stroke();
+        }
+      } else if (tid === "volcano") {
+        for (let i = 0; i < 28; i++) {
+          ctx.fillStyle = i % 2 === 0 ? "rgba(251, 191, 36, 0.28)" : "rgba(124, 45, 18, 0.35)";
+          ctx.beginPath();
+          ctx.ellipse((i * 53) % s, (i * 97) % s, 26, 9, (i % 5) * 0.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else {
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
+        ctx.lineWidth = 2.5;
+        for (let y = 16; y < s; y += 32) {
+          ctx.beginPath();
+          for (let x = 0; x <= s; x += 16) {
+            const wy = y + Math.sin((x / s) * Math.PI * 4 + y) * 4;
+            if (x === 0) ctx.moveTo(x, wy);
+            else ctx.lineTo(x, wy);
+          }
+          ctx.stroke();
+        }
+      }
+    }, 22);
+
+    const groundTex = makeTex(256, (ctx, s) => {
+      ctx.fillStyle = groundHex;
+      ctx.fillRect(0, 0, s, s);
+      if (tid === "coral") {
+        for (let i = 0; i < 90; i++) {
+          ctx.fillStyle = i % 3 === 0 ? "rgba(245, 158, 11, 0.16)" : "rgba(255, 255, 255, 0.18)";
+          ctx.fillRect((i * 37) % s, (i * 73) % s, 14, 4);
+        }
+      } else if (tid === "sakura") {
+        for (let i = 0; i < 80; i++) {
+          ctx.fillStyle = i % 4 === 0 ? "rgba(244, 114, 182, 0.35)" : "rgba(34, 197, 94, 0.18)";
+          ctx.beginPath();
+          ctx.arc((i * 41) % s, (i * 67) % s, i % 4 === 0 ? 3.2 : 8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (tid === "volcano") {
+        for (let i = 0; i < 70; i++) {
+          ctx.fillStyle = i % 5 === 0 ? "rgba(249, 115, 22, 0.2)" : "rgba(0, 0, 0, 0.22)";
+          ctx.beginPath();
+          ctx.arc((i * 59) % s, (i * 83) % s, 6 + (i % 5) * 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else {
+        ctx.strokeStyle = "rgba(139, 92, 246, 0.22)";
+        ctx.lineWidth = 1.5;
+        for (let g = 0; g < s; g += 32) {
+          ctx.beginPath(); ctx.moveTo(g, 0); ctx.lineTo(g, s); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, g); ctx.lineTo(s, g); ctx.stroke();
+        }
+      }
+    }, 16);
+
+    return { seaTex, groundTex };
+  }
+
+  _createHorizonBackdrop(cfg, cx, cz, radius) {
+    const tid = cfg.id;
+    const w = 1536;
+    const h = 384;
+    const cvs = document.createElement("canvas");
+    cvs.width = w;
+    cvs.height = h;
+    const ctx = cvs.getContext("2d");
+
+    const skyHex = `#${cfg.skyColor.toString(16).padStart(6, "0")}`;
+    const fogHex = `#${cfg.fogColor.toString(16).padStart(6, "0")}`;
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, skyHex);
+    grad.addColorStop(0.68, fogHex);
+    grad.addColorStop(1, fogHex);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    if (tid === "coral") {
+      // Soft clouds
+      ctx.fillStyle = "rgba(255, 255, 255, 0.65)";
+      for (let i = 0; i < 16; i++) {
+        const x = (i * 110 + 30) % w;
+        const y = 75 + (i % 3) * 35;
+        ctx.beginPath();
+        ctx.ellipse(x, y, 52, 16, 0, 0, Math.PI * 2);
+        ctx.ellipse(x + 26, y - 8, 34, 14, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Distant turquoise islands & lighthouse silhouettes
+      ctx.fillStyle = "rgba(14, 116, 144, 0.45)";
+      for (let i = 0; i < 8; i++) {
+        const x = i * 195;
+        ctx.beginPath();
+        ctx.moveTo(x, h);
+        ctx.quadraticCurveTo(x + 90, h - 95 - (i % 3) * 28, x + 195, h);
+        ctx.fill();
+      }
+      ctx.fillStyle = "rgba(248, 250, 252, 0.85)";
+      ctx.fillRect(380, h - 135, 16, 60);
+      ctx.fillStyle = "#ef4444";
+      ctx.fillRect(380, h - 120, 16, 12);
+    } else if (tid === "volcano") {
+      // Jagged volcanic peaks & glowing lava fissures
+      ctx.fillStyle = "rgba(28, 25, 23, 0.85)";
+      for (let i = 0; i < 12; i++) {
+        const x = i * 132;
+        const pk = 110 + (i % 4) * 38;
+        ctx.beginPath();
+        ctx.moveTo(x - 20, h);
+        ctx.lineTo(x + 65, h - pk);
+        ctx.lineTo(x + 150, h);
+        ctx.fill();
+        if (i % 3 === 0) {
+          ctx.fillStyle = "rgba(249, 115, 22, 0.6)";
+          ctx.beginPath();
+          ctx.arc(x + 65, h - pk + 6, 14, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "rgba(28, 25, 23, 0.85)";
+        }
+      }
+    } else if (tid === "sakura") {
+      // Misty layered hills + Mt Fuji peak
+      ctx.fillStyle = "rgba(244, 114, 182, 0.25)";
+      for (let i = 0; i < 10; i++) {
+        const x = i * 160;
+        ctx.beginPath();
+        ctx.moveTo(x, h);
+        ctx.quadraticCurveTo(x + 80, h - 90 - (i % 2) * 30, x + 165, h);
+        ctx.fill();
+      }
+      // Mt Fuji silhouette
+      ctx.fillStyle = "rgba(100, 116, 139, 0.52)";
+      ctx.beginPath();
+      ctx.moveTo(560, h);
+      ctx.lineTo(720, h - 185);
+      ctx.lineTo(790, h - 185);
+      ctx.lineTo(950, h);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255, 255, 255, 0.82)";
+      ctx.beginPath();
+      ctx.moveTo(682, h - 140);
+      ctx.lineTo(720, h - 185);
+      ctx.lineTo(790, h - 185);
+      ctx.lineTo(828, h - 140);
+      ctx.fill();
+    } else {
+      // Cyber skyscraper skyline with lit neon windows
+      for (let i = 0; i < 42; i++) {
+        const x = i * 37;
+        const bh = 70 + ((i * 53) % 150);
+        ctx.fillStyle = "#090d1a";
+        ctx.fillRect(x, h - bh, 32, bh);
+        ctx.fillStyle = i % 2 === 0 ? "rgba(34, 211, 238, 0.65)" : "rgba(232, 121, 249, 0.65)";
+        ctx.fillRect(x + 4, h - bh + 8, 24, 3);
+        for (let wy = h - bh + 18; wy < h - 12; wy += 14) {
+          if ((wy + i) % 3 === 0) {
+            ctx.fillStyle = "rgba(224, 242, 254, 0.35)";
+            ctx.fillRect(x + 6, wy, 7, 6);
+            ctx.fillRect(x + 19, wy, 7, 6);
+          }
+        }
+      }
+    }
+
+    const tex = new THREE.CanvasTexture(cvs);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const cylGeo = new THREE.CylinderGeometry(radius, radius, 155, 48, 1, true);
+    const cylMat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false });
+    const cyl = new THREE.Mesh(cylGeo, cylMat);
+    cyl.position.set(cx, 56, cz);
+    this.worldGroup.add(cyl);
+  }
+
   _buildScenery(track) {
     const tid = track.cfg.id;
     const isCoral = tid === "coral";
     const isSakura = tid === "sakura";
     const isNeon = tid === "neon";
 
-    const trunkGeo = new THREE.CylinderGeometry(0.28, 0.45, 5.2, 6);
-    const trunkMat = new THREE.MeshLambertMaterial({ color: isSakura ? 0x5c3a21 : 0x92400e });
-    const leafGeo = new THREE.ConeGeometry(2.6, 1.6, 6);
-    const leafMat = new THREE.MeshLambertMaterial({ color: 0x16a34a });
-    const sakuraCrownGeo = new THREE.DodecahedronGeometry(2.4, 0);
-    const sakuraCrownMat = new THREE.MeshLambertMaterial({ color: 0xf472b6 });
-    const sakuraLightMat = new THREE.MeshLambertMaterial({ color: 0xfbcfe8 });
-
-    const rockGeo = new THREE.DodecahedronGeometry(2.8, 0);
-    const rockMat = new THREE.MeshLambertMaterial({ color: isCoral ? 0xfb7185 : isSakura ? 0x94a3b8 : 0x1c1917 });
-    const lavaGlowMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
-    const neonCyanMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
-    const neonPinkMat = new THREE.MeshBasicMaterial({ color: 0xe879f9 });
-    const towerGeo = new THREE.BoxGeometry(3.2, 12, 3.2);
-    const towerMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
-
-    for (let i = 0; i < track.sampleCount; i += 18) {
+    const placements = [];
+    for (let i = 0; i < track.sampleCount; i += 10) {
       const sp = track.samples[i];
-      const side = (i % 36 === 0) ? 1 : -1;
-      const dist = sp.halfWidth + 5.5 + (i % 5);
+      const side = (i % 20 === 0) ? 1 : -1;
+      const dist = sp.halfWidth + 5.2 + (i % 6);
       const pos = sp.point.clone().addScaledVector(sp.normal, side * dist);
-
-      // Ensure prop doesn't collide with another part of the track
       const check = track.projectPoint(pos.x, pos.z);
       if (Math.abs(check.lateral) < check.halfWidth + 3.5) continue;
+      placements.push({ x: pos.x, z: pos.z, side, i });
+    }
+    if (placements.length === 0) return;
 
-      if (isCoral) {
-        const palm = new THREE.Group();
-        palm.position.set(pos.x, -0.3, pos.z);
-        const trunk = new THREE.Mesh(trunkGeo, trunkMat);
-        trunk.position.y = 2.6;
-        trunk.rotation.z = side * 0.12;
-        palm.add(trunk);
+    const dummy = new THREE.Object3D();
+    const addInstanced = (geo, mat, items, setupFn) => {
+      if (items.length === 0) return;
+      const im = new THREE.InstancedMesh(geo, mat, items.length);
+      items.forEach((p, idx) => {
+        setupFn(dummy, p, idx);
+        dummy.updateMatrix();
+        im.setMatrixAt(idx, dummy.matrix);
+      });
+      im.instanceMatrix.needsUpdate = true;
+      this.worldGroup.add(im);
+    };
 
-        const crown = new THREE.Mesh(leafGeo, leafMat);
-        crown.position.set(side * -0.3, 5.4, 0);
-        palm.add(crown);
-        this.worldGroup.add(palm);
+    if (isCoral || isSakura) {
+      const trunkGeo = new THREE.CylinderGeometry(0.28, 0.45, 5.2, 6);
+      const trunkMat = new THREE.MeshLambertMaterial({ color: isSakura ? 0x5c3a21 : 0x92400e });
+      addInstanced(trunkGeo, trunkMat, placements, (d, p) => {
+        d.position.set(p.x, 2.2, p.z);
+        d.rotation.set(0, 0, p.side * 0.1);
+        d.scale.set(1, 1, 1);
+      });
 
-        if (i % 54 === 0) {
-          const coral = new THREE.Mesh(rockGeo, rockMat);
-          coral.position.set(pos.x + side * 3.5, 0.2, pos.z);
-          coral.scale.set(0.7, 0.9, 0.7);
-          this.worldGroup.add(coral);
-        }
-      } else if (isSakura) {
-        const tree = new THREE.Group();
-        tree.position.set(pos.x, -0.3, pos.z);
-        const trunk = new THREE.Mesh(trunkGeo, trunkMat);
-        trunk.position.y = 2.4;
-        trunk.rotation.z = side * 0.08;
-        tree.add(trunk);
+      const crownGeo = isCoral ? new THREE.ConeGeometry(2.7, 1.7, 6) : new THREE.DodecahedronGeometry(2.4, 0);
+      const crownMat = new THREE.MeshLambertMaterial({ color: isCoral ? 0x16a34a : 0xf472b6 });
+      addInstanced(crownGeo, crownMat, placements, (d, p) => {
+        d.position.set(p.x + p.side * -0.25, 5.0, p.z);
+        d.rotation.set(0, p.i * 0.4, 0);
+        d.scale.set(isCoral ? 1 : 1.25, isCoral ? 1 : 0.85, isCoral ? 1 : 1.25);
+      });
+    } else if (isNeon) {
+      const towerGeo = new THREE.BoxGeometry(3.4, 12, 3.4);
+      const towerMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+      addInstanced(towerGeo, towerMat, placements, (d, p) => {
+        const hs = 0.75 + (p.i % 4) * 0.45;
+        d.position.set(p.x, 5.2 * hs - 0.5, p.z);
+        d.rotation.set(0, 0, 0);
+        d.scale.set(1, hs, 1);
+      });
 
-        const crown = new THREE.Mesh(sakuraCrownGeo, i % 36 === 0 ? sakuraCrownMat : sakuraLightMat);
-        crown.position.set(0, 5.2, 0);
-        crown.scale.set(1.2, 0.85, 1.2);
-        tree.add(crown);
-        this.worldGroup.add(tree);
+      const bandGeo = new THREE.BoxGeometry(3.55, 0.45, 3.55);
+      const cyanItems = placements.filter((_, idx) => idx % 2 === 0);
+      const pinkItems = placements.filter((_, idx) => idx % 2 === 1);
+      addInstanced(bandGeo, new THREE.MeshBasicMaterial({ color: 0x22d3ee }), cyanItems, (d, p) => {
+        const hs = 0.75 + (p.i % 4) * 0.45;
+        d.position.set(p.x, 9.2 * hs, p.z);
+        d.rotation.set(0, 0, 0);
+        d.scale.set(1, 1, 1);
+      });
+      addInstanced(bandGeo, new THREE.MeshBasicMaterial({ color: 0xe879f9 }), pinkItems, (d, p) => {
+        const hs = 0.75 + (p.i % 4) * 0.45;
+        d.position.set(p.x, 9.2 * hs, p.z);
+        d.rotation.set(0, 0, 0);
+        d.scale.set(1, 1, 1);
+      });
+    } else {
+      const rockGeo = new THREE.DodecahedronGeometry(2.8, 0);
+      const rockMat = new THREE.MeshLambertMaterial({ color: 0x1c1917 });
+      addInstanced(rockGeo, rockMat, placements, (d, p) => {
+        const sy = 1.9 + (p.i % 3) * 0.65;
+        d.position.set(p.x, 1.3, p.z);
+        d.rotation.set(0, p.i * 0.3, 0);
+        d.scale.set(1.1, sy, 1.1);
+      });
 
-        if (i % 54 === 0) {
-          const lantern = new THREE.Mesh(rockGeo, rockMat);
-          lantern.position.set(pos.x + side * 2.8, 0.4, pos.z);
-          lantern.scale.set(0.45, 0.8, 0.45);
-          this.worldGroup.add(lantern);
-        }
-      } else if (isNeon) {
-        const tower = new THREE.Group();
-        const hScale = 0.8 + (i % 4) * 0.45;
-        tower.position.set(pos.x, 5 * hScale - 0.5, pos.z);
-        const body = new THREE.Mesh(towerGeo, towerMat);
-        body.scale.y = hScale;
-        tower.add(body);
-
-        const band = new THREE.Mesh(
-          new THREE.BoxGeometry(3.35, 0.45, 3.35),
-          i % 36 === 0 ? neonCyanMat : neonPinkMat
-        );
-        band.position.y = 3.5 * hScale;
-        tower.add(band);
-        this.worldGroup.add(tower);
-      } else {
-        const pillar = new THREE.Mesh(rockGeo, rockMat);
-        pillar.position.set(pos.x, 1.4, pos.z);
-        pillar.scale.set(1.1, 2.2 + (i % 3) * 0.6, 1.1);
-        this.worldGroup.add(pillar);
-
-        if (i % 36 === 0) {
-          const pool = new THREE.Mesh(new THREE.CircleGeometry(4.2, 10), lavaGlowMat);
-          pool.rotation.x = -Math.PI / 2;
-          pool.position.set(pos.x + side * 4.5, -0.25, pos.z);
-          this.worldGroup.add(pool);
-        }
-      }
+      const lavaItems = placements.filter((_, idx) => idx % 3 === 0);
+      const poolGeo = new THREE.CircleGeometry(4.0, 10);
+      poolGeo.rotateX(-Math.PI / 2);
+      addInstanced(poolGeo, new THREE.MeshBasicMaterial({ color: 0xf97316 }), lavaItems, (d, p) => {
+        d.position.set(p.x + p.side * 4.2, -0.25, p.z);
+        d.rotation.set(0, 0, 0);
+        d.scale.set(1, 1, 1);
+      });
     }
   }
 
