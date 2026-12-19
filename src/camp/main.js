@@ -200,7 +200,7 @@ function openVisitorLogsModal() {
       return;
     }
     body.innerHTML = `
-      <div class="panel-tip">最近 25 筆好友來訪動態（幫澆水可讓作物加速 20%，成熟作物最多只會被偷 1 次喔！）</div>
+      <div class="panel-tip">最近 25 筆好友來訪動態</div>
       <div class="visitor-log-list">
         ${logs.map((ev) => {
           const dt = new Date(Number(ev.at) || Date.now());
@@ -474,7 +474,6 @@ function openForestModal() {
     const plotsHtml = (store.camp.forestPlots || []).map((p, idx) => renderForestCell(p, idx)).join("");
 
     body.innerHTML = `
-      <div class="panel-tip">種植樹苗並等待熟成，可選擇 <b>🪓 砍伐成木材</b> 或 <b>🌲 移植成島嶼裝飾樹</b>！</div>
       <div class="seed-picker">${treePickerHtml}</div>
       <div class="action-bar action-bar-3">
         <button type="button" class="btn-water" id="btnWaterAllForest">💧 一鍵澆水</button>
@@ -668,7 +667,6 @@ function openCraftModal() {
     }).join("");
 
     body.innerHTML = `
-      <div class="panel-tip">使用林場<b>木材</b>與牧場<b>羊毛</b>打造手工家具，點擊圖示可預覽 3D 實景！</div>
       <div class="shop-card-grid">${cardsHtml}</div>
     `;
     body.querySelectorAll("[data-preview-furn]").forEach((el) => {
@@ -1861,7 +1859,7 @@ function openStorageModal(mode = "tent") {
       `).join("");
 
       body.innerHTML = `
-        <div class="panel-tip">💡 <b>按住自製／購買傢俱拖移</b>可直接擺到地板並自動重開儲藏室；<b>點擊</b>則自動找空位擺放。</div>
+        <div class="panel-tip">💡 長按拖移可直接擺放，點擊自動擺放</div>
         <div class="storage-grid">${builtInHtml}${customHtml}</div>
       `;
 
@@ -1906,7 +1904,7 @@ function openStorageModal(mode = "tent") {
     }
 
     body.innerHTML = `
-      <div class="panel-tip">💡 <b>按住物件約 0.15 秒並拖移</b>，儲藏室會自動關閉讓您直接擺到空地，放開後再自動重開儲藏室；<b>點擊</b>則自動找目前視角附近空位擺放！</div>
+      <div class="panel-tip">💡 長按拖移可直接擺到空地，點擊自動擺放</div>
       <div class="storage-grid">
         ${islandItems.map(({ id, qty, item }) => `
           <button type="button" class="storage-cell" data-st-island="${id}">
