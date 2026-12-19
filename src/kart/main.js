@@ -177,6 +177,7 @@ import { kartAudio } from "./audio.js";
   let renderer3d = null;
   let raceState = null;
   let rafId = 0;
+  let lastLaunchedStartedAt = 0;
 
   /* ======================== Input State ======================== */
   const input = {
@@ -464,7 +465,9 @@ import { kartAudio } from "./audio.js";
 
   roomClient.onRoomUpdate = (r) => {
     renderRoomPanel();
-    if (r && r.status === "racing" && state.view !== "race") {
+    const startedAt = Number(r && r.startedAt) || 0;
+    if (r && r.status === "racing" && state.view !== "race" && startedAt > lastLaunchedStartedAt) {
+      lastLaunchedStartedAt = startedAt;
       launchRace({
         trackId: r.trackId || state.trackId,
         mode: r.mode || state.mode,
@@ -1295,6 +1298,12 @@ import { kartAudio } from "./audio.js";
       `;
     }).join("");
 
+    const replayBtn = document.querySelector("#finishModal .btn-primary-race");
+    if (replayBtn) {
+      const isRoomGuest = Boolean(raceState.roomCode && roomClient.roomData && !roomClient.isHost);
+      replayBtn.textContent = isRoomGuest ? "🏠 回房等房主" : "🔄 再來一局";
+    }
+
     $("finishModal").classList.add("open");
     notifyHubPresence("lobby", "", 0);
   }
@@ -1551,6 +1560,7 @@ import { kartAudio } from "./audio.js";
   function returnToLobby() {
     if (rafId) cancelAnimationFrame(rafId);
     rafId = 0;
+    roomClient.stopRaceSync();
     raceState = null;
     state.view = "lobby";
     $("finishModal").classList.remove("open");
@@ -1559,8 +1569,9 @@ import { kartAudio } from "./audio.js";
     $("lobbyView").classList.add("active");
     if (roomClient.roomData && roomClient.isHost) {
       roomClient.resetRoomToWaiting().catch(() => {});
+      notifyHubPresence("waiting", roomClient.roomCode, state.entryFee);
     } else if (roomClient.roomData) {
-      roomClient.leaveRoom().then(() => ensureAutoRoom()).catch(() => {});
+      notifyHubPresence("waiting", roomClient.roomCode, state.entryFee);
     } else {
       ensureAutoRoom();
     }
@@ -1754,14 +1765,41 @@ import { kartAudio } from "./audio.js";
     inviteFriend,
     returnToLobby,
     replayRace: () => {
+      if (roomClient.roomData && roomClient.roomCode) {
+        if (roomClient.isHost) {
+          if (!checkEntryFee(Number(roomClient.roomData?.entryFee) || 0)) return;
+          state.view = "lobby";
+          $("finishModal").classList.remove("open");
+          roomClient.startRace();
+          return;
+        }
+        const curStartedAt = Number(roomClient.roomData.startedAt) || 0;
+        if (roomClient.roomData.status === "racing" && curStartedAt > lastLaunchedStartedAt) {
+          lastLaunchedStartedAt = curStartedAt;
+          launchRace({
+            trackId: roomClient.roomData.trackId || state.trackId,
+            mode: roomClient.roomData.mode || state.mode,
+            teamMode: Boolean(roomClient.roomData.teamMode),
+            entryFee: Number(roomClient.roomData.entryFee) || 0,
+            aiCount: Number(roomClient.roomData.aiCount) || 0,
+            roomCode: roomClient.roomData.code
+          });
+          return;
+        }
+        returnToLobby();
+        showToast("🏠 已回到賽道房，等待房主按「再來一局」");
+        return;
+      }
       const cfg = raceState ? {
         trackId: raceState.track.cfg.id,
         mode: raceState.mode,
+        teamMode: raceState.teamMode,
         entryFee: raceState.entryFee,
         aiCount: raceState.karts.filter((k) => k.isAI).length
       } : {
         trackId: state.trackId,
         mode: state.mode,
+        teamMode: state.teamMode,
         entryFee: state.entryFee,
         aiCount: state.aiCount
       };
