@@ -192,9 +192,9 @@ export const TRACK_CONFIGS = {
   highway: {
     id: "highway",
     name: "🛣️ 城鎮高速公路",
-    subtitle: "跑跑經典復刻 · 雙向高速直道 · 連噴大彎",
+    subtitle: "跑跑經典復刻 · 雙連續髮夾彎 · 高速直線",
     laps: 2,
-    halfWidth: 10.4,
+    halfWidth: 10.2,
     skyColor: 0x5ca8f0,
     fogColor: 0xbadcf7,
     fogNear: 115,
@@ -205,39 +205,37 @@ export const TRACK_CONFIGS = {
     groundColor: 0x4e8c45,
     waterColor: 0x1d70b8,
     waypoints: [
-      [0, 0, 0],
-      [0, 0, -96],
-      [42, 0, -150],
-      [118, 0, -154],
-      [176, 0, -118],
-      [188, 0, -52],
-      [142, 0, -24],
-      [94, 0, -34],
-      [54, 0, 8],
-      [86, 3.8, 42],
-      [132, 7.8, 62],
-      [196, 7.8, 62],
-      [240, 7.8, 96],
-      [206, 7.8, 134],
-      [126, 7.8, 134],
-      [58, 7.8, 116],
-      [12, 3.4, 92],
-      [-28, 0, 124],
-      [26, 0, 178],
-      [118, 0, 184],
-      [62, 0, 214],
-      [-32, 0, 182],
-      [-74, 0, 110],
-      [-52, 0, 34]
+      [-80, 0, 120],     // Start/Finish straight (bottom, heading right +X)
+      [10, 0, 120],
+      [82, 0, 120],
+      [114, 0, 102],    // Bottom-right corner turning up (-Z)
+      [116, 0, 62],
+      [136, 0, 44],     // Classic right-side outward jog
+      [136, 0, 18],
+      [116, 0, 2],
+      [116, 0, -68],    // Up to top-right U-turn
+      [90, 0, -96],     // Top-right 180-deg U-turn
+      [64, 0, -68],
+      [64, 0, -34],     // Down into middle-right U-turn
+      [38, 0, -10],     // Middle-right 180-deg U-turn
+      [14, 0, -34],
+      [14, 0, -108],    // Up to top highway straight
+      [-8, 0, -118],    // Top straight heading left (-X)
+      [-62, 0, -118],
+      [-82, 3.8, -134], // Elevated highway step-up
+      [-124, 5.2, -134],
+      [-132, 3.2, -108],// Top-left corner heading down (+Z)
+      [-132, 0, -56],
+      [-170, 0, -38],   // Iconic left-side semicircular ear loop
+      [-172, 0, 4],
+      [-132, 0, 22],
+      [-132, 0, 96],    // Down to bottom-left 90-deg corner
+      [-112, 0, 120]
     ],
-    boostPadsS: [0.06, 0.48, 0.58, 0.86],
-    itemRowsS: [0.05, 0.22, 0.46, 0.64, 0.85],
-    ramps: [
-      { sStart: 0.41, sEnd: 0.44, launchVy: 11.0 }
-    ],
-    shortcutSpecs: [
-      { sStart: 0.055, sEnd: 0.160, side: 1, width: 5.4, boost: true }
-    ]
+    boostPadsS: [0.05, 0.42, 0.56, 0.86],
+    itemRowsS: [0.04, 0.22, 0.44, 0.68, 0.88],
+    ramps: [],
+    shortcutSpecs: []
   }
 };
 
