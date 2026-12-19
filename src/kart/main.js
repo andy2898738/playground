@@ -236,7 +236,7 @@ import { kartAudio } from "./audio.js";
     }
 
     setupPanel.style.display = "none";
-    panel.style.display = "block";
+    panel.style.display = "flex";
     const r = roomClient.roomData;
     const trackCfg = TRACK_CONFIGS[r.trackId] || TRACK_CONFIGS.coral;
     $("roomCodeDisplay").textContent = r.code;

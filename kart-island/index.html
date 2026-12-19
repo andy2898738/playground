@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
   <title>鬼島卡丁車 · Kart Island · 鬼島求生</title>
-  <link rel="stylesheet" href="./styles.css?v=6" />
+  <link rel="stylesheet" href="./styles.css?v=7" />
 </head>
 <body>
   <div id="kartToast" class="kart-toast" role="status" aria-live="polite"></div>
@@ -27,12 +27,9 @@
     <header class="lobby-topbar">
       <div class="brand-group">
         <span class="brand-emblem">🏁</span>
-        <div>
-          <div class="brand-title-row">
-            <h1>鬼島卡丁車</h1>
-            <span class="season-tag">S1 浮空錦標賽</span>
-          </div>
-          <span id="rtdbStatusBadge" class="rtdb-badge fallback">🤖 單人 / AI 模式</span>
+        <div class="brand-title-row">
+          <h1>鬼島卡丁車</h1>
+          <span id="rtdbStatusBadge" class="rtdb-badge fallback">🤖 單人 / AI</span>
         </div>
       </div>
       <div class="topbar-actions">
@@ -55,12 +52,10 @@
             <canvas id="lobbyShowcaseCanvas"></canvas>
             <div class="showroom-hud-top">
               <span id="showcaseTierBadge" class="tier-badge">CLASSIC</span>
-              <span class="showroom-hint">🔄 360° 實車展示</span>
             </div>
             <div class="showroom-hud-bottom">
               <div class="showcase-title-block">
                 <h2 id="showcaseKartTitle">🏎️ 烈焰 F1 廠車</h2>
-                <p id="showcaseKartTag">碳纖尾翼 · 極致流線</p>
               </div>
               <div class="showcase-stats">
                 <div class="stat-row"><span>極速</span><div class="stat-track"><i id="statSpeed" style="width:86%"></i></div></div>
@@ -71,78 +66,59 @@
             </div>
           </div>
 
-          <div class="garage-strip-head">
-            <span>🏎️ 車庫切換</span>
-            <small>點擊車輛切換展示／購買</small>
-          </div>
           <div class="kart-garage-grid">
             <button type="button" class="choice-card sm active" data-kart="formula" onclick="KartApp.selectKart('formula')">
               <div class="choice-title">🏎️ 烈焰 F1 廠車</div>
-              <div class="choice-sub">碳纖尾翼 · 極致流線</div>
             </button>
             <button type="button" class="choice-card sm" data-kart="buggy" onclick="KartApp.selectKart('buggy')">
               <div class="choice-title">🚙 沙灘越野吉普</div>
-              <div class="choice-sub">防滾籠 · 越野大胎</div>
             </button>
             <button type="button" class="choice-card sm" data-kart="banana" onclick="KartApp.selectKart('banana')">
               <div class="choice-title">🍌 黃金香蕉超跑</div>
-              <div class="choice-sub">高光烤漆 · 鋼管底盤</div>
             </button>
             <button type="button" class="choice-card sm" data-kart="bathtub" onclick="KartApp.selectKart('bathtub')">
               <div class="choice-title">🛁 皇家按摩浴缸車</div>
-              <div class="choice-sub">陶瓷釉面 · 銅製蓮蓬頭</div>
             </button>
           </div>
         </div>
 
         <!-- RIGHT: Mode / Track / Bet / Launch Command Deck -->
         <div class="command-deck">
-          <div class="deck-section">
-            <div class="mode-tabs">
-              <button type="button" class="mode-tab active" data-mode="speed" onclick="KartApp.selectMode('speed')">
-                <span class="m-ico">🏁</span>
-                <span><strong>競速模式</strong><small>氮氣雙槽 · 極限甩尾</small></span>
-              </button>
-              <button type="button" class="mode-tab" data-mode="item" onclick="KartApp.selectMode('item')">
-                <span class="m-ico">🎁</span>
-                <span><strong>道具模式</strong><small>5 大經典道具混戰</small></span>
-              </button>
-            </div>
+          <div class="mode-tabs">
+            <button type="button" class="mode-tab active" data-mode="speed" onclick="KartApp.selectMode('speed')">
+              <span>🏁 競速模式</span>
+            </button>
+            <button type="button" class="mode-tab" data-mode="item" onclick="KartApp.selectMode('item')">
+              <span>🎁 道具模式</span>
+            </button>
           </div>
 
-          <div class="deck-section">
-            <div class="deck-label">🗺️ 選擇賽道地圖</div>
-            <div class="track-cards">
-              <button type="button" class="choice-card active" data-track="coral" onclick="KartApp.selectTrack('coral')">
-                <div class="choice-title">🌴 珊瑚海灣環道</div>
-                <div class="choice-sub">★★☆☆☆ · 寬闊海岸漂移</div>
-              </button>
-              <button type="button" class="choice-card" data-track="volcano" onclick="KartApp.selectTrack('volcano')">
-                <div class="choice-title">🌋 火山髮夾彎</div>
-                <div class="choice-sub">★★★☆☆ · 跳台＋熔岩捷徑</div>
-              </button>
-              <button type="button" class="choice-card" data-track="sakura" onclick="KartApp.selectTrack('sakura')">
-                <div class="choice-title">🌸 櫻花雙連髮夾</div>
-                <div class="choice-sub">★★★★☆ · 雙髮夾＋S型花道</div>
-              </button>
-              <button type="button" class="choice-card" data-track="neon" onclick="KartApp.selectTrack('neon')">
-                <div class="choice-title">🌃 霓虹都會高速</div>
-                <div class="choice-sub">★★★★☆ · 直角連甩＋雙跳台</div>
-              </button>
-            </div>
+          <div class="track-cards">
+            <button type="button" class="choice-card active" data-track="coral" onclick="KartApp.selectTrack('coral')">
+              <div class="choice-title">🌴 珊瑚海灣環道</div>
+            </button>
+            <button type="button" class="choice-card" data-track="volcano" onclick="KartApp.selectTrack('volcano')">
+              <div class="choice-title">🌋 火山髮夾彎</div>
+            </button>
+            <button type="button" class="choice-card" data-track="sakura" onclick="KartApp.selectTrack('sakura')">
+              <div class="choice-title">🌸 櫻花雙連髮夾</div>
+            </button>
+            <button type="button" class="choice-card" data-track="neon" onclick="KartApp.selectTrack('neon')">
+              <div class="choice-title">🌃 霓虹都會高速</div>
+            </button>
           </div>
 
-          <div class="deck-section compact-settings">
+          <div class="compact-settings">
             <div class="setting-strip">
-              <span class="row-label">🪙 彩池底注</span>
+              <span class="row-label">🪙 底注</span>
               <div class="pill-row">
-                <button type="button" class="pill-btn sm active" data-fee="0" onclick="KartApp.selectFee(0)">免費練車 (+30幣)</button>
+                <button type="button" class="pill-btn sm active" data-fee="0" onclick="KartApp.selectFee(0)">免費練車</button>
                 <button type="button" class="pill-btn sm" data-fee="50" onclick="KartApp.selectFee(50)">50 🪙</button>
                 <button type="button" class="pill-btn sm" data-fee="200" onclick="KartApp.selectFee(200)">200 🪙</button>
               </div>
             </div>
             <div class="setting-strip">
-              <span class="row-label">🤖 對手規模</span>
+              <span class="row-label">🤖 人數</span>
               <div class="pill-row">
                 <button type="button" class="pill-btn sm active" data-ai="3" onclick="KartApp.selectAiCount(3)">4人賽</button>
                 <button type="button" class="pill-btn sm" data-ai="4" onclick="KartApp.selectAiCount(4)">5人賽</button>
@@ -153,8 +129,7 @@
 
           <div class="launch-dock">
             <button type="button" class="btn-race-go" onclick="KartApp.startQuickRace()">
-              <span class="go-main">🚦 立即發車 · 單人／AI 賽</span>
-              <span class="go-sub">前兩名分彩池 70% / 30%</span>
+              <span class="go-main">🚦 立即發車（單人／AI 賽）</span>
             </button>
             <div class="room-join-row">
               <button type="button" class="btn-create-room" onclick="KartApp.createRoom()" title="🎈 浮空島連線開房">🏝️ 開設多人房</button>
@@ -175,34 +150,21 @@
               <span id="roomCodeDisplay" class="room-code">000000</span>
               <button type="button" class="btn-copy-code" onclick="KartApp.copyRoomCode()" title="複製 6 位房號">📋 複製</button>
             </div>
+            <span id="roomCountBadge" class="room-count-pill">真人 1 · 共 4 席</span>
           </div>
-          <button type="button" class="btn-secondary btn-leave-room" onclick="KartApp.leaveRoom()">🚪 離開房間</button>
+          <button type="button" class="btn-secondary btn-leave-room" onclick="KartApp.leaveRoom()">🚪 離開</button>
         </div>
 
         <div class="room-paddock-grid">
-          <!-- Left: 6-Slot Starting Grid Paddock -->
-          <div class="room-grid-panel">
-            <div class="room-section-head">
-              <span>🏁 起跑席位</span>
-              <small id="roomCountBadge">1 / 4 車手就緒</small>
-            </div>
-            <div id="roomPlayersList" class="room-players-list"></div>
-          </div>
+          <div id="roomPlayersList" class="room-players-list"></div>
 
-          <!-- Right: Track Card + Prize + Room Actions -->
           <div class="room-info-dock">
             <div class="room-track-card">
-              <div class="room-track-kicker">🗺️ 本場賽道</div>
               <h3 id="roomTrackDisplay">🌴 珊瑚海灣環道</h3>
-              <p id="roomTrackSub" class="room-track-sub">寬闊海岸漂移道 · 加速帶豐富</p>
               <div class="room-badges-row">
                 <span id="roomModeDisplay" class="room-pill mode">🏁 競速模式</span>
-                <span id="roomFeeDisplay" class="room-pill fee">單人練車 / AI 賽</span>
+                <span id="roomFeeDisplay" class="room-pill fee">免費練車</span>
               </div>
-            </div>
-
-            <div class="room-prize-note" id="roomPrizeNote">
-              🏆 前兩名分彩池 70% / 30%
             </div>
 
             <div class="room-actions">
@@ -210,7 +172,6 @@
               <button type="button" id="btnFillAI" class="btn-secondary" onclick="KartApp.fillAI()">🤖 補滿 AI 車手</button>
               <button type="button" id="btnStartRoomRace" class="btn-race-go" onclick="KartApp.startRoomRace()">
                 <span class="go-main">🚦 發車開賽！</span>
-                <span class="go-sub">點擊立即進入起跑倒數</span>
               </button>
               <div id="roomGuestWaitHint" class="room-guest-hint" style="display:none;">⏳ 等待房主發車開賽…</div>
             </div>
@@ -349,6 +310,6 @@
     </div>
   </div>
 
-  <script src="./kart.bundle.js?v=14"></script>
+  <script src="./kart.bundle.js?v=15"></script>
 </body>
 </html>
