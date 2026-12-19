@@ -2143,6 +2143,20 @@
     </div>
   </div>
 
+  <!-- 鬼島在線雷達加好友通知視窗 -->
+  <div id="radarFriendNoticeModal" class="modal-backdrop" style="z-index: 320;" onclick="if(event.target === this) closeModal('radarFriendNoticeModal')">
+    <div class="modal-card" style="max-width: 360px;">
+      <div class="modal-header">
+        <h3 id="radarFriendNoticeTitle">📨 好友申請通知</h3>
+        <button type="button" class="btn-secondary" onclick="closeModal('radarFriendNoticeModal')">✕</button>
+      </div>
+      <div id="radarFriendNoticeBody" class="economy-box" style="margin: 10px 0 14px; line-height: 1.6; font-size: 0.88rem;"></div>
+      <div style="display: flex; justify-content: flex-end;">
+        <button type="button" class="btn-primary" style="width: 100%;" onclick="closeModal('radarFriendNoticeModal')">知道了</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const firebaseConfig = {
       apiKey: "AIzaSyBfd5fw0jS1tDwpdUHwOUdxDKyXtHtG2fw",
@@ -2909,11 +2923,21 @@
       }
     };
 
+    function showRadarFriendNoticeModal(title, message) {
+      const modal = document.getElementById("radarFriendNoticeModal");
+      const titleEl = document.getElementById("radarFriendNoticeTitle");
+      const bodyEl = document.getElementById("radarFriendNoticeBody");
+      if (titleEl) titleEl.textContent = title;
+      if (bodyEl) bodyEl.textContent = message;
+      if (modal) modal.classList.add("open");
+    }
+
     window.quickSendFriendReqFromRadar = async function (targetId, targetNick = "") {
       const cleanTarget = normalizeAccountId(targetId);
       if (!isAuthenticated || !cleanTarget || cleanTarget === playerId) return;
+      const displayTarget = targetNick ? `${targetNick} (${cleanTarget})` : cleanTarget;
       if ((playerData.friends || []).includes(cleanTarget)) {
-        showTowerToast(`✅ 「${targetNick || cleanTarget}」已經是你的好友囉！`);
+        showRadarFriendNoticeModal("✅ 已是好友", `「${displayTarget}」已經是你的好友囉！`);
         renderOnlineRadarModal();
         return;
       }
@@ -2928,12 +2952,12 @@
           playerData.friends = [...new Set([...(playerData.friends || []), "amy"])];
           saveLocalFallback();
           renderOnlineRadarModal();
-          showTowerToast("🎉 已向「小美 (amy)」送出申請並示範自動成為好友！");
+          showRadarFriendNoticeModal("🎉 已成為好友", "已向「小美 (amy)」送出申請並示範自動成為好友！");
           return;
         }
-        showTowerToast(`📨 已向「${targetNick || cleanTarget} (${cleanTarget})」送出好友申請！`);
+        showRadarFriendNoticeModal("📨 已送出好友申請", `已向「${displayTarget}」送出好友申請！對方同意後即可在好友名單中看到彼此。`);
       } catch (e) {
-        showTowerToast("⚠️ 送出好友申請失敗，請稍後再試");
+        showRadarFriendNoticeModal("⚠️ 送出失敗", "送出好友申請失敗，請稍後再試。");
       }
     };
 
