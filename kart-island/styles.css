@@ -1082,11 +1082,25 @@ html, body {
   border-radius: 14px;
   font-size: 1.45rem;
   opacity: 0.72;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 .slot-btn.has-item {
   opacity: 1;
   border-color: #fbbf24;
   background: rgba(245, 158, 11, 0.35);
+}
+.slot-btn.has-nitro {
+  border-color: #38bdf8;
+  background: radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.36), rgba(30, 58, 138, 0.65));
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+}
+.n2o-icon-svg {
+  width: 38px;
+  height: 38px;
+  display: block;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55));
 }
 
 .right-main-row {

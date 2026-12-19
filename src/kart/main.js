@@ -1299,19 +1299,34 @@ import { kartAudio } from "./audio.js";
       mtBtn.disabled = !ready;
     }
 
+    const N2O_ICON_SVG = `<svg class="n2o-icon-svg" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="n2oBody" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ef4444"/><stop offset="55%" stop-color="#dc2626"/><stop offset="100%" stop-color="#1d4ed8"/></linearGradient></defs><rect x="19" y="4" width="10" height="5" rx="2" fill="#e2e8f0"/><rect x="21" y="8" width="6" height="4" fill="#94a3b8"/><rect x="10" y="11" width="28" height="32" rx="9" fill="url(#n2oBody)" stroke="#38bdf8" stroke-width="2.2"/><path d="M13 17h22" stroke="rgba(255,255,255,0.45)" stroke-width="2" stroke-linecap="round"/><text x="24" y="31" text-anchor="middle" fill="#ffffff" font-family="Arial Black,Impact,sans-serif" font-weight="900" font-size="13" letter-spacing="-0.5">N<tspan dy="2" font-size="9">2</tspan><tspan dy="-2">O</tspan></text></svg>`;
+
     // 2 Action slots (Nitro or Items)
     for (let i = 0; i < 2; i++) {
       const slotBtn = $(`actionSlot${i}`);
       if (!slotBtn) continue;
       if (rs.mode === "speed") {
         const hasNitro = i < pk.nitroSlots;
-        slotBtn.textContent = hasNitro ? "🔥" : "—";
+        if (hasNitro) {
+          if (slotBtn.dataset.slotKind !== "n2o") {
+            slotBtn.innerHTML = N2O_ICON_SVG;
+            slotBtn.dataset.slotKind = "n2o";
+          }
+        } else {
+          if (slotBtn.dataset.slotKind !== "empty") {
+            slotBtn.textContent = "—";
+            slotBtn.dataset.slotKind = "empty";
+          }
+        }
         slotBtn.classList.toggle("has-item", hasNitro);
+        slotBtn.classList.toggle("has-nitro", hasNitro);
       } else {
         const itemId = pk.itemSlots[i];
         const it = itemId ? ITEM_TYPES[itemId] : null;
+        slotBtn.dataset.slotKind = itemId || "empty";
         slotBtn.textContent = it ? it.icon : "—";
         slotBtn.classList.toggle("has-item", Boolean(it));
+        slotBtn.classList.remove("has-nitro");
       }
     }
   }
