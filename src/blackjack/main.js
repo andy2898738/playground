@@ -419,19 +419,43 @@ import { BlackjackRoomClient } from "./rtdb.js";
   function openInviteModal() {
     postParent({ type: "TOWER_REQUEST_FRIENDS_STATUS" });
     const box = $("inviteFriendsContainer");
+    const code = (client.roomData && client.roomData.code) || "------";
     if (box) {
-      box.innerHTML = (!state.friends || state.friends.length === 0)
-        ? `<div style="color:#94a3b8;font-size:12px;text-align:center;padding:12px;">目前沒有在線島友，可複製房號分享！</div>`
-        : state.friends.map((f) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:#1e293b;border-radius:8px;margin-bottom:6px;"><span>👤 ${f.name || f.id}</span><button type="button" class="btn-cta btn-ghost btn-sm" onclick="BJApp.inviteFriend('${f.id}')">🎈 邀請</button></div>`).join("");
+      const head = `<div style="display:flex;justify-content:space-between;align-items:center;background:#1e293b;padding:8px 12px;border-radius:10px;margin-bottom:8px;"><span>房號：<strong style="color:#fbbf24;">${code}</strong></span><button type="button" class="btn-cta btn-ghost btn-sm" onclick="BJApp.copyRoomCode()">📋 複製</button></div>`;
+      if (!state.friends || state.friends.length === 0) {
+        box.innerHTML = head + `<div style="color:#94a3b8;font-size:12px;text-align:center;padding:12px;">目前沒有島友資料，可先複製房號邀請朋友！</div>`;
+      } else {
+        const now = Date.now();
+        box.innerHTML = head + state.friends
+          .map((raw) => {
+            const fid = typeof raw === "string" ? raw : (raw.accountId || raw.id || "");
+            if (!fid) return "";
+            const nick = (typeof raw === "object" && (raw.nickname || raw.name)) || fid;
+            const pr = typeof raw === "object" ? raw.presence : null;
+            const online = pr && pr.updatedAt && (now - Number(pr.updatedAt)) < 90000;
+            const loc = online ? `🟢 在線${pr.gameName ? ` · ${pr.gameName}` : ""}` : "⚪ 離線";
+            return `
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 10px;background:#1e293b;border-radius:8px;margin-bottom:6px;gap:8px;">
+                <div style="min-width:0;flex:1;">
+                  <div style="font-weight:800;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">👤 ${nick}</div>
+                  <div style="font-size:11px;color:${online ? "#4ade80" : "#94a3b8"};">${loc}</div>
+                </div>
+                <button type="button" class="btn-cta btn-ghost btn-sm" onclick="BJApp.inviteFriend('${fid}')">🎈 邀請</button>
+              </div>
+            `;
+          })
+          .join("");
+      }
     }
     openModal("inviteModal");
   }
 
   function inviteFriend(targetId) {
     const code = client.roomData && client.roomData.code;
-    if (!code) return;
-    postParent({ type: "TOWER_SEND_ROOM_INVITE", targetId, floor: "7F", gameName: "鬼島21點", roomCode: code });
-    showToast("已送出房間邀請！");
+    if (!code || !targetId) return;
+    const entryFee = Number((client.roomData && client.roomData.ante) || 0);
+    postParent({ type: "TOWER_SEND_ROOM_INVITE", targetId, floor: "7F", gameName: "鬼島21點", roomCode: code, entryFee });
+    showToast("🎈 已送出房間邀請！");
   }
 
   function handleBackAction() {

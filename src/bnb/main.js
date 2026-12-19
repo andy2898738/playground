@@ -494,17 +494,27 @@ import { BnbRoomClient } from "./rtdb.js";
     const box = $("bnbInviteFriendsContainer");
     if (box) {
       if (!state.friends || state.friends.length === 0) {
-        box.innerHTML = `<div style="color:#94a3b8;font-size:12px;text-align:center;padding:12px;">目前沒有在線島友，可複製房號分享給朋友！</div>`;
+        box.innerHTML = `<div style="color:#94a3b8;font-size:12px;text-align:center;padding:12px;">目前沒有島友資料，可複製房號分享給朋友！</div>`;
       } else {
+        const now = Date.now();
         box.innerHTML = state.friends
-          .map(
-            (f) => `
-          <div class="friend-row">
-            <span>👤 ${f.name || f.id}</span>
-            <button type="button" class="btn-secondary btn-xs" onclick="BnbApp.inviteFriend('${f.id}')">🎈 邀請</button>
-          </div>
-        `
-          )
+          .map((raw) => {
+            const fid = typeof raw === "string" ? raw : (raw.accountId || raw.id || "");
+            if (!fid) return "";
+            const nick = (typeof raw === "object" && (raw.nickname || raw.name)) || fid;
+            const pr = typeof raw === "object" ? raw.presence : null;
+            const online = pr && pr.updatedAt && (now - Number(pr.updatedAt)) < 90000;
+            const loc = online ? `🟢 在線${pr.gameName ? ` · ${pr.gameName}` : ""}` : "⚪ 離線";
+            return `
+              <div class="friend-row">
+                <div style="min-width:0;flex:1;">
+                  <div style="font-weight:800;">👤 ${nick}</div>
+                  <div style="font-size:10px;color:${online ? "#4ade80" : "#94a3b8"};">${loc}</div>
+                </div>
+                <button type="button" class="btn-secondary btn-xs" onclick="BnbApp.inviteFriend('${fid}')">🎈 邀請</button>
+              </div>
+            `;
+          })
           .join("");
       }
     }
@@ -513,9 +523,10 @@ import { BnbRoomClient } from "./rtdb.js";
 
   function inviteFriend(friendId) {
     const code = client.roomData && client.roomData.code;
-    if (!code) return;
-    postParent({ type: "TOWER_SEND_ROOM_INVITE", targetId: friendId, floor: "6F", gameName: "鬼島爆爆王", roomCode: code });
-    showToast("已送出房間邀請！");
+    if (!code || !friendId) return;
+    const entryFee = Number((client.roomData && client.roomData.entryFee) || 0);
+    postParent({ type: "TOWER_SEND_ROOM_INVITE", targetId: friendId, floor: "6F", gameName: "鬼島爆爆王", roomCode: code, entryFee });
+    showToast("🎈 已送出房間邀請！");
   }
 
   function exitToTower() {
