@@ -241,7 +241,9 @@ export class KartRenderer3D {
         ? { deck: 0x292524, rail: 0xf97316, post: 0x44403c, strip: 0xfbbf24 }
         : tid === "sakura"
           ? { deck: 0x57534e, rail: 0xf472b6, post: 0xfef08a, strip: 0xf9a8d4 }
-          : { deck: 0x0f172a, rail: 0x22d3ee, post: 0xe879f9, strip: 0xe879f9 };
+          : tid === "highway"
+            ? { deck: 0x334155, rail: 0xef4444, post: 0xf8fafc, strip: 0x38bdf8 }
+            : { deck: 0x0f172a, rail: 0x22d3ee, post: 0xe879f9, strip: 0xe879f9 };
 
     const g = new THREE.Group();
     g.position.copy(mid);
@@ -733,7 +735,7 @@ export class KartRenderer3D {
     ctx.fillRect(sunX - 160, sunY - 160, 320, 320);
 
     // Volumetric-style layered clouds (day/spring maps)
-    if (tid === "coral" || tid === "sakura") {
+    if (tid === "coral" || tid === "sakura" || tid === "highway") {
       for (let i = 0; i < 20; i++) {
         const x = (i * 115 + 25) % w;
         const y = 78 + (i % 4) * 38;
@@ -815,6 +817,27 @@ export class KartRenderer3D {
         ctx.fillRect(420 - rw * 0.5, h - 95 - t * 22, rw, 14);
       }
       ctx.fillRect(418, h - 195, 4, 30);
+    } else if (tid === "highway") {
+      // Sunny Town Highway green hills + colorful daytime town skyline
+      ctx.fillStyle = "rgba(74, 222, 128, 0.35)";
+      for (let i = 0; i < 10; i++) {
+        const x = i * 220;
+        ctx.beginPath(); ctx.moveTo(x, h); ctx.quadraticCurveTo(x + 110, h - 105 - (i % 3) * 22, x + 225, h); ctx.fill();
+      }
+      const townCols = ["#e2e8f0", "#cbd5e1", "#bae6fd", "#fef3c7", "#fecdd3"];
+      for (let i = 0; i < 44; i++) {
+        const x = i * 47;
+        const bh = 70 + ((i * 41) % 130);
+        ctx.fillStyle = townCols[i % townCols.length];
+        ctx.fillRect(x, h - bh, 38, bh);
+        ctx.fillStyle = i % 2 === 0 ? "#ef4444" : "#3b82f6";
+        ctx.fillRect(x - 2, h - bh - 8, 42, 10);
+        ctx.fillStyle = "rgba(56, 189, 248, 0.55)";
+        for (let wy = h - bh + 12; wy < h - 14; wy += 16) {
+          ctx.fillRect(x + 7, wy, 9, 8);
+          ctx.fillRect(x + 22, wy, 9, 8);
+        }
+      }
     } else {
       // Deep night harbor skyline + lit windows + suspension bridge
       for (let i = 0; i < 56; i++) {
@@ -912,6 +935,7 @@ export class KartRenderer3D {
     const isCoral = tid === "coral";
     const isSakura = tid === "sakura";
     const isNeon = tid === "neon";
+    const isHighway = tid === "highway";
 
     const isClearOfAllRoads = (x, z, margin = 4.2) => {
       for (let k = 0; k < track.sampleCount; k += 2) {
@@ -1236,6 +1260,84 @@ export class KartRenderer3D {
       });
       addInstanced(new THREE.BoxGeometry(1.1, 0.18, 0.35), new THREE.MeshBasicMaterial({ color: 0xe0f2fe }), lights, (d, p) => {
         d.position.set(p.x - p.side * 2.9, 4.9, p.z); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1);
+      });
+    } else if (isHighway) {
+      // Town Highway: Colorful Daytime Town Buildings + Green Town Trees + Green Highway Gantries
+      const bldgCvs = document.createElement("canvas");
+      bldgCvs.width = 128;
+      bldgCvs.height = 256;
+      const bctx = bldgCvs.getContext("2d");
+      bctx.fillStyle = "#f1f5f9";
+      bctx.fillRect(0, 0, 128, 256);
+      for (let y = 12; y < 244; y += 20) {
+        for (let x = 10; x < 118; x += 22) {
+          bctx.fillStyle = ((x + y) % 3 === 0) ? "#38bdf8" : "#60a5fa";
+          bctx.fillRect(x, y, 13, 12);
+        }
+      }
+      const bldgTex = new THREE.CanvasTexture(bldgCvs);
+      bldgTex.colorSpace = THREE.SRGBColorSpace;
+      const bldgMat = new THREE.MeshLambertMaterial({ map: bldgTex, color: 0xffffff });
+      const bldgPlacements = placements.filter((_, idx) => idx % 2 === 0);
+      const treePlacements = placements.filter((_, idx) => idx % 2 === 1);
+
+      const wallCols = [0xfef3c7, 0xe0f2fe, 0xfecdd3, 0xdcfce7, 0xf1f5f9];
+      const roofCols = [0xef4444, 0x3b82f6, 0xf97316, 0x10b981];
+      const tmpC = new THREE.Color();
+      addInstanced(new THREE.BoxGeometry(4.4, 9.0, 4.4), bldgMat, bldgPlacements, (d, p, idx, im) => {
+        const hs = 0.7 + (p.i % 3) * 0.45;
+        d.position.set(p.x, 4.5 * hs - 0.1, p.z); d.rotation.set(0, p.yaw, 0); d.scale.set(1, hs, 1);
+        im.setColorAt(idx, tmpC.setHex(wallCols[idx % wallCols.length]));
+      });
+      addInstanced(new THREE.BoxGeometry(4.8, 0.7, 4.8), new THREE.MeshLambertMaterial({ color: 0xffffff }), bldgPlacements, (d, p, idx, im) => {
+        const hs = 0.7 + (p.i % 3) * 0.45;
+        d.position.set(p.x, 9.0 * hs + 0.25, p.z); d.rotation.set(0, p.yaw, 0); d.scale.set(1, 1, 1);
+        im.setColorAt(idx, tmpC.setHex(roofCols[idx % roofCols.length]));
+      });
+
+      // Green Town Trees
+      const trunkMat = new THREE.MeshLambertMaterial({ color: 0x78350f });
+      const leafMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+      addInstanced(new THREE.CylinderGeometry(0.24, 0.36, 2.8, 7), trunkMat, treePlacements, (d, p) => {
+        d.position.set(p.x, 1.3, p.z); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1);
+      });
+      const crowns = [];
+      treePlacements.forEach((p, idx) => {
+        crowns.push({ x: p.x, y: 3.3, z: p.z, r: 1.55, col: idx % 2 === 0 ? 0x22c55e : 0x16a34a });
+        crowns.push({ x: p.x - 0.85, y: 2.8, z: p.z + 0.45, r: 1.1, col: 0x4ade80 });
+        crowns.push({ x: p.x + 0.85, y: 2.9, z: p.z - 0.45, r: 1.15, col: 0x15803d });
+      });
+      addInstanced(new THREE.DodecahedronGeometry(1, 1), leafMat, crowns, (d, c, idx, im) => {
+        d.position.set(c.x, c.y, c.z); d.rotation.set(0, idx * 0.6, 0); d.scale.setScalar(c.r);
+        im.setColorAt(idx, tmpC.setHex(c.col));
+      });
+
+      // Overhead Green Highway Gantry Signs at key straights
+      const gantryS = [0.04, 0.23, 0.45, 0.67, 0.88];
+      const poleMat = new THREE.MeshLambertMaterial({ color: 0x94a3b8 });
+      const signMat = new THREE.MeshLambertMaterial({ color: 0x15803d });
+      const trimMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+      gantryS.forEach((s) => {
+        const sp = track.sampleAtS(s);
+        const span = sp.halfWidth * 2 + 2.4;
+        const gg = new THREE.Group();
+        gg.position.copy(sp.point);
+        gg.rotation.y = Math.atan2(sp.tangent.x, sp.tangent.z);
+        for (const side of [-1, 1]) {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 7.2, 8), poleMat);
+          post.position.set(side * (span * 0.5), 3.6, 0);
+          gg.add(post);
+        }
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(span + 0.6, 0.42, 0.42), poleMat);
+        beam.position.set(0, 7.0, 0);
+        gg.add(beam);
+        const sign = new THREE.Mesh(new THREE.BoxGeometry(span * 0.58, 1.9, 0.22), signMat);
+        sign.position.set(0, 6.8, 0);
+        gg.add(sign);
+        const border = new THREE.Mesh(new THREE.BoxGeometry(span * 0.54, 0.16, 0.26), trimMat);
+        border.position.set(0, 7.45, 0);
+        gg.add(border);
+        this.worldGroup.add(gg);
       });
     } else {
       // Volcano: Multi-tiered Jagged Basalt Crags + Scorched Branching Dead Trees + Magma Pools

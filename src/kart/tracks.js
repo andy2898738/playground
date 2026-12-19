@@ -188,6 +188,52 @@ export const TRACK_CONFIGS = {
     shortcutSpecs: [
       { sStart: 0.733, sEnd: 0.907, side: 1, width: 5.2, boost: true }
     ]
+  },
+  highway: {
+    id: "highway",
+    name: "🛣️ 城鎮高速公路",
+    subtitle: "跑跑經典復刻 · 雙向高速直道 · 高架大彎",
+    laps: 2,
+    halfWidth: 10.2,
+    skyColor: 0x5ca8f0,
+    fogColor: 0xbadcf7,
+    fogNear: 115,
+    fogFar: 380,
+    roadColor: 0x2c323a,
+    shoulderColorA: 0xf8fafc,
+    shoulderColorB: 0xef4444,
+    groundColor: 0x4e8c45,
+    waterColor: 0x1d70b8,
+    waypoints: [
+      [0, 0, 0],
+      [0, 0, -92],
+      [48, 0, -148],
+      [138, 0, -152],
+      [196, 0, -108],
+      [174, 0, -48],
+      [118, 0, -32],
+      [118, 0, 8],
+      [180, 3.8, 42],
+      [186, 7.6, 106],
+      [120, 7.6, 116],
+      [56, 7.6, 86],
+      [6, 2.8, 56],
+      [-30, 0, 96],
+      [24, 0, 152],
+      [110, 0, 178],
+      [28, 0, 192],
+      [-50, 0, 150],
+      [-64, 0, 72],
+      [-36, 0, 24]
+    ],
+    boostPadsS: [0.06, 0.24, 0.46, 0.68, 0.89],
+    itemRowsS: [0.05, 0.22, 0.43, 0.65, 0.86],
+    ramps: [
+      { sStart: 0.37, sEnd: 0.41, launchVy: 11.2 }
+    ],
+    shortcutSpecs: [
+      { sStart: 0.055, sEnd: 0.165, side: 1, width: 5.4, boost: true }
+    ]
   }
 };
 
