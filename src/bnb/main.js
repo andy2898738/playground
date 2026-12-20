@@ -638,10 +638,11 @@ import { BnbRoomClient } from "./rtdb.js";
     const knob = $("joystickKnob");
     if (!zone || !knob) return;
     let activeId = null;
+    let cachedRect = null;
     const maxR = 38;
 
     const updateStick = (clientX, clientY) => {
-      const rect = zone.getBoundingClientRect();
+      const rect = cachedRect || zone.getBoundingClientRect();
       const cx = rect.left + rect.width * 0.5;
       const cy = rect.top + rect.height * 0.5;
       let dx = clientX - cx;
@@ -651,8 +652,8 @@ import { BnbRoomClient } from "./rtdb.js";
         dx = (dx / dist) * maxR;
         dy = (dy / dist) * maxR;
       }
-      knob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
-      if (dist < 8) {
+      knob.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+      if (dist < 5) {
         state.joyVec.x = 0;
         state.joyVec.y = 0;
       } else if (Math.abs(dx) >= Math.abs(dy)) {
@@ -666,14 +667,16 @@ import { BnbRoomClient } from "./rtdb.js";
 
     const resetStick = () => {
       activeId = null;
+      cachedRect = null;
       state.joyVec.x = 0;
       state.joyVec.y = 0;
-      knob.style.transform = "translate(0px, 0px)";
+      knob.style.transform = "translate3d(0px, 0px, 0)";
     };
 
     zone.addEventListener("pointerdown", (e) => {
       e.preventDefault();
       activeId = e.pointerId;
+      cachedRect = zone.getBoundingClientRect();
       try { zone.setPointerCapture(e.pointerId); } catch (err) {}
       updateStick(e.clientX, e.clientY);
     }, { passive: false });

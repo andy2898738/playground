@@ -1,10 +1,9 @@
 import { BNB_COLS, BNB_ROWS, MAP_CONFIGS, getCharSpec } from "./maps.js";
 
 export function renderBnbScene(ctx, canvas, state, viewerId, tSec) {
-  const rect = canvas.getBoundingClientRect();
   const dpr = Math.min(2, window.devicePixelRatio || 1);
-  const w = Math.max(1, Math.floor((rect.width || canvas.width || 900) * dpr));
-  const h = Math.max(1, Math.floor((rect.height || canvas.height || 506) * dpr));
+  const w = Math.max(1, Math.floor((canvas.clientWidth || canvas.width || 900) * dpr));
+  const h = Math.max(1, Math.floor((canvas.clientHeight || canvas.height || 506) * dpr));
   if (canvas.width !== w || canvas.height !== h) {
     canvas.width = w;
     canvas.height = h;

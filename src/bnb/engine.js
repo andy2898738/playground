@@ -45,7 +45,7 @@ export function createBnbMatch({
       tpCooldown: 0,
       alive: true,
       walkPhase: 0,
-      passBombId: null,
+      passBombIds: [],
       aiDecisionT: 0,
       aiVx: 0,
       aiVy: 0
@@ -105,7 +105,8 @@ export function placeBombForPlayer(state, p) {
     vy: 0
   };
   state.bombs.push(bomb);
-  p.passBombId = bomb.id;
+  if (!Array.isArray(p.passBombIds)) p.passBombIds = [];
+  p.passBombIds.push(bomb.id);
   return true;
 }
 
@@ -166,7 +167,7 @@ function isTileBlockedForWalk(state, gx, gy, p, dirX, dirY) {
   if (state.grid[gy][gx] === 1 || state.grid[gy][gx] === 2) return true;
   const bomb = state.bombs.find((b) => Math.round(b.x) === gx && Math.round(b.y) === gy && b.vx === 0 && b.vy === 0);
   if (bomb) {
-    if (p.passBombId === bomb.id) return false;
+    if (Array.isArray(p.passBombIds) && p.passBombIds.includes(bomb.id)) return false;
     if (p.hasKick && p.trappedTimer <= 0 && (dirX !== 0 || dirY !== 0)) {
       const tx = gx + dirX;
       const ty = gy + dirY;
@@ -208,21 +209,21 @@ function movePlayer(state, p, vx, vy, dt) {
   const nvy = mag > 1 ? vy / mag : vy;
   p.walkPhase += dt * 12 * Math.min(1, mag);
 
-  const rad = 0.35;
+  const rad = 0.29;
 
-  if (p.passBombId !== null) {
-    const b = state.bombs.find((ob) => ob.id === p.passBombId);
-    const bx = b ? Math.round(b.x) : -99;
-    const by = b ? Math.round(b.y) : -99;
-    const overlapsBomb =
-      b &&
-      Math.floor(p.x + rad) >= bx &&
-      Math.floor(p.x - rad) <= bx &&
-      Math.floor(p.y + rad) >= by &&
-      Math.floor(p.y - rad) <= by;
-    if (!overlapsBomb) {
-      p.passBombId = null;
-    }
+  if (Array.isArray(p.passBombIds) && p.passBombIds.length > 0) {
+    p.passBombIds = p.passBombIds.filter((bid) => {
+      const b = state.bombs.find((ob) => ob.id === bid);
+      if (!b) return false;
+      const bx = Math.round(b.x);
+      const by = Math.round(b.y);
+      return (
+        Math.floor(p.x + rad) >= bx &&
+        Math.floor(p.x - rad) <= bx &&
+        Math.floor(p.y + rad) >= by &&
+        Math.floor(p.y - rad) <= by
+      );
+    });
   }
   let movedX = false;
   let movedY = false;
@@ -247,34 +248,49 @@ function movePlayer(state, p, vx, vy, dt) {
     }
   }
 
-  // If moving along a corridor (one axis blocked, other open), boost open axis to full speed
-  if (movedX && !movedY && Math.abs(nvy) > 0.05 && Math.abs(nvx) < 0.95) {
-    const extraX = p.x + (Math.sign(nvx) - nvx) * spd * dt;
-    if (canOccupy(state, extraX, p.y, p, rad, Math.sign(nvx), 0)) p.x = extraX;
-  } else if (movedY && !movedX && Math.abs(nvx) > 0.05 && Math.abs(nvy) < 0.95) {
-    const extraY = p.y + (Math.sign(nvy) - nvy) * spd * dt;
-    if (canOccupy(state, p.x, extraY, p, rad, 0, Math.sign(nvy))) p.y = extraY;
-  }
-
-  // Safe BnB corner-assist: only slide into an open lane if NOT squeezing between two diagonal blocks
+  // Smooth BnB corner-assist: slide around block corners into adjacent open lanes
   if (!movedX && Math.abs(nvx) > 0.25) {
+    const stepX = Math.sign(nvx);
+    const edgeX = Math.floor(p.x + stepX * (rad + 0.14));
     const cy = Math.floor(p.y);
-    const edgeX = Math.floor(p.x + Math.sign(nvx) * (rad + 0.08));
-    if (!isTileBlockedForWalk(state, edgeX, cy, p, 0, 0)) {
-      const dy = (cy + 0.5) - p.y;
-      if (Math.abs(dy) > 0.02) {
-        const slideY = p.y + Math.sign(dy) * Math.min(Math.abs(dy), spd * dt * 0.95);
+    let targetRow = null;
+    let bestDist = 0.58;
+    for (const r of [cy, cy - 1, cy + 1]) {
+      if (!isTileBlockedForWalk(state, edgeX, r, p, 0, 0)) {
+        const d = Math.abs((r + 0.5) - p.y);
+        if (d < bestDist) {
+          bestDist = d;
+          targetRow = r;
+        }
+      }
+    }
+    if (targetRow !== null) {
+      const dy = (targetRow + 0.5) - p.y;
+      if (Math.abs(dy) > 0.01) {
+        const slideY = p.y + Math.sign(dy) * Math.min(Math.abs(dy), spd * dt);
         if (canOccupy(state, p.x, slideY, p, rad, 0, 0)) p.y = slideY;
       }
     }
   }
   if (!movedY && Math.abs(nvy) > 0.25) {
+    const stepY = Math.sign(nvy);
+    const edgeY = Math.floor(p.y + stepY * (rad + 0.14));
     const cx = Math.floor(p.x);
-    const edgeY = Math.floor(p.y + Math.sign(nvy) * (rad + 0.08));
-    if (!isTileBlockedForWalk(state, cx, edgeY, p, 0, 0)) {
-      const dx = (cx + 0.5) - p.x;
-      if (Math.abs(dx) > 0.02) {
-        const slideX = p.x + Math.sign(dx) * Math.min(Math.abs(dx), spd * dt * 0.95);
+    let targetCol = null;
+    let bestDist = 0.58;
+    for (const c of [cx, cx - 1, cx + 1]) {
+      if (!isTileBlockedForWalk(state, c, edgeY, p, 0, 0)) {
+        const d = Math.abs((c + 0.5) - p.x);
+        if (d < bestDist) {
+          bestDist = d;
+          targetCol = c;
+        }
+      }
+    }
+    if (targetCol !== null) {
+      const dx = (targetCol + 0.5) - p.x;
+      if (Math.abs(dx) > 0.01) {
+        const slideX = p.x + Math.sign(dx) * Math.min(Math.abs(dx), spd * dt);
         if (canOccupy(state, slideX, p.y, p, rad, 0, 0)) p.x = slideX;
       }
     }
