@@ -208,14 +208,22 @@ function movePlayer(state, p, vx, vy, dt) {
   const nvy = mag > 1 ? vy / mag : vy;
   p.walkPhase += dt * 12 * Math.min(1, mag);
 
+  const rad = 0.35;
+
   if (p.passBombId !== null) {
     const b = state.bombs.find((ob) => ob.id === p.passBombId);
-    if (!b || Math.floor(p.x) !== Math.round(b.x) || Math.floor(p.y) !== Math.round(b.y)) {
+    const bx = b ? Math.round(b.x) : -99;
+    const by = b ? Math.round(b.y) : -99;
+    const overlapsBomb =
+      b &&
+      Math.floor(p.x + rad) >= bx &&
+      Math.floor(p.x - rad) <= bx &&
+      Math.floor(p.y + rad) >= by &&
+      Math.floor(p.y - rad) <= by;
+    if (!overlapsBomb) {
       p.passBombId = null;
     }
   }
-
-  const rad = 0.35;
   let movedX = false;
   let movedY = false;
 

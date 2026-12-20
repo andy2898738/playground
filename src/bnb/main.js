@@ -401,10 +401,14 @@ import { BnbRoomClient } from "./rtdb.js";
 
     const me = state.match.players.find((p) => p.id === state.playerId) || state.match.players[0];
     if (me) {
-      const kx = state.keys.right - state.keys.left;
-      const ky = state.keys.down - state.keys.up;
-      me.vx = kx !== 0 ? kx : state.joyVec.x;
-      me.vy = ky !== 0 ? ky : state.joyVec.y;
+      let kx = state.keys.right - state.keys.left;
+      let ky = state.keys.down - state.keys.up;
+      if (kx !== 0 && ky !== 0) {
+        if (state.lastKeyAxis === "y") kx = 0;
+        else ky = 0;
+      }
+      me.vx = (kx !== 0 || ky !== 0) ? kx : state.joyVec.x;
+      me.vy = (kx !== 0 || ky !== 0) ? ky : state.joyVec.y;
     }
 
     const prevTimeSec = Math.ceil(state.match.matchTime);
@@ -571,10 +575,10 @@ import { BnbRoomClient } from "./rtdb.js";
 
   // Keyboard bindings
   window.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") state.keys.up = 1;
-    if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") state.keys.down = 1;
-    if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") state.keys.left = 1;
-    if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") state.keys.right = 1;
+    if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") { state.keys.up = 1; state.lastKeyAxis = "y"; }
+    if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") { state.keys.down = 1; state.lastKeyAxis = "y"; }
+    if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") { state.keys.left = 1; state.lastKeyAxis = "x"; }
+    if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") { state.keys.right = 1; state.lastKeyAxis = "x"; }
     if (e.key === " " && state.view === "game") { e.preventDefault(); placeBomb(); }
     if ((e.key === "e" || e.key === "E") && state.view === "game") useNeedle();
   });
@@ -651,10 +655,12 @@ import { BnbRoomClient } from "./rtdb.js";
       if (dist < 8) {
         state.joyVec.x = 0;
         state.joyVec.y = 0;
+      } else if (Math.abs(dx) >= Math.abs(dy)) {
+        state.joyVec.x = dx >= 0 ? 1 : -1;
+        state.joyVec.y = 0;
       } else {
-        // Full 360-degree analog vector (diagonal-capable with engine corner sliding)
-        state.joyVec.x = dx / dist;
-        state.joyVec.y = dy / dist;
+        state.joyVec.x = 0;
+        state.joyVec.y = dy >= 0 ? 1 : -1;
       }
     };
 
