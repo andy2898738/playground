@@ -290,20 +290,20 @@ import { BlackjackRoomClient } from "./rtdb.js";
           return `
             <div class="bj-seat-box ${isTurn ? "active-turn" : ""} ${p.id === state.playerId ? "is-me" : ""}">
               <div class="bj-seat-head">
-                <span>${p.isAI ? "🤖" : "👤"} ${p.name}</span>
+                <span>${p.isAI ? "🤖" : "👤"} ${p.name}${isTurn ? ' <span class="bj-turn-tag">行動中</span>' : ""}</span>
                 <span>🪙 ${p.id === state.playerId ? state.coins : p.coins}</span>
               </div>
               <div class="bj-hands-wrap">
                 ${p.hands
                   .map((h, hIdx) => {
                     const ev = evaluateHand(h.cards, { isSplitHand: h.isSplitHand });
-                    const activeHand = isTurn && p.activeHandIdx === hIdx;
+                    const activeHand = isTurn && p.activeHandIdx === hIdx && p.hands.length > 1;
                     return `
                       <div class="bj-hand ${activeHand ? "active-hand" : ""}">
                         <div class="bj-cards-row">${h.cards.map((c) => renderCardHtml(c, false)).join("")}</div>
                         <div class="bj-hand-meta">
-                          <span>${ev.isBlackjack ? "BJ 21" : ev.isBust ? `爆 (${ev.total})` : `${ev.isSoft ? "軟 " : ""}${ev.total}點`}</span>
-                          <span>注 ${h.bet}</span>
+                          <span class="ante-pill">${ev.isBlackjack ? "BJ 21" : ev.isBust ? `爆 (${ev.total})` : `${ev.isSoft ? "軟 " : ""}${ev.total} 點`}</span>
+                          <span class="shoe-pill">注 ${h.bet}</span>
                           ${h.result ? `<strong class="res-${h.result}">${resultLabel(h.result)}</strong>` : ""}
                         </div>
                       </div>
