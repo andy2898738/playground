@@ -2048,9 +2048,23 @@ body::before {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.85rem;
+  gap: 6px;
+  font-size: 0.84rem;
   font-weight: 800;
   color: #fde68a;
+  white-space: nowrap;
+}
+.bj-dealer-pills {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  flex-shrink: 0;
+}
+.bj-dealer-pills .shoe-pill,
+.bj-dealer-pills .ante-pill {
+  white-space: nowrap;
+  font-size: 0.72rem;
+  padding: 2px 7px;
 }
 .bj-cards-row {
   display: flex;
