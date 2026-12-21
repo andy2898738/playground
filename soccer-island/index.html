@@ -1343,16 +1343,29 @@
       if (!matchRunning || !ball) return;
       if (msg.type === "HOST_STATE" && msg.state && !client.isHost) {
         const st = msg.state;
+        if (st.seq && window._lastHostSeq && st.seq < window._lastHostSeq) return;
+        if (st.seq) window._lastHostSeq = st.seq;
         scoreBlue = st.sb; scoreRed = st.sr; timeLeft = st.tl;
         document.getElementById("scoreBlue").textContent = String(scoreBlue);
         document.getElementById("scoreRed").textContent = String(scoreRed);
-        if (st.b) { ball.x += (st.b.x - ball.x) * 0.55; ball.y += (st.b.y - ball.y) * 0.55; ball.z = st.b.z; ball.ownerId = st.b.o; }
+        const now = performance.now();
+        if (st.b) window._remoteBallTarget = { ...st.b, at: now };
         if (Array.isArray(st.ps)) {
           st.ps.forEach(rp => {
             const lp = players.find(x => x.id === rp.id);
-            if (lp && !lp.isHuman) { lp.x += (rp.x - lp.x) * 0.5; lp.y += (rp.y - lp.y) * 0.5; lp.fx = rp.fx; }
+            if (lp && !lp.isHuman) lp.netTarget = { ...rp, at: now };
           });
         }
+      } else if (msg.type === "CLIENT_INPUTS" && msg.inputs && client.isHost) {
+        const now = performance.now();
+        Object.values(msg.inputs).forEach(ci => {
+          if (!ci || !ci.slotId || ci.pid === session.playerId) return;
+          const lp = players.find(x => x.id === ci.slotId && !x.isHuman);
+          if (lp) lp.netTarget = { ...ci, at: now };
+        });
+      } else if (msg.pid && msg.slotId && client.isHost) {
+        const lp = players.find(x => x.id === msg.slotId && !x.isHuman);
+        if (lp) lp.netTarget = { ...msg, at: performance.now() };
       }
     };
 

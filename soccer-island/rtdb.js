@@ -207,10 +207,14 @@ export class SoccerRoomClient {
     }
   }
 
+  getHumanCount() {
+    return this.roomData && this.roomData.players ? Object.keys(this.roomData.players).length : 1;
+  }
+
   async pushMatchState(payload) {
     if (!this.roomCode) return;
     this._broadcast("MATCH_STATE", { payload });
-    if (!this.isRtdbReady || this._pushBusy) return;
+    if (!this.isRtdbReady || this._pushBusy || this.getHumanCount() < 2) return;
     this._pushBusy = true;
     try {
       const path = this.isHost
@@ -223,7 +227,7 @@ export class SoccerRoomClient {
 
   startPolling() {
     this.stopPolling();
-    const tick = async () => {
+    const pollRoom = async () => {
       if (!this.roomCode || this._pollBusy || !this.isRtdbReady) return;
       this._pollBusy = true;
       try {
@@ -232,22 +236,34 @@ export class SoccerRoomClient {
           this.roomData = room;
           this.isHost = room.hostId === this.playerId;
           if (this.onRoomUpdate) this.onRoomUpdate(room);
-          if (room.status === "playing" && this.onRemoteMatchUpdate) {
-            if (!this.isHost && room.matchState) {
-              this.onRemoteMatchUpdate({ type: "HOST_STATE", state: room.matchState });
-            } else if (this.isHost && room.clientInputs) {
-              this.onRemoteMatchUpdate({ type: "CLIENT_INPUTS", inputs: room.clientInputs });
-            }
-          }
         }
       } catch {}
       finally { this._pollBusy = false; }
     };
-    this.pollTimer = setInterval(tick, 140);
+
+    const pollMatch = async () => {
+      if (!this.roomCode || !this.isRtdbReady || !this.roomData || this.roomData.status !== "playing") return;
+      if (this.getHumanCount() < 2 || this._matchPollBusy) return;
+      this._matchPollBusy = true;
+      try {
+        if (!this.isHost && this.onRemoteMatchUpdate) {
+          const ms = await this._fetchJson(`soccer_rooms/${this.roomCode}/matchState`);
+          if (ms) this.onRemoteMatchUpdate({ type: "HOST_STATE", state: ms });
+        } else if (this.isHost && this.onRemoteMatchUpdate) {
+          const ci = await this._fetchJson(`soccer_rooms/${this.roomCode}/clientInputs`);
+          if (ci) this.onRemoteMatchUpdate({ type: "CLIENT_INPUTS", inputs: ci });
+        }
+      } catch {}
+      finally { this._matchPollBusy = false; }
+    };
+
+    this.pollTimer = setInterval(pollRoom, 550);
+    this.syncTimer = setInterval(pollMatch, 75);
   }
 
   stopPolling() {
     if (this.pollTimer) { clearInterval(this.pollTimer); this.pollTimer = null; }
+    if (this.syncTimer) { clearInterval(this.syncTimer); this.syncTimer = null; }
   }
 
   async leaveRoom() {
