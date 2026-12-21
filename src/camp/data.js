@@ -117,7 +117,17 @@ export const SHOP_FURNITURE = [
   { id: "shop_gramophone", name: "黑膠留聲機", icon: "📻", price: 3500, desc: "黃銅喇叭留聲機，為營地與小屋播放爵士樂。" },
   { id: "shop_coffee", name: "義式咖啡機", icon: "☕", price: 5600, desc: "不鏽鋼濃縮咖啡機，早晨來杯香醇海島拿鐵。" },
   { id: "shop_arcade", name: "迷你街機台", icon: "🕹️", price: 9500, desc: "懷舊像素風遊戲機台，螢幕閃爍霓虹光彩！" },
-  { id: "shop_aquarium", name: "珊瑚熱帶魚缸", icon: "🐠", price: 12000, desc: "發光藍海玻璃水族箱，裡面有熱帶魚悠游。" }
+  { id: "shop_aquarium", name: "珊瑚熱帶魚缸", icon: "🐠", price: 12000, desc: "發光藍海玻璃水族箱，裡面有熱帶魚悠游。" },
+  { id: "shop_sofa", name: "北歐雲朵布藝沙發", icon: "🛋️", price: 4200, desc: "靈感源自北歐極簡布藝沙發，蓬鬆米白坐墊配雙色抱枕。" },
+  { id: "shop_bookshelf", name: "格子原木展示書櫃", icon: "📚", price: 3200, desc: "經典九宮格樺木書架，內含精裝書、陶瓷花瓶與藤編收納籃。" },
+  { id: "shop_bed_canopy", name: "法式四柱帷幔雙人床", icon: "🛏️", price: 7800, desc: "精品民宿風胡桃木四柱床，搭配薄紗頂篷與柔藍羽絨被。" },
+  { id: "shop_lamp_arc", name: "極簡黃銅釣魚落地燈", icon: "💡", price: 2600, desc: "大理石底座配弧形黃銅燈桿，散發溫暖居家閱讀光線。" },
+  { id: "shop_dining_set", name: "白橡木一桌兩椅餐組", icon: "🍽️", price: 5200, desc: "日系無印風白橡木餐桌組，附陶瓷茶具與兩張曲線餐椅。" },
+  { id: "shop_wardrobe", name: "百葉雙門原木衣櫃", icon: "🚪", price: 4600, desc: "梣木百葉門衣櫃配黃銅把手，兼具透氣與溫潤木質質感。" },
+  { id: "shop_bathtub", name: "貓腳琺瑯泡澡浴缸", icon: "🛁", price: 8400, desc: "復古歐風白色獨立浴缸，金色獅腳底座搭配天藍泡泡泉水。" },
+  { id: "shop_piano", name: "典雅烏木直立式鋼琴", icon: "🎹", price: 11000, desc: "鋼琴烤漆烏木琴身配黃銅踏板、黑白琴鍵與琴凳。" },
+  { id: "shop_fireplace", name: "北歐紅磚暖爐壁爐", icon: "🔥", price: 9200, desc: "紅磚壁爐搭配原木壁爐架與搖曳暖橘火光，冬夜最溫馨。" },
+  { id: "shop_plant_fiddle", name: "北歐琴葉榕陶瓷盆栽", icon: "🌿", price: 1800, desc: "網紅居家必備的大型琴葉榕，搭配羅紋米白陶瓷花盆。" }
 ];
 
 export const ALL_PLACEABLE_FURNITURE = [...CRAFT_FURNITURE, ...SHOP_FURNITURE];
