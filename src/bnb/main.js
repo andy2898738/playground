@@ -675,6 +675,8 @@ import { BnbRoomClient } from "./rtdb.js";
 
     zone.addEventListener("pointerdown", (e) => {
       e.preventDefault();
+      e.stopPropagation();
+      if (activeId !== null) return;
       activeId = e.pointerId;
       cachedRect = zone.getBoundingClientRect();
       try { zone.setPointerCapture(e.pointerId); } catch (err) {}
@@ -691,18 +693,25 @@ import { BnbRoomClient } from "./rtdb.js";
     zone.addEventListener("pointercancel", (e) => {
       if (e.pointerId === activeId) resetStick();
     });
+    window.addEventListener("blur", resetStick);
 
     const btnBomb = $("btnBomb");
     if (btnBomb) {
       btnBomb.addEventListener("pointerdown", (e) => {
         e.preventDefault();
+        e.stopPropagation();
+        btnBomb.classList.add("pressed");
         placeBomb();
       }, { passive: false });
+      const releaseBomb = () => btnBomb.classList.remove("pressed");
+      btnBomb.addEventListener("pointerup", releaseBomb);
+      btnBomb.addEventListener("pointercancel", releaseBomb);
     }
     const btnNeedle = $("btnNeedle");
     if (btnNeedle) {
       btnNeedle.addEventListener("pointerdown", (e) => {
         e.preventDefault();
+        e.stopPropagation();
         useNeedle();
       }, { passive: false });
     }
