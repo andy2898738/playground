@@ -1,0 +1,1400 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>6F 鬼島5v5技能足球 · 鬼島求生</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #020617; color: #f8fafc; overscroll-behavior: none; touch-action: none; user-select: none; -webkit-user-select: none; font-family: system-ui, -apple-system, sans-serif; }
+    .view { display: none; width: 100%; height: 100%; }
+    .view.active { display: flex; }
+    .hud-btn { backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); transition: transform 0.08s ease; }
+    .hud-btn:active { transform: scale(0.92); }
+    @keyframes readyPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.55), 0 8px 20px rgba(0,0,0,0.45); }
+      50% { box-shadow: 0 0 18px 4px rgba(250, 204, 21, 0.75), 0 8px 20px rgba(0,0,0,0.45); }
+    }
+    .skill-ready { animation: readyPulse 1.6s infinite; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(2,6,23,0.8); backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; z-index: 60; padding: 12px; }
+    .modal-backdrop.open { display: flex; }
+    .airship-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .airship-map-card { background: rgba(15,23,42,0.9); border: 1px solid rgba(148,163,184,0.28); border-radius: 12px; overflow: hidden; cursor: pointer; text-align: center; padding-bottom: 6px; transition: transform 0.12s; }
+    .airship-map-card:hover { transform: translateY(-2px); border-color: #38bdf8; }
+    .airship-map-thumb { width: 100%; height: 64px; overflow: hidden; }
+    .airship-map-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .airship-map-title { font-size: 11px; font-weight: 800; color: #e2e8f0; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <!-- VIEW 1: LANDSCAPE WAITING ROOM (預設橫幅) -->
+  <div id="view-lobby" class="view active flex-col bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950">
+    <!-- Top Header -->
+    <div class="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2 bg-slate-950/85 border-b border-white/10 shrink-0">
+      <div class="flex items-center gap-2">
+        <button id="btnExitTower" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold cursor-pointer">← 營地</button>
+        <button id="btnOpenTravel" class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-sky-200 text-xs font-black cursor-pointer">✈️ 他島飛</button>
+        <div class="ml-1">
+          <div class="text-xs sm:text-sm font-black text-amber-400 flex items-center gap-1.5">
+            <span>⚽ 6F 鬼島5v5技能足球</span>
+            <span id="connBadge" class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-[10px] text-emerald-300">🟢 連線就緒</span>
+          </div>
+          <div class="text-[10px] sm:text-[11px] text-slate-400">
+            房號：<span id="roomCodeTxt" class="font-mono font-black text-white">------</span>
+            · 鬼島幣：<span id="myCoinsTxt" class="font-mono font-black text-amber-300">$0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5">
+        <div class="flex items-center gap-1 bg-slate-900 border border-slate-700 rounded-xl px-2 py-0.5">
+          <input id="joinCodeInput" type="text" maxlength="6" placeholder="輸入6碼房號" class="w-24 bg-transparent text-xs font-mono text-white outline-none" />
+          <button id="btnJoinRoom" class="px-2 py-0.5 rounded-lg bg-sky-500 text-slate-950 text-[11px] font-black cursor-pointer">加入</button>
+        </div>
+        <button id="btnOpenInvite" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 text-xs font-black shadow-lg cursor-pointer">🎈 邀請島友</button>
+        <button id="btnFillAI" class="px-2.5 py-1.5 rounded-xl bg-sky-500/20 border border-sky-400/50 text-sky-200 text-xs font-black cursor-pointer">🤖 AI 補滿</button>
+      </div>
+    </div>
+
+    <!-- Main Landscape Content -->
+    <div class="flex-1 min-h-0 p-2.5 sm:p-3 grid grid-cols-1 lg:grid-cols-12 gap-2.5 overflow-y-auto">
+      <!-- Left: 5v5 Roster + Hero & Position -->
+      <div class="lg:col-span-7 flex flex-col gap-2 min-h-0">
+        <div class="grid grid-cols-2 gap-2 flex-1 min-h-0">
+          <div class="rounded-2xl bg-sky-950/35 border border-sky-500/35 p-2 flex flex-col gap-1.5">
+            <div class="flex items-center justify-between px-1">
+              <span class="text-xs font-black text-sky-300">🔵 鬼島藍隊</span>
+              <button onclick="SoccerApp.switchTeam('blue')" class="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/25 border border-sky-400/50 text-sky-200 font-bold cursor-pointer">加入藍隊</button>
+            </div>
+            <div id="blueRoster" class="space-y-1 overflow-y-auto"></div>
+          </div>
+          <div class="rounded-2xl bg-rose-950/35 border border-rose-500/35 p-2 flex flex-col gap-1.5">
+            <div class="flex items-center justify-between px-1">
+              <span class="text-xs font-black text-rose-300">🔴 烈焰紅隊</span>
+              <button onclick="SoccerApp.switchTeam('red')" class="text-[10px] px-2 py-0.5 rounded-full bg-rose-500/25 border border-rose-400/50 text-rose-200 font-bold cursor-pointer">加入紅隊</button>
+            </div>
+            <div id="redRoster" class="space-y-1 overflow-y-auto"></div>
+          </div>
+        </div>
+
+        <!-- Hero Role & Position Quick Picker -->
+        <div class="rounded-2xl bg-slate-900/80 border border-white/10 p-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-1.5 text-xs font-bold text-slate-300">
+            <span>出戰英雄：</span>
+            <div id="heroPills" class="flex flex-wrap gap-1"></div>
+          </div>
+          <button id="btnTogglePos" class="px-2.5 py-1 rounded-lg bg-purple-500/20 border border-purple-400/50 text-purple-200 text-[11px] font-black cursor-pointer">⚔️ 位置：前鋒 #9</button>
+        </div>
+      </div>
+
+      <!-- Right: Duration, Prize, Sportsbook (運彩模式), Start -->
+      <div class="lg:col-span-5 flex flex-col gap-2 justify-between">
+        <div class="rounded-2xl bg-slate-900/80 border border-white/10 p-2.5 space-y-2">
+          <div>
+            <div class="text-[11px] font-black text-slate-300 mb-1">⏱️ 選擇遊戲時間</div>
+            <div id="timeOptions" class="grid grid-cols-4 gap-1.5"></div>
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-black text-slate-300">🏆 獲勝隊伍獎金（每人）</span>
+              <span id="prizeSummary" class="text-[11px] font-black text-amber-300">勝隊每人 +$500</span>
+            </div>
+            <div id="prizeOptions" class="grid grid-cols-5 gap-1.5"></div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-gradient-to-br from-amber-950/45 to-slate-900/90 border border-amber-400/40 p-2.5 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-black text-amber-300">🎟️ 運彩模式</span>
+              <span class="text-[10px] text-slate-400">（壓勝隊額外領彩金）</span>
+            </div>
+            <button id="btnToggleBetMode" class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/25 border border-emerald-400 text-emerald-300 cursor-pointer">● 已開啟</button>
+          </div>
+          <div id="betPanel" class="space-y-1.5">
+            <div class="grid grid-cols-2 gap-2">
+              <button id="betBlue" class="p-2 rounded-xl border-2 text-left cursor-pointer border-sky-400 bg-sky-500/20">
+                <div class="flex items-center justify-between text-xs font-black text-sky-200"><span>🔵 壓藍隊勝</span><span class="text-amber-300">1.85x</span></div>
+                <div class="text-[10px] text-slate-300">彩池即時派彩</div>
+              </button>
+              <button id="betRed" class="p-2 rounded-xl border-2 text-left cursor-pointer border-slate-700 bg-slate-800/60">
+                <div class="flex items-center justify-between text-xs font-black text-rose-200"><span>🔴 壓紅隊勝</span><span class="text-amber-300">2.05x</span></div>
+                <div class="text-[10px] text-slate-300">彩池即時派彩</div>
+              </button>
+            </div>
+            <div class="flex items-center justify-between gap-1.5">
+              <span class="text-[10px] font-bold text-slate-300 shrink-0">下注額：</span>
+              <div id="betAmtOptions" class="flex flex-wrap gap-1 flex-1 justify-end"></div>
+            </div>
+            <div id="betReturnTxt" class="text-[11px] font-black text-emerald-300 text-right">若藍隊獲勝，運彩可領回 $370（淨賺 +$170）</div>
+          </div>
+        </div>
+
+        <button id="btnStartMatch" class="w-full py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-sky-500 text-slate-950 font-black text-sm shadow-lg hover:brightness-110 cursor-pointer">
+          ⚽ 開始 5v5 對戰
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW 2: 2.5D SIDE-SCROLLING SOCCER MATCH -->
+  <div id="view-match" class="view relative items-center justify-center bg-slate-950">
+    <canvas id="pitch" width="960" height="540" class="w-full h-full object-contain block"></canvas>
+
+    <!-- Top-Left Quick Exit & GK Toggle -->
+    <div class="absolute top-2.5 left-3 flex items-center gap-1.5">
+      <button id="btnLeaveMatch" class="px-2.5 py-1 rounded-full bg-slate-950/75 border border-white/15 text-[11px] font-bold text-slate-200 cursor-pointer">🏠 回等待房</button>
+      <button id="btnMatchPos" class="px-2.5 py-1 rounded-full bg-purple-600/35 border border-purple-400/60 text-[11px] font-black text-purple-100 cursor-pointer">⚔️ 前鋒 #9</button>
+    </div>
+
+    <!-- Top-Center Broadcast Scoreboard -->
+    <div class="absolute top-2.5 left-1/2 -translate-x-1/2 flex items-center gap-1 bg-slate-950/80 backdrop-blur-md border border-white/15 rounded-full px-3 py-1 shadow-lg pointer-events-none">
+      <div class="flex items-center gap-1.5 pr-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]"></span>
+        <span class="text-[11px] font-black text-sky-300">鬼島藍</span>
+        <span id="scoreBlue" class="text-base font-black text-white tabular-nums">0</span>
+      </div>
+      <div class="px-2.5 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/40 font-mono text-xs font-black text-amber-300 tabular-nums" id="timerTxt">01:30</div>
+      <div class="flex items-center gap-1.5 pl-2">
+        <span id="scoreRed" class="text-base font-black text-white tabular-nums">0</span>
+        <span class="text-[11px] font-black text-rose-300">烈焰紅</span>
+        <span class="w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_8px_#f43f5e]"></span>
+      </div>
+    </div>
+
+    <!-- Goal Banner -->
+    <div id="banner" class="hidden absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-[2px] pointer-events-none">
+      <div id="bannerText" class="px-8 py-3 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-white text-2xl sm:text-4xl font-black tracking-wider shadow-2xl border-2 border-white/40"></div>
+    </div>
+
+    <!-- Bottom-Left: 360° Analog Virtual Joystick -->
+    <div id="joyZone" class="absolute bottom-3 left-3 sm:bottom-5 sm:left-5 w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-white/10 border-2 border-white/25 backdrop-blur-sm flex items-center justify-center cursor-pointer touch-none">
+      <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full border border-dashed border-white/20 pointer-events-none"></div>
+      <div id="joyKnob" class="absolute w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-gradient-to-b from-white/90 to-slate-300/80 border-2 border-white shadow-lg pointer-events-none"></div>
+    </div>
+
+    <!-- Bottom-Right: Circular Mobile Skill & Action HUD -->
+    <div class="absolute bottom-3 right-3 sm:bottom-5 sm:right-5 w-48 h-40 sm:w-56 sm:h-44 pointer-events-none">
+      <button id="btnDash" class="hud-btn pointer-events-auto absolute bottom-1 right-32 sm:right-36 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-slate-900/75 border-2 border-cyan-400/70 flex flex-col items-center justify-center shadow-lg cursor-pointer overflow-hidden">
+        <svg class="absolute inset-0 w-full h-full -rotate-90 pointer-events-none" viewBox="0 0 56 56">
+          <circle cx="28" cy="28" r="24" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="3.5" />
+          <circle id="dashRing" cx="28" cy="28" r="24" fill="none" stroke="#22d3ee" stroke-width="3.5" stroke-dasharray="151" stroke-dashoffset="0" stroke-linecap="round" />
+        </svg>
+        <span class="text-sm sm:text-base leading-none relative z-10">💨</span>
+        <span id="dashLabel" class="text-[9px] font-black text-cyan-200 mt-0.5 relative z-10">衝刺</span>
+      </button>
+
+      <button id="btnPass" class="hud-btn pointer-events-auto absolute bottom-16 right-28 sm:bottom-20 sm:right-32 w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-emerald-950/80 border-2 border-emerald-400/85 flex flex-col items-center justify-center shadow-lg cursor-pointer">
+        <span id="passIcon" class="text-base sm:text-lg leading-none">📢</span>
+        <span id="passLabel" class="text-[10px] font-black text-emerald-200 mt-0.5">要球</span>
+      </button>
+
+      <button id="btnSkill" class="hud-btn skill-ready pointer-events-auto absolute bottom-24 right-4 sm:bottom-28 sm:right-5 rounded-full bg-amber-950/85 border-2 border-amber-400 flex flex-col items-center justify-center shadow-xl cursor-pointer overflow-hidden" style="width:62px;height:62px;">
+        <svg class="absolute inset-0 w-full h-full -rotate-90 pointer-events-none" viewBox="0 0 64 64">
+          <circle cx="32" cy="32" r="28" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="4" />
+          <circle id="skillRing" cx="32" cy="32" r="28" fill="none" stroke="#facc15" stroke-width="4" stroke-dasharray="176" stroke-dashoffset="0" stroke-linecap="round" />
+        </svg>
+        <span id="skillIcon" class="text-lg leading-none relative z-10">🔥</span>
+        <span id="skillLabel" class="text-[9px] font-black text-amber-200 mt-0.5 relative z-10">大招</span>
+      </button>
+
+      <button id="btnShoot" class="hud-btn pointer-events-auto absolute bottom-1 right-2 rounded-full bg-gradient-to-br from-sky-500/90 to-blue-700/90 border-2 border-white/80 flex flex-col items-center justify-center shadow-[0_8px_24px_rgba(2,132,199,0.55)] cursor-pointer overflow-hidden" style="width:82px;height:82px;">
+        <svg class="absolute inset-0 w-full h-full -rotate-90 pointer-events-none" viewBox="0 0 80 80">
+          <circle cx="40" cy="40" r="35" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="5" />
+          <circle id="shootRing" cx="40" cy="40" r="35" fill="none" stroke="#f97316" stroke-width="5" stroke-dasharray="220" stroke-dashoffset="220" stroke-linecap="round" />
+        </svg>
+        <span class="text-2xl leading-none relative z-10">⚽</span>
+        <span id="shootLabel" class="text-[10px] font-black text-white mt-0.5 relative z-10">射門/鏟</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- MODALS -->
+  <!-- 1. Custom Amount Modal -->
+  <div id="customModal" class="modal-backdrop">
+    <div class="w-full max-w-xs rounded-2xl bg-slate-900 border border-slate-700 p-4 space-y-3 shadow-2xl">
+      <div id="customTitle" class="text-sm font-black text-amber-300">自訂金額</div>
+      <input id="customInput" type="number" min="10" max="100000" value="1000" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-sm font-mono text-white outline-none" />
+      <div class="flex justify-end gap-2">
+        <button id="btnCancelCustom" class="px-3 py-1.5 rounded-xl bg-slate-800 text-xs font-bold cursor-pointer">取消</button>
+        <button id="btnConfirmCustom" class="px-4 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-black cursor-pointer">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Airship Cross-Island Travel Modal -->
+  <div id="travelModal" class="modal-backdrop">
+    <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 p-4 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-black text-sky-300">✈️ 飛船空島航線（飛往其他島嶼）</h2>
+        <button onclick="document.getElementById('travelModal').classList.remove('open')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="airship-grid">
+        <button type="button" class="airship-map-card" onclick="SoccerApp.flyToFloor('1F')"><div class="airship-map-thumb"><img src="../survival-camp/assets/camp_1f.jpg" alt="求生營地" /></div><div class="airship-map-title">求生營地</div></button>
+        <button type="button" class="airship-map-card" onclick="SoccerApp.flyToFloor('2F')"><div class="airship-map-thumb"><img src="../survival-camp/assets/rummikub_2f.jpg" alt="浮空拉密島" /></div><div class="airship-map-title">浮空拉密島</div></button>
+        <button type="button" class="airship-map-card" onclick="SoccerApp.flyToFloor('3F')"><div class="airship-map-thumb"><img src="../survival-camp/assets/dragongate_3f.jpg" alt="龍門競技島" /></div><div class="airship-map-title">龍門競技島</div></button>
+        <button type="button" class="airship-map-card" onclick="SoccerApp.flyToFloor('4F')"><div class="airship-map-thumb"><img src="../survival-camp/assets/sudoku_4f.jpg" alt="迷霧數獨古島" /></div><div class="airship-map-title">迷霧數獨古島</div></button>
+        <button type="button" class="airship-map-card" onclick="SoccerApp.flyToFloor('5F')"><div class="airship-map-thumb"><img src="../survival-camp/assets/kart_5f.jpg" alt="鬼島卡丁車" /></div><div class="airship-map-title">鬼島卡丁車</div></button>
+        <button type="button" class="airship-map-card" onclick="SoccerApp.flyToFloor('7F')"><div class="airship-map-thumb"><img src="../survival-camp/assets/blackjack_7f.jpg" alt="鬼島21點" /></div><div class="airship-map-title">鬼島21點</div></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Post-Match Settlement Modal -->
+  <div id="finishModal" class="modal-backdrop">
+    <div class="w-full max-w-sm rounded-2xl bg-slate-900 border-2 border-amber-400/60 p-5 space-y-3 text-center shadow-2xl">
+      <div id="finishTitle" class="text-2xl font-black text-amber-300">🏆 鬼島藍隊獲勝！</div>
+      <div id="finishScore" class="text-3xl font-mono font-black text-white">2 : 1</div>
+      <div id="finishBreakdown" class="rounded-xl bg-slate-950/80 border border-white/10 p-3 text-xs space-y-1.5 text-left"></div>
+      <div class="flex gap-2 pt-1">
+        <button id="btnBackToLobby" class="flex-1 py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-xs font-black cursor-pointer">🏠 回到等待房</button>
+        <button id="btnReplay" class="flex-1 py-2.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black cursor-pointer">🔄 再來一局</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Portrait Hint Overlay (Default Landscape) -->
+  <div id="rotateOverlay" class="modal-backdrop" style="z-index:80;">
+    <div class="w-full max-w-xs rounded-2xl bg-slate-900 border border-sky-400/50 p-5 text-center space-y-3">
+      <div class="text-3xl">📱↔️</div>
+      <div class="text-sm font-black text-sky-300">建議將手機橫向遊玩</div>
+      <div class="text-xs text-slate-300">6F《鬼島5v5技能足球》等待房與球場皆為橫屏最佳視野設計</div>
+      <button onclick="dismissRotate()" class="w-full py-2 rounded-xl bg-sky-500 text-slate-950 text-xs font-black cursor-pointer">我知道了，繼續瀏覽</button>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-slate-900/95 border border-amber-400/50 text-amber-200 text-xs font-black shadow-2xl z-[90]"></div>
+
+  <script src="../shared/tower-invite-dm.js"></script>
+  <script type="module">
+    import { SoccerRoomClient } from "./rtdb.js";
+
+    const ROLES = [
+      { id: "striker", icon: "🔥", name: "烈焰前鋒", skill: "流星爆射", color: "#f97316", hair: "#fb923c", speed: 270, cd: 6, num: 9 },
+      { id: "winger",  icon: "⚡", name: "閃電邊鋒", skill: "瞬移過人", color: "#38bdf8", hair: "#fde047", speed: 295, cd: 5, num: 7 },
+      { id: "defender",icon: "❄️", name: "冰霜鐵衛", skill: "極凍力場", color: "#60a5fa", hair: "#e0f2fe", speed: 250, cd: 7, num: 4 },
+      { id: "keeper",  icon: "🧲", name: "磁力大師", skill: "磁力搶斷", color: "#a855f7", hair: "#c084fc", speed: 260, cd: 6, num: 1 }
+    ];
+
+    const client = new SoccerRoomClient();
+    const session = {
+      playerId: localStorage.getItem("tower_active_auth_id") || localStorage.getItem("tower_guest_id") || `guest_${Math.random().toString(36).slice(2, 8)}`,
+      nickname: localStorage.getItem("tower_nickname") || "鬼島球員",
+      coins: Math.max(0, Number(localStorage.getItem("soccer_coins") || 10000)),
+      isAuthenticated: false,
+      friends: []
+    };
+
+    let myHero = ROLES[0], myTeam = "blue", playAsGK = false;
+    let matchTime = 90, prizeAmt = 500;
+    let betEnabled = true, betTeam = "blue", betAmt = 200;
+    let customTarget = "prize";
+    let rotateDismissed = false;
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(window._toastT);
+      window._toastT = setTimeout(() => t.classList.add("hidden"), 2400);
+    }
+
+    function postParent(payload) {
+      try {
+        if (window.parent && window.parent !== window) window.parent.postMessage(payload, "*");
+      } catch {}
+    }
+
+    function syncCoins(delta, reason) {
+      session.coins = Math.max(0, Math.round(session.coins + delta));
+      localStorage.setItem("soccer_coins", String(session.coins));
+      document.getElementById("myCoinsTxt").textContent = `$${session.coins.toLocaleString()}`;
+      if (delta !== 0) {
+        postParent({ type: "TOWER_SYNC_COINS", delta, coins: session.coins, floor: "6F", reason });
+      }
+    }
+
+    // Check orientation (default landscape)
+    function checkOrientation() {
+      const ov = document.getElementById("rotateOverlay");
+      const isTouch = navigator.maxTouchPoints > 0 || (window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+      const isPortrait = window.innerHeight > window.innerWidth && window.innerWidth <= 900;
+      ov.classList.toggle("open", Boolean(isTouch && isPortrait && !rotateDismissed));
+    }
+    window.dismissRotate = () => { rotateDismissed = true; document.getElementById("rotateOverlay").classList.remove("open"); };
+    window.addEventListener("resize", checkOrientation);
+    checkOrientation();
+
+    function switchView(id) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+    }
+
+    // Lobby Rendering
+    function renderLobby() {
+      document.getElementById("myCoinsTxt").textContent = `$${session.coins.toLocaleString()}`;
+      document.getElementById("roomCodeTxt").textContent = client.roomCode || "------";
+      document.getElementById("connBadge").textContent = client.isRtdbReady ? "🟢 連線同步中" : "🟡 單機AI";
+
+      const roomPlayers = Object.values((client.roomData && client.roomData.players) || {});
+      const blueHumans = roomPlayers.filter(p => p.team === "blue");
+      const redHumans = roomPlayers.filter(p => p.team === "red");
+
+      const fillRoster = (humans, team) => {
+        const out = [];
+        humans.forEach((p, idx) => {
+          const r = ROLES.find(x => x.id === p.heroId) || ROLES[0];
+          out.push({
+            name: p.name, role: `${r.icon} ${r.name}`,
+            pos: p.pos === "gk" ? "門將 #1" : (idx === 0 ? "前鋒 #9" : `隊友 #${idx + 4}`),
+            isMe: p.id === session.playerId, isAI: false
+          });
+        });
+        while (out.length < 5) {
+          const idx = out.length;
+          const isGK = idx === 4 && !out.some(x => x.pos.includes("門將"));
+          const r = isGK ? ROLES[3] : ROLES[idx % 4];
+          out.push({
+            name: isGK ? "AI 門將" : "AI 隊友",
+            role: `${r.icon} ${r.name}`,
+            pos: isGK ? "門將 #1" : `AI #${idx + 4}`,
+            isMe: false, isAI: true
+          });
+        }
+        return out.map(s => `
+          <div class="flex items-center justify-between px-2 py-1 rounded-xl border ${s.isMe ? "border-amber-400 bg-amber-500/15" : (s.isAI ? "border-slate-700/70 bg-slate-900/50" : (team === "blue" ? "border-sky-500/40 bg-sky-900/25" : "border-rose-500/40 bg-rose-900/25"))}">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="text-xs">${s.isAI ? "🤖" : "🧑"}</span>
+              <div class="truncate">
+                <div class="text-[11px] font-black truncate ${s.isMe ? "text-amber-300" : "text-white"}">${s.name}</div>
+                <div class="text-[9px] text-slate-400 truncate">${s.role}</div>
+              </div>
+            </div>
+            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-black/35 text-slate-300 shrink-0">${s.pos}</span>
+          </div>
+        `).join("");
+      };
+
+      document.getElementById("blueRoster").innerHTML = fillRoster(blueHumans, "blue");
+      document.getElementById("redRoster").innerHTML = fillRoster(redHumans, "red");
+
+      document.getElementById("heroPills").innerHTML = ROLES.map(h => `
+        <button onclick="SoccerApp.selectHero('${h.id}')" class="px-2 py-0.5 rounded-full text-[11px] font-bold border cursor-pointer ${h.id === myHero.id ? "border-amber-400 bg-amber-500/20 text-amber-200" : "border-slate-700 bg-slate-800 text-slate-300"}">${h.icon} ${h.name}</button>
+      `).join("");
+
+      const rTime = (client.roomData && client.roomData.matchTime) || matchTime;
+      const rPrize = (client.roomData && Number.isFinite(client.roomData.prizeAmt)) ? client.roomData.prizeAmt : prizeAmt;
+      const rBetOn = client.roomData ? Boolean(client.roomData.betEnabled) : betEnabled;
+      matchTime = rTime; prizeAmt = rPrize; betEnabled = rBetOn;
+
+      document.getElementById("timeOptions").innerHTML = [60, 90, 120, 180].map(t => `
+        <button onclick="SoccerApp.setTime(${t})" class="py-1 rounded-xl text-xs font-black border cursor-pointer ${matchTime === t ? "border-sky-400 bg-sky-500/25 text-sky-200" : "border-slate-700 bg-slate-800/70 text-slate-300"}">${t}秒</button>
+      `).join("");
+
+      document.getElementById("prizeOptions").innerHTML = [
+        ...[100, 500, 1000, 5000].map(p => `<button onclick="SoccerApp.setPrize(${p})" class="py-1 rounded-xl text-[11px] font-black border cursor-pointer ${prizeAmt === p ? "border-amber-400 bg-amber-500/25 text-amber-200" : "border-slate-700 bg-slate-800/70 text-slate-300"}">$${p}</button>`),
+        `<button onclick="SoccerApp.openCustom('prize')" class="py-1 rounded-xl text-[11px] font-black border border-dashed border-amber-400/60 bg-amber-500/10 text-amber-300 cursor-pointer">自訂</button>`
+      ].join("");
+      document.getElementById("prizeSummary").textContent = `勝隊每人 +$${prizeAmt.toLocaleString()}`;
+
+      document.getElementById("betAmtOptions").innerHTML = [
+        ...[50, 200, 500, 1000].map(a => `<button onclick="SoccerApp.setBetAmt(${a})" class="px-2 py-0.5 rounded-lg text-[10px] font-black border cursor-pointer ${betAmt === a ? "border-emerald-400 bg-emerald-500/25 text-emerald-200" : "border-slate-700 bg-slate-800 text-slate-300"}">$${a}</button>`),
+        `<button onclick="SoccerApp.openCustom('bet')" class="px-2 py-0.5 rounded-lg text-[10px] font-black border border-dashed border-amber-400/60 bg-amber-500/10 text-amber-300 cursor-pointer">自訂</button>`
+      ].join("");
+
+      const odds = betTeam === "blue" ? 1.85 : 2.05;
+      const ret = Math.round(betAmt * odds);
+      const net = ret - betAmt;
+      document.getElementById("betBlue").className = `p-2 rounded-xl border-2 text-left cursor-pointer ${betTeam === "blue" ? "border-sky-400 bg-sky-500/20" : "border-slate-700 bg-slate-800/60"}`;
+      document.getElementById("betRed").className = `p-2 rounded-xl border-2 text-left cursor-pointer ${betTeam === "red" ? "border-rose-400 bg-rose-500/20" : "border-slate-700 bg-slate-800/60"}`;
+      document.getElementById("betReturnTxt").textContent = betEnabled
+        ? `若${betTeam === "blue" ? "藍隊" : "紅隊"}獲勝，運彩可領回 $${ret.toLocaleString()}（淨賺 +$${net.toLocaleString()}）`
+        : "運彩模式已關閉";
+
+      const b = document.getElementById("btnToggleBetMode");
+      b.textContent = betEnabled ? "● 已開啟" : "○ 已關閉";
+      b.className = betEnabled
+        ? "px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/25 border border-emerald-400 text-emerald-300 cursor-pointer"
+        : "px-2.5 py-0.5 rounded-full text-[10px] font-black bg-slate-800 border border-slate-600 text-slate-400 cursor-pointer";
+      document.getElementById("betPanel").style.opacity = betEnabled ? "1" : "0.4";
+      document.getElementById("betPanel").style.pointerEvents = betEnabled ? "auto" : "none";
+
+      document.getElementById("btnTogglePos").textContent = playAsGK ? "🧤 位置：門將 #1" : "⚔️ 位置：前鋒 #9";
+      document.getElementById("btnStartMatch").textContent = `⚽ 開始 5v5 對戰（${matchTime}秒 · 勝隊獎金 $${prizeAmt.toLocaleString()}${betEnabled ? ` · 運彩$${betAmt}` : ""}）`;
+    }
+
+    // ==================== 2.5D MATCH ENGINE ====================
+    const canvas = document.getElementById("pitch");
+    const ctx = canvas.getContext("2d");
+    const VW = 960, VH = 540, FW = 2200, FH = 920;
+    const keys = { up: 0, down: 0, left: 0, right: 0 };
+    const joyVec = { x: 0, y: 0, active: false, pid: null };
+    let scoreBlue = 0, scoreRed = 0, timeLeft = 90, matchRunning = false, matchEnded = false;
+    let players = [], ball = null, fx = [], bannerTimer = 0;
+    let camX = FW / 2, shootCharge = 0, isCharging = false, goalNetShake = 0;
+    let stickyOwner = null;
+    const stickyPresser = { blue: null, red: null };
+    let lastNetSyncAt = 0;
+
+    function updatePosUI() {
+      document.getElementById("btnMatchPos").textContent = playAsGK ? "🧤 門將 #1" : "⚔️ 前鋒 #9";
+      document.getElementById("shootLabel").textContent = playAsGK ? "飛撲/開球" : "射門/鏟";
+      document.getElementById("skillIcon").textContent = myHero.icon;
+    }
+
+    function resetPositions() {
+      ball = { x: FW / 2, y: FH / 2, z: 0, vx: 0, vy: 0, vz: 0, spin: 0, fire: 0, ownerId: null };
+      camX = playAsGK ? 480 : FW / 2;
+      stickyOwner = null;
+      stickyPresser.blue = null;
+      stickyPresser.red = null;
+      const blueForm = [[110, 460, 1], [620, 175, 4], [620, 745, 5], [820, 420, 7], [970, 520, 9]];
+      const redForm = [[2090, 460, 1], [1580, 175, 4], [1580, 745, 5], [1380, 420, 7], [1230, 520, 10]];
+      const humanSlot = playAsGK ? 0 : 4;
+      players = [];
+      blueForm.forEach(([x, y, num], i) => {
+        const isMe = (myTeam === "blue" && i === humanSlot);
+        players.push({
+          id: `b${i}`, team: "blue", isHuman: isMe, slot: i, homeX: x, homeY: y, num,
+          x, y, vx: 0, vy: 0, stamina: 100, role: isMe ? myHero : ROLES[i % 4],
+          skillCd: 0, dashT: 0, tackleT: 0, kickT: 0, kickCd: 0, callT: 0, frozen: 0, fx: 1, fy: 0, walk: 0
+        });
+      });
+      redForm.forEach(([x, y, num], i) => {
+        const isMe = (myTeam === "red" && i === humanSlot);
+        players.push({
+          id: `r${i}`, team: "red", isHuman: isMe, slot: i, homeX: x, homeY: y, num,
+          x, y, vx: 0, vy: 0, stamina: 100, role: isMe ? myHero : ROLES[i % 4],
+          skillCd: 0, dashT: 0, tackleT: 0, kickT: 0, kickCd: 0, callT: 0, frozen: 0, fx: -1, fy: 0, walk: 0
+        });
+      });
+      updatePosUI();
+    }
+
+    function startMatchLocal() {
+      scoreBlue = 0; scoreRed = 0; timeLeft = matchTime;
+      matchRunning = true; matchEnded = false;
+      document.getElementById("scoreBlue").textContent = "0";
+      document.getElementById("scoreRed").textContent = "0";
+      document.getElementById("finishModal").classList.remove("open");
+      resetPositions();
+      switchView("view-match");
+    }
+
+    function finishMatch() {
+      if (matchEnded) return;
+      matchEnded = true; matchRunning = false;
+      const winTeam = scoreBlue > scoreRed ? "blue" : scoreRed > scoreBlue ? "red" : "draw";
+      const lines = [];
+      let totalDelta = 0;
+
+      if (winTeam === myTeam) {
+        totalDelta += prizeAmt;
+        lines.push(`<div class="flex justify-between text-emerald-300 font-bold"><span>🏆 勝隊獎金</span><span>+$${prizeAmt.toLocaleString()}</span></div>`);
+      } else if (winTeam === "draw") {
+        lines.push(`<div class="flex justify-between text-slate-300"><span>🤝 平手退還本場底注</span><span>$0</span></div>`);
+      } else {
+        lines.push(`<div class="flex justify-between text-slate-400"><span>⚽ 勝隊獎金（未獲勝）</span><span>$0</span></div>`);
+      }
+
+      if (betEnabled && betAmt > 0) {
+        const odds = betTeam === "blue" ? 1.85 : 2.05;
+        if (winTeam === betTeam) {
+          const net = Math.round(betAmt * odds) - betAmt;
+          totalDelta += net;
+          lines.push(`<div class="flex justify-between text-amber-300 font-black"><span>🎟️ 運彩命中（${odds}x）</span><span>+$${net.toLocaleString()}</span></div>`);
+        } else if (winTeam === "draw") {
+          lines.push(`<div class="flex justify-between text-slate-300"><span>🎟️ 運彩和局退注</span><span>$0</span></div>`);
+        } else {
+          totalDelta -= betAmt;
+          lines.push(`<div class="flex justify-between text-rose-400 font-bold"><span>🎟️ 運彩未中</span><span>-$${betAmt.toLocaleString()}</span></div>`);
+        }
+      }
+
+      if (totalDelta !== 0) syncCoins(totalDelta, "6F 5v5足球結算");
+      document.getElementById("finishTitle").textContent = winTeam === "blue" ? "🏆 鬼島藍隊獲勝！" : winTeam === "red" ? "🔥 烈焰紅隊獲勝！" : "🤝 激戰平手！";
+      document.getElementById("finishScore").textContent = `${scoreBlue} : ${scoreRed}`;
+      document.getElementById("finishBreakdown").innerHTML = lines.join("");
+      document.getElementById("finishModal").classList.add("open");
+    }
+
+    function project(wx, wy, wz = 0) {
+      const ny = wy / FH;
+      const persp = 0.68 + ny * 0.40;
+      const sx = VW * 0.5 + (wx - camX) * persp * 0.78;
+      const sy = 148 + ny * 344 - wz * persp;
+      return { sx, sy, s: persp };
+    }
+
+    function showBanner(txt) {
+      document.getElementById("bannerText").textContent = txt;
+      document.getElementById("banner").classList.remove("hidden");
+      bannerTimer = 1.45;
+    }
+
+    function doDash() {
+      const me = players.find(p => p.isHuman);
+      if (!me || me.frozen > 0 || me.dashT > 0 || me.stamina < 35) return;
+      me.stamina = Math.max(0, me.stamina - 35);
+      me.dashT = 0.28;
+      fx.push({ x: me.x, y: me.y, r: 10, maxR: 42, col: "#22d3ee", life: 0.3 });
+    }
+
+    function doPass() {
+      const me = players.find(p => p.isHuman);
+      if (!me || me.frozen > 0) return;
+      if (ball.ownerId === me.id || Math.hypot(ball.x - me.x, ball.y - me.y) < 58) {
+        me.kickT = 0.22; me.callT = 0;
+        ball.ownerId = null; me.kickCd = 0.42;
+        const atkDir = me.team === "blue" ? 1 : -1;
+        const mates = players.filter(p => p.team === me.team && p.id !== me.id).sort((a, b) => (b.x - a.x) * atkDir);
+        const target = mates[0] || { x: me.x + atkDir * 200, y: me.y };
+        const a = Math.atan2(target.y - ball.y, target.x - ball.x);
+        ball.vx = Math.cos(a) * 610; ball.vy = Math.sin(a) * 610; ball.vz = 115;
+        fx.push({ x: ball.x, y: ball.y, r: 10, maxR: 42, col: "#34d399", life: 0.35 });
+      } else {
+        me.callT = 1.6;
+        fx.push({ x: me.x, y: me.y, r: 12, maxR: 54, col: "#facc15", life: 0.4 });
+      }
+    }
+
+    function releaseShootOrTackle() {
+      const me = players.find(p => p.isHuman);
+      if (!me || me.frozen > 0) { shootCharge = 0; isCharging = false; return; }
+      const pwr = Math.min(1, shootCharge);
+      shootCharge = 0; isCharging = false;
+      const atkDir = me.team === "blue" ? 1 : -1;
+      if (ball.ownerId === me.id || Math.hypot(ball.x - me.x, ball.y - me.y) < 58) {
+        ball.ownerId = null; me.kickCd = 0.45; me.kickT = 0.28;
+        let tx = me.team === "blue" ? FW - 20 : 20, ty = FH / 2 + (Math.random() - 0.5) * 140;
+        if (me.slot === 0) {
+          const fwds = players.filter(p => p.team === me.team && p.id !== me.id).sort((a, b) => (b.x - a.x) * atkDir);
+          if (fwds[0]) { tx = fwds[0].x + atkDir * 70; ty = fwds[0].y; }
+        }
+        const a = Math.atan2(ty - ball.y, tx - ball.x);
+        const spd = (me.slot === 0 ? 680 : 600) + pwr * 440;
+        ball.vx = Math.cos(a) * spd; ball.vy = Math.sin(a) * spd; ball.vz = 175 + pwr * 220;
+        if (pwr > 0.55) ball.fire = 0.8;
+        fx.push({ x: ball.x, y: ball.y, r: 14, maxR: 58, col: pwr > 0.55 ? "#f97316" : "#38bdf8", life: 0.4 });
+      } else if (me.slot === 0) {
+        me.dashT = 0.60; me.tackleT = 0.60;
+        const db = Math.hypot(ball.x - me.x, ball.y - me.y);
+        if (db > 5 && db < 280) {
+          const da = Math.atan2(ball.y - me.y, ball.x - me.x);
+          me.vx = Math.cos(da) * 480; me.vy = Math.sin(da) * 480;
+        } else {
+          me.vx = me.fx * 380; me.vy = me.fy * 380;
+        }
+        fx.push({ x: me.x, y: me.y, r: 12, maxR: 52, col: "#c084fc", life: 0.45 });
+      } else {
+        me.dashT = 0.55; me.tackleT = 0.55;
+        me.vx = me.fx * 440; me.vy = me.fy * 440;
+        fx.push({ x: me.x, y: me.y, r: 10, maxR: 40, col: "#fbbf24", life: 0.40 });
+      }
+    }
+
+    function triggerSkill() {
+      const me = players.find(p => p.isHuman);
+      if (!me || me.skillCd > 0 || me.frozen > 0) return;
+      me.skillCd = me.role.cd; me.kickT = 0.3;
+      if (me.role.id === "striker") {
+        if (ball.ownerId === me.id || Math.hypot(ball.x - me.x, ball.y - me.y) < 85) {
+          ball.ownerId = null; me.kickCd = 0.45;
+          const gx = me.team === "blue" ? FW - 15 : 15;
+          const a = Math.atan2(FH / 2 - ball.y, gx - ball.x);
+          ball.vx = Math.cos(a) * 1080; ball.vy = Math.sin(a) * 1080; ball.vz = 250; ball.fire = 1.5;
+          fx.push({ x: ball.x, y: ball.y, r: 20, maxR: 85, col: "#f97316", life: 0.5 });
+        } else {
+          fx.push({ x: me.x, y: me.y, r: 16, maxR: 60, col: "#f97316", life: 0.35 });
+        }
+      } else if (me.role.id === "winger") {
+        me.x = Math.max(55, Math.min(FW - 55, me.x + me.fx * 175));
+        me.y = Math.max(45, Math.min(FH - 45, me.y + me.fy * 175));
+        if (ball.ownerId === me.id || Math.hypot(ball.x - me.x, ball.y - me.y) < 125) {
+          ball.ownerId = me.id; ball.x = me.x + me.fx * 20; ball.y = me.y + me.fy * 20;
+        }
+        fx.push({ x: me.x, y: me.y, r: 14, maxR: 70, col: "#38bdf8", life: 0.45 });
+      } else if (me.role.id === "defender") {
+        fx.push({ x: me.x, y: me.y, r: 26, maxR: 165, col: "#60a5fa", life: 0.55 });
+        players.forEach(p => {
+          if (p.team !== me.team && Math.hypot(p.x - me.x, p.y - me.y) < 170) {
+            p.frozen = 1.8; if (ball.ownerId === p.id) ball.ownerId = null;
+          }
+        });
+      } else if (me.role.id === "keeper") {
+        fx.push({ x: me.x, y: me.y, r: 22, maxR: 155, col: "#a855f7", life: 0.5 });
+        ball.ownerId = null;
+        const a = Math.atan2(me.y - ball.y, me.x - ball.x);
+        ball.vx = Math.cos(a) * 600; ball.vy = Math.sin(a) * 600; ball.vz = 125;
+      }
+    }
+
+    function step(dt) {
+      if (!matchRunning || !ball) return;
+      if (bannerTimer > 0) { bannerTimer -= dt; if (bannerTimer <= 0) document.getElementById("banner").classList.add("hidden"); }
+      if (goalNetShake > 0) goalNetShake = Math.max(0, goalNetShake - dt * 4);
+      if (isCharging) shootCharge = Math.min(1, shootCharge + dt * 1.45);
+      document.getElementById("shootRing").setAttribute("stroke-dashoffset", String(220 * (1 - shootCharge)));
+
+      timeLeft = Math.max(0, timeLeft - dt);
+      const mm = String(Math.floor(timeLeft / 60)).padStart(2, "0");
+      const ss = String(Math.floor(timeLeft % 60)).padStart(2, "0");
+      document.getElementById("timerTxt").textContent = `${mm}:${ss}`;
+      if (timeLeft <= 0) { finishMatch(); return; }
+
+      const me = players.find(p => p.isHuman);
+      const getNearest = (team, includeHuman = true) => {
+        let best = null, bestD = Infinity;
+        players.forEach(p => {
+          if (p.team !== team || p.slot === 0 || p.frozen > 0) return;
+          if (!includeHuman && p.isHuman) return;
+          const d = Math.hypot(ball.x - p.x, ball.y - p.y);
+          if (d < bestD) { bestD = d; best = p; }
+        });
+        return { p: best, d: bestD };
+      };
+      const blueNear = getNearest("blue", true);
+      const redNear = getNearest("red", true);
+      if (blueNear.d < redNear.d - 35) stickyOwner = "blue";
+      else if (redNear.d < blueNear.d - 35) stickyOwner = "red";
+      const ballOwnerTeam = stickyOwner;
+
+      ["blue", "red"].forEach(team => {
+        const cand = getNearest(team, false);
+        const cur = players.find(p => p.id === stickyPresser[team] && p.frozen <= 0);
+        if (!cur) stickyPresser[team] = cand.p ? cand.p.id : null;
+        else if (cand.p && cand.p.id !== cur.id) {
+          const curD = Math.hypot(ball.x - cur.x, ball.y - cur.y);
+          if (cand.d < curD - 32) stickyPresser[team] = cand.p.id;
+        }
+      });
+
+      players.forEach(p => {
+        if (p.skillCd > 0) p.skillCd = Math.max(0, p.skillCd - dt);
+        if (p.dashT > 0) p.dashT = Math.max(0, p.dashT - dt);
+        if (p.tackleT > 0) p.tackleT = Math.max(0, p.tackleT - dt);
+        if (p.kickT > 0) p.kickT = Math.max(0, p.kickT - dt);
+        if (p.kickCd > 0) p.kickCd = Math.max(0, p.kickCd - dt);
+        if (p.callT > 0) p.callT = Math.max(0, p.callT - dt);
+        if (p.frozen > 0) { p.frozen = Math.max(0, p.frozen - dt); p.vx = 0; p.vy = 0; return; }
+
+        let dirX = 0, dirY = 0, throttle = 0;
+        const atkDir = p.team === "blue" ? 1 : -1;
+
+        if (p.isHuman) {
+          const ix = joyVec.active ? joyVec.x : (keys.right - keys.left);
+          const iy = joyVec.active ? joyVec.y : (keys.down - keys.up);
+          const m = Math.hypot(ix, iy);
+          if (m > 0.05) { dirX = ix / Math.max(1, m); dirY = iy / Math.max(1, m); throttle = Math.min(1, m); }
+        } else if (ball.ownerId === p.id) {
+          const goalX = p.team === "blue" ? FW - 90 : 90;
+          let avoidY = 0;
+          players.forEach(o => {
+            if (o.team !== p.team) {
+              const od = Math.hypot(o.x - p.x, o.y - p.y);
+              if (od < 110 && od > 1) avoidY += ((p.y - o.y) / od) * 140;
+            }
+          });
+          const ty = Math.max(85, Math.min(FH - 85, FH / 2 + avoidY));
+          const d = Math.hypot(goalX - p.x, ty - p.y);
+          if (d > 10) { dirX = (goalX - p.x) / d; dirY = (ty - p.y) / d; throttle = 0.96; }
+        } else if (p.slot === 0) {
+          const inOwnBox = p.team === "blue" ? ball.x < 300 : ball.x > FW - 300;
+          const tx = inOwnBox ? ball.x : (p.team === "blue" ? 105 : FW - 105);
+          const ty = inOwnBox ? ball.y : Math.max(335, Math.min(585, ball.y));
+          const d = Math.hypot(tx - p.x, ty - p.y);
+          if (d > 10) { dirX = (tx - p.x) / d; dirY = (ty - p.y) / d; throttle = Math.min(1, d / 36); }
+        } else if (stickyPresser[p.team] === p.id && (!me || p.team !== me.team || (p.team === "blue" ? blueNear.d : redNear.d) > 85)) {
+          const d = Math.hypot(ball.x - p.x, ball.y - p.y);
+          if (d > 10) { dirX = (ball.x - p.x) / d; dirY = (ball.y - p.y) / d; throttle = Math.min(1, d / 26); }
+        } else {
+          const isAttacking = ballOwnerTeam === p.team;
+          const ballShift = (ball.x - FW / 2) * (isAttacking ? 0.58 : 0.44);
+          let tx = p.homeX + ballShift + (isAttacking ? atkDir * 240 : -atkDir * 130);
+          let ty = p.homeY + (ball.y - FH / 2) * 0.28;
+          if (p.slot === 1) ty = Math.min(ty, 270);
+          if (p.slot === 2) ty = Math.max(ty, FH - 270);
+          if (p.slot === 3) tx = Math.max(260, Math.min(FW - 260, ball.x - atkDir * 210));
+          if (p.slot === 4) tx = Math.max(280, Math.min(FW - 280, ball.x + atkDir * 280));
+          tx = Math.max(150, Math.min(FW - 150, tx));
+          ty = Math.max(85, Math.min(FH - 85, ty));
+
+          players.forEach(other => {
+            if (other.id !== p.id && other.team === p.team) {
+              const sd = Math.hypot(p.x - other.x, p.y - other.y);
+              if (sd > 0 && sd < 185) {
+                const push = ((185 - sd) / 185) * 110;
+                tx += ((p.x - other.x) / sd) * push;
+                ty += ((p.y - other.y) / sd) * push;
+              }
+            }
+          });
+          const d = Math.hypot(tx - p.x, ty - p.y);
+          if (d > 14) { dirX = (tx - p.x) / d; dirY = (ty - p.y) / d; throttle = Math.min(1, (d - 10) / 48); }
+        }
+
+        if (p.tackleT > 0) {
+          p.vx *= Math.pow(0.18, dt);
+          p.vy *= Math.pow(0.18, dt);
+        } else {
+          const topSpd = p.role.speed * (p.dashT > 0 ? 1.85 : 1);
+          const tvx = dirX * topSpd * throttle;
+          const tvy = dirY * topSpd * throttle;
+          const smooth = p.isHuman ? Math.min(1, dt * 18) : Math.min(1, dt * 11);
+          p.vx += (tvx - p.vx) * smooth;
+          p.vy += (tvy - p.vy) * smooth;
+        }
+
+        const curSpd = Math.hypot(p.vx, p.vy);
+        if (curSpd > 8) {
+          p.x = Math.max(40, Math.min(FW - 40, p.x + p.vx * dt));
+          p.y = Math.max(30, Math.min(FH - 30, p.y + p.vy * dt));
+          p.walk += dt * (4 + (curSpd / 240) * 8);
+          if (curSpd > 32) { p.fx = p.vx / curSpd; p.fy = p.vy / curSpd; }
+        } else {
+          p.vx = 0; p.vy = 0; p.walk = 0;
+          const bd = Math.hypot(ball.x - p.x, ball.y - p.y);
+          if (bd > 25) { p.fx = (ball.x - p.x) / bd; p.fy = (ball.y - p.y) / bd; }
+        }
+      });
+
+      for (let i = 0; i < players.length; i++) {
+        for (let j = i + 1; j < players.length; j++) {
+          const a = players[i], b = players[j];
+          const dx = b.x - a.x, dy = b.y - a.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 0.01 && dist < 28) {
+            const push = (28 - dist) * 0.45;
+            const nx = dx / dist, ny = dy / dist;
+            a.x = Math.max(40, Math.min(FW - 40, a.x - nx * push));
+            a.y = Math.max(30, Math.min(FH - 30, a.y - ny * push));
+            b.x = Math.max(40, Math.min(FW - 40, b.x + nx * push));
+            b.y = Math.max(30, Math.min(FH - 30, b.y + ny * push));
+          }
+        }
+      }
+
+      let owner = ball.ownerId ? players.find(p => p.id === ball.ownerId && p.frozen <= 0) : null;
+      if (!owner) ball.ownerId = null;
+
+      if (owner) {
+        ball.x = owner.x + owner.fx * 18;
+        ball.y = owner.y + owner.fy * 18;
+        ball.z = 0; ball.vx = owner.vx; ball.vy = owner.vy; ball.vz = 0;
+        ball.spin += Math.hypot(owner.vx, owner.vy) * dt * 0.025;
+
+        const stealer = players.find(o => o.team !== owner.team && o.frozen <= 0 && o.kickCd <= 0 && Math.hypot(o.x - ball.x, o.y - ball.y) < (o.dashT > 0 ? 34 : 25));
+        if (stealer) {
+          owner.kickCd = 0.70; stealer.kickCd = 0.22;
+          ball.ownerId = stealer.id; owner = stealer;
+          fx.push({ x: ball.x, y: ball.y, r: 8, maxR: 34, col: "#facc15", life: 0.25 });
+        }
+
+        if (owner && !owner.isHuman && owner.kickCd <= 0) {
+          const atkDir = owner.team === "blue" ? 1 : -1;
+          const goalX = owner.team === "blue" ? FW - 15 : 15;
+          const distGoal = Math.hypot(goalX - owner.x, FH / 2 - owner.y);
+          const nearestOpp = players.reduce((minD, o) => o.team !== owner.team ? Math.min(minD, Math.hypot(o.x - owner.x, o.y - owner.y)) : minD, Infinity);
+          const meCalling = me && me.team === owner.team && me.callT > 0;
+
+          if (owner.slot !== 0 && distGoal < (meCalling ? 290 : 480)) {
+            owner.kickT = 0.28; owner.kickCd = 0.55; ball.ownerId = null;
+            const aimY = FH / 2 + (owner.y < FH / 2 ? 82 : -82);
+            const ga = Math.atan2(aimY - ball.y, goalX - ball.x);
+            ball.x += Math.cos(ga) * 16; ball.y += Math.sin(ga) * 16;
+            ball.vx = Math.cos(ga) * 760; ball.vy = Math.sin(ga) * 760; ball.vz = 185;
+            fx.push({ x: ball.x, y: ball.y, r: 10, maxR: 42, col: "#38bdf8", life: 0.3 });
+          } else {
+            let bestMate = null, bestScore = -Infinity;
+            players.forEach(m => {
+              if (m.team !== owner.team || m.id === owner.id) return;
+              if (m.slot === 0 && !m.isHuman) return;
+              const dMate = Math.hypot(m.x - owner.x, m.y - owner.y);
+              if (dMate < 95 || dMate > 820) return;
+              const forwardGain = (m.x - owner.x) * atkDir;
+              const oppNearMate = players.reduce((md, o) => o.team !== owner.team ? Math.min(md, Math.hypot(o.x - m.x, o.y - m.y)) : md, Infinity);
+              if (m.isHuman && m.callT > 0 && oppNearMate < 65) return;
+              const callBonus = (m.isHuman && m.callT > 0) ? 280 : (m.isHuman ? 95 : 0);
+              const score = forwardGain * 0.75 + oppNearMate * 1.0 + callBonus;
+              if (score > bestScore) { bestScore = score; bestMate = m; }
+            });
+            if (bestMate && (owner.slot === 0 || nearestOpp < 145 || bestScore > 190 || (bestMate.isHuman && bestMate.callT > 0))) {
+              owner.kickT = 0.22; owner.kickCd = 0.50;
+              if (bestMate.isHuman) bestMate.callT = 0;
+              ball.ownerId = null;
+              const leadX = Math.max(70, Math.min(FW - 70, bestMate.x + atkDir * 55));
+              const pa = Math.atan2(bestMate.y - ball.y, leadX - ball.x);
+              const pSpd = Math.min(680, Math.max(490, Math.hypot(leadX - ball.x, bestMate.y - ball.y) * 1.35));
+              ball.x += Math.cos(pa) * 20; ball.y += Math.sin(pa) * 20;
+              ball.vx = Math.cos(pa) * pSpd; ball.vy = Math.sin(pa) * pSpd; ball.vz = 100;
+              fx.push({ x: ball.x, y: ball.y, r: 8, maxR: 34, col: "#34d399", life: 0.28 });
+            }
+          }
+        }
+      } else {
+        if (ball.fire > 0) ball.fire = Math.max(0, ball.fire - dt);
+        ball.x += ball.vx * dt; ball.y += ball.vy * dt; ball.z += ball.vz * dt; ball.vz -= 780 * dt;
+        ball.spin += Math.hypot(ball.vx, ball.vy) * dt * 0.025;
+        if (ball.z <= 0) { ball.z = 0; ball.vz = Math.abs(ball.vz) > 40 ? -ball.vz * 0.55 : 0; }
+        ball.vx *= Math.pow(0.28, dt); ball.vy *= Math.pow(0.28, dt);
+
+        const claimer = players.find(p => {
+          if (p.frozen > 0 || p.kickCd > 0) return false;
+          const isGK = p.slot === 0;
+          const maxZ = (isGK && p.dashT > 0) ? 80 : (isGK ? 52 : 34);
+          const reach = (isGK && p.dashT > 0) ? 46 : (isGK ? 34 : 28);
+          return ball.z < maxZ && Math.hypot(ball.x - p.x, ball.y - p.y) < reach;
+        });
+        if (claimer) { ball.ownerId = claimer.id; claimer.kickCd = 0.18; }
+      }
+
+      if (ball.y < 24 || ball.y > FH - 24) { ball.vy *= -0.82; ball.y = Math.max(24, Math.min(FH - 24, ball.y)); }
+      const inGoalY = ball.y > 330 && ball.y < 590;
+      if (ball.x < 28 && inGoalY) {
+        scoreRed++; document.getElementById("scoreRed").textContent = String(scoreRed);
+        goalNetShake = 1; showBanner("🔴 烈焰紅隊 GOAL！"); resetPositions();
+      } else if (ball.x > FW - 28 && inGoalY) {
+        scoreBlue++; document.getElementById("scoreBlue").textContent = String(scoreBlue);
+        goalNetShake = 1; showBanner("⚽ 鬼島藍隊 GOAL！"); resetPositions();
+      } else if (ball.x < 28 || ball.x > FW - 28) {
+        ball.vx *= -0.82; ball.x = Math.max(28, Math.min(FW - 28, ball.x));
+      }
+
+      const focusX = (me && me.slot === 0) ? (ball.x * 0.65 + me.x * 0.35) : ball.x;
+      const targetCam = Math.max(VW * 0.56, Math.min(FW - VW * 0.56, focusX));
+      camX += (targetCam - camX) * Math.min(1, dt * 5.8);
+
+      for (let i = fx.length - 1; i >= 0; i--) { fx[i].life -= dt; if (fx[i].life <= 0) fx.splice(i, 1); }
+
+      if (me) {
+        if (me.dashT <= 0) me.stamina = Math.min(100, me.stamina + (Math.hypot(me.vx, me.vy) > 15 ? 16 : 26) * dt);
+        const ratio = me.skillCd > 0 ? (1 - me.skillCd / me.role.cd) : 1;
+        document.getElementById("skillRing").setAttribute("stroke-dashoffset", String(176 * (1 - ratio)));
+        document.getElementById("skillLabel").textContent = me.skillCd > 0 ? `${me.skillCd.toFixed(1)}s` : me.role.skill.slice(0, 2);
+        document.getElementById("btnSkill").classList.toggle("skill-ready", me.skillCd <= 0);
+        const dashRing = document.getElementById("dashRing");
+        dashRing.setAttribute("stroke-dashoffset", String(151 * (1 - me.stamina / 100)));
+        dashRing.setAttribute("stroke", me.stamina >= 35 ? "#22d3ee" : "#f59e0b");
+        document.getElementById("dashLabel").textContent = me.stamina >= 35 ? "衝刺" : `${Math.floor(me.stamina)}%`;
+        document.getElementById("btnDash").style.opacity = me.stamina >= 35 ? "1" : "0.6";
+        const hasBall = ball.ownerId === me.id || Math.hypot(ball.x - me.x, ball.y - me.y) < 58;
+        document.getElementById("passIcon").textContent = hasBall ? "🎯" : "📢";
+        document.getElementById("passLabel").textContent = hasBall ? "傳球" : (me.callT > 0 ? "要球中" : "要球");
+        document.getElementById("btnPass").classList.toggle("border-amber-400", !hasBall && me.callT > 0);
+      }
+
+      // Throttled RTDB multiplayer sync (~10Hz)
+      const nowMs = performance.now();
+      if (client.roomCode && nowMs - lastNetSyncAt > 95) {
+        lastNetSyncAt = nowMs;
+        if (client.isHost) {
+          client.pushMatchState({
+            sb: scoreBlue, sr: scoreRed, tl: Number(timeLeft.toFixed(1)),
+            b: { x: Math.round(ball.x), y: Math.round(ball.y), z: Math.round(ball.z), o: ball.ownerId },
+            ps: players.map(p => ({ id: p.id, x: Math.round(p.x), y: Math.round(p.y), fx: Number(p.fx.toFixed(2)) }))
+          });
+        } else if (me) {
+          client.pushMatchState({ x: Math.round(me.x), y: Math.round(me.y), fx: Number(me.fx.toFixed(2)), fy: Number(me.fy.toFixed(2)) });
+        }
+      }
+    }
+
+    function drawHeroCharacter(p) {
+      const pr = project(p.x, p.y);
+      const sc = pr.s * 0.96;
+      const sx = pr.sx, sy = pr.sy;
+      const dir = p.fx >= 0 ? 1 : -1;
+      const curSpd = Math.hypot(p.vx || 0, p.vy || 0);
+      const isRunning = curSpd > 14;
+      const stride = isRunning ? Math.sin(p.walk) : 0;
+      const bob = isRunning ? Math.abs(Math.cos(p.walk)) * 3.2 * sc : 0;
+      const isGKDive = p.tackleT > 0 && p.slot === 0;
+      const isSlide = p.tackleT > 0 && p.slot !== 0;
+      const isChargingShot = p.isHuman && isCharging && !isSlide && !isGKDive;
+      const isGKReady = p.slot === 0 && !isRunning && !isGKDive && p.kickT <= 0;
+
+      const shGrad = ctx.createRadialGradient(sx, sy + 2 * sc, 2 * sc, sx, sy + 2 * sc, 19 * sc);
+      shGrad.addColorStop(0, "rgba(0,0,0,0.52)"); shGrad.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = shGrad;
+      ctx.beginPath(); ctx.ellipse(sx, sy + 2.5 * sc, (isGKDive || isSlide ? 24 : 18) * sc, 7 * sc, 0, 0, Math.PI * 2); ctx.fill();
+
+      if (p.isHuman) {
+        ctx.strokeStyle = isCharging ? `rgba(249,115,22,${0.65 + shootCharge * 0.35})` : "rgba(250,204,21,0.9)";
+        ctx.lineWidth = (isCharging ? 3.8 : 2.4) * sc;
+        ctx.beginPath(); ctx.ellipse(sx, sy + 2 * sc, (22 + shootCharge * 10) * sc, (8.8 + shootCharge * 4) * sc, 0, 0, Math.PI * 2); ctx.stroke();
+        if (p.callT > 0) {
+          ctx.fillStyle = "rgba(250,204,21,0.95)";
+          ctx.font = `900 ${Math.round(11 * sc)}px sans-serif`;
+          ctx.textAlign = "center";
+          ctx.fillText("📢 要球!", sx, sy - 66 * sc);
+        }
+        if (p.stamina < 99.5) {
+          const bw = 30 * sc, bh = 3.6 * sc, bx = sx - bw / 2, by = sy + 13 * sc;
+          ctx.fillStyle = "rgba(15,23,42,0.85)";
+          ctx.beginPath(); ctx.roundRect(bx - 1, by - 1, bw + 2, bh + 2, 2); ctx.fill();
+          ctx.fillStyle = p.stamina >= 35 ? "#22d3ee" : "#f59e0b";
+          ctx.beginPath(); ctx.roundRect(bx, by, bw * (p.stamina / 100), bh, 1.5); ctx.fill();
+        }
+      }
+
+      ctx.save();
+      let liftY = bob, lean = dir * Math.min(0.16, (curSpd / 280) * 0.14);
+      if (isGKDive) { liftY = Math.sin((1 - p.tackleT / 0.60) * Math.PI) * 15 * sc; lean = dir * 1.12; }
+      else if (isSlide) { liftY = -6.5 * sc; lean = -dir * 0.68; }
+      else if (isChargingShot) { lean = -dir * shootCharge * 0.16; }
+      else if (isGKReady) { liftY = -2.2 * sc; }
+      ctx.translate(sx, sy - liftY);
+      ctx.rotate(lean);
+
+      const jLight = p.frozen > 0 ? "#bae6fd" : (p.team === "blue" ? "#38bdf8" : "#fb7185");
+      const jMid   = p.frozen > 0 ? "#60a5fa" : (p.team === "blue" ? "#0284c7" : "#e11d48");
+      const jDark  = p.frozen > 0 ? "#1d4ed8" : (p.team === "blue" ? "#0c4a6e" : "#881337");
+      const shortCol = p.team === "blue" ? "#0f172a" : "#1e1b4b";
+      const sockCol  = p.team === "blue" ? "#0369a1" : "#9f1239";
+
+      const drawLeg = (hipX, hipY, kneeX, kneeY, footX, footY, isFront) => {
+        ctx.strokeStyle = isFront ? "#f5c498" : "#d99e70"; ctx.lineWidth = 5.4 * sc; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(hipX, hipY); ctx.lineTo(kneeX, kneeY); ctx.stroke();
+        ctx.strokeStyle = sockCol; ctx.lineWidth = 4.8 * sc;
+        ctx.beginPath(); ctx.moveTo(kneeX, kneeY); ctx.lineTo(footX, footY - 1.5 * sc); ctx.stroke();
+        ctx.strokeStyle = "rgba(255,255,255,0.65)"; ctx.lineWidth = 1.4 * sc;
+        ctx.beginPath(); ctx.moveTo(kneeX - 1.5 * sc, kneeY + 1.8 * sc); ctx.lineTo(kneeX + 1.5 * sc, kneeY + 1.8 * sc); ctx.stroke();
+        ctx.fillStyle = isFront ? p.role.color : "#1e293b";
+        ctx.beginPath(); ctx.ellipse(footX + dir * 2.5 * sc, footY, 5.4 * sc, 2.7 * sc, 0, 0, Math.PI * 2); ctx.fill();
+      };
+
+      let bFootX = (-4.5 - stride * 9.5) * sc, bFootY = -Math.max(0, -stride) * 5.2 * sc;
+      let bKneeX = (-4.2 + bFootX) * 0.5 + dir * 3.2 * sc, bKneeY = -9.5 * sc + (bFootY * 0.4);
+      let fFootX = (4.5 + stride * 9.5) * sc,  fFootY = -Math.max(0, stride) * 5.2 * sc;
+      let fKneeX = (4.2 + fFootX) * 0.5 + dir * 3.2 * sc, fKneeY = -9.5 * sc + (fFootY * 0.4);
+
+      if (isSlide) {
+        bFootX = -dir * 8 * sc; bFootY = -2 * sc; bKneeX = -dir * 2 * sc; bKneeY = -8 * sc;
+        fFootX = dir * 19 * sc; fFootY = -1.5 * sc; fKneeX = dir * 11 * sc; fKneeY = -6.5 * sc;
+      } else if (isGKDive) {
+        bFootX = -dir * 8 * sc; bFootY = -2 * sc; bKneeX = -dir * 4 * sc; bKneeY = -8 * sc;
+        fFootX = -dir * 5 * sc; fFootY = -1 * sc; fKneeX = 0; fKneeY = -8 * sc;
+      } else if (p.kickT > 0) {
+        const kp = Math.sin((1 - p.kickT / 0.28) * Math.PI);
+        bFootX = -dir * 4 * sc; bFootY = 0; bKneeX = -dir * 2 * sc; bKneeY = -9.5 * sc;
+        fFootX = dir * (6 + kp * 13) * sc; fFootY = -kp * 7.5 * sc; fKneeX = dir * (5 + kp * 6) * sc; fKneeY = -10.5 * sc - kp * 2 * sc;
+      } else if (isChargingShot) {
+        bFootX = -dir * 2 * sc; bFootY = 0; bKneeX = 0; bKneeY = -9.5 * sc;
+        fFootX = -dir * shootCharge * 11 * sc; fFootY = -shootCharge * 5.5 * sc; fKneeX = -dir * shootCharge * 3 * sc; fKneeY = -9.5 * sc;
+      } else if (isGKReady) {
+        bFootX = -7.5 * sc; bFootY = 0; bKneeX = -6.5 * sc + dir * 2.5 * sc; bKneeY = -9 * sc;
+        fFootX = 7.5 * sc;  fFootY = 0; fKneeX = 6.5 * sc + dir * 2.5 * sc;  fKneeY = -9 * sc;
+      }
+
+      drawLeg(-4.2 * sc, -15 * sc, bKneeX, bKneeY, bFootX, bFootY, false);
+      drawLeg(4.2 * sc, -15 * sc, fKneeX, fKneeY, fFootX, fFootY, true);
+
+      const shrtG = ctx.createLinearGradient(-10 * sc, -19 * sc, 10 * sc, -11 * sc);
+      shrtG.addColorStop(0, "#334155"); shrtG.addColorStop(1, shortCol);
+      ctx.fillStyle = shrtG;
+      ctx.beginPath(); ctx.roundRect(-9.5 * sc, -19 * sc, 19 * sc, 9.5 * sc, 3.2 * sc); ctx.fill();
+
+      const drawArm = (shX, shY, elbX, elbY, handX, handY, isFront) => {
+        ctx.strokeStyle = isFront ? "#f5c498" : "#d99e70";
+        ctx.lineWidth = (isFront ? 4.3 : 4.0) * sc; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(shX, shY); ctx.lineTo(elbX, elbY); ctx.lineTo(handX, handY); ctx.stroke();
+        if (p.role.id === "keeper" || p.slot === 0) {
+          ctx.fillStyle = p.slot === 0 ? "#a855f7" : "#c084fc";
+          ctx.beginPath(); ctx.roundRect(handX - 3.2 * sc, handY - 3 * sc, 6.4 * sc, 6 * sc, 2.2 * sc); ctx.fill();
+        }
+      };
+
+      let bElbX = (-11.5 + stride * 4) * sc, bElbY = -24.5 * sc, bHandX = (-10.5 + stride * 7.5) * sc + dir * 2.5 * sc, bHandY = -19 * sc;
+      if (isGKDive) { bElbX = dir * 10 * sc; bElbY = -36 * sc; bHandX = dir * 17 * sc; bHandY = -43 * sc; }
+      else if (isGKReady) { bElbX = -13 * sc; bElbY = -26 * sc; bHandX = -10 * sc + dir * 5 * sc; bHandY = -23 * sc; }
+      else if (p.kickT > 0 || isChargingShot) { bElbX = -dir * 13 * sc; bElbY = -28 * sc; bHandX = -dir * 17 * sc; bHandY = -24 * sc; }
+      drawArm(-9.5 * sc, -30 * sc, bElbX, bElbY, bHandX, bHandY, false);
+
+      const tGrad = ctx.createLinearGradient(-12 * sc, -34 * sc, 11 * sc, -17 * sc);
+      tGrad.addColorStop(0, jLight); tGrad.addColorStop(0.45, jMid); tGrad.addColorStop(1, jDark);
+      ctx.fillStyle = tGrad;
+      ctx.beginPath();
+      ctx.moveTo(-12 * sc, -33 * sc); ctx.quadraticCurveTo(0, -35 * sc, 12 * sc, -33 * sc);
+      ctx.lineTo(9.2 * sc, -18 * sc); ctx.lineTo(-9.2 * sc, -18 * sc); ctx.closePath(); ctx.fill();
+      ctx.font = `900 ${Math.round(9.5 * sc)}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillStyle = "#ffffff"; ctx.fillText(String(p.num), 0, -25 * sc);
+
+      let fElbX = (11.5 - stride * 4) * sc, fElbY = -24.5 * sc, fHandX = (10.5 - stride * 7.5) * sc + dir * 2.5 * sc, fHandY = -19 * sc;
+      if (isGKDive) { fElbX = dir * 12 * sc; fElbY = -33 * sc; fHandX = dir * 19 * sc; fHandY = -39 * sc; }
+      else if (isGKReady) { fElbX = 13 * sc; fElbY = -26 * sc; fHandX = 10 * sc + dir * 5 * sc; fHandY = -23 * sc; }
+      else if (isSlide) { fElbX = -dir * 12 * sc; fElbY = -23 * sc; fHandX = -dir * 15 * sc; fHandY = -16 * sc; }
+      drawArm(9.5 * sc, -30 * sc, fElbX, fElbY, fHandX, fHandY, true);
+
+      const headG = ctx.createRadialGradient(-3.5 * sc * dir, -47 * sc, 2 * sc, 0, -44 * sc, 13 * sc);
+      headG.addColorStop(0, "#ffe4c4"); headG.addColorStop(0.65, "#f0b98a"); headG.addColorStop(1, "#c27d4e");
+      ctx.fillStyle = headG;
+      ctx.beginPath();
+      ctx.moveTo(-9.5 * sc, -47 * sc); ctx.quadraticCurveTo(-9.5 * sc, -55 * sc, 0, -55 * sc);
+      ctx.quadraticCurveTo(9.5 * sc, -55 * sc, 9.5 * sc, -47 * sc); ctx.quadraticCurveTo(9 * sc, -39 * sc, 3.5 * sc, -36 * sc);
+      ctx.quadraticCurveTo(0, -35 * sc, -3.5 * sc, -36 * sc); ctx.quadraticCurveTo(-9 * sc, -39 * sc, -9.5 * sc, -47 * sc);
+      ctx.closePath(); ctx.fill();
+
+      const ex = dir * 2.6 * sc;
+      [ex - 3 * sc, ex + 3.4 * sc].forEach(eyeX => {
+        ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.ellipse(eyeX, -44.5 * sc, 2.1 * sc, 1.7 * sc, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#0f172a"; ctx.beginPath(); ctx.arc(eyeX + dir * 0.5 * sc, -44.5 * sc, 0.8 * sc, 0, Math.PI * 2); ctx.fill();
+      });
+
+      ctx.fillStyle = p.role.hair;
+      ctx.beginPath(); ctx.arc(0, -48 * sc, 9.8 * sc, Math.PI, Math.PI * 2); ctx.fill();
+      if (p.role.id === "winger") {
+        ctx.fillStyle = "rgba(14,165,233,0.75)";
+        ctx.beginPath(); ctx.roundRect(ex - 6 * sc, -46.5 * sc, 12.5 * sc, 4.2 * sc, 2 * sc); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function draw() {
+      if (!ball) return;
+      const sky = ctx.createLinearGradient(0, 0, 0, 170);
+      sky.addColorStop(0, "#020617"); sky.addColorStop(1, "#1e3a8a");
+      ctx.fillStyle = sky; ctx.fillRect(0, 0, VW, VH);
+
+      [140, VW - 140].forEach(lx => {
+        const g = ctx.createRadialGradient(lx, 26, 4, lx, 110, 190);
+        g.addColorStop(0, "rgba(255,255,255,0.42)"); g.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = g; ctx.fillRect(lx - 200, 0, 400, 220);
+        ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.roundRect(lx - 18, 18, 36, 10, 4); ctx.fill();
+      });
+
+      // Tiered Stadium Stands + Cheering Human Spectators
+      ctx.fillStyle = "#0f172a"; ctx.fillRect(0, 62, VW, 68);
+      const tNow = performance.now() * 0.004;
+      const jerseys = ["#0284c7", "#e11d48", "#f59e0b", "#e2e8f0", "#7c3aed", "#059669"];
+      const skins = ["#fde68a", "#f5c498", "#d99e70", "#a1623b"];
+      const hairs = ["#0f172a", "#78350f", "#ca8a04", "#9a3412", "#475569"];
+      const standCam = camX * 0.28;
+      for (let row = 0; row < 3; row++) {
+        const ry = 76 + row * 19;
+        ctx.fillStyle = row === 0 ? "#1e293b" : row === 1 ? "#263349" : "#334155";
+        ctx.fillRect(0, ry - 10, VW, 20);
+        const stepX = 22;
+        for (let idx = Math.floor((standCam - 40) / stepX); idx <= Math.ceil((standCam + VW + 40) / stepX); idx++) {
+          const seed = Math.abs(idx * 37 + row * 131);
+          if (seed % 11 === 0) continue;
+          const sx = idx * stepX - standCam + (row % 2) * 11;
+          const cheer = (goalNetShake > 0 ? 1.8 : 0.7) * Math.max(0, Math.sin(tNow + idx * 0.35 + row * 0.8));
+          const cy = ry - cheer * 2.2;
+          ctx.fillStyle = jerseys[seed % jerseys.length];
+          ctx.beginPath(); ctx.roundRect(sx - 6.5, cy - 1, 13, 10, 4); ctx.fill();
+          ctx.strokeStyle = skins[(seed + 1) % skins.length]; ctx.lineWidth = 2.1; ctx.lineCap = "round";
+          const armUp = (seed % 3 === 0 || goalNetShake > 0) ? (5 + cheer * 3.5) : (1.5 + cheer * 2);
+          ctx.beginPath(); ctx.moveTo(sx - 5.5, cy + 1); ctx.lineTo(sx - 8.5, cy - armUp); ctx.moveTo(sx + 5.5, cy + 1); ctx.lineTo(sx + 8.5, cy - armUp); ctx.stroke();
+          ctx.fillStyle = skins[seed % skins.length]; ctx.beginPath(); ctx.arc(sx, cy - 5.2, 4.1, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = hairs[(seed + 2) % hairs.length]; ctx.beginPath(); ctx.arc(sx, cy - 6.2, 4.2, Math.PI, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      ctx.fillStyle = "#020617"; ctx.fillRect(0, 128, VW, 24);
+      ctx.fillStyle = "#38bdf8"; ctx.font = "900 11px sans-serif"; ctx.textAlign = "left";
+      for (let ax = (-(camX * 0.5) % 320) - 320; ax < VW + 320; ax += 320) {
+        ctx.fillText("★ 鬼島 6F 5v5 技能足球聯賽 ★ FIFA HEROES 2.5D", ax, 144);
+      }
+
+      for (let i = 0; i < 18; i++) {
+        const x0 = (i / 18) * FW, x1 = ((i + 1) / 18) * FW;
+        const tl = project(x0, 0), tr = project(x1, 0), br = project(x1, FH), bl = project(x0, FH);
+        ctx.fillStyle = i % 2 === 0 ? "#16a34a" : "#15803d";
+        ctx.beginPath(); ctx.moveTo(tl.sx, tl.sy); ctx.lineTo(tr.sx, tr.sy); ctx.lineTo(br.sx, br.sy); ctx.lineTo(bl.sx, bl.sy); ctx.closePath(); ctx.fill();
+      }
+
+      const drawPolyLine = pts => {
+        ctx.beginPath();
+        pts.forEach(([x, y], idx) => { const p = project(x, y); if (idx === 0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy); });
+        ctx.stroke();
+      };
+      ctx.strokeStyle = "rgba(255,255,255,0.78)"; ctx.lineWidth = 2.5;
+      drawPolyLine([[28, 20], [FW - 28, 20], [FW - 28, FH - 20], [28, FH - 20], [28, 20]]);
+      drawPolyLine([[FW / 2, 20], [FW / 2, FH - 20]]);
+      drawPolyLine([[28, 220], [295, 220], [295, FH - 220], [28, FH - 220]]);
+      drawPolyLine([[FW - 28, 220], [FW - 295, 220], [FW - 295, FH - 220], [FW - 28, FH - 220]]);
+      const mc = project(FW / 2, FH / 2);
+      ctx.beginPath(); ctx.ellipse(mc.sx, mc.sy, 115 * mc.s, 68 * mc.s, 0, 0, Math.PI * 2); ctx.stroke();
+
+      const drawGoal = (gx, outDir, tintCol, postGlow) => {
+        const shake = goalNetShake > 0 ? Math.sin(goalNetShake * 26) * 7 * outDir : 0;
+        const bx = gx + outDir * 78 + shake * 0.6, tx = gx + outDir * 64 + shake;
+        const fb1 = project(gx, 330, 0), fb2 = project(gx, 590, 0), ft1 = project(gx, 330, 96), ft2 = project(gx, 590, 96);
+        const bb1 = project(bx, 330, 0), bb2 = project(bx, 590, 0), bt1 = project(tx, 330, 88), bt2 = project(tx, 590, 88);
+        ctx.fillStyle = "rgba(0,0,0,0.34)";
+        ctx.beginPath(); ctx.moveTo(fb1.sx, fb1.sy); ctx.lineTo(bb1.sx, bb1.sy); ctx.lineTo(bb2.sx, bb2.sy); ctx.lineTo(fb2.sx, fb2.sy); ctx.closePath(); ctx.fill();
+        const drawNetPanel = (p1, p2, p3, p4, rows, cols) => {
+          ctx.fillStyle = tintCol; ctx.beginPath(); ctx.moveTo(p1.sx, p1.sy); ctx.lineTo(p2.sx, p2.sy); ctx.lineTo(p3.sx, p3.sy); ctx.lineTo(p4.sx, p4.sy); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = "rgba(255,255,255,0.34)"; ctx.lineWidth = 1; ctx.beginPath();
+          for (let r = 1; r < rows; r++) { const t = r / rows; ctx.moveTo(p1.sx + (p2.sx - p1.sx) * t, p1.sy + (p2.sy - p1.sy) * t); ctx.lineTo(p4.sx + (p3.sx - p4.sx) * t, p4.sy + (p3.sy - p4.sy) * t); }
+          for (let c = 1; c < cols; c++) { const t = c / cols; ctx.moveTo(p1.sx + (p4.sx - p1.sx) * t, p1.sy + (p4.sy - p1.sy) * t); ctx.lineTo(p2.sx + (p3.sx - p2.sx) * t, p2.sy + (p3.sy - p2.sy) * t); }
+          ctx.stroke();
+        };
+        drawNetPanel(bb1, bt1, bt2, bb2, 5, 10); drawNetPanel(fb1, ft1, bt1, bb1, 5, 4); drawNetPanel(ft1, bt1, bt2, ft2, 4, 10); drawNetPanel(fb2, ft2, bt2, bb2, 5, 4);
+        ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(bb1.sx, bb1.sy); ctx.lineTo(bt1.sx, bt1.sy); ctx.lineTo(bt2.sx, bt2.sy); ctx.lineTo(bb2.sx, bb2.sy); ctx.stroke();
+        ctx.save(); ctx.shadowColor = postGlow; ctx.shadowBlur = 10; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 5; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(fb1.sx, fb1.sy); ctx.lineTo(ft1.sx, ft1.sy); ctx.lineTo(ft2.sx, ft2.sy); ctx.lineTo(fb2.sx, fb2.sy); ctx.stroke(); ctx.restore();
+      };
+      drawGoal(28, -1, "rgba(56,189,248,0.16)", "#38bdf8");
+      drawGoal(FW - 28, 1, "rgba(244,63,94,0.16)", "#f43f5e");
+
+      fx.forEach(f => {
+        const p = project(f.x, f.y), prog = 1 - f.life / 0.55;
+        ctx.strokeStyle = f.col; ctx.globalAlpha = Math.max(0, f.life * 2); ctx.lineWidth = 4.5 * p.s;
+        ctx.beginPath(); ctx.ellipse(p.sx, p.sy, (f.r + prog * (f.maxR - f.r)) * p.s, (f.r + prog * (f.maxR - f.r)) * 0.62 * p.s, 0, 0, Math.PI * 2); ctx.stroke();
+      });
+      ctx.globalAlpha = 1;
+
+      const entities = [...players.map(p => ({ type: "player", y: p.y, obj: p })), { type: "ball", y: ball.y, obj: ball }].sort((a, b) => a.y - b.y);
+      entities.forEach(ent => {
+        if (ent.type === "player") drawHeroCharacter(ent.obj);
+        else {
+          const ground = project(ball.x, ball.y, 0), air = project(ball.x, ball.y, ball.z), shScale = Math.max(0.45, 1 - ball.z / 240);
+          ctx.fillStyle = "rgba(0,0,0,0.36)"; ctx.beginPath(); ctx.ellipse(ground.sx, ground.sy, 11 * ground.s * shScale, 5 * ground.s * shScale, 0, 0, Math.PI * 2); ctx.fill();
+          if (ball.fire > 0) { ctx.fillStyle = "rgba(249,115,22,0.58)"; ctx.beginPath(); ctx.arc(air.sx, air.sy - 6 * air.s, 19 * air.s, 0, Math.PI * 2); ctx.fill(); }
+          ctx.save(); ctx.translate(air.sx, air.sy - 6 * air.s); ctx.rotate(ball.spin);
+          ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(0, 0, 10 * air.s, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2 * air.s; ctx.stroke();
+          ctx.fillStyle = "#0f172a"; ctx.beginPath(); ctx.arc(0, 0, 3.6 * air.s, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+      });
+    }
+
+    // Joystick & Controls
+    const joyZone = document.getElementById("joyZone"), joyKnob = document.getElementById("joyKnob");
+    function updateJoy(cx, cy) {
+      const rect = joyZone.getBoundingClientRect(), maxR = rect.width * 0.36;
+      let dx = cx - (rect.left + rect.width / 2), dy = cy - (rect.top + rect.height / 2);
+      const d = Math.hypot(dx, dy);
+      if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+      joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      joyVec.x = dx / maxR; joyVec.y = dy / maxR;
+    }
+    joyZone.addEventListener("pointerdown", e => { e.preventDefault(); joyZone.setPointerCapture(e.pointerId); joyVec.active = true; joyVec.pid = e.pointerId; updateJoy(e.clientX, e.clientY); });
+    joyZone.addEventListener("pointermove", e => { if (joyVec.active && e.pointerId === joyVec.pid) updateJoy(e.clientX, e.clientY); });
+    const resetJoy = e => { if (e.pointerId === joyVec.pid) { joyVec.active = false; joyVec.x = 0; joyVec.y = 0; joyKnob.style.transform = "translate(0px, 0px)"; } };
+    joyZone.addEventListener("pointerup", resetJoy); joyZone.addEventListener("pointercancel", resetJoy);
+
+    function pressShootOrTackle() {
+      const me = players.find(p => p.isHuman);
+      if (!me || me.frozen > 0) return;
+      if (ball.ownerId === me.id || Math.hypot(ball.x - me.x, ball.y - me.y) < 58) isCharging = true;
+      else if (me.tackleT <= 0) releaseShootOrTackle();
+    }
+    window.addEventListener("keydown", e => {
+      if (!matchRunning) return;
+      if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") keys.up = 1;
+      if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") keys.down = 1;
+      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = 1;
+      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = 1;
+      if (e.key === " " && !e.repeat) { e.preventDefault(); pressShootOrTackle(); }
+      if (e.key === "j" || e.key === "J") doPass();
+      if (e.key === "q" || e.key === "Q") triggerSkill();
+      if (e.key === "Shift") doDash();
+    });
+    window.addEventListener("keyup", e => {
+      if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") keys.up = 0;
+      if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") keys.down = 0;
+      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = 0;
+      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = 0;
+      if (e.key === " " && isCharging) releaseShootOrTackle();
+    });
+    const bs = document.getElementById("btnShoot");
+    bs.addEventListener("pointerdown", e => { e.preventDefault(); pressShootOrTackle(); });
+    bs.addEventListener("pointerup", () => { if (isCharging) releaseShootOrTackle(); });
+    bs.addEventListener("pointercancel", () => { if (isCharging) releaseShootOrTackle(); });
+    document.getElementById("btnPass").addEventListener("pointerdown", e => { e.preventDefault(); doPass(); });
+    document.getElementById("btnSkill").addEventListener("pointerdown", e => { e.preventDefault(); triggerSkill(); });
+    document.getElementById("btnDash").addEventListener("pointerdown", e => { e.preventDefault(); doDash(); });
+
+    // ==================== LOBBY & TOWER INTEGRATION ====================
+    window.SoccerApp = {
+      selectHero: id => {
+        myHero = ROLES.find(r => r.id === id) || ROLES[0];
+        client.patchPlayer({ heroId: myHero.id });
+        renderLobby();
+      },
+      switchTeam: team => {
+        myTeam = team;
+        client.patchPlayer({ team });
+        renderLobby();
+        showToast(`已切換至${team === "blue" ? "🔵 鬼島藍隊" : "🔴 烈焰紅隊"}`);
+      },
+      setTime: t => { matchTime = t; if (client.isHost) client.patchRoom({ matchTime: t }); renderLobby(); },
+      setPrize: p => { prizeAmt = p; if (client.isHost) client.patchRoom({ prizeAmt: p }); renderLobby(); },
+      setBetAmt: a => { betAmt = a; client.patchPlayer({ betAmt: a }); renderLobby(); },
+      openCustom: target => {
+        customTarget = target;
+        document.getElementById("customTitle").textContent = target === "prize" ? "自訂勝隊每人獎金" : "自訂運彩下注金額";
+        document.getElementById("customInput").value = target === "prize" ? prizeAmt : betAmt;
+        document.getElementById("customModal").classList.add("open");
+      },
+      flyToFloor: floor => {
+        document.getElementById("travelModal").classList.remove("open");
+        const routes = { "1F": "../survival-camp/", "2F": "https://andy2898738.github.io/Rummikub/", "3F": "../dragon-gate/", "4F": "../sudoku/", "5F": "../kart-island/", "7F": "../blackjack-island/" };
+        if (window.parent && window.parent !== window) postParent({ type: "TOWER_SWITCH_FLOOR", targetFloor: floor });
+        else if (routes[floor]) window.location.href = routes[floor];
+      }
+    };
+
+    document.getElementById("btnCancelCustom").onclick = () => document.getElementById("customModal").classList.remove("open");
+    document.getElementById("btnConfirmCustom").onclick = () => {
+      const val = Math.max(10, Math.round(Number(document.getElementById("customInput").value) || 100));
+      if (customTarget === "prize") window.SoccerApp.setPrize(val); else window.SoccerApp.setBetAmt(val);
+      document.getElementById("customModal").classList.remove("open");
+    };
+    document.getElementById("btnToggleBetMode").onclick = () => {
+      betEnabled = !betEnabled;
+      if (client.isHost) client.patchRoom({ betEnabled });
+      renderLobby();
+    };
+    document.getElementById("betBlue").onclick = () => { betTeam = "blue"; client.patchPlayer({ betTeam: "blue" }); renderLobby(); };
+    document.getElementById("betRed").onclick = () => { betTeam = "red"; client.patchPlayer({ betTeam: "red" }); renderLobby(); };
+    document.getElementById("btnTogglePos").onclick = () => {
+      playAsGK = !playAsGK;
+      client.patchPlayer({ pos: playAsGK ? "gk" : "fwd" });
+      renderLobby();
+    };
+    document.getElementById("btnMatchPos").onclick = () => {
+      playAsGK = !playAsGK;
+      const targetSlot = playAsGK ? 0 : 4;
+      players.forEach(p => {
+        if (p.team === myTeam) {
+          p.isHuman = (p.slot === targetSlot);
+          if (p.isHuman) p.role = myHero;
+          else if (p.slot === 0) p.role = ROLES[3];
+          else p.role = ROLES[p.slot % 4];
+        }
+      });
+      updatePosUI();
+    };
+    document.getElementById("btnFillAI").onclick = () => showToast("🤖 已由 AI 補滿 5v5 空缺席位，隨時可開賽！");
+    document.getElementById("btnStartMatch").onclick = async () => {
+      if (betEnabled && betAmt > session.coins) { showToast("⚠️ 鬼島幣不足以支付運彩下注！"); return; }
+      if (client.isHost && client.roomCode) {
+        await client.patchRoom({ status: "playing", startedAt: client.serverNowMs(), matchTime, prizeAmt, betEnabled });
+      }
+      startMatchLocal();
+    };
+    document.getElementById("btnLeaveMatch").onclick = () => { matchRunning = false; switchView("view-lobby"); renderLobby(); };
+    document.getElementById("btnBackToLobby").onclick = () => {
+      document.getElementById("finishModal").classList.remove("open");
+      if (client.isHost && client.roomCode) client.patchRoom({ status: "waiting" });
+      switchView("view-lobby"); renderLobby();
+    };
+    document.getElementById("btnReplay").onclick = () => { startMatchLocal(); };
+    document.getElementById("btnExitTower").onclick = () => {
+      if (window.parent && window.parent !== window) postParent({ type: "TOWER_EXIT_GAME", targetFloor: "6F" });
+      else window.location.href = "../survival-camp/";
+    };
+    document.getElementById("btnOpenTravel").onclick = () => document.getElementById("travelModal").classList.add("open");
+    document.getElementById("btnOpenInvite").onclick = () => {
+      if (window.TowerInviteDm && window.TowerInviteDm.open) {
+        window.TowerInviteDm.open({
+          floor: "6F",
+          gameName: "鬼島5v5技能足球",
+          shortName: "5v5足球",
+          roomCode: client.roomCode || "",
+          entryFee: prizeAmt,
+          isAuthenticated: session.isAuthenticated,
+          playerId: session.playerId || "",
+          friends: session.friends || [],
+          onToast: msg => showToast(msg),
+          onCopyCode: () => {
+            navigator.clipboard?.writeText(client.roomCode || "").catch(() => {});
+            showToast(`📋 已複製房號：${client.roomCode || ""}`);
+          },
+          onOpenAuth: () => postParent({ type: "TOWER_OPEN_AUTH" }),
+          onJoinRoom: async code => {
+            try {
+              await client.joinRoom(code, { id: session.playerId, name: session.nickname });
+              renderLobby();
+            } catch {}
+          }
+        });
+      } else {
+        showToast("🎈 房號：" + (client.roomCode || "建立中"));
+      }
+    };
+    document.getElementById("btnJoinRoom").onclick = async () => {
+      const code = document.getElementById("joinCodeInput").value.trim();
+      if (!/^\d{6}$/.test(code)) { showToast("⚠️ 請輸入 6 碼數字房號"); return; }
+      try {
+        await client.joinRoom(code, { id: session.playerId, name: session.nickname });
+        showToast(`✅ 已加入房間 ${code}！`);
+        renderLobby();
+      } catch {
+        showToast("❌ 找不到該房間或連線失敗");
+      }
+    };
+
+    client.onRoomUpdate = room => {
+      renderLobby();
+      if (!client.isHost && room.status === "playing" && !matchRunning && !matchEnded) {
+        matchTime = Number(room.matchTime) || 90;
+        prizeAmt = Number(room.prizeAmt) || 500;
+        betEnabled = Boolean(room.betEnabled);
+        startMatchLocal();
+      }
+    };
+    client.onRemoteMatchUpdate = msg => {
+      if (!matchRunning || !ball) return;
+      if (msg.type === "HOST_STATE" && msg.state && !client.isHost) {
+        const st = msg.state;
+        scoreBlue = st.sb; scoreRed = st.sr; timeLeft = st.tl;
+        document.getElementById("scoreBlue").textContent = String(scoreBlue);
+        document.getElementById("scoreRed").textContent = String(scoreRed);
+        if (st.b) { ball.x += (st.b.x - ball.x) * 0.55; ball.y += (st.b.y - ball.y) * 0.55; ball.z = st.b.z; ball.ownerId = st.b.o; }
+        if (Array.isArray(st.ps)) {
+          st.ps.forEach(rp => {
+            const lp = players.find(x => x.id === rp.id);
+            if (lp && !lp.isHuman) { lp.x += (rp.x - lp.x) * 0.5; lp.y += (rp.y - lp.y) * 0.5; lp.fx = rp.fx; }
+          });
+        }
+      }
+    };
+
+    window.addEventListener("message", ev => {
+      const d = ev && ev.data;
+      if (!d || typeof d !== "object") return;
+      if (d.type === "TOWER_SESSION_SNAPSHOT" || d.type === "TOWER_SESSION_SYNC") {
+        if (d.rtdbUrl) { window.TOWER_RTDB_URL = d.rtdbUrl; client.rtdbUrl = d.rtdbUrl.replace(/\/+$/, ""); client.isRtdbReady = true; }
+        session.isAuthenticated = Boolean(d.isAuthenticated);
+        if (d.playerId) session.playerId = String(d.playerId);
+        const pd = d.playerData || d;
+        if (pd.nickname) session.nickname = String(pd.nickname).slice(0, 12);
+        if (Number.isFinite(Number(pd.coins))) { session.coins = Math.max(0, Math.round(Number(pd.coins))); localStorage.setItem("soccer_coins", String(session.coins)); }
+        if (Array.isArray(pd.friends)) session.friends = pd.friends;
+        renderLobby();
+      } else if (d.type === "TOWER_FRIENDS_STATUS" && Array.isArray(d.friends)) {
+        session.friends = d.friends;
+      } else if (d.type === "TOWER_JOIN_ROOM" && /^\d{6}$/.test(String(d.roomCode || ""))) {
+        client.joinRoom(d.roomCode, { id: session.playerId, name: session.nickname }).then(() => renderLobby()).catch(() => {});
+      }
+    });
+
+    (async () => {
+      postParent({ type: "TOWER_REQUEST_SESSION" });
+      const joinCode = new URLSearchParams(window.location.search).get("join");
+      if (joinCode && /^\d{6}$/.test(joinCode.trim())) {
+        try { await client.joinRoom(joinCode.trim(), { id: session.playerId, name: session.nickname }); }
+        catch { await client.createRoom({ id: session.playerId, name: session.nickname }, { matchTime, prizeAmt, betEnabled, team: myTeam, heroId: myHero.id, pos: "fwd", betTeam, betAmt }); }
+      } else {
+        await client.createRoom({ id: session.playerId, name: session.nickname }, { matchTime, prizeAmt, betEnabled, team: myTeam, heroId: myHero.id, pos: "fwd", betTeam, betAmt });
+      }
+      renderLobby();
+    })();
+
+    let last = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      if (matchRunning) { step(dt); draw(); }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

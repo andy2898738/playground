@@ -2240,6 +2240,19 @@
         desc: "3D 浮空賽道競速，支援單人練車與好友即時連線對戰。"
       },
       {
+        id: "6F",
+        zone: "東島",
+        name: "鬼島5v5足球",
+        island: "綠茵競技島《鬼島5v5技能足球》",
+        url: "./soccer-island/?v=1",
+        open: true,
+        entryFee: 0,
+        feeLabel: "60~180秒 · 自訂勝隊獎金 · 運彩模式",
+        rewardHint: "2.5D 橫向捲軸 · 5v5 技能對決",
+        tags: ["#5v5足球", "#運彩模式", "#可當門將"],
+        desc: "FIFA 英雄風 2.5D 橫向捲軸 5v5 技能足球，支援運彩押注、要球配合與門將飛撲。"
+      },
+      {
         id: "7F",
         zone: "北島",
         name: "鬼島21點",
@@ -2572,7 +2585,7 @@
     };
 
     function isHubManagedPresenceFloor() {
-      return !isEmbeddedGameOpen || embeddedFloorId === "1F" || embeddedFloorId === "4F" || embeddedFloorId === "5F" || embeddedFloorId === "7F";
+      return !isEmbeddedGameOpen || embeddedFloorId === "1F" || embeddedFloorId === "4F" || embeddedFloorId === "5F" || embeddedFloorId === "6F" || embeddedFloorId === "7F";
     }
 
     function buildPublicCampSnapshot(camp) {
@@ -2605,11 +2618,11 @@
       const hubManaged = isHubManagedPresenceFloor();
       let presencePayload = null;
       if (hubManaged) {
-        if (isEmbeddedGameOpen && (embeddedFloorId === "4F" || embeddedFloorId === "5F" || embeddedFloorId === "7F")) {
+        if (isEmbeddedGameOpen && (embeddedFloorId === "4F" || embeddedFloorId === "5F" || embeddedFloorId === "6F" || embeddedFloorId === "7F")) {
           const st = embeddedPresenceState.floor === embeddedFloorId ? embeddedPresenceState : null;
           presencePayload = {
             floor: embeddedFloorId,
-            gameName: embeddedFloorId === "7F" ? "鬼島21點" : embeddedFloorId === "5F" ? "鬼島卡丁車" : "九宮數獨",
+            gameName: embeddedFloorId === "7F" ? "鬼島21點" : embeddedFloorId === "6F" ? "鬼島5v5足球" : embeddedFloorId === "5F" ? "鬼島卡丁車" : "九宮數獨",
             status: (st && st.status) || "lobby",
             roomCode: (st && st.status === "waiting" && st.roomCode) ? String(st.roomCode) : "",
             entryFee: (st && (st.status === "waiting" || st.status === "playing")) ? (Number(st.entryFee) || 0) : 0,
@@ -2655,7 +2668,7 @@
 
     function buildSelfFallbackProfile(now = Date.now()) {
       const embFloor = embeddedFloorId || "2F";
-      const embName = embFloor === "7F" ? "鬼島21點" : embFloor === "5F" ? "鬼島卡丁車" : embFloor === "4F" ? "九宮數獨" : embFloor === "3F" ? "射龍門" : embFloor === "1F" ? "求生營地" : "線上拉密";
+      const embName = embFloor === "7F" ? "鬼島21點" : embFloor === "6F" ? "鬼島5v5足球" : embFloor === "5F" ? "鬼島卡丁車" : embFloor === "4F" ? "九宮數獨" : embFloor === "3F" ? "射龍門" : embFloor === "1F" ? "求生營地" : "線上拉密";
       return {
         accountId: playerId,
         nickname: (playerData.nickname || "").trim() || playerId,
@@ -2786,7 +2799,7 @@
 
       const list = onlinePlayersCache.length > 0 ? onlinePlayersCache : [buildSelfFallbackProfile()];
       const total = list.length;
-      const floorCounts = { "1F": 0, "2F": 0, "3F": 0, "4F": 0, "5F": 0, "7F": 0 };
+      const floorCounts = { "1F": 0, "2F": 0, "3F": 0, "4F": 0, "5F": 0, "6F": 0, "7F": 0 };
       list.forEach((p) => {
         const fl = getEffectivePresenceFloor(p.presence);
         floorCounts[fl] = (floorCounts[fl] || 0) + 1;
@@ -2814,6 +2827,10 @@
           <div class="radar-floor-card clickable" onclick="closeModal('onlineRadarModal'); selectFloor('5F');" title="切換查看鬼島卡丁車">
             <div style="font-size:0.72rem;color:#cbd5e1;font-weight:700;">🏎️ 卡丁車</div>
             <div style="font-size:1.15rem;font-weight:900;color:#fb923c;margin-top:2px;">${floorCounts["5F"] || 0} <small style="font-size:0.75rem;">人</small></div>
+          </div>
+          <div class="radar-floor-card clickable" onclick="closeModal('onlineRadarModal'); selectFloor('6F');" title="切換查看鬼島5v5足球">
+            <div style="font-size:0.72rem;color:#cbd5e1;font-weight:700;">⚽ 5v5足球</div>
+            <div style="font-size:1.15rem;font-weight:900;color:#38bdf8;margin-top:2px;">${floorCounts["6F"] || 0} <small style="font-size:0.75rem;">人</small></div>
           </div>
           <div class="radar-floor-card clickable" onclick="closeModal('onlineRadarModal'); selectFloor('7F');" title="切換查看鬼島21點">
             <div style="font-size:0.72rem;color:#cbd5e1;font-weight:700;">🃏 21點</div>
@@ -3335,7 +3352,7 @@
 
       const banner = document.getElementById("globalInviteBanner");
       const dmBanner = document.getElementById("globalDmBanner");
-      const allowOverlayBanner = !isEmbeddedGameOpen || embeddedFloorId === "1F" || embeddedFloorId === "3F" || embeddedFloorId === "4F" || embeddedFloorId === "5F" || embeddedFloorId === "7F";
+      const allowOverlayBanner = !isEmbeddedGameOpen || embeddedFloorId === "1F" || embeddedFloorId === "3F" || embeddedFloorId === "4F" || embeddedFloorId === "5F" || embeddedFloorId === "6F" || embeddedFloorId === "7F";
       const showInvite = Boolean(banner && isAuthenticated && allowOverlayBanner && freshInvites.length > 0);
       if (banner) {
         if (!showInvite) {
@@ -3397,7 +3414,7 @@
       const targetFloor = String(inv.floor || "2F").toUpperCase();
       const targetRoom = String(inv.roomCode || "").trim();
       const frame = document.getElementById("gameShellFrame");
-      if (isEmbeddedGameOpen && embeddedFloorId === targetFloor && (targetFloor === "3F" || targetFloor === "4F" || targetFloor === "5F" || targetFloor === "7F") && /^\d{6}$/.test(targetRoom) && frame && frame.contentWindow) {
+      if (isEmbeddedGameOpen && embeddedFloorId === targetFloor && (targetFloor === "3F" || targetFloor === "4F" || targetFloor === "5F" || targetFloor === "6F" || targetFloor === "7F") && /^\d{6}$/.test(targetRoom) && frame && frame.contentWindow) {
         try {
           frame.contentWindow.postMessage({ type: "TOWER_JOIN_ROOM", roomCode: targetRoom }, "*");
           return;
@@ -3462,7 +3479,7 @@
         const bootJoin = (bootParams.get("join") || "").trim();
         if (!bootFloor && !bootJoin) {
           window.enterFloor("1F");
-        } else if (["1F", "2F", "3F", "4F", "5F", "7F"].includes(bootFloor)) {
+        } else if (["1F", "2F", "3F", "4F", "5F", "6F", "7F"].includes(bootFloor)) {
           if (bootFloor !== "1F") setBootProgress(72, `🎈 飛艇正前往${getIslandDisplayName(bootFloor)}…`);
           window.enterFloor(bootFloor, bootJoin);
         } else {
@@ -3769,10 +3786,10 @@
       if (shell && frame) {
         isEmbeddedGameOpen = true;
         embeddedFloorId = floor.id;
-        if (floor.id === "1F" || floor.id === "4F" || floor.id === "5F" || floor.id === "7F") {
+        if (floor.id === "1F" || floor.id === "4F" || floor.id === "5F" || floor.id === "6F" || floor.id === "7F") {
           embeddedPresenceState = {
             floor: floor.id,
-            gameName: floor.id === "7F" ? "鬼島21點" : floor.id === "5F" ? "鬼島卡丁車" : floor.id === "4F" ? "九宮數獨" : "求生營地",
+            gameName: floor.id === "7F" ? "鬼島21點" : floor.id === "6F" ? "鬼島5v5足球" : floor.id === "5F" ? "鬼島卡丁車" : floor.id === "4F" ? "九宮數獨" : "求生營地",
             status: "lobby",
             roomCode: "",
             entryFee: 0
@@ -4803,6 +4820,7 @@
           "3F": "🐉 射龍門等待房",
           "4F": "🔢 數獨對戰房",
           "5F": "🏎️ 鬼島卡丁車",
+          "6F": "⚽ 鬼島5v5足球",
           "7F": "🃏 鬼島21點"
         };
         const roomLabel = floorLabelMap[roomFloor] || (m.gameName ? `🏝️ ${m.gameName}` : "🀄 拉密等待房");
@@ -5081,7 +5099,7 @@
         const tf = String(data.targetFloor || "").toUpperCase();
         if (tf === "OVERVIEW") {
           window.enterFloor("1F");
-        } else if (["1F", "2F", "3F", "4F", "5F", "7F"].includes(tf)) {
+        } else if (["1F", "2F", "3F", "4F", "5F", "6F", "7F"].includes(tf)) {
           window.enterFloor(tf, data.joinRoomCode || "");
         }
       } else if (data.type === "TOWER_OPEN_AUTH") {
