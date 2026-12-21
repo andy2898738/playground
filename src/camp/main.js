@@ -546,21 +546,28 @@ function openFurniturePreviewModal(furnId) {
 
   if (!furnPrevState) {
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 2, 3));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(36, 1.5, 0.1, 40);
-    const amb = new THREE.AmbientLight(0xffffff, 0.9);
-    const dir = new THREE.DirectionalLight(0xfff7ed, 1.25);
+    const hemi = new THREE.HemisphereLight(0xfef9ef, 0x334155, 0.65);
+    const dir = new THREE.DirectionalLight(0xfff7ed, 1.35);
     dir.position.set(4, 7, 5);
+    dir.castShadow = true;
+    dir.shadow.mapSize.set(1024, 1024);
     const rim = new THREE.DirectionalLight(0x7dd3fc, 0.55);
     rim.position.set(-4, 3, -4);
-    scene.add(amb, dir, rim);
+    scene.add(hemi, dir, rim);
 
     const pedestal = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.45, 1.55, 0.12, 28),
-      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.75, metalness: 0.15 })
+      new THREE.CylinderGeometry(1.45, 1.55, 0.12, 32),
+      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.72, metalness: 0.18 })
     );
     pedestal.position.y = -0.06;
+    pedestal.receiveShadow = true;
     scene.add(pedestal);
 
     const pivot = new THREE.Group();
@@ -625,9 +632,12 @@ function openFurniturePreviewModal(furnId) {
 
   furnPrevState.active = true;
   if (furnPrevState.raf) cancelAnimationFrame(furnPrevState.raf);
-  const tick = () => {
+  const tick = (nowMs) => {
     if (!furnPrevState.active) return;
     if (!furnPrevState.dragging) pivot.rotation.y += 0.01;
+    if (typeof mesh.userData?.animate === "function") {
+      mesh.userData.animate((nowMs || performance.now()) / 1000);
+    }
     renderer.render(scene, camera);
     furnPrevState.raf = requestAnimationFrame(tick);
   };

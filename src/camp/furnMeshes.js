@@ -8,6 +8,99 @@ const std = (color, opts = {}) =>
     ...opts
   });
 
+const _texCache = {};
+function getProcTex(key, drawFn) {
+  if (_texCache[key]) return _texCache[key];
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext("2d");
+  drawFn(ctx, 256, 256);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  _texCache[key] = tex;
+  return tex;
+}
+
+function woodMatTex(hex, key) {
+  const tex = getProcTex(`wood_${key}`, (ctx, w, h) => {
+    ctx.fillStyle = `#${hex.toString(16).padStart(6, "0")}`;
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = "rgba(35, 18, 5, 0.14)";
+    for (let i = 0; i < 42; i++) {
+      const y = (i / 42) * h;
+      ctx.lineWidth = 1 + (i % 3);
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.bezierCurveTo(w * 0.33, y + Math.sin(i) * 6, w * 0.66, y - Math.cos(i) * 6, w, y);
+      ctx.stroke();
+    }
+  });
+  return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.68, metalness: 0.04 });
+}
+
+function brickMatTex() {
+  const tex = getProcTex("brick_hearth", (ctx, w, h) => {
+    ctx.fillStyle = "#cbd5e1";
+    ctx.fillRect(0, 0, w, h);
+    const rows = 8, cols = 4;
+    const rh = h / rows, cw = w / cols;
+    const tones = ["#b91c1c", "#991b1b", "#c2410c", "#a1291b"];
+    for (let r = 0; r < rows; r++) {
+      const offset = (r % 2) * (cw * 0.5);
+      for (let c = -1; c <= cols; c++) {
+        ctx.fillStyle = tones[(r * 3 + c + 4) % tones.length];
+        ctx.fillRect(c * cw + offset + 3, r * rh + 3, cw - 6, rh - 6);
+        ctx.fillStyle = "rgba(255,255,255,0.08)";
+        ctx.fillRect(c * cw + offset + 3, r * rh + 3, cw - 6, 4);
+      }
+    }
+  });
+  return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.88, metalness: 0.02 });
+}
+
+function linenMatTex(hex = 0xf5f0e6) {
+  const tex = getProcTex(`linen_${hex}`, (ctx, w, h) => {
+    ctx.fillStyle = `#${hex.toString(16).padStart(6, "0")}`;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "rgba(120, 100, 80, 0.06)";
+    for (let y = 0; y < h; y += 6) ctx.fillRect(0, y, w, 2);
+    for (let x = 0; x < w; x += 6) ctx.fillRect(x, 0, 2, h);
+  });
+  return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92, metalness: 0.02 });
+}
+
+function waterMatTex() {
+  const tex = getProcTex("water_ripple", (ctx, w, h) => {
+    const g = ctx.createRadialGradient(w * 0.5, h * 0.5, 10, w * 0.5, h * 0.5, w * 0.6);
+    g.addColorStop(0, "#7dd3fc");
+    g.addColorStop(0.6, "#38bdf8");
+    g.addColorStop(1, "#0284c7");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = "rgba(255,255,255,0.45)";
+    ctx.lineWidth = 3;
+    for (let r = 18; r < 120; r += 26) {
+      ctx.beginPath();
+      ctx.arc(w * 0.5, h * 0.5, r, 0, Math.PI * 1.4);
+      ctx.stroke();
+    }
+  });
+  return new THREE.MeshPhysicalMaterial({
+    map: tex,
+    color: 0x38bdf8,
+    transparent: true,
+    opacity: 0.72,
+    roughness: 0.08,
+    metalness: 0.05,
+    transmission: 0.35,
+    ior: 1.33,
+    reflectivity: 0.85
+  });
+}
+
 export const CRAFT_FURN_BOUNDS = {
   craft_chair: { halfW: 0.42, halfD: 0.42, radius: 0.72 },
   craft_bench: { halfW: 0.78, halfD: 0.42, radius: 0.95 },
@@ -492,212 +585,405 @@ export function buildCraftFurnitureMesh(furnId) {
       rim, led
     );
   } else if (furnId === "shop_sofa") {
-    const linen = std(0xf5f0e6, { roughness: 0.92 });
-    const base = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.14, 0.82), oakMat);
+    const linen = linenMatTex(0xf5f0e6);
+    const oak = woodMatTex(0xa87143, "sofa_oak");
+    const brass = std(0xf59e0b, { metalness: 0.8, roughness: 0.24 });
+    const base = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.12, 0.84), oak);
     base.position.y = 0.18; base.castShadow = true; base.receiveShadow = true;
     [[-0.76, -0.32], [0.76, -0.32], [-0.76, 0.32], [0.76, 0.32]].forEach(([lx, lz]) => {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.02, 0.12, 8), oakMat);
-      leg.position.set(lx, 0.06, lz); leg.castShadow = true;
-      g.add(leg);
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.018, 0.14, 10), oak);
+      leg.position.set(lx, 0.07, lz); leg.castShadow = true;
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.018, 0.04, 10), brass);
+      cap.position.set(lx, 0.02, lz);
+      g.add(leg, cap);
     });
-    [-0.54, 0, 0.54].forEach((cx) => {
-      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.16, 0.72), linen);
-      seat.position.set(cx, 0.32, 0.04); seat.castShadow = true;
-      const back = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.44, 0.18), linen);
-      back.position.set(cx, 0.56, -0.28); back.castShadow = true;
-      g.add(seat, back);
+    [-0.55, 0, 0.55].forEach((cx) => {
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.51, 0.17, 0.72), linen);
+      seat.position.set(cx, 0.32, 0.05); seat.castShadow = true;
+      const seatTop = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.25, 0.04, 12), linen);
+      seatTop.scale.set(1.0, 1, 1.32); seatTop.position.set(cx, 0.405, 0.05);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.51, 0.46, 0.18), linen);
+      back.position.set(cx, 0.56, -0.28); back.rotation.x = -0.08; back.castShadow = true;
+      // Tuft button
+      const btn = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), std(0xd6d3d1));
+      btn.position.set(cx, 0.58, -0.18);
+      g.add(seat, seatTop, back, btn);
     });
-    [-0.82, 0.82].forEach((ax) => {
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.36, 0.80), linen);
+    [-0.84, 0.84].forEach((ax) => {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.38, 0.82), linen);
       arm.position.set(ax, 0.42, 0); arm.castShadow = true;
-      g.add(arm);
+      const armRoll = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.82, 12), linen);
+      armRoll.rotation.x = Math.PI / 2; armRoll.position.set(ax, 0.60, 0); armRoll.castShadow = true;
+      g.add(arm, armRoll);
     });
-    const p1 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.10), std(0x38bdf8, { roughness: 0.9 }));
-    p1.position.set(-0.60, 0.50, -0.10); p1.rotation.set(-0.25, 0.2, 0.15);
-    const p2 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.10), std(0xfbbf24, { roughness: 0.9 }));
-    p2.position.set(0.60, 0.50, -0.10); p2.rotation.set(-0.25, -0.2, -0.15);
-    g.add(base, p1, p2);
+    // Throw blanket draped over right arm
+    const blanket = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.26, 0.42), std(0x0284c7, { roughness: 0.9 }));
+    blanket.position.set(0.85, 0.48, 0.05); blanket.castShadow = true;
+    const p1 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.10), std(0x38bdf8, { roughness: 0.88 }));
+    p1.position.set(-0.60, 0.51, -0.10); p1.rotation.set(-0.28, 0.24, 0.15); p1.castShadow = true;
+    const p2 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.10), std(0xfbbf24, { roughness: 0.88 }));
+    p2.position.set(0.60, 0.51, -0.10); p2.rotation.set(-0.28, -0.24, -0.15); p2.castShadow = true;
+    g.add(base, blanket, p1, p2);
   } else if (furnId === "shop_bookshelf") {
-    const birch = std(0xe6ccb2, { roughness: 0.8 });
-    const outer = new THREE.Mesh(new THREE.BoxGeometry(1.16, 1.32, 0.42), birch);
-    outer.position.y = 0.68; outer.castShadow = true; outer.receiveShadow = true;
-    const recess = new THREE.Mesh(new THREE.BoxGeometry(1.06, 1.22, 0.38), std(0x3e2723, { roughness: 0.9 }));
-    recess.position.set(0, 0.68, 0.03);
-    g.add(outer, recess);
-    [-0.36, 0.36].forEach((vx) => {
-      const vBar = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.24, 0.43), birch);
-      vBar.position.set(vx, 0.68, 0.01);
-      g.add(vBar);
+    const birch = woodMatTex(0xe6ccb2, "birch");
+    const backWood = woodMatTex(0x6b4423, "back");
+    const backPanel = new THREE.Mesh(new THREE.BoxGeometry(1.14, 1.30, 0.04), backWood);
+    backPanel.position.set(0, 0.69, -0.19); backPanel.castShadow = true;
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.07, 0.38), birch);
+    plinth.position.set(0, 0.035, 0);
+    // Side walls & top/bottom shelves
+    [-0.56, 0.56].forEach((sx) => {
+      const side = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.32, 0.42), birch);
+      side.position.set(sx, 0.70, 0); side.castShadow = true;
+      g.add(side);
     });
-    [0.44, 0.88].forEach((hy) => {
-      const hBar = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.04, 0.43), birch);
-      hBar.position.set(0, hy, 0.01);
-      g.add(hBar);
+    [0.07, 0.48, 0.90, 1.34].forEach((hy) => {
+      const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.045, 0.42), birch);
+      shelf.position.set(0, hy, 0); shelf.castShadow = true; shelf.receiveShadow = true;
+      g.add(shelf);
+    });
+    [-0.19, 0.19].forEach((vx) => {
+      const div = new THREE.Mesh(new THREE.BoxGeometry(0.035, 1.24, 0.40), birch);
+      div.position.set(vx, 0.70, 0);
+      g.add(div);
     });
     const bookColors = [0xef4444, 0x3b82f6, 0x10b981, 0xf59e0b, 0xa855f7, 0xec4899];
-    [[-0.35, 1.02], [0.02, 1.02], [-0.35, 0.58], [0.38, 0.58]].forEach(([bx, by], idx) => {
+    [[-0.38, 1.04], [0.0, 1.04], [-0.38, 0.62], [0.38, 0.62]].forEach(([bx, by], idx) => {
       for (let k = 0; k < 3; k++) {
-        const bk = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.24 - k * 0.02, 0.26), std(bookColors[(idx + k) % bookColors.length]));
-        bk.position.set(bx - 0.08 + k * 0.07, by, 0.06);
+        const bk = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.25 - k * 0.02, 0.28), std(bookColors[(idx + k) % bookColors.length]));
+        bk.position.set(bx - 0.07 + k * 0.072, by, 0.04);
+        if (k === 2 && idx % 2 === 0) bk.rotation.z = -0.14;
+        bk.castShadow = true;
         g.add(bk);
       }
     });
-    const vase = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.065, 0.18, 10), std(0x38bdf8, { roughness: 0.3 }));
-    vase.position.set(0.38, 1.0, 0.06);
-    const basket = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.22, 0.30), std(0xd97706, { roughness: 0.92 }));
-    basket.position.set(0, 0.20, 0.06);
-    g.add(vase, basket);
+    const vase = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.07, 0.20, 12), std(0x38bdf8, { roughness: 0.25 }));
+    vase.position.set(0.38, 1.02, 0.04);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.16, 6), leafMat);
+    stem.position.set(0.38, 1.15, 0.04);
+    [-0.38, 0.38].forEach((bx) => {
+      const basket = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.24, 0.32), woodMatTex(0xc68b59, "wicker"));
+      basket.position.set(bx, 0.21, 0.03); basket.castShadow = true;
+      const handle = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.03, 0.03), std(0x451a03));
+      handle.position.set(bx, 0.25, 0.20);
+      g.add(basket, handle);
+    });
+    g.add(backPanel, plinth, vase, stem);
   } else if (furnId === "shop_bed_canopy") {
-    const walnut = std(0x5c3a21, { roughness: 0.78 });
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.22, 1.96), walnut);
+    const walnut = woodMatTex(0x5c3a21, "walnut");
+    const brass = std(0xfbbf24, { metalness: 0.78 });
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.20, 1.98), walnut);
     frame.position.y = 0.26; frame.castShadow = true; frame.receiveShadow = true;
-    const mattress = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.20, 1.82), woolCream);
+    const mattress = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.20, 1.82), linenMatTex(0xfef9ef));
     mattress.position.y = 0.44; mattress.castShadow = true;
-    const duvet = new THREE.Mesh(new THREE.BoxGeometry(1.60, 0.16, 1.24), std(0x7dd3fc, { roughness: 0.9 }));
-    duvet.position.set(0, 0.48, 0.28); duvet.castShadow = true;
+    const duvet = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.17, 1.24), linenMatTex(0x7dd3fc));
+    duvet.position.set(0, 0.49, 0.28); duvet.castShadow = true;
+    const cuff = new THREE.Mesh(new THREE.BoxGeometry(1.63, 0.18, 0.22), linenMatTex(0xffffff));
+    cuff.position.set(0, 0.50, -0.28);
     [-0.42, 0.42].forEach((px) => {
-      const pil = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.12, 0.34), std(0xffffff, { roughness: 0.95 }));
-      pil.position.set(px, 0.58, -0.62);
+      const pil = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.14, 0.34), linenMatTex(0xffffff));
+      pil.position.set(px, 0.60, -0.62); pil.rotation.x = 0.18; pil.castShadow = true;
       g.add(pil);
     });
     [[-0.80, -0.92], [0.80, -0.92], [-0.80, 0.92], [0.80, 0.92]].forEach(([px, pz]) => {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.72, 8), walnut);
-      post.position.set(px, 0.86, pz); post.castShadow = true;
-      g.add(post);
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.048, 1.76, 10), walnut);
+      post.position.set(px, 0.88, pz); post.castShadow = true;
+      const finial = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), brass);
+      finial.position.set(px, 1.78, pz);
+      const drape = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.11, 1.22, 10), std(0xfef9ef, { transparent: true, opacity: 0.78, roughness: 0.95 }));
+      drape.position.set(px * 0.95, 1.08, pz * 0.95);
+      g.add(post, finial, drape);
     });
-    const canopy = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.06, 1.96), std(0xfef9ef, { transparent: true, opacity: 0.85, roughness: 0.95 }));
-    canopy.position.y = 1.72; canopy.castShadow = true;
-    const headBoard = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.68, 0.08), walnut);
-    headBoard.position.set(0, 0.68, -0.92);
-    g.add(frame, mattress, duvet, canopy, headBoard);
+    // Canopy top rails & sheer roof
+    const canopy = new THREE.Mesh(new THREE.BoxGeometry(1.70, 0.05, 1.94), std(0xfef9ef, { transparent: true, opacity: 0.82, roughness: 0.95 }));
+    canopy.position.y = 1.73; canopy.castShadow = true;
+    const headBoard = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.72, 0.08), walnut);
+    headBoard.position.set(0, 0.68, -0.92); headBoard.castShadow = true;
+    g.add(frame, mattress, duvet, cuff, canopy, headBoard);
   } else if (furnId === "shop_lamp_arc") {
-    const brass = std(0xf59e0b, { metalness: 0.78, roughness: 0.24 });
-    const marble = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.12, 16), std(0xf1f5f9, { roughness: 0.35 }));
-    marble.position.set(-0.18, 0.06, 0); marble.castShadow = true;
-    const stem1 = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.026, 1.35, 8), brass);
-    stem1.position.set(-0.18, 0.74, 0); stem1.castShadow = true;
-    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.024, 0.68, 8), brass);
-    arm.position.set(0.06, 1.54, 0); arm.rotation.z = -1.02; arm.castShadow = true;
-    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.22, 16, 1, true), std(0xfef3c7, { side: THREE.DoubleSide, emissive: 0xfde68a, emissiveIntensity: 0.35 }));
-    shade.position.set(0.32, 1.50, 0);
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 10), std(0xfffbeb, { emissive: 0xfde047, emissiveIntensity: 0.95 }));
-    bulb.position.set(0.32, 1.44, 0);
-    g.add(marble, stem1, arm, shade, bulb);
+    const brass = std(0xf59e0b, { metalness: 0.82, roughness: 0.20 });
+    const marble = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.14, 20), std(0xf1f5f9, { roughness: 0.28, metalness: 0.06 }));
+    marble.position.set(-0.22, 0.07, 0); marble.castShadow = true; marble.receiveShadow = true;
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.22, 0.14, 0),
+      new THREE.Vector3(-0.24, 1.05, 0),
+      new THREE.Vector3(-0.08, 1.62, 0),
+      new THREE.Vector3(0.24, 1.72, 0),
+      new THREE.Vector3(0.36, 1.54, 0)
+    ]);
+    const stem = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.024, 10, false), brass);
+    stem.castShadow = true;
+    const shade = new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), brass);
+    shade.position.set(0.36, 1.44, 0); shade.castShadow = true;
+    const innerGlow = new THREE.Mesh(new THREE.SphereGeometry(0.205, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), std(0xfef3c7, { side: THREE.BackSide, emissive: 0xfde047, emissiveIntensity: 0.75 }));
+    innerGlow.position.set(0.36, 1.435, 0);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.068, 12, 12), std(0xfffbeb, { emissive: 0xfde047, emissiveIntensity: 1.0 }));
+    bulb.position.set(0.36, 1.39, 0);
+    g.add(marble, stem, shade, innerGlow, bulb);
   } else if (furnId === "shop_dining_set") {
-    const whiteOak = std(0xe5c39c, { roughness: 0.8 });
-    const top = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.07, 0.76), whiteOak);
+    const whiteOak = woodMatTex(0xe5c39c, "white_oak");
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.065, 0.78), whiteOak);
     top.position.y = 0.68; top.castShadow = true; top.receiveShadow = true;
+    const apron = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.06, 0.66), whiteOak);
+    apron.position.y = 0.62;
     [[-0.48, -0.30], [0.48, -0.30], [-0.48, 0.30], [0.48, 0.30]].forEach(([lx, lz]) => {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.024, 0.68, 8), whiteOak);
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.020, 0.68, 10), whiteOak);
       leg.position.set(lx, 0.34, lz); leg.castShadow = true;
       g.add(leg);
     });
-    const pot = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 10), std(0xf8fafc, { roughness: 0.3 }));
-    pot.position.set(0, 0.78, 0);
-    [-0.72, 0.72].forEach((cx) => {
-      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.05, 0.38), whiteOak);
-      seat.position.set(cx, 0.42, 0); seat.castShadow = true;
-      const back = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.38, 0.36), whiteOak);
-      back.position.set(cx + (cx < 0 ? -0.16 : 0.16), 0.62, 0); back.castShadow = true;
-      [-0.14, 0.14].forEach((cz) => {
-        const cl = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.018, 0.42, 6), whiteOak);
-        cl.position.set(cx, 0.21, cz);
-        g.add(cl);
+    const tray = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.16, 0.025, 14), oakMat);
+    tray.position.set(0, 0.725, 0);
+    const pot = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 12), std(0xf8fafc, { roughness: 0.25 }));
+    pot.position.set(-0.04, 0.79, 0);
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.022, 0.05, 10), std(0x38bdf8, { roughness: 0.25 }));
+    cup.position.set(0.07, 0.76, 0.04);
+    [-0.74, 0.74].forEach((cx) => {
+      const dir = cx < 0 ? -1 : 1;
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.05, 0.40), linenMatTex(0xfef3c7));
+      seat.position.set(cx, 0.43, 0); seat.castShadow = true;
+      const rail = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.022, 8, 16, Math.PI), whiteOak);
+      rail.rotation.set(Math.PI / 2, 0, dir < 0 ? Math.PI / 2 : -Math.PI / 2);
+      rail.position.set(cx, 0.74, 0); rail.castShadow = true;
+      [-0.15, 0.15].forEach((cz) => {
+        const cl = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.016, 0.43, 8), whiteOak);
+        cl.position.set(cx - dir * 0.12, 0.215, cz);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.02, 0.74, 8), whiteOak);
+        post.position.set(cx + dir * 0.15, 0.37, cz);
+        g.add(cl, post);
       });
-      g.add(seat, back);
+      g.add(seat, rail);
     });
-    g.add(top, pot);
+    g.add(top, apron, tray, pot, cup);
   } else if (furnId === "shop_wardrobe") {
-    const ash = std(0xc89f74, { roughness: 0.8 });
-    const body = new THREE.Mesh(new THREE.BoxGeometry(1.02, 1.62, 0.56), ash);
-    body.position.y = 0.83; body.castShadow = true; body.receiveShadow = true;
-    const crown = new THREE.Mesh(new THREE.BoxGeometry(1.10, 0.08, 0.62), oakMat);
-    crown.position.y = 1.66; crown.castShadow = true;
-    const brass = std(0xfbbf24, { metalness: 0.75 });
-    [-0.24, 0.24].forEach((dx) => {
-      const door = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.44, 0.04), std(0xdcb88e));
-      door.position.set(dx, 0.83, 0.28);
-      const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.12, 8), brass);
-      knob.position.set(dx + (dx < 0 ? 0.16 : -0.16), 0.84, 0.32);
-      g.add(door, knob);
+    const ash = woodMatTex(0xc89f74, "ash");
+    const doorWood = woodMatTex(0xdcb88e, "ash_door");
+    const brass = std(0xfbbf24, { metalness: 0.78 });
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.08, 0.58), oakMat);
+    plinth.position.y = 0.04; plinth.castShadow = true;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.02, 1.56, 0.54), ash);
+    body.position.y = 0.86; body.castShadow = true; body.receiveShadow = true;
+    const crown = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.08, 0.62), oakMat);
+    crown.position.y = 1.68; crown.castShadow = true;
+    [-0.245, 0.245].forEach((dx) => {
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(0.46, 1.44, 0.04), doorWood);
+      frame.position.set(dx, 0.86, 0.27);
+      for (let s = 0; s < 10; s++) {
+        const slat = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.04, 0.03), ash);
+        slat.position.set(dx, 0.32 + s * 0.12, 0.295); slat.rotation.x = 0.28;
+        g.add(slat);
+      }
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.18, 8), brass);
+      handle.position.set(dx + (dx < 0 ? 0.18 : -0.18), 0.86, 0.32);
+      g.add(frame, handle);
     });
-    g.add(body, crown);
+    g.add(plinth, body, crown);
   } else if (furnId === "shop_bathtub") {
-    const porcelain = std(0xf8fafc, { roughness: 0.22, metalness: 0.05 });
-    const brass = std(0xf59e0b, { metalness: 0.78, roughness: 0.25 });
-    const tub = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.36, 0.54, 18), porcelain);
-    tub.scale.set(1.75, 1, 1); tub.position.y = 0.38; tub.castShadow = true; tub.receiveShadow = true;
-    const water = new THREE.Mesh(new THREE.CylinderGeometry(0.39, 0.39, 0.06, 18), std(0x38bdf8, { emissive: 0x0ea5e9, emissiveIntensity: 0.25, roughness: 0.15 }));
-    water.scale.set(1.72, 1, 1); water.position.y = 0.62;
+    const porcelain = new THREE.MeshPhysicalMaterial({ color: 0xf8fafc, roughness: 0.16, metalness: 0.04, clearcoat: 0.85, clearcoatRoughness: 0.12 });
+    const brass = std(0xf59e0b, { metalness: 0.82, roughness: 0.22 });
+    // Sculpted double-wall hollow bathtub using LatheGeometry
+    const tubPts = [
+      new THREE.Vector2(0.01, 0.12),
+      new THREE.Vector2(0.34, 0.12),
+      new THREE.Vector2(0.42, 0.44),
+      new THREE.Vector2(0.46, 0.64),
+      new THREE.Vector2(0.49, 0.67),
+      new THREE.Vector2(0.43, 0.67),
+      new THREE.Vector2(0.38, 0.44),
+      new THREE.Vector2(0.30, 0.18),
+      new THREE.Vector2(0.01, 0.18)
+    ];
+    const tub = new THREE.Mesh(new THREE.LatheGeometry(tubPts, 28), porcelain);
+    tub.scale.set(1.75, 1, 1); tub.castShadow = true; tub.receiveShadow = true;
+
+    // Realistic translucent rippling water + animated bubbles
+    const waterMat = waterMatTex();
+    const waterVol = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.40, 0.33, 0.32, 24),
+      new THREE.MeshPhysicalMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.42, roughness: 0.1, transmission: 0.4 })
+    );
+    waterVol.scale.set(1.68, 1, 0.96); waterVol.position.y = 0.38;
+    const waterTop = new THREE.Mesh(new THREE.CircleGeometry(0.40, 28), waterMat);
+    waterTop.rotation.x = -Math.PI / 2; waterTop.scale.set(1.68, 0.96, 1); waterTop.position.y = 0.55;
+
+    const bubbles = [];
+    const bubMat = new THREE.MeshPhysicalMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.78, roughness: 0.05, clearcoat: 1 });
+    for (let i = 0; i < 10; i++) {
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.032 + (i % 3) * 0.012, 10, 10), bubMat);
+      const bx = (i - 4.5) * 0.11;
+      const bz = Math.sin(i * 1.9) * 0.18;
+      b.position.set(bx, 0.55, bz);
+      bubbles.push({ mesh: b, baseY: 0.55, phase: i * 0.7 });
+      g.add(b);
+    }
+    // Cute mini yellow rubber duck floating on water
+    const duck = new THREE.Group();
+    const dBody = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), std(0xfacc15, { roughness: 0.35 }));
+    dBody.scale.set(1.25, 0.9, 0.95);
+    const dHead = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 10), std(0xfacc15, { roughness: 0.35 }));
+    dHead.position.set(0.045, 0.05, 0);
+    const dBeak = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.035, 6), std(0xf97316));
+    dBeak.rotation.z = -Math.PI / 2; dBeak.position.set(0.09, 0.048, 0);
+    duck.add(dBody, dHead, dBeak);
+    duck.position.set(0.24, 0.57, 0.05);
+    g.add(duck);
+
     [[-0.56, -0.26], [0.56, -0.26], [-0.56, 0.26], [0.56, 0.26]].forEach(([fx, fz]) => {
-      const foot = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), brass);
-      foot.position.set(fx, 0.08, fz);
+      const foot = new THREE.Mesh(new THREE.SphereGeometry(0.062, 10, 10), brass);
+      foot.position.set(fx, 0.075, fz); foot.castShadow = true;
       g.add(foot);
     });
-    const faucetPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.34, 8), brass);
-    faucetPipe.position.set(-0.74, 0.74, 0);
-    const spout = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.04, 0.04), brass);
-    spout.position.set(-0.67, 0.90, 0);
-    g.add(tub, water, faucetPipe, spout);
+    const fCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.78, 0.62, 0),
+      new THREE.Vector3(-0.78, 0.92, 0),
+      new THREE.Vector3(-0.68, 0.96, 0),
+      new THREE.Vector3(-0.62, 0.86, 0)
+    ]);
+    const faucet = new THREE.Mesh(new THREE.TubeGeometry(fCurve, 14, 0.022, 8, false), brass);
+    g.add(tub, waterVol, waterTop, faucet);
+    g.userData.animate = (tSec) => {
+      waterTop.position.y = 0.55 + Math.sin(tSec * 2.6) * 0.008;
+      waterMat.map.offset.x = (tSec * 0.08) % 1;
+      waterMat.map.offset.y = (tSec * 0.05) % 1;
+      duck.position.y = 0.57 + Math.sin(tSec * 3.1) * 0.014;
+      duck.rotation.z = Math.sin(tSec * 2.2) * 0.08;
+      bubbles.forEach((b) => {
+        b.mesh.position.y = b.baseY + Math.abs(Math.sin(tSec * 2.4 + b.phase)) * 0.05;
+      });
+    };
   } else if (furnId === "shop_piano") {
-    const ebony = std(0x0f172a, { roughness: 0.25, metalness: 0.2 });
-    const brass = std(0xfbbf24, { metalness: 0.8 });
-    const backBox = new THREE.Mesh(new THREE.BoxGeometry(1.36, 1.18, 0.42), ebony);
-    backBox.position.set(0, 0.61, -0.10); backBox.castShadow = true; backBox.receiveShadow = true;
-    const keyBed = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.14, 0.36), ebony);
+    const ebony = new THREE.MeshPhysicalMaterial({ color: 0x0f172a, roughness: 0.14, metalness: 0.18, clearcoat: 0.9, clearcoatRoughness: 0.08 });
+    const brass = std(0xfbbf24, { metalness: 0.82 });
+    const backBox = new THREE.Mesh(new THREE.BoxGeometry(1.38, 1.20, 0.40), ebony);
+    backBox.position.set(0, 0.62, -0.10); backBox.castShadow = true; backBox.receiveShadow = true;
+    const topLid = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.05, 0.46), ebony);
+    topLid.position.set(0, 1.24, -0.08); topLid.castShadow = true;
+    const keyBed = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.12, 0.36), ebony);
     keyBed.position.set(0, 0.68, 0.22); keyBed.castShadow = true;
-    const whiteKeys = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.04, 0.22), std(0xf8fafc, { roughness: 0.3 }));
+    // Curved cheek blocks
+    [-0.66, 0.66].forEach((cx) => {
+      const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.20, 0.34), ebony);
+      cheek.position.set(cx, 0.74, 0.22);
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.022, 0.62, 8), ebony);
+      leg.position.set(cx * 0.92, 0.31, 0.32); leg.castShadow = true;
+      g.add(cheek, leg);
+    });
+    const whiteKeys = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.04, 0.22), std(0xf8fafc, { roughness: 0.25 }));
     whiteKeys.position.set(0, 0.76, 0.24);
     for (let k = -5; k <= 5; k++) {
       if (k === 0 || k === 3 || k === -3) continue;
-      const bk = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.035, 0.13), std(0x020617));
+      const bk = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.035, 0.13), std(0x020617));
       bk.position.set(k * 0.10, 0.79, 0.19);
       g.add(bk);
     }
-    const bench = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.42, 0.30), ebony);
-    bench.position.set(0, 0.21, 0.56); bench.castShadow = true;
-    const pedal = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.04, 0.08), brass);
-    pedal.position.set(0, 0.05, 0.14);
-    g.add(backBox, keyBed, whiteKeys, bench, pedal);
+    const sheet = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.24, 0.02), std(0xfef9ef));
+    sheet.position.set(0, 1.00, 0.11); sheet.rotation.x = -0.18;
+    const bench = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.08, 0.32), std(0x451a03, { roughness: 0.55 }));
+    bench.position.set(0, 0.44, 0.58); bench.castShadow = true;
+    [[-0.30, 0.46], [0.30, 0.46], [-0.30, 0.70], [0.30, 0.70]].forEach(([bx, bz]) => {
+      const bLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.018, 0.40, 8), ebony);
+      bLeg.position.set(bx, 0.20, bz);
+      g.add(bLeg);
+    });
+    [-0.08, 0, 0.08].forEach((px) => {
+      const pedal = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 0.08), brass);
+      pedal.position.set(px, 0.04, 0.14);
+      g.add(pedal);
+    });
+    g.add(backBox, topLid, keyBed, whiteKeys, sheet, bench);
   } else if (furnId === "shop_fireplace") {
-    const brick = std(0xb91c1c, { roughness: 0.92 });
-    const surround = new THREE.Mesh(new THREE.BoxGeometry(1.22, 1.06, 0.52), brick);
+    const brick = brickMatTex();
+    const oak = woodMatTex(0x8d5b32, "mantel_oak");
+    const surround = new THREE.Mesh(new THREE.BoxGeometry(1.26, 1.06, 0.52), brick);
     surround.position.y = 0.53; surround.castShadow = true; surround.receiveShadow = true;
-    const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.52, 0.38), brick);
+    const hearth = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.08, 0.68), std(0x475569, { roughness: 0.7 }));
+    hearth.position.set(0, 0.04, 0.06); hearth.receiveShadow = true;
+    const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.54, 0.38), brick);
     chimney.position.set(0, 1.32, -0.05); chimney.castShadow = true;
-    const mantel = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.09, 0.58), oakMat);
+    const mantel = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.10, 0.60), oak);
     mantel.position.y = 1.08; mantel.castShadow = true;
-    const firebox = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.62, 0.12), std(0x090d16));
-    firebox.position.set(0, 0.36, 0.22);
-    const flame1 = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.32, 6), std(0xf97316, { emissive: 0xf97316, emissiveIntensity: 0.95 }));
-    flame1.position.set(-0.08, 0.24, 0.24);
-    const flame2 = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.26, 6), std(0xfacc15, { emissive: 0xfde047, emissiveIntensity: 1.0 }));
-    flame2.position.set(0.08, 0.22, 0.25);
-    g.add(surround, chimney, mantel, firebox, flame1, flame2);
-  } else if (furnId === "shop_plant_fiddle") {
-    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.18, 0.36, 14), std(0xf5f0e6, { roughness: 0.65 }));
-    pot.position.y = 0.18; pot.castShadow = true; pot.receiveShadow = true;
-    const soil = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.04, 14), std(0x451a03));
-    soil.position.y = 0.35;
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.045, 0.72, 8), std(0x78350f));
-    stem.position.y = 0.70; stem.castShadow = true;
-    const leafDark = std(0x15803d, { roughness: 0.75 });
-    const leafBright = std(0x22c55e, { roughness: 0.72 });
+    // Mantel decor: brass candlesticks
+    [-0.46, 0.46].forEach((cx) => {
+      const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.045, 0.14, 8), std(0xf59e0b, { metalness: 0.8 }));
+      stick.position.set(cx, 1.20, 0.12);
+      const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.08, 8), std(0xfef9ef));
+      candle.position.set(cx, 1.30, 0.12);
+      g.add(stick, candle);
+    });
+    // Recessed firebox + charred firewood logs + glowing embers + animated multi-layer flames
+    const firebox = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.62, 0.18), std(0x090d16, { roughness: 0.95 }));
+    firebox.position.set(0, 0.37, 0.21);
+    const emberBed = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.24, 0.26, 0.05, 12),
+      std(0xea580c, { emissive: 0xdc2626, emissiveIntensity: 0.95 })
+    );
+    emberBed.position.set(0, 0.11, 0.24);
+    [-0.10, 0.10].forEach((lx, i) => {
+      const log = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.42, 8), std(0x3e2723, { roughness: 0.92 }));
+      log.rotation.set(0, i === 0 ? 0.42 : -0.42, Math.PI / 2);
+      log.position.set(lx * 0.4, 0.16, 0.25);
+      g.add(log);
+    });
+    const flames = [];
     [
-      [0, 1.15, 0, 0.22, 0.12],
-      [-0.20, 0.96, 0.10, 0.20, 0.11],
-      [0.20, 0.92, -0.08, 0.20, 0.11],
-      [0.06, 0.80, 0.20, 0.18, 0.10],
-      [-0.10, 1.06, -0.18, 0.18, 0.10]
-    ].forEach(([lx, ly, lz, rx, ry], idx) => {
-      const leaf = new THREE.Mesh(new THREE.SphereGeometry(rx, 10, 8), idx % 2 === 0 ? leafBright : leafDark);
-      leaf.scale.set(1.25, 0.32, 0.92);
+      { x: -0.09, z: 0.24, r: 0.11, h: 0.32, col: 0xf97316, op: 0.85, ph: 0 },
+      { x: 0.09, z: 0.25, r: 0.10, h: 0.28, col: 0xf97316, op: 0.85, ph: 1.7 },
+      { x: 0, z: 0.26, r: 0.12, h: 0.38, col: 0xfbbf24, op: 0.90, ph: 0.8 },
+      { x: 0, z: 0.27, r: 0.065, h: 0.22, col: 0xfef9c3, op: 0.95, ph: 2.3 }
+    ].forEach((f) => {
+      const fl = new THREE.Mesh(
+        new THREE.ConeGeometry(f.r, f.h, 8),
+        std(f.col, { emissive: f.col, emissiveIntensity: 1.1, transparent: true, opacity: f.op })
+      );
+      fl.position.set(f.x, 0.27, f.z);
+      flames.push({ mesh: fl, baseY: 0.27, phase: f.ph });
+      g.add(fl);
+    });
+    const fireLight = new THREE.PointLight(0xf97316, 1.35, 3.2);
+    fireLight.position.set(0, 0.36, 0.48);
+    g.add(surround, hearth, chimney, mantel, firebox, emberBed, fireLight);
+    g.userData.animate = (tSec) => {
+      flames.forEach((f) => {
+        const s = 0.86 + Math.sin(tSec * 12 + f.phase) * 0.16 + Math.cos(tSec * 19 + f.phase) * 0.08;
+        f.mesh.scale.set(0.95 + Math.sin(tSec * 9 + f.phase) * 0.08, s, 0.95);
+        f.mesh.position.y = f.baseY + (s - 1) * 0.09;
+      });
+      fireLight.intensity = 1.2 + Math.sin(tSec * 14) * 0.28;
+      emberBed.material.emissiveIntensity = 0.85 + Math.sin(tSec * 8) * 0.22;
+    };
+  } else if (furnId === "shop_plant_fiddle") {
+    const potPts = [
+      new THREE.Vector2(0.01, 0),
+      new THREE.Vector2(0.17, 0),
+      new THREE.Vector2(0.24, 0.20),
+      new THREE.Vector2(0.25, 0.36),
+      new THREE.Vector2(0.21, 0.36),
+      new THREE.Vector2(0.19, 0.30),
+      new THREE.Vector2(0.01, 0.30)
+    ];
+    const pot = new THREE.Mesh(new THREE.LatheGeometry(potPts, 20), std(0xf5f0e6, { roughness: 0.45 }));
+    pot.castShadow = true; pot.receiveShadow = true;
+    const soil = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.20, 0.04, 14), std(0x451a03));
+    soil.position.y = 0.31;
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.048, 0.78, 8), woodMatTex(0x78350f, "bark"));
+    trunk.position.y = 0.68; trunk.castShadow = true;
+    const leafDark = std(0x15803d, { roughness: 0.62 });
+    const leafBright = std(0x22c55e, { roughness: 0.58 });
+    [
+      [0, 1.18, 0, 0.24, 0.1, 0],
+      [-0.22, 0.98, 0.12, 0.22, 0.3, 0.4],
+      [0.22, 0.94, -0.10, 0.22, -0.3, 1.5],
+      [0.08, 0.82, 0.22, 0.20, 0.4, 2.7],
+      [-0.12, 1.08, -0.20, 0.20, -0.35, 4.1],
+      [0.14, 1.10, 0.16, 0.18, 0.25, 5.2]
+    ].forEach(([lx, ly, lz, rx, tilt, rotY], idx) => {
+      const leaf = new THREE.Mesh(new THREE.SphereGeometry(rx, 12, 10), idx % 2 === 0 ? leafBright : leafDark);
+      leaf.scale.set(1.35, 0.24, 0.92);
       leaf.position.set(lx, ly, lz);
-      leaf.rotation.set(0.2, idx * 1.1, 0.15);
+      leaf.rotation.set(tilt, rotY, 0.12);
       leaf.castShadow = true;
       g.add(leaf);
     });
-    g.add(pot, soil, stem);
+    g.add(pot, soil, trunk);
   }
 
   return g;
