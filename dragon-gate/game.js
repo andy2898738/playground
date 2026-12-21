@@ -877,11 +877,38 @@
       renderWaitingRoom();
     } else if (tableState.phase === 'playing') {
       if (prevPhase !== 'playing') {
+        if (window.__dgSessionStartCoins == null) window.__dgSessionStartCoins = Number(profile.coins || 0);
         switchView('view-table');
         CloudBridge.syncPresence();
       }
       renderTable();
     }
+  }
+
+  function showDgLeaveSettleModal() {
+    if (window.__dgSessionStartCoins == null) return;
+    const startCoins = Math.round(Number(window.__dgSessionStartCoins));
+    const endCoins = Math.round(Number(profile.coins || 0));
+    const net = endCoins - startCoins;
+    window.__dgSessionStartCoins = null;
+    const netEl = document.getElementById('dgLeaveSettleNet');
+    const msgEl = document.getElementById('dgLeaveSettleMsg');
+    const startEl = document.getElementById('dgLeaveSettleStart');
+    const endEl = document.getElementById('dgLeaveSettleEnd');
+    if (netEl) {
+      netEl.textContent = `${net > 0 ? '+' : ''}${net.toLocaleString()} 🪙`;
+      netEl.style.color = net > 0 ? '#4ade80' : net < 0 ? '#f87171' : '#fbbf24';
+    }
+    if (msgEl) {
+      msgEl.textContent = net > 0
+        ? `🎉 本桌淨賺 ${net.toLocaleString()} 幣！`
+        : net < 0
+          ? `💸 本桌淨賠 ${Math.abs(net).toLocaleString()} 幣`
+          : '🤝 本桌不賺不賠';
+    }
+    if (startEl) startEl.textContent = `${startCoins.toLocaleString()} 🪙`;
+    if (endEl) endEl.textContent = `${endCoins.toLocaleString()} 🪙`;
+    document.getElementById('dgLeaveSettleModal')?.classList.add('open');
   }
 
   function attachBroadcastChannel(code) {
@@ -1145,6 +1172,7 @@
       p.lastTagKind = '';
     });
 
+    window.__dgSessionStartCoins = Number(profile.coins || 0);
     collectTableAntes('開局底注');
     switchView('view-table');
     CloudBridge.syncPresence();
@@ -1157,12 +1185,14 @@
     if (net.mode === 'solo') {
       teardownNetwork();
       switchView('view-lobby');
+      showDgLeaveSettleModal();
       return;
     }
     tableState.phase = 'waiting';
     tableState.txList = [];
     renderWaitingRoom();
     switchView('view-waiting');
+    showDgLeaveSettleModal();
     CloudBridge.syncPresence();
     broadcastFromHost('STATE_SYNC');
   }
@@ -2085,7 +2115,7 @@
     leaveTable() {
       notifyLeaveBeforeTeardown();
       switchView('view-lobby');
-      showToast(`🪙 已離島結算，目前持有 ${profile.coins} 幣`);
+      showDgLeaveSettleModal();
     },
 
     onSliderChange(val) {

@@ -274,7 +274,25 @@
     </div>
   </div>
 
+  <div id="bjLeaveSettleModal" class="modal-backdrop" onclick="if(event.target===this) BJApp.closeModal('bjLeaveSettleModal')">
+    <div class="modal-card" style="max-width:360px;text-align:center;">
+      <div class="modal-header" style="justify-content:space-between;">
+        <h3>📊 21點離桌結算</h3>
+        <button type="button" class="icon-btn" onclick="BJApp.closeModal('bjLeaveSettleModal')">✕</button>
+      </div>
+      <div style="padding:10px 6px 4px;display:flex;flex-direction:column;gap:10px;">
+        <div id="bjLeaveSettleNet" style="font-size:1.8rem;font-weight:900;">+0 🪙</div>
+        <div id="bjLeaveSettleMsg" style="font-size:0.86rem;font-weight:800;color:#cbd5e1;">本桌不賺不賠</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.25);border-radius:12px;padding:10px;font-size:0.82rem;">
+          <div><div style="color:#94a3b8;font-size:0.74rem;">進桌前</div><strong id="bjLeaveSettleStart">0 🪙</strong></div>
+          <div><div style="color:#94a3b8;font-size:0.74rem;">離桌後</div><strong id="bjLeaveSettleEnd">0 🪙</strong></div>
+        </div>
+      </div>
+      <button type="button" class="btn-cta btn-gold" style="width:100%;margin-top:10px;" onclick="BJApp.closeModal('bjLeaveSettleModal')">確認</button>
+    </div>
+  </div>
+
   <script src="../shared/tower-invite-dm.js?v=1"></script>
-  <script src="./bj.bundle.js?v=6"></script>
+  <script src="./bj.bundle.js?v=7"></script>
 </body>
 </html>

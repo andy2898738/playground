@@ -550,7 +550,25 @@
     </div>
   </div>
 
+  <div id="dgLeaveSettleModal" class="modal-backdrop" onclick="if(event.target===this) DGApp.closeModal('dgLeaveSettleModal')">
+    <div class="modal-card" style="max-width:360px;text-align:center;">
+      <div class="modal-header" style="justify-content:space-between;">
+        <h3>📊 射龍門離桌結算</h3>
+        <button type="button" class="icon-btn" onclick="DGApp.closeModal('dgLeaveSettleModal')">✕</button>
+      </div>
+      <div style="padding:10px 6px 4px;display:flex;flex-direction:column;gap:10px;">
+        <div id="dgLeaveSettleNet" style="font-size:1.8rem;font-weight:900;">+0 🪙</div>
+        <div id="dgLeaveSettleMsg" style="font-size:0.86rem;font-weight:800;color:var(--text-secondary);">本桌不賺不賠</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.25);border-radius:12px;padding:10px;font-size:0.82rem;">
+          <div><div style="color:var(--text-muted);font-size:0.74rem;">進桌前</div><strong id="dgLeaveSettleStart">0 🪙</strong></div>
+          <div><div style="color:var(--text-muted);font-size:0.74rem;">離桌後</div><strong id="dgLeaveSettleEnd">0 🪙</strong></div>
+        </div>
+      </div>
+      <button type="button" class="btn-cta btn-gold" style="width:100%;margin-top:10px;" onclick="DGApp.closeModal('dgLeaveSettleModal')">確認</button>
+    </div>
+  </div>
+
   <script src="../shared/tower-invite-dm.js?v=1"></script>
-  <script src="./game.js?v=10"></script>
+  <script src="./game.js?v=11"></script>
 </body>
 </html>

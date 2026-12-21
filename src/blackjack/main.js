@@ -26,7 +26,8 @@ import { BlackjackRoomClient } from "./rtdb.js";
     aiTimer: null,
     turnDeadline: 0,
     turnTick: null,
-    lastPendingAt: 0
+    lastPendingAt: 0,
+    sessionStartCoins: null
   };
   localStorage.setItem("bj_pid", state.playerId);
 
@@ -229,6 +230,7 @@ import { BlackjackRoomClient } from "./rtdb.js";
       ante,
       roundId: state.roundSeq
     });
+    if (state.sessionStartCoins === null) state.sessionStartCoins = state.coins;
     state.shoe = roundState.shoe;
     state.round = roundState;
     mutateCoins(-ante, "鬼島21點下注");
@@ -413,12 +415,39 @@ import { BlackjackRoomClient } from "./rtdb.js";
     await hostStartGame();
   }
 
+  function showLeaveSettleModal() {
+    if (state.sessionStartCoins === null) return;
+    const startCoins = Math.round(Number(state.sessionStartCoins));
+    const endCoins = Math.round(Number(state.coins || 0));
+    const net = endCoins - startCoins;
+    state.sessionStartCoins = null;
+    const netEl = $("bjLeaveSettleNet");
+    const msgEl = $("bjLeaveSettleMsg");
+    const startEl = $("bjLeaveSettleStart");
+    const endEl = $("bjLeaveSettleEnd");
+    if (netEl) {
+      netEl.textContent = `${net > 0 ? "+" : ""}${net.toLocaleString()} 🪙`;
+      netEl.style.color = net > 0 ? "#4ade80" : net < 0 ? "#f87171" : "#fbbf24";
+    }
+    if (msgEl) {
+      msgEl.textContent = net > 0
+        ? `🎉 本桌淨賺 ${net.toLocaleString()} 幣！`
+        : net < 0
+          ? `💸 本桌淨賠 ${Math.abs(net).toLocaleString()} 幣`
+          : "🤝 本桌不賺不賠";
+    }
+    if (startEl) startEl.textContent = `${startCoins.toLocaleString()} 🪙`;
+    if (endEl) endEl.textContent = `${endCoins.toLocaleString()} 🪙`;
+    openModal("bjLeaveSettleModal");
+  }
+
   async function backToWaiting() {
     clearTimeout(state.aiTimer);
     clearInterval(state.turnTick);
     if (client.isHost) await client.patchRoom({ status: "waiting", roundState: null });
     switchView("view-waiting");
     renderWaitingRoom();
+    showLeaveSettleModal();
   }
 
   function openModal(id) { $(id)?.classList.add("open"); }
@@ -510,8 +539,10 @@ import { BlackjackRoomClient } from "./rtdb.js";
 
   client.onRoomUpdate = async (rd) => {
     if (rd.status === "waiting") {
-      if ($("view-table")?.classList.contains("active")) switchView("view-waiting");
+      const wasOnTable = $("view-table")?.classList.contains("active");
+      if (wasOnTable) switchView("view-waiting");
       renderWaitingRoom();
+      if (wasOnTable) showLeaveSettleModal();
     } else if (rd.status === "playing" && rd.roundState) {
       if (client.isHost && rd.pendingAction && rd.pendingAction.at > state.lastPendingAt) {
         state.lastPendingAt = rd.pendingAction.at;
@@ -522,6 +553,7 @@ import { BlackjackRoomClient } from "./rtdb.js";
           client.patchRoom({ roundState: state.round }).catch(() => {});
         }
       } else if (!client.isHost) {
+        if (state.sessionStartCoins === null) state.sessionStartCoins = state.coins;
         state.round = rd.roundState;
         scheduleTurnAndAi();
       }
