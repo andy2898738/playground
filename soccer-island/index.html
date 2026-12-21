@@ -27,111 +27,98 @@
   </style>
 </head>
 <body>
-  <!-- VIEW 1: LANDSCAPE WAITING ROOM (預設橫幅) -->
-  <div id="view-lobby" class="view active flex-col bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950">
-    <!-- Top Header -->
-    <div class="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2 bg-slate-950/85 border-b border-white/10 shrink-0">
-      <div class="flex items-center gap-2">
-        <button id="btnExitTower" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold cursor-pointer">← 營地</button>
-        <button id="btnOpenTravel" class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-sky-200 text-xs font-black cursor-pointer">✈️ 他島飛</button>
-        <div class="ml-1">
-          <div class="text-xs sm:text-sm font-black text-amber-400 flex items-center gap-1.5">
-            <span>⚽ 6F 鬼島5v5技能足球</span>
-            <span id="connBadge" class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-[10px] text-emerald-300">🟢 連線就緒</span>
-          </div>
-          <div class="text-[10px] sm:text-[11px] text-slate-400">
-            房號：<span id="roomCodeTxt" class="font-mono font-black text-white">------</span>
-            · 鬼島幣：<span id="myCoinsTxt" class="font-mono font-black text-amber-300">$0</span>
-          </div>
-        </div>
+  <!-- VIEW 1: LANDSCAPE WAITING ROOM (橫幅設計・無換行・無重疊) -->
+  <div id="view-lobby" class="view active flex-col bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 overflow-hidden">
+    <!-- Single-Row Top Header -->
+    <div class="flex items-center justify-between gap-2 px-3 py-2 bg-slate-950/90 border-b border-white/10 shrink-0 whitespace-nowrap overflow-x-auto">
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btnExitTower" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold cursor-pointer whitespace-nowrap">← 營地</button>
+        <button id="btnOpenTravel" class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-sky-200 text-xs font-black cursor-pointer whitespace-nowrap">✈️ 他島</button>
+        <span class="text-xs sm:text-sm font-black text-amber-400 whitespace-nowrap">⚽ 6F 5v5足球</span>
+        <span id="connBadge" class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-[10px] text-emerald-300 whitespace-nowrap">🟢 連線</span>
+        <span class="text-[11px] text-slate-300 whitespace-nowrap">房號 <b id="roomCodeTxt" class="font-mono text-white">------</b></span>
+        <span class="text-[11px] font-mono font-black text-amber-300 whitespace-nowrap" id="myCoinsTxt">$0</span>
       </div>
 
-      <div class="flex flex-wrap items-center gap-1.5">
-        <div class="flex items-center gap-1 bg-slate-900 border border-slate-700 rounded-xl px-2 py-0.5">
-          <input id="joinCodeInput" type="text" maxlength="6" placeholder="輸入6碼房號" class="w-24 bg-transparent text-xs font-mono text-white outline-none" />
-          <button id="btnJoinRoom" class="px-2 py-0.5 rounded-lg bg-sky-500 text-slate-950 text-[11px] font-black cursor-pointer">加入</button>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <div class="flex items-center gap-1 bg-slate-900 border border-slate-700 rounded-lg px-2 py-0.5">
+          <input id="joinCodeInput" type="text" maxlength="6" placeholder="6碼房號" class="w-16 bg-transparent text-xs font-mono text-white outline-none" />
+          <button id="btnJoinRoom" class="px-2 py-0.5 rounded bg-sky-500 text-slate-950 text-[11px] font-black cursor-pointer whitespace-nowrap">加入</button>
         </div>
-        <button id="btnOpenInvite" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 text-xs font-black shadow-lg cursor-pointer">🎈 邀請島友</button>
-        <button id="btnFillAI" class="px-2.5 py-1.5 rounded-xl bg-sky-500/20 border border-sky-400/50 text-sky-200 text-xs font-black cursor-pointer">🤖 AI 補滿</button>
+        <button id="btnOpenInvite" class="px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 text-xs font-black cursor-pointer whitespace-nowrap">🎈 邀請</button>
+        <button id="btnFillAI" class="px-2.5 py-1 rounded-lg bg-sky-500/20 border border-sky-400/50 text-sky-200 text-xs font-black cursor-pointer whitespace-nowrap">🤖 補滿</button>
       </div>
     </div>
 
-    <!-- Main Landscape Content -->
-    <div class="flex-1 min-h-0 p-2.5 sm:p-3 grid grid-cols-1 lg:grid-cols-12 gap-2.5 overflow-y-auto">
-      <!-- Left: 5v5 Roster + Hero & Position -->
-      <div class="lg:col-span-7 flex flex-col gap-2 min-h-0">
+    <!-- Main Landscape 2-Column Split (12-col always horizontal) -->
+    <div class="flex-1 min-h-0 p-2.5 grid grid-cols-12 gap-2.5 overflow-hidden">
+      <!-- Left (7 cols): 5v5 Roster + Hero & Position -->
+      <div class="col-span-7 flex flex-col gap-2 min-h-0">
         <div class="grid grid-cols-2 gap-2 flex-1 min-h-0">
-          <div class="rounded-2xl bg-sky-950/35 border border-sky-500/35 p-2 flex flex-col gap-1.5">
-            <div class="flex items-center justify-between px-1">
-              <span class="text-xs font-black text-sky-300">🔵 鬼島藍隊</span>
-              <button onclick="SoccerApp.switchTeam('blue')" class="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/25 border border-sky-400/50 text-sky-200 font-bold cursor-pointer">加入藍隊</button>
+          <div class="rounded-2xl bg-sky-950/35 border border-sky-500/35 p-2 flex flex-col gap-1.5 min-h-0">
+            <div class="flex items-center justify-between px-1 shrink-0 whitespace-nowrap">
+              <span class="text-xs font-black text-sky-300">🔵 藍隊</span>
+              <button onclick="SoccerApp.switchTeam('blue')" class="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/25 border border-sky-400/50 text-sky-200 font-bold cursor-pointer whitespace-nowrap">加入</button>
             </div>
-            <div id="blueRoster" class="space-y-1 overflow-y-auto"></div>
+            <div id="blueRoster" class="flex-1 flex flex-col justify-between gap-1 min-h-0"></div>
           </div>
-          <div class="rounded-2xl bg-rose-950/35 border border-rose-500/35 p-2 flex flex-col gap-1.5">
-            <div class="flex items-center justify-between px-1">
-              <span class="text-xs font-black text-rose-300">🔴 烈焰紅隊</span>
-              <button onclick="SoccerApp.switchTeam('red')" class="text-[10px] px-2 py-0.5 rounded-full bg-rose-500/25 border border-rose-400/50 text-rose-200 font-bold cursor-pointer">加入紅隊</button>
+          <div class="rounded-2xl bg-rose-950/35 border border-rose-500/35 p-2 flex flex-col gap-1.5 min-h-0">
+            <div class="flex items-center justify-between px-1 shrink-0 whitespace-nowrap">
+              <span class="text-xs font-black text-rose-300">🔴 紅隊</span>
+              <button onclick="SoccerApp.switchTeam('red')" class="text-[10px] px-2 py-0.5 rounded-full bg-rose-500/25 border border-rose-400/50 text-rose-200 font-bold cursor-pointer whitespace-nowrap">加入</button>
             </div>
-            <div id="redRoster" class="space-y-1 overflow-y-auto"></div>
+            <div id="redRoster" class="flex-1 flex flex-col justify-between gap-1 min-h-0"></div>
           </div>
         </div>
 
-        <!-- Hero Role & Position Quick Picker -->
-        <div class="rounded-2xl bg-slate-900/80 border border-white/10 p-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
-          <div class="flex items-center gap-1.5 text-xs font-bold text-slate-300">
-            <span>出戰英雄：</span>
-            <div id="heroPills" class="flex flex-wrap gap-1"></div>
-          </div>
-          <button id="btnTogglePos" class="px-2.5 py-1 rounded-lg bg-purple-500/20 border border-purple-400/50 text-purple-200 text-[11px] font-black cursor-pointer">⚔️ 位置：前鋒 #9</button>
+        <!-- Bottom Left: Hero Pills & Position Toggle (Single-line) -->
+        <div class="rounded-xl bg-slate-900/85 border border-white/10 px-2.5 py-1.5 flex items-center justify-between gap-2 shrink-0 whitespace-nowrap">
+          <div id="heroPills" class="flex items-center gap-1 overflow-x-auto"></div>
+          <button id="btnTogglePos" class="px-2.5 py-1 rounded-lg bg-purple-500/25 border border-purple-400/60 text-purple-200 text-[11px] font-black cursor-pointer shrink-0 whitespace-nowrap">⚔️ 前鋒 #9</button>
         </div>
       </div>
 
-      <!-- Right: Duration, Prize, Sportsbook (運彩模式), Start -->
-      <div class="lg:col-span-5 flex flex-col gap-2 justify-between">
-        <div class="rounded-2xl bg-slate-900/80 border border-white/10 p-2.5 space-y-2">
-          <div>
-            <div class="text-[11px] font-black text-slate-300 mb-1">⏱️ 選擇遊戲時間</div>
-            <div id="timeOptions" class="grid grid-cols-4 gap-1.5"></div>
-          </div>
-          <div>
-            <div class="flex items-center justify-between mb-1">
-              <span class="text-[11px] font-black text-slate-300">🏆 獲勝隊伍獎金（每人）</span>
-              <span id="prizeSummary" class="text-[11px] font-black text-amber-300">勝隊每人 +$500</span>
-            </div>
-            <div id="prizeOptions" class="grid grid-cols-5 gap-1.5"></div>
-          </div>
+      <!-- Right (5 cols): Pop-up Time/Prize + Sportsbook + Start -->
+      <div class="col-span-5 flex flex-col gap-2 min-h-0 justify-between">
+        <!-- Pop-up Triggers for Time & Prize -->
+        <div class="grid grid-cols-2 gap-2 shrink-0">
+          <button id="btnOpenTimeModal" class="rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-sky-400/40 px-3 py-2 flex items-center justify-between cursor-pointer whitespace-nowrap">
+            <span class="text-[11px] font-bold text-slate-300">⏱️ 時間</span>
+            <span id="timeTriggerVal" class="text-xs font-black text-sky-300">90秒 ▾</span>
+          </button>
+          <button id="btnOpenPrizeModal" class="rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-amber-400/40 px-3 py-2 flex items-center justify-between cursor-pointer whitespace-nowrap">
+            <span class="text-[11px] font-bold text-slate-300">🏆 獎金</span>
+            <span id="prizeTriggerVal" class="text-xs font-black text-amber-300">$500 ▾</span>
+          </button>
         </div>
 
-        <div class="rounded-2xl bg-gradient-to-br from-amber-950/45 to-slate-900/90 border border-amber-400/40 p-2.5 space-y-1.5">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-1.5">
-              <span class="text-xs font-black text-amber-300">🎟️ 運彩模式</span>
-              <span class="text-[10px] text-slate-400">（壓勝隊額外領彩金）</span>
-            </div>
-            <button id="btnToggleBetMode" class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/25 border border-emerald-400 text-emerald-300 cursor-pointer">● 已開啟</button>
+        <!-- Compact Sportsbook Card (運彩模式) -->
+        <div class="flex-1 min-h-0 rounded-2xl bg-gradient-to-br from-amber-950/40 to-slate-900/90 border border-amber-400/40 p-2.5 flex flex-col justify-between gap-1.5">
+          <div class="flex items-center justify-between whitespace-nowrap">
+            <span class="text-xs font-black text-amber-300">🎟️ 運彩模式</span>
+            <button id="btnToggleBetMode" class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/25 border border-emerald-400 text-emerald-300 cursor-pointer whitespace-nowrap">● 開啟</button>
           </div>
-          <div id="betPanel" class="space-y-1.5">
+          <div id="betPanel" class="flex-1 flex flex-col justify-between gap-1.5">
             <div class="grid grid-cols-2 gap-2">
-              <button id="betBlue" class="p-2 rounded-xl border-2 text-left cursor-pointer border-sky-400 bg-sky-500/20">
-                <div class="flex items-center justify-between text-xs font-black text-sky-200"><span>🔵 壓藍隊勝</span><span class="text-amber-300">1.85x</span></div>
-                <div class="text-[10px] text-slate-300">彩池即時派彩</div>
+              <button id="betBlue" class="px-2.5 py-2 rounded-xl border-2 flex items-center justify-between cursor-pointer border-sky-400 bg-sky-500/20 whitespace-nowrap">
+                <span class="text-xs font-black text-sky-200">🔵 藍勝</span>
+                <span class="text-xs font-black text-amber-300">1.85x</span>
               </button>
-              <button id="betRed" class="p-2 rounded-xl border-2 text-left cursor-pointer border-slate-700 bg-slate-800/60">
-                <div class="flex items-center justify-between text-xs font-black text-rose-200"><span>🔴 壓紅隊勝</span><span class="text-amber-300">2.05x</span></div>
-                <div class="text-[10px] text-slate-300">彩池即時派彩</div>
+              <button id="betRed" class="px-2.5 py-2 rounded-xl border-2 flex items-center justify-between cursor-pointer border-slate-700 bg-slate-800/60 whitespace-nowrap">
+                <span class="text-xs font-black text-rose-200">🔴 紅勝</span>
+                <span class="text-xs font-black text-amber-300">2.05x</span>
               </button>
             </div>
-            <div class="flex items-center justify-between gap-1.5">
-              <span class="text-[10px] font-bold text-slate-300 shrink-0">下注額：</span>
-              <div id="betAmtOptions" class="flex flex-wrap gap-1 flex-1 justify-end"></div>
+            <div class="flex items-center justify-between gap-1 whitespace-nowrap">
+              <span class="text-[10px] font-bold text-slate-300 shrink-0">下注</span>
+              <div id="betAmtOptions" class="flex items-center gap-1"></div>
             </div>
-            <div id="betReturnTxt" class="text-[11px] font-black text-emerald-300 text-right">若藍隊獲勝，運彩可領回 $370（淨賺 +$170）</div>
+            <div id="betReturnTxt" class="text-[11px] font-black text-emerald-300 text-right whitespace-nowrap truncate">藍勝可領 $370（淨賺 +$170）</div>
           </div>
         </div>
 
-        <button id="btnStartMatch" class="w-full py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-sky-500 text-slate-950 font-black text-sm shadow-lg hover:brightness-110 cursor-pointer">
-          ⚽ 開始 5v5 對戰
+        <button id="btnStartMatch" class="w-full py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-sky-500 text-slate-950 font-black text-sm shadow-lg hover:brightness-110 cursor-pointer shrink-0 whitespace-nowrap">
+          ⚽ 開始對戰
         </button>
       </div>
     </div>
@@ -210,6 +197,28 @@
   </div>
 
   <!-- MODALS -->
+  <!-- 0a. Match Duration Pop-up Menu -->
+  <div id="timeModal" class="modal-backdrop">
+    <div class="w-full max-w-xs rounded-2xl bg-slate-900 border border-sky-400/50 p-4 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <span class="text-sm font-black text-sky-300">⏱️ 選擇遊玩時間</span>
+        <button onclick="document.getElementById('timeModal').classList.remove('open')" class="px-2 py-0.5 rounded-lg bg-slate-800 text-xs font-bold cursor-pointer">✕</button>
+      </div>
+      <div id="timeOptions" class="grid grid-cols-2 gap-2"></div>
+    </div>
+  </div>
+
+  <!-- 0b. Winning Prize Pop-up Menu -->
+  <div id="prizeModal" class="modal-backdrop">
+    <div class="w-full max-w-xs rounded-2xl bg-slate-900 border border-amber-400/50 p-4 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <span class="text-sm font-black text-amber-300">🏆 選擇勝隊獎金</span>
+        <button onclick="document.getElementById('prizeModal').classList.remove('open')" class="px-2 py-0.5 rounded-lg bg-slate-800 text-xs font-bold cursor-pointer">✕</button>
+      </div>
+      <div id="prizeOptions" class="grid grid-cols-2 gap-2"></div>
+    </div>
+  </div>
+
   <!-- 1. Custom Amount Modal -->
   <div id="customModal" class="modal-backdrop">
     <div class="w-full max-w-xs rounded-2xl bg-slate-900 border border-slate-700 p-4 space-y-3 shadow-2xl">
@@ -334,7 +343,7 @@
     function renderLobby() {
       document.getElementById("myCoinsTxt").textContent = `$${session.coins.toLocaleString()}`;
       document.getElementById("roomCodeTxt").textContent = client.roomCode || "------";
-      document.getElementById("connBadge").textContent = client.isRtdbReady ? "🟢 連線同步中" : "🟡 單機AI";
+      document.getElementById("connBadge").textContent = client.isRtdbReady ? "🟢 連線" : "🟡 單機";
 
       const roomPlayers = Object.values((client.roomData && client.roomData.players) || {});
       const blueHumans = roomPlayers.filter(p => p.team === "blue");
@@ -345,8 +354,8 @@
         humans.forEach((p, idx) => {
           const r = ROLES.find(x => x.id === p.heroId) || ROLES[0];
           out.push({
-            name: p.name, role: `${r.icon} ${r.name}`,
-            pos: p.pos === "gk" ? "門將 #1" : (idx === 0 ? "前鋒 #9" : `隊友 #${idx + 4}`),
+            name: p.name, icon: r.icon,
+            pos: p.pos === "gk" ? "門將#1" : (idx === 0 ? "前鋒#9" : `隊友#${idx + 4}`),
             isMe: p.id === session.playerId, isAI: false
           });
         });
@@ -355,20 +364,17 @@
           const isGK = idx === 4 && !out.some(x => x.pos.includes("門將"));
           const r = isGK ? ROLES[3] : ROLES[idx % 4];
           out.push({
-            name: isGK ? "AI 門將" : "AI 隊友",
-            role: `${r.icon} ${r.name}`,
-            pos: isGK ? "門將 #1" : `AI #${idx + 4}`,
+            name: isGK ? "AI 門將" : `AI 球員${idx + 1}`,
+            icon: r.icon,
+            pos: isGK ? "門將#1" : `#${idx + 4}`,
             isMe: false, isAI: true
           });
         }
         return out.map(s => `
-          <div class="flex items-center justify-between px-2 py-1 rounded-xl border ${s.isMe ? "border-amber-400 bg-amber-500/15" : (s.isAI ? "border-slate-700/70 bg-slate-900/50" : (team === "blue" ? "border-sky-500/40 bg-sky-900/25" : "border-rose-500/40 bg-rose-900/25"))}">
+          <div class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg border whitespace-nowrap ${s.isMe ? "border-amber-400 bg-amber-500/15" : (s.isAI ? "border-slate-700/70 bg-slate-900/50" : (team === "blue" ? "border-sky-500/40 bg-sky-900/25" : "border-rose-500/40 bg-rose-900/25"))}">
             <div class="flex items-center gap-1.5 min-w-0">
-              <span class="text-xs">${s.isAI ? "🤖" : "🧑"}</span>
-              <div class="truncate">
-                <div class="text-[11px] font-black truncate ${s.isMe ? "text-amber-300" : "text-white"}">${s.name}</div>
-                <div class="text-[9px] text-slate-400 truncate">${s.role}</div>
-              </div>
+              <span class="text-xs shrink-0">${s.icon}</span>
+              <span class="text-[11px] font-black truncate ${s.isMe ? "text-amber-300" : "text-white"}">${s.name}</span>
             </div>
             <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-black/35 text-slate-300 shrink-0">${s.pos}</span>
           </div>
@@ -378,8 +384,9 @@
       document.getElementById("blueRoster").innerHTML = fillRoster(blueHumans, "blue");
       document.getElementById("redRoster").innerHTML = fillRoster(redHumans, "red");
 
+      const shortHero = { striker: "烈焰", winger: "閃電", defender: "冰霜", keeper: "磁力" };
       document.getElementById("heroPills").innerHTML = ROLES.map(h => `
-        <button onclick="SoccerApp.selectHero('${h.id}')" class="px-2 py-0.5 rounded-full text-[11px] font-bold border cursor-pointer ${h.id === myHero.id ? "border-amber-400 bg-amber-500/20 text-amber-200" : "border-slate-700 bg-slate-800 text-slate-300"}">${h.icon} ${h.name}</button>
+        <button onclick="SoccerApp.selectHero('${h.id}')" class="px-2 py-1 rounded-lg text-[11px] font-bold border cursor-pointer whitespace-nowrap ${h.id === myHero.id ? "border-amber-400 bg-amber-500/20 text-amber-200" : "border-slate-700 bg-slate-800 text-slate-300"}">${h.icon} ${shortHero[h.id]}</button>
       `).join("");
 
       const rTime = (client.roomData && client.roomData.matchTime) || matchTime;
@@ -387,40 +394,42 @@
       const rBetOn = client.roomData ? Boolean(client.roomData.betEnabled) : betEnabled;
       matchTime = rTime; prizeAmt = rPrize; betEnabled = rBetOn;
 
+      document.getElementById("timeTriggerVal").textContent = `${matchTime}秒 ▾`;
+      document.getElementById("prizeTriggerVal").textContent = `$${prizeAmt.toLocaleString()} ▾`;
+
       document.getElementById("timeOptions").innerHTML = [60, 90, 120, 180].map(t => `
-        <button onclick="SoccerApp.setTime(${t})" class="py-1 rounded-xl text-xs font-black border cursor-pointer ${matchTime === t ? "border-sky-400 bg-sky-500/25 text-sky-200" : "border-slate-700 bg-slate-800/70 text-slate-300"}">${t}秒</button>
+        <button onclick="SoccerApp.setTime(${t});document.getElementById('timeModal').classList.remove('open')" class="py-2 rounded-xl text-xs font-black border cursor-pointer whitespace-nowrap ${matchTime === t ? "border-sky-400 bg-sky-500/25 text-sky-200" : "border-slate-700 bg-slate-800/70 text-slate-300"}">${t}秒</button>
       `).join("");
 
       document.getElementById("prizeOptions").innerHTML = [
-        ...[100, 500, 1000, 5000].map(p => `<button onclick="SoccerApp.setPrize(${p})" class="py-1 rounded-xl text-[11px] font-black border cursor-pointer ${prizeAmt === p ? "border-amber-400 bg-amber-500/25 text-amber-200" : "border-slate-700 bg-slate-800/70 text-slate-300"}">$${p}</button>`),
-        `<button onclick="SoccerApp.openCustom('prize')" class="py-1 rounded-xl text-[11px] font-black border border-dashed border-amber-400/60 bg-amber-500/10 text-amber-300 cursor-pointer">自訂</button>`
+        ...[100, 500, 1000, 5000].map(p => `<button onclick="SoccerApp.setPrize(${p});document.getElementById('prizeModal').classList.remove('open')" class="py-2 rounded-xl text-xs font-black border cursor-pointer whitespace-nowrap ${prizeAmt === p ? "border-amber-400 bg-amber-500/25 text-amber-200" : "border-slate-700 bg-slate-800/70 text-slate-300"}">$${p.toLocaleString()}</button>`),
+        `<button onclick="document.getElementById('prizeModal').classList.remove('open');SoccerApp.openCustom('prize')" class="col-span-2 py-2 rounded-xl text-xs font-black border border-dashed border-amber-400/60 bg-amber-500/10 text-amber-300 cursor-pointer whitespace-nowrap">自訂金額</button>`
       ].join("");
-      document.getElementById("prizeSummary").textContent = `勝隊每人 +$${prizeAmt.toLocaleString()}`;
 
       document.getElementById("betAmtOptions").innerHTML = [
-        ...[50, 200, 500, 1000].map(a => `<button onclick="SoccerApp.setBetAmt(${a})" class="px-2 py-0.5 rounded-lg text-[10px] font-black border cursor-pointer ${betAmt === a ? "border-emerald-400 bg-emerald-500/25 text-emerald-200" : "border-slate-700 bg-slate-800 text-slate-300"}">$${a}</button>`),
-        `<button onclick="SoccerApp.openCustom('bet')" class="px-2 py-0.5 rounded-lg text-[10px] font-black border border-dashed border-amber-400/60 bg-amber-500/10 text-amber-300 cursor-pointer">自訂</button>`
+        ...[50, 200, 500].map(a => `<button onclick="SoccerApp.setBetAmt(${a})" class="px-2 py-0.5 rounded-lg text-[10px] font-black border cursor-pointer whitespace-nowrap ${betAmt === a ? "border-emerald-400 bg-emerald-500/25 text-emerald-200" : "border-slate-700 bg-slate-800 text-slate-300"}">$${a}</button>`),
+        `<button onclick="SoccerApp.openCustom('bet')" class="px-2 py-0.5 rounded-lg text-[10px] font-black border border-dashed border-amber-400/60 bg-amber-500/10 text-amber-300 cursor-pointer whitespace-nowrap">自訂</button>`
       ].join("");
 
       const odds = betTeam === "blue" ? 1.85 : 2.05;
       const ret = Math.round(betAmt * odds);
       const net = ret - betAmt;
-      document.getElementById("betBlue").className = `p-2 rounded-xl border-2 text-left cursor-pointer ${betTeam === "blue" ? "border-sky-400 bg-sky-500/20" : "border-slate-700 bg-slate-800/60"}`;
-      document.getElementById("betRed").className = `p-2 rounded-xl border-2 text-left cursor-pointer ${betTeam === "red" ? "border-rose-400 bg-rose-500/20" : "border-slate-700 bg-slate-800/60"}`;
+      document.getElementById("betBlue").className = `px-2.5 py-2 rounded-xl border-2 flex items-center justify-between cursor-pointer whitespace-nowrap ${betTeam === "blue" ? "border-sky-400 bg-sky-500/20" : "border-slate-700 bg-slate-800/60"}`;
+      document.getElementById("betRed").className = `px-2.5 py-2 rounded-xl border-2 flex items-center justify-between cursor-pointer whitespace-nowrap ${betTeam === "red" ? "border-rose-400 bg-rose-500/20" : "border-slate-700 bg-slate-800/60"}`;
       document.getElementById("betReturnTxt").textContent = betEnabled
-        ? `若${betTeam === "blue" ? "藍隊" : "紅隊"}獲勝，運彩可領回 $${ret.toLocaleString()}（淨賺 +$${net.toLocaleString()}）`
-        : "運彩模式已關閉";
+        ? `${betTeam === "blue" ? "藍勝" : "紅勝"}可領 $${ret.toLocaleString()}（+$${net.toLocaleString()}）`
+        : "運彩已關閉";
 
       const b = document.getElementById("btnToggleBetMode");
-      b.textContent = betEnabled ? "● 已開啟" : "○ 已關閉";
+      b.textContent = betEnabled ? "● 開啟" : "○ 關閉";
       b.className = betEnabled
-        ? "px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/25 border border-emerald-400 text-emerald-300 cursor-pointer"
-        : "px-2.5 py-0.5 rounded-full text-[10px] font-black bg-slate-800 border border-slate-600 text-slate-400 cursor-pointer";
+        ? "px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/25 border border-emerald-400 text-emerald-300 cursor-pointer whitespace-nowrap"
+        : "px-2.5 py-0.5 rounded-full text-[10px] font-black bg-slate-800 border border-slate-600 text-slate-400 cursor-pointer whitespace-nowrap";
       document.getElementById("betPanel").style.opacity = betEnabled ? "1" : "0.4";
       document.getElementById("betPanel").style.pointerEvents = betEnabled ? "auto" : "none";
 
-      document.getElementById("btnTogglePos").textContent = playAsGK ? "🧤 位置：門將 #1" : "⚔️ 位置：前鋒 #9";
-      document.getElementById("btnStartMatch").textContent = `⚽ 開始 5v5 對戰（${matchTime}秒 · 勝隊獎金 $${prizeAmt.toLocaleString()}${betEnabled ? ` · 運彩$${betAmt}` : ""}）`;
+      document.getElementById("btnTogglePos").textContent = playAsGK ? "🧤 門將 #1" : "⚔️ 前鋒 #9";
+      document.getElementById("btnStartMatch").textContent = `⚽ 開始對戰（${matchTime}秒 · $${prizeAmt.toLocaleString()}）`;
     }
 
     // ==================== 2.5D MATCH ENGINE ====================
@@ -1239,6 +1248,8 @@
       }
     };
 
+    document.getElementById("btnOpenTimeModal").onclick = () => document.getElementById("timeModal").classList.add("open");
+    document.getElementById("btnOpenPrizeModal").onclick = () => document.getElementById("prizeModal").classList.add("open");
     document.getElementById("btnCancelCustom").onclick = () => document.getElementById("customModal").classList.remove("open");
     document.getElementById("btnConfirmCustom").onclick = () => {
       const val = Math.max(10, Math.round(Number(document.getElementById("customInput").value) || 100));
