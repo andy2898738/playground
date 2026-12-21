@@ -612,40 +612,53 @@
       }
     }
 
-    function triggerSkill() {
-      const me = players.find(p => p.isHuman);
-      if (!me || me.skillCd > 0 || me.frozen > 0) return;
-      me.skillCd = me.role.cd; me.kickT = 0.3;
-      if (me.role.id === "striker") {
-        if (ball.ownerId === me.id || Math.hypot(ball.x - me.x, ball.y - me.y) < 85) {
-          ball.ownerId = null; me.kickCd = 0.45;
-          const gx = me.team === "blue" ? FW - 15 : 15;
-          const a = Math.atan2(FH / 2 - ball.y, gx - ball.x);
+    function activateSkill(p) {
+      if (!p || p.skillCd > 0 || p.frozen > 0) return false;
+      p.skillCd = p.role.cd; p.kickT = 0.3;
+      if (p.role.id === "striker") {
+        if (ball.ownerId === p.id || Math.hypot(ball.x - p.x, ball.y - p.y) < 85) {
+          ball.ownerId = null; p.kickCd = 0.45;
+          const gx = p.team === "blue" ? FW - 15 : 15;
+          const aimY = FH / 2 + (p.y < FH / 2 ? 78 : -78);
+          const a = Math.atan2(aimY - ball.y, gx - ball.x);
           ball.vx = Math.cos(a) * 1080; ball.vy = Math.sin(a) * 1080; ball.vz = 250; ball.fire = 1.5;
           fx.push({ x: ball.x, y: ball.y, r: 20, maxR: 85, col: "#f97316", life: 0.5 });
         } else {
-          fx.push({ x: me.x, y: me.y, r: 16, maxR: 60, col: "#f97316", life: 0.35 });
+          fx.push({ x: p.x, y: p.y, r: 16, maxR: 60, col: "#f97316", life: 0.35 });
         }
-      } else if (me.role.id === "winger") {
-        me.x = Math.max(55, Math.min(FW - 55, me.x + me.fx * 175));
-        me.y = Math.max(45, Math.min(FH - 45, me.y + me.fy * 175));
-        if (ball.ownerId === me.id || Math.hypot(ball.x - me.x, ball.y - me.y) < 125) {
-          ball.ownerId = me.id; ball.x = me.x + me.fx * 20; ball.y = me.y + me.fy * 20;
+      } else if (p.role.id === "winger") {
+        p.x = Math.max(55, Math.min(FW - 55, p.x + p.fx * 175));
+        p.y = Math.max(45, Math.min(FH - 45, p.y + p.fy * 175));
+        if (ball.ownerId === p.id || Math.hypot(ball.x - p.x, ball.y - p.y) < 125) {
+          ball.ownerId = p.id; ball.x = p.x + p.fx * 20; ball.y = p.y + p.fy * 20;
         }
-        fx.push({ x: me.x, y: me.y, r: 14, maxR: 70, col: "#38bdf8", life: 0.45 });
-      } else if (me.role.id === "defender") {
-        fx.push({ x: me.x, y: me.y, r: 26, maxR: 165, col: "#60a5fa", life: 0.55 });
-        players.forEach(p => {
-          if (p.team !== me.team && Math.hypot(p.x - me.x, p.y - me.y) < 170) {
-            p.frozen = 1.8; if (ball.ownerId === p.id) ball.ownerId = null;
+        fx.push({ x: p.x, y: p.y, r: 14, maxR: 70, col: "#38bdf8", life: 0.45 });
+      } else if (p.role.id === "defender") {
+        fx.push({ x: p.x, y: p.y, r: 26, maxR: 165, col: "#60a5fa", life: 0.55 });
+        players.forEach(o => {
+          if (o.team !== p.team && Math.hypot(o.x - p.x, o.y - p.y) < 175) {
+            o.frozen = 1.8; if (ball.ownerId === o.id) ball.ownerId = null;
           }
         });
-      } else if (me.role.id === "keeper") {
-        fx.push({ x: me.x, y: me.y, r: 22, maxR: 155, col: "#a855f7", life: 0.5 });
-        ball.ownerId = null;
-        const a = Math.atan2(me.y - ball.y, me.x - ball.x);
-        ball.vx = Math.cos(a) * 600; ball.vy = Math.sin(a) * 600; ball.vz = 125;
+      } else if (p.role.id === "keeper") {
+        fx.push({ x: p.x, y: p.y, r: 22, maxR: 155, col: "#a855f7", life: 0.5 });
+        const db = Math.hypot(ball.x - p.x, ball.y - p.y);
+        if (db < 195) {
+          if (db < 72 && p.kickCd <= 0) {
+            ball.ownerId = p.id; p.kickCd = 0.25;
+          } else {
+            ball.ownerId = null;
+            const a = Math.atan2(p.y - ball.y, p.x - ball.x);
+            ball.vx = Math.cos(a) * 640; ball.vy = Math.sin(a) * 640; ball.vz = 110;
+          }
+        }
       }
+      return true;
+    }
+
+    function triggerSkill() {
+      const me = players.find(p => p.isHuman);
+      activateSkill(me);
     }
 
     function step(dt) {
@@ -688,6 +701,8 @@
         }
       });
 
+      const ballOwnerObj = ball.ownerId ? players.find(p => p.id === ball.ownerId && p.frozen <= 0) : null;
+
       players.forEach(p => {
         if (p.skillCd > 0) p.skillCd = Math.max(0, p.skillCd - dt);
         if (p.dashT > 0) p.dashT = Math.max(0, p.dashT - dt);
@@ -695,10 +710,34 @@
         if (p.kickT > 0) p.kickT = Math.max(0, p.kickT - dt);
         if (p.kickCd > 0) p.kickCd = Math.max(0, p.kickCd - dt);
         if (p.callT > 0) p.callT = Math.max(0, p.callT - dt);
+        if (!p.isHuman && p.dashT <= 0) p.stamina = Math.min(100, p.stamina + 20 * dt);
         if (p.frozen > 0) { p.frozen = Math.max(0, p.frozen - dt); p.vx = 0; p.vy = 0; return; }
 
         let dirX = 0, dirY = 0, throttle = 0;
         const atkDir = p.team === "blue" ? 1 : -1;
+        const dBall = Math.hypot(ball.x - p.x, ball.y - p.y);
+        const oppGoalX = p.team === "blue" ? FW - 15 : 15;
+        const distOppGoal = Math.hypot(oppGoalX - p.x, FH / 2 - p.y);
+        const nearestOpp = players.reduce((md, o) => o.team !== p.team && o.frozen <= 0 ? Math.min(md, Math.hypot(o.x - p.x, o.y - p.y)) : md, Infinity);
+
+        // Smart AI skill triggers
+        if (!p.isHuman && p.skillCd <= 0 && p.tackleT <= 0) {
+          if (p.role.id === "striker" && ball.ownerId === p.id && distOppGoal < 560 && Math.abs(p.y - FH / 2) < 260) {
+            activateSkill(p);
+          } else if (p.role.id === "winger") {
+            if (ball.ownerId === p.id && nearestOpp < 115 && (p.team === "blue" ? p.x < FW - 220 : p.x > 220)) {
+              p.fx = atkDir; p.fy = (FH / 2 - p.y) * 0.002;
+              activateSkill(p);
+            } else if ((!ballOwnerObj || ballOwnerObj.team !== p.team) && stickyPresser[p.team] === p.id && dBall > 145 && dBall < 235) {
+              p.fx = (ball.x - p.x) / dBall; p.fy = (ball.y - p.y) / dBall;
+              activateSkill(p);
+            }
+          } else if (p.role.id === "defender" && ballOwnerObj && ballOwnerObj.team !== p.team && dBall < 160) {
+            activateSkill(p);
+          } else if (p.role.id === "keeper" && dBall < 175 && ((ballOwnerObj && ballOwnerObj.team !== p.team) || (!ballOwnerObj && Math.hypot(ball.vx, ball.vy) > 260))) {
+            activateSkill(p);
+          }
+        }
 
         if (p.isHuman) {
           const ix = joyVec.active ? joyVec.x : (keys.right - keys.left);
@@ -718,14 +757,47 @@
           const d = Math.hypot(goalX - p.x, ty - p.y);
           if (d > 10) { dirX = (goalX - p.x) / d; dirY = (ty - p.y) / d; throttle = 0.96; }
         } else if (p.slot === 0) {
-          const inOwnBox = p.team === "blue" ? ball.x < 300 : ball.x > FW - 300;
-          const tx = inOwnBox ? ball.x : (p.team === "blue" ? 105 : FW - 105);
-          const ty = inOwnBox ? ball.y : Math.max(335, Math.min(585, ball.y));
-          const d = Math.hypot(tx - p.x, ty - p.y);
-          if (d > 10) { dirX = (tx - p.x) / d; dirY = (ty - p.y) / d; throttle = Math.min(1, d / 36); }
-        } else if (stickyPresser[p.team] === p.id && (!me || p.team !== me.team || (p.team === "blue" ? blueNear.d : redNear.d) > 85)) {
-          const d = Math.hypot(ball.x - p.x, ball.y - p.y);
-          if (d > 10) { dirX = (ball.x - p.x) / d; dirY = (ball.y - p.y) / d; throttle = Math.min(1, d / 26); }
+          const ownGoalX = p.team === "blue" ? 72 : FW - 72;
+          const shotIncoming = !ballOwnerObj && (p.team === "blue" ? (ball.vx < -170 && ball.x < FW * 0.58) : (ball.vx > 170 && ball.x > FW * 0.42));
+          const inOwnBox = p.team === "blue" ? ball.x < 340 : ball.x > FW - 340;
+
+          if (shotIncoming) {
+            const tHit = Math.max(0, Math.min(1.2, (ownGoalX - ball.x) / ball.vx));
+            const predY = Math.max(335, Math.min(585, ball.y + ball.vy * tHit));
+            const tx = ownGoalX + (p.team === "blue" ? 22 : -22);
+            const d = Math.hypot(tx - p.x, predY - p.y);
+            if (d > 6) { dirX = (tx - p.x) / d; dirY = (predY - p.y) / d; throttle = 1.0; }
+            if (dBall < 225 && p.tackleT <= 0 && p.dashT <= 0) {
+              p.dashT = 0.60; p.tackleT = 0.60;
+              const da = Math.atan2(predY - p.y, (ownGoalX - p.x) * 0.35);
+              p.vx = Math.cos(da) * 470; p.vy = Math.sin(da) * 470;
+              fx.push({ x: p.x, y: p.y, r: 12, maxR: 52, col: "#c084fc", life: 0.42 });
+            }
+          } else if (inOwnBox) {
+            const d = Math.hypot(ball.x - p.x, ball.y - p.y);
+            if (d > 8) { dirX = (ball.x - p.x) / d; dirY = (ball.y - p.y) / d; throttle = 1.0; }
+            if (ballOwnerObj && ballOwnerObj.team !== p.team && d < 110 && p.tackleT <= 0 && p.dashT <= 0 && p.kickCd <= 0) {
+              p.dashT = 0.60; p.tackleT = 0.60;
+              p.vx = dirX * 470; p.vy = dirY * 470;
+              fx.push({ x: p.x, y: p.y, r: 12, maxR: 52, col: "#c084fc", life: 0.42 });
+            }
+          } else {
+            const tx = p.team === "blue" ? 96 : FW - 96;
+            const ty = Math.max(345, Math.min(575, FH / 2 + (ball.y - FH / 2) * 0.42));
+            const d = Math.hypot(tx - p.x, ty - p.y);
+            if (d > 10) { dirX = (tx - p.x) / d; dirY = (ty - p.y) / d; throttle = Math.min(1, d / 30); }
+          }
+        } else if (stickyPresser[p.team] === p.id && (!ballOwnerObj || ballOwnerObj.team !== p.team)) {
+          if (dBall > 10) { dirX = (ball.x - p.x) / dBall; dirY = (ball.y - p.y) / dBall; throttle = 1.0; }
+          if (ballOwnerObj && ballOwnerObj.team !== p.team) {
+            if (dBall > 80 && dBall < 320 && p.stamina >= 35 && p.dashT <= 0) {
+              p.dashT = 0.55; p.stamina -= 28;
+            } else if (dBall < 78 && p.tackleT <= 0 && p.dashT <= 0 && p.kickCd <= 0) {
+              p.dashT = 0.50; p.tackleT = 0.50;
+              p.vx = dirX * 435; p.vy = dirY * 435;
+              fx.push({ x: p.x, y: p.y, r: 10, maxR: 40, col: "#fbbf24", life: 0.36 });
+            }
+          }
         } else {
           const isAttacking = ballOwnerTeam === p.team;
           const ballShift = (ball.x - FW / 2) * (isAttacking ? 0.58 : 0.44);
@@ -802,7 +874,7 @@
         ball.z = 0; ball.vx = owner.vx; ball.vy = owner.vy; ball.vz = 0;
         ball.spin += Math.hypot(owner.vx, owner.vy) * dt * 0.025;
 
-        const stealer = players.find(o => o.team !== owner.team && o.frozen <= 0 && o.kickCd <= 0 && Math.hypot(o.x - ball.x, o.y - ball.y) < (o.dashT > 0 ? 34 : 25));
+        const stealer = players.find(o => o.team !== owner.team && o.frozen <= 0 && o.kickCd <= 0 && Math.hypot(o.x - ball.x, o.y - ball.y) < (o.tackleT > 0 ? 42 : (o.dashT > 0 ? 34 : 26)));
         if (stealer) {
           owner.kickCd = 0.70; stealer.kickCd = 0.22;
           ball.ownerId = stealer.id; owner = stealer;
