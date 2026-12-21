@@ -1,13 +1,19 @@
 import { BNB_COLS, BNB_ROWS, MAP_CONFIGS, getCharSpec } from "./maps.js";
+import { getCharSprite, renderCharPortraitHtml } from "./charSprites.js";
 
 export function renderBnbScene(ctx, canvas, state, viewerId, tSec) {
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  const w = Math.max(1, Math.floor((canvas.clientWidth || canvas.width || 900) * dpr));
-  const h = Math.max(1, Math.floor((canvas.clientHeight || canvas.height || 506) * dpr));
+  const cw = canvas.clientWidth || canvas.width || 960;
+  const ch = canvas.clientHeight || canvas.height || 540;
+  const minScaleFor1080p = Math.max(1920 / cw, 1080 / ch);
+  const dpr = Math.min(3, Math.max(2, window.devicePixelRatio || 2, minScaleFor1080p));
+  const w = Math.max(1, Math.floor(cw * dpr));
+  const h = Math.max(1, Math.floor(ch * dpr));
   if (canvas.width !== w || canvas.height !== h) {
     canvas.width = w;
     canvas.height = h;
   }
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
   const W = canvas.width;
   const H = canvas.height;
   const th = state.cfg;
@@ -193,40 +199,25 @@ export function renderBnbScene(ctx, canvas, state, viewerId, tSec) {
       if (inBush) ctx.globalAlpha = 0.52;
       else if (p.invulnTimer > 0 && Math.floor(tSec * 16) % 2 === 0) ctx.globalAlpha = 0.45;
 
-      const bob = Math.sin(p.walkPhase) * (tile * 0.04);
-      ctx.fillStyle = "rgba(0,0,0,0.28)";
+      const bob = p.isMoving ? Math.abs(Math.sin(p.walkPhase)) * (tile * 0.05) : 0;
+      ctx.fillStyle = "rgba(0,0,0,0.32)";
       ctx.beginPath();
-      ctx.ellipse(cx, cy + tile * 0.26, tile * 0.28, tile * 0.12, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, cy + tile * 0.28, tile * 0.30, tile * 0.12, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = p.color;
-      ctx.beginPath();
-      ctx.arc(cx, cy + bob + tile * 0.04, tile * 0.24, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = p.skin || "#fde68a";
-      ctx.beginPath();
-      ctx.arc(cx, cy + bob - tile * 0.20, tile * 0.24, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = p.hat || p.color;
-      ctx.beginPath();
-      ctx.arc(cx, cy + bob - tile * 0.25, tile * 0.25, Math.PI, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = "#0f172a";
-      ctx.beginPath();
-      ctx.arc(cx - tile * 0.08, cy + bob - tile * 0.18, tile * 0.035, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(cx + tile * 0.08, cy + bob - tile * 0.18, tile * 0.035, 0, Math.PI * 2);
-      ctx.fill();
+      const walkFrame = !p.isMoving ? 0 : (Math.floor(p.walkPhase / Math.PI) % 2 === 0 ? 1 : 2);
+      const spr = getCharSprite(p.charId, p.facing || "down", walkFrame);
+      const sprSize = tile * 1.18;
+      ctx.drawImage(spr, cx - sprSize * 0.5, cy - sprSize * 0.60 - bob, sprSize, sprSize);
 
       // Player name tag
-      ctx.font = `bold ${Math.max(10, Math.floor(tile * 0.24))}px sans-serif`;
+      ctx.font = `900 ${Math.max(12, Math.floor(tile * 0.23))}px "Noto Sans TC", sans-serif`;
       ctx.textAlign = "center";
+      ctx.lineWidth = Math.max(2.5, tile * 0.05);
+      ctx.strokeStyle = "rgba(15, 23, 42, 0.85)";
+      ctx.strokeText(p.name, cx, cy - tile * 0.66);
       ctx.fillStyle = p.id === viewerId ? "#fef08a" : "#ffffff";
-      ctx.fillText(p.name, cx, cy - tile * 0.56);
+      ctx.fillText(p.name, cx, cy - tile * 0.66);
 
       if (p.trappedTimer > 0) {
         const br = tile * (0.48 + Math.sin(tSec * 10) * 0.03);
@@ -254,17 +245,7 @@ export function renderBnbScene(ctx, canvas, state, viewerId, tSec) {
 }
 
 export function renderCharPortraitSvg(charId) {
-  const sp = getCharSpec(charId);
-  return `
-    <svg width="68" height="68" viewBox="0 0 80 80" style="transform: rotate(-8deg)">
-      <ellipse cx="40" cy="70" rx="22" ry="7" fill="rgba(0,0,0,0.35)"/>
-      <circle cx="40" cy="48" r="18" fill="${sp.body}"/>
-      <circle cx="40" cy="27" r="17" fill="${sp.skin}"/>
-      <path d="M23 26 A17 17 0 0 1 57 26 Z" fill="${sp.hat}"/>
-      <circle cx="34" cy="28" r="2.5" fill="#0f172a"/>
-      <circle cx="46" cy="28" r="2.5" fill="#0f172a"/>
-    </svg>
-  `;
+  return renderCharPortraitHtml(charId);
 }
 
 export function renderMapPreviewCanvas(canvas, mapId) {

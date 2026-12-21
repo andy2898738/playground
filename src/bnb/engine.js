@@ -45,6 +45,8 @@ export function createBnbMatch({
       tpCooldown: 0,
       alive: true,
       walkPhase: 0,
+      facing: "down",
+      isMoving: false,
       passBombIds: [],
       aiDecisionT: 0,
       aiVx: 0,
@@ -202,7 +204,17 @@ function canOccupy(state, x, y, p, rad = 0.35, dirX = 0, dirY = 0) {
 
 function movePlayer(state, p, vx, vy, dt) {
   const spd = p.trappedTimer > 0 ? 1.05 : p.speed;
-  if (vx === 0 && vy === 0) return;
+  if (vx === 0 && vy === 0) {
+    p.isMoving = false;
+    return;
+  }
+
+  p.isMoving = true;
+  if (Math.abs(vx) >= Math.abs(vy)) {
+    p.facing = vx > 0 ? "right" : "left";
+  } else {
+    p.facing = vy > 0 ? "down" : "up";
+  }
 
   const mag = Math.hypot(vx, vy);
   const nvx = mag > 1 ? vx / mag : vx;
