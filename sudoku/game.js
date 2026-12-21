@@ -1546,7 +1546,9 @@
   function syncTouchPortraitClass() {
     const isTouch = (navigator.maxTouchPoints > 0) || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
     const isPortrait = window.innerHeight > window.innerWidth;
+    document.documentElement.classList.toggle('sd-in-hub', window.self !== window.top);
     document.documentElement.classList.toggle('sd-touch-portrait', Boolean(isTouch && isPortrait));
+    document.documentElement.classList.toggle('sd-touch-landscape', Boolean(isTouch && !isPortrait && window.innerHeight <= 560));
   }
   syncTouchPortraitClass();
   window.addEventListener('resize', syncTouchPortraitClass);

@@ -79,6 +79,18 @@ html.dg-touch-landscape-both {
   --cutout-floor-right: 46px;
 }
 
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 560px) {
+  html:not(.dg-in-hub) {
+    --cutout-floor-top: 36px;
+  }
+}
+
+html:not(.dg-in-hub).dg-touch-landscape-left,
+html:not(.dg-in-hub).dg-touch-landscape-right,
+html:not(.dg-in-hub).dg-touch-landscape-both {
+  --cutout-floor-top: 36px;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -1565,7 +1577,7 @@ button:disabled {
     gap: 5px;
   }
   .topbar {
-    padding: 5px 9px;
+    padding: max(5px, var(--effective-safe-top)) max(9px, var(--effective-safe-right)) 5px max(9px, var(--effective-safe-left));
   }
   #view-table {
     gap: 5px;

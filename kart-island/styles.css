@@ -80,6 +80,18 @@ html, body {
   min-width: 0;
 }
 
+@media (orientation: landscape) and (max-height: 560px) and (pointer: coarse) {
+  html:not(.in-tower-hub) .lobby-topbar {
+    padding-top: max(36px, calc(env(safe-area-inset-top, 0px) + 6px));
+  }
+  html:not(.in-tower-hub) .race-hud-top {
+    top: max(36px, calc(env(safe-area-inset-top, 0px) + 6px));
+  }
+  html:not(.in-tower-hub) .showroom-hud-top {
+    top: max(36px, calc(env(safe-area-inset-top, 0px) + 6px));
+  }
+}
+
 .brand-group {
   display: flex;
   align-items: center;

@@ -43,6 +43,16 @@ html.sd-touch-portrait {
   --cutout-floor-bottom: 14px;
 }
 
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 560px) {
+  html:not(.sd-in-hub) {
+    --cutout-floor-top: 36px;
+  }
+}
+
+html:not(.sd-in-hub).sd-touch-landscape {
+  --cutout-floor-top: 36px;
+}
+
 body.night-mode {
   --bg-deep: #e2e8f0;
   --surface: rgba(255, 255, 255, 0.94);

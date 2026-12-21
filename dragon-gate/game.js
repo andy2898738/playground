@@ -2458,6 +2458,7 @@
       else if (ori === 'landscape-secondary' || ang === -90 || ang === 270) side = 'right';
       else side = 'both';
     }
+    docEl.classList.toggle('dg-in-hub', window.self !== window.top);
     docEl.classList.toggle('dg-touch-landscape-left', side === 'left');
     docEl.classList.toggle('dg-touch-landscape-right', side === 'right');
     docEl.classList.toggle('dg-touch-landscape-both', side === 'both');
