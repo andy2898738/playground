@@ -450,7 +450,8 @@
     const joyVec = { x: 0, y: 0, active: false, pid: null };
     let scoreBlue = 0, scoreRed = 0, timeLeft = 90, matchRunning = false, matchEnded = false;
     let players = [], ball = null, fx = [], bannerTimer = 0;
-    let camX = FW / 2, shootCharge = 0, isCharging = false, goalNetShake = 0;
+    let camX = FW / 2, camShake = 0, shootCharge = 0, isCharging = false, goalNetShake = 0;
+    let ballTrail = [];
     let stickyOwner = null;
     const stickyPresser = { blue: null, red: null };
     let lastNetSyncAt = 0;
@@ -462,7 +463,8 @@
     }
 
     function resetPositions(kickoffTeam = (Math.random() < 0.5 ? "blue" : "red")) {
-      ball = { x: FW / 2, y: FH / 2, z: 0, vx: 0, vy: 0, vz: 0, spin: 0, fire: 0, ownerId: null };
+      ball = { x: FW / 2, y: FH / 2, z: 0, vx: 0, vy: 0, vz: 0, spin: 0, fire: 0, meteor: 0, meteorTeam: null, ownerId: null };
+      ballTrail = [];
       camX = playAsGK ? 480 : FW / 2;
       stickyOwner = kickoffTeam;
       stickyPresser.blue = null;
@@ -628,15 +630,22 @@
       if (!p || p.skillCd > 0 || p.frozen > 0) return false;
       p.skillCd = p.role.cd; p.kickT = 0.3;
       if (p.role.id === "striker") {
-        if (ball.ownerId === p.id || Math.hypot(ball.x - p.x, ball.y - p.y) < 85) {
+        if (ball.ownerId === p.id || Math.hypot(ball.x - p.x, ball.y - p.y) < 95) {
           ball.ownerId = null; p.kickCd = 0.45;
           const gx = p.team === "blue" ? FW - 15 : 15;
           const aimY = FH / 2 + (p.y < FH / 2 ? 78 : -78);
           const a = Math.atan2(aimY - ball.y, gx - ball.x);
-          ball.vx = Math.cos(a) * 1080; ball.vy = Math.sin(a) * 1080; ball.vz = 250; ball.fire = 1.5;
-          fx.push({ x: ball.x, y: ball.y, r: 20, maxR: 85, col: "#f97316", life: 0.5 });
+          ball.vx = Math.cos(a) * 1540; ball.vy = Math.sin(a) * 1540; ball.vz = 310;
+          ball.fire = 1.8; ball.meteor = 1.65; ball.meteorTeam = p.team;
+          ballTrail = [];
+          camShake = 11;
+          fx.push({ x: ball.x, y: ball.y, r: 18, maxR: 115, col: "#ef4444", life: 0.55 });
+          fx.push({ x: ball.x, y: ball.y, r: 10, maxR: 70, col: "#fef08a", life: 0.35 });
+          if (p.isHuman) showBanner("🔥 流星爆射！");
         } else {
-          fx.push({ x: p.x, y: p.y, r: 16, maxR: 60, col: "#f97316", life: 0.35 });
+          p.dashT = 0.35;
+          p.vx = p.fx * 460; p.vy = p.fy * 460;
+          fx.push({ x: p.x, y: p.y, r: 16, maxR: 65, col: "#f97316", life: 0.35 });
         }
       } else if (p.role.id === "winger") {
         p.x = Math.max(55, Math.min(FW - 55, p.x + p.fx * 175));
@@ -936,19 +945,42 @@
         }
       } else {
         if (ball.fire > 0) ball.fire = Math.max(0, ball.fire - dt);
+        if (ball.meteor > 0) {
+          ball.meteor = Math.max(0, ball.meteor - dt);
+          ballTrail.push({ x: ball.x, y: ball.y, z: ball.z });
+          if (ballTrail.length > 14) ballTrail.shift();
+        } else if (ballTrail.length) {
+          ballTrail.shift();
+        }
         ball.x += ball.vx * dt; ball.y += ball.vy * dt; ball.z += ball.vz * dt; ball.vz -= 780 * dt;
         ball.spin += Math.hypot(ball.vx, ball.vy) * dt * 0.025;
         if (ball.z <= 0) { ball.z = 0; ball.vz = Math.abs(ball.vz) > 40 ? -ball.vz * 0.55 : 0; }
-        ball.vx *= Math.pow(0.28, dt); ball.vy *= Math.pow(0.28, dt);
+        const drag = ball.meteor > 0 ? 0.58 : 0.28;
+        ball.vx *= Math.pow(drag, dt); ball.vy *= Math.pow(drag, dt);
 
         const claimer = players.find(p => {
           if (p.frozen > 0 || p.kickCd > 0) return false;
           const isGK = p.slot === 0;
           const maxZ = (isGK && p.dashT > 0) ? 80 : (isGK ? 52 : 34);
           const reach = (isGK && p.dashT > 0) ? 46 : (isGK ? 34 : 28);
-          return ball.z < maxZ && Math.hypot(ball.x - p.x, ball.y - p.y) < reach;
+          if (ball.z >= maxZ || Math.hypot(ball.x - p.x, ball.y - p.y) >= reach) return false;
+          if (ball.meteor > 0 && p.team !== ball.meteorTeam && !isGK) {
+            p.frozen = 0.55;
+            const kd = Math.max(1, Math.hypot(p.x - ball.x, p.y - ball.y));
+            p.vx = ((p.x - ball.x) / kd) * 420; p.vy = ((p.y - ball.y) / kd) * 420;
+            fx.push({ x: p.x, y: p.y, r: 12, maxR: 55, col: "#f97316", life: 0.35 });
+            return false;
+          }
+          return true;
         });
-        if (claimer) { ball.ownerId = claimer.id; claimer.kickCd = 0.18; }
+        if (claimer) {
+          if (ball.meteor > 0) {
+            ball.meteor = 0;
+            camShake = 6;
+            fx.push({ x: ball.x, y: ball.y, r: 14, maxR: 72, col: "#fbbf24", life: 0.4 });
+          }
+          ball.ownerId = claimer.id; claimer.kickCd = 0.18;
+        }
       }
 
       if (ball.y < 24 || ball.y > FH - 24) { ball.vy *= -0.82; ball.y = Math.max(24, Math.min(FH - 24, ball.y)); }
@@ -1154,6 +1186,8 @@
 
     function draw() {
       if (!ball) return;
+      ctx.save();
+      if (camShake > 0.2) ctx.translate((Math.random() - 0.5) * camShake, (Math.random() - 0.5) * camShake);
       const sky = ctx.createLinearGradient(0, 0, 0, 170);
       sky.addColorStop(0, "#020617"); sky.addColorStop(1, "#1e3a8a");
       ctx.fillStyle = sky; ctx.fillRect(0, 0, VW, VH);
@@ -1255,14 +1289,28 @@
         else {
           const ground = project(ball.x, ball.y, 0), air = project(ball.x, ball.y, ball.z), shScale = Math.max(0.45, 1 - ball.z / 240);
           ctx.fillStyle = "rgba(0,0,0,0.36)"; ctx.beginPath(); ctx.ellipse(ground.sx, ground.sy, 11 * ground.s * shScale, 5 * ground.s * shScale, 0, 0, Math.PI * 2); ctx.fill();
-          if (ball.fire > 0) { ctx.fillStyle = "rgba(249,115,22,0.58)"; ctx.beginPath(); ctx.arc(air.sx, air.sy - 6 * air.s, 19 * air.s, 0, Math.PI * 2); ctx.fill(); }
+          if (ball.meteor > 0 && ballTrail.length > 1) {
+            for (let i = 0; i < ballTrail.length; i++) {
+              const pt = project(ballTrail[i].x, ballTrail[i].y, ballTrail[i].z);
+              const tRatio = (i + 1) / ballTrail.length;
+              ctx.fillStyle = i % 2 === 0 ? `rgba(239,68,68,${(0.48 * tRatio).toFixed(2)})` : `rgba(250,204,21,${(0.45 * tRatio).toFixed(2)})`;
+              ctx.beginPath(); ctx.arc(pt.sx, pt.sy - 6 * pt.s, (5 + 14 * tRatio) * pt.s, 0, Math.PI * 2); ctx.fill();
+            }
+          }
+          if (ball.meteor > 0) {
+            ctx.fillStyle = "rgba(239,68,68,0.45)"; ctx.beginPath(); ctx.arc(air.sx, air.sy - 6 * air.s, 26 * air.s, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "rgba(250,204,21,0.72)"; ctx.beginPath(); ctx.arc(air.sx, air.sy - 6 * air.s, 17 * air.s, 0, Math.PI * 2); ctx.fill();
+          } else if (ball.fire > 0) {
+            ctx.fillStyle = "rgba(249,115,22,0.58)"; ctx.beginPath(); ctx.arc(air.sx, air.sy - 6 * air.s, 19 * air.s, 0, Math.PI * 2); ctx.fill();
+          }
           ctx.save(); ctx.translate(air.sx, air.sy - 6 * air.s); ctx.rotate(ball.spin);
-          ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(0, 0, 10 * air.s, 0, Math.PI * 2); ctx.fill();
-          ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2 * air.s; ctx.stroke();
-          ctx.fillStyle = "#0f172a"; ctx.beginPath(); ctx.arc(0, 0, 3.6 * air.s, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = ball.meteor > 0 ? "#fef08a" : "#ffffff"; ctx.beginPath(); ctx.arc(0, 0, 10 * air.s, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = ball.meteor > 0 ? "#dc2626" : "#0f172a"; ctx.lineWidth = 2 * air.s; ctx.stroke();
+          ctx.fillStyle = ball.meteor > 0 ? "#ef4444" : "#0f172a"; ctx.beginPath(); ctx.arc(0, 0, 3.6 * air.s, 0, Math.PI * 2); ctx.fill();
           ctx.restore();
         }
       });
+      ctx.restore();
     }
 
     // Joystick & Controls
