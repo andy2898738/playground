@@ -1802,7 +1802,7 @@
 
   <!-- 全螢幕內嵌小遊戲舞台（避免跳頁導致 iOS Safari 掉出全螢幕與跳出網址列） -->
   <div id="gameShellOverlay" class="game-shell-overlay">
-    <iframe id="gameShellFrame" title="樓層小遊戲舞台" allow="fullscreen; autoplay; screen-wake-lock; clipboard-write"></iframe>
+    <iframe id="gameShellFrame" title="空島小遊戲舞台" allow="fullscreen; autoplay; screen-wake-lock; clipboard-write"></iframe>
   </div>
 
   <header class="topbar">
@@ -1977,7 +1977,7 @@
       <div id="authLoggedSection" style="display: none;">
         <div class="economy-box" style="margin-bottom: 12px;">
           <div>🔐 已驗證雲端帳號：<strong id="loggedAccountId" style="color: var(--tower-accent);">andy</strong></div>
-          <div style="font-size: 0.78rem; color: #94a3b8; margin-top: 3px;">已受 Firebase Auth 密碼保護，跨樓層小遊戲自動維持登入與好友連線。</div>
+          <div style="font-size: 0.78rem; color: #94a3b8; margin-top: 3px;">已受 Firebase Auth 密碼保護，跨空島小遊戲自動維持登入與好友連線。</div>
         </div>
 
         <label class="auth-label" for="profileNickInput">顯示暱稱（中英文皆可，對戰與好友名單顯示）</label>
@@ -2009,7 +2009,7 @@
           style="width:84px;height:84px;border-radius:20px;box-shadow:0 8px 24px rgba(0,0,0,0.55),0 0 18px rgba(56,189,248,0.35);border:2px solid rgba(251,191,36,0.65);" />
         <div>
           <div style="font-size:1.08rem;font-weight:900;color:#f8fafc;">鬼島求生</div>
-          <div style="font-size:0.78rem;color:#94a3b8;margin-top:2px;">桌面捷徑啟動 · 獨立全螢幕無網址列 · 秒進各樓層小遊戲</div>
+          <div style="font-size:0.78rem;color:#94a3b8;margin-top:2px;">桌面捷徑啟動 · 獨立全螢幕無網址列 · 秒進各空島小遊戲</div>
         </div>
       </div>
 
@@ -2074,7 +2074,7 @@
       </div>
 
       <div id="friendsGuestNotice" class="economy-box" style="display: none; margin-bottom: 10px;">
-        🔒 請先登入鬼島帳號，即可搜尋代號加好友、查看好友所在樓層與一鍵跟隨進房！
+        🔒 請先登入鬼島帳號，即可搜尋代號加好友、查看好友所在空島與一鍵跟隨進房！
         <div style="margin-top: 8px;">
           <button type="button" class="btn-primary" onclick="closeModal('friendsModal'); openPlayerModal();">🔐 立即登入／註冊</button>
         </div>
@@ -2142,7 +2142,7 @@
       </div>
 
       <div id="radarGuestNotice" class="economy-box" style="display: none;">
-        🔒 登入「鬼島求生」帳號後，即可即時查看全島在線人數、各樓層熱度與線上玩家名單！
+        🔒 登入「鬼島求生」帳號後，即可即時查看全島在線人數、各空島熱度與線上玩家名單！
         <div style="margin-top: 10px;">
           <button type="button" class="btn-primary" onclick="closeModal('onlineRadarModal'); openPlayerModal();">🔐 立即登入／註冊帳號</button>
         </div>
@@ -2439,7 +2439,7 @@
       if (isAuthenticated) {
         const count = Math.max(1, onlinePlayersCache.length || 1);
         el.classList.remove("offline", "guest-mode");
-        el.title = `目前鬼島共 ${count} 位登入玩家在線（點擊查看各樓層分佈與名單）`;
+        el.title = `目前鬼島共 ${count} 位登入玩家在線（點擊查看各空島分佈與名單）`;
         if (labelEl) {
           labelEl.innerHTML = `${count} 人<span class="online-suffix-txt">在線</span>`;
         } else {

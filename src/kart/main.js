@@ -831,7 +831,7 @@ import { kartAudio } from "./audio.js";
 
     box.innerHTML = `<div style="font-size:0.84rem;color:#94a3b8;text-align:center;padding:14px;">載入空島好友中...</div>`;
     if (!postToHub({ type: "TOWER_REQUEST_FRIENDS_STATUS" })) {
-      box.innerHTML = `<div style="font-size:0.84rem;color:#cbd5e1;text-align:center;padding:14px;">請從「🎈 遊戲世界大樓」進入 5F 鬼島卡丁車以讀取空島好友列表，或直接複製上方 6 碼房號傳給朋友！</div>`;
+      box.innerHTML = `<div style="font-size:0.84rem;color:#cbd5e1;text-align:center;padding:14px;">請從「🎈 空島世界」進入鬼島卡丁車以讀取空島好友列表，或直接複製上方 6 碼房號傳給朋友！</div>`;
     }
   }
 
