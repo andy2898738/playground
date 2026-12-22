@@ -167,6 +167,12 @@
     <!-- Bottom Skill Callout (non-blocking) -->
     <div id="skillCallout" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-slate-950/85 border border-amber-400/60 text-amber-200 text-xs font-black tracking-wide shadow-lg pointer-events-none z-20"></div>
 
+    <!-- 3-2-1 Kickoff Countdown Overlay (transparent so ball drop is visible) -->
+    <div id="countdownOverlay" class="hidden absolute inset-x-0 top-16 flex flex-col items-center justify-center pointer-events-none z-20">
+      <div id="countdownTeam" class="px-3.5 py-1 rounded-full bg-slate-950/80 border border-white/20 text-xs font-black text-amber-200 mb-1.5">⚽ 鬼島藍隊開球</div>
+      <div id="countdownNum" class="text-5xl sm:text-6xl font-black text-amber-300 drop-shadow-[0_4px_16px_rgba(0,0,0,0.9)]">3</div>
+    </div>
+
     <!-- Bottom-Left: 360° Analog Virtual Joystick -->
     <div id="joyZone" class="absolute bottom-3 left-3 sm:bottom-5 sm:left-5 w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-white/10 border-2 border-white/25 backdrop-blur-sm flex items-center justify-center cursor-pointer touch-none">
       <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full border border-dashed border-white/20 pointer-events-none"></div>
@@ -473,6 +479,7 @@
     let stickyOwner = null;
     const stickyPresser = { blue: null, red: null };
     let lastNetSyncAt = 0, netSeq = 0, pendingNetAct = null, pendingNetPwr = 0;
+    let kickoffCd = 0, kickoffTakerId = null;
 
     function updatePosUI() {
       document.getElementById("btnMatchPos").textContent = playAsGK ? "🧤 門將 #1" : "⚔️ 前鋒 #9";
@@ -481,22 +488,24 @@
     }
 
     function resetPositions(kickoffTeam = (Math.random() < 0.5 ? "blue" : "red")) {
-      ball = { x: FW / 2, y: FH / 2, z: 0, vx: 0, vy: 0, vz: 0, spin: 0, fire: 0, meteor: 0, meteorTeam: null, ownerId: null };
+      ball = { x: FW / 2, y: FH / 2, z: 380, vx: 0, vy: 0, vz: 0, spin: 0, fire: 0, meteor: 0, meteorTeam: null, ownerId: null };
       ballTrail = []; particles = []; skillVfx = [];
       window._remoteBallTarget = null;
-      camX = playAsGK ? 480 : FW / 2;
+      camX = FW / 2;
       stickyOwner = kickoffTeam;
       stickyPresser.blue = null;
       stickyPresser.red = null;
+      kickoffCd = 3.0;
       const blueForm = [[110, 460, 1], [620, 175, 4], [620, 745, 5], [820, 420, 7], [970, 520, 9]];
       const redForm = [[2090, 460, 1], [1580, 175, 4], [1580, 745, 5], [1380, 420, 7], [1230, 520, 10]];
       const kickoffSlot = Math.random() < 0.5 ? 4 : 3;
+      kickoffTakerId = `${kickoffTeam[0]}${kickoffSlot}`;
       if (kickoffTeam === "blue") {
-        blueForm[kickoffSlot][0] = FW / 2 - 24;
+        blueForm[kickoffSlot][0] = FW / 2 - 26;
         blueForm[kickoffSlot][1] = FH / 2;
         redForm[4][0] = FW / 2 + 210;
       } else {
-        redForm[kickoffSlot][0] = FW / 2 + 24;
+        redForm[kickoffSlot][0] = FW / 2 + 26;
         redForm[kickoffSlot][1] = FH / 2;
         blueForm[4][0] = FW / 2 - 210;
       }
@@ -534,6 +543,8 @@
       };
       pushTeam(blueForm, "blue", 1);
       pushTeam(redForm, "red", -1);
+      const ct = document.getElementById("countdownTeam");
+      if (ct) ct.textContent = kickoffTeam === "blue" ? "⚽ 鬼島藍隊開球" : "🔴 烈焰紅隊開球";
       updatePosUI();
     }
 
@@ -547,7 +558,6 @@
       document.getElementById("finishModal").classList.remove("open");
       const firstKick = (client.roomData && client.roomData.firstKick) ? client.roomData.firstKick : (Math.random() < 0.5 ? "blue" : "red");
       resetPositions(firstKick);
-      showBanner(firstKick === "blue" ? "⚽ 鬼島藍隊開球！" : "🔴 烈焰紅隊開球！");
       switchView("view-match");
       syncPitchSize();
     }
@@ -627,6 +637,7 @@
     }
 
     function doDash() {
+      if (kickoffCd > 0) return;
       const me = players.find(p => p.isHuman);
       if (!me || me.frozen > 0 || me.dashT > 0 || me.stamina < 35) return;
       performDash(me);
@@ -690,6 +701,7 @@
     }
 
     function releaseShootOrTackle() {
+      if (kickoffCd > 0) { shootCharge = 0; isCharging = false; return; }
       const me = players.find(p => p.isHuman);
       if (!me || me.frozen > 0) { shootCharge = 0; isCharging = false; return; }
       const pwr = Math.min(1, shootCharge);
@@ -798,6 +810,7 @@
     }
 
     function triggerSkill() {
+      if (kickoffCd > 0) return;
       const me = players.find(p => p.isHuman);
       if (activateSkill(me)) queueNetAction("skill");
     }
@@ -811,6 +824,58 @@
       document.getElementById("shootRing").setAttribute("stroke-dashoffset", String(220 * (1 - shootCharge)));
 
       const isNetClient = !client.isHost && client.roomCode && client.getHumanCount() >= 2;
+      const cdOv = document.getElementById("countdownOverlay");
+      const cdNum = document.getElementById("countdownNum");
+      if (kickoffCd > 0) {
+        if (!isNetClient) kickoffCd = Math.max(0, kickoffCd - dt);
+        else kickoffCd = Math.max(0, kickoffCd - dt * 0.85);
+        players.forEach(p => { p.vx = 0; p.vy = 0; p.walk = 0; });
+        const taker = players.find(p => p.id === kickoffTakerId) || players.find(p => p.team === stickyOwner && p.slot === 4);
+        const prog = 1 - Math.max(0, kickoffCd) / 3.0;
+        const fallT = Math.min(1, prog / 0.88);
+        const bounce = prog > 0.88 ? Math.sin(((prog - 0.88) / 0.12) * Math.PI) * 28 : 0;
+        ball.z = Math.max(0, 380 * (1 - fallT * fallT) + bounce);
+        if (taker) {
+          const tx = taker.x + taker.fx * 18, ty = taker.y;
+          ball.x = FW / 2 + (tx - FW / 2) * fallT;
+          ball.y = FH / 2 + (ty - FH / 2) * fallT;
+        }
+        ball.spin += dt * 4;
+        camX += (FW / 2 - camX) * Math.min(1, dt * 6);
+        if (cdOv && cdNum) {
+          cdOv.classList.remove("hidden");
+          cdNum.textContent = String(Math.max(1, Math.ceil(kickoffCd)));
+        }
+        for (let i = fx.length - 1; i >= 0; i--) { fx[i].life -= dt; if (fx[i].life <= 0) fx.splice(i, 1); }
+        if (kickoffCd <= 0) {
+          if (cdOv) cdOv.classList.add("hidden");
+          ball.z = 0;
+          if (taker && !isNetClient) {
+            ball.x = taker.x + taker.fx * 18;
+            ball.y = taker.y;
+            ball.ownerId = taker.id;
+          }
+          fx.push({ x: ball.x, y: ball.y, r: 10, maxR: 56, col: "#fde047", life: 0.4 });
+          showSkillCallout("⚽ 開球！");
+        }
+        const mm = String(Math.floor(timeLeft / 60)).padStart(2, "0");
+        const ss = String(Math.floor(timeLeft % 60)).padStart(2, "0");
+        document.getElementById("timerTxt").textContent = `${mm}:${ss}`;
+        if (client.isHost && client.roomCode) {
+          const nowMs = performance.now();
+          if (nowMs - lastNetSyncAt > 42) {
+            lastNetSyncAt = nowMs;
+            client.pushMatchState({
+              seq: ++netSeq, sb: scoreBlue, sr: scoreRed, tl: Number(timeLeft.toFixed(1)), kc: Number(kickoffCd.toFixed(2)), kt: kickoffTakerId, ended: matchEnded,
+              b: { x: Math.round(ball.x), y: Math.round(ball.y), z: Math.round(ball.z), vx: 0, vy: 0, o: ball.ownerId, f: 0, m: 0 },
+              ps: players.map(p => ({ id: p.id, x: Math.round(p.x), y: Math.round(p.y), fx: Number(p.fx.toFixed(2)), fr: 0, dt: 0, tt: 0 }))
+            });
+          }
+        }
+        return;
+      }
+      if (cdOv && !cdOv.classList.contains("hidden")) cdOv.classList.add("hidden");
+
       if (!isNetClient) {
         timeLeft = Math.max(0, timeLeft - dt);
         if (timeLeft <= 0) { finishMatch(); return; }
@@ -1804,6 +1869,14 @@
         if (st.sb > scoreBlue) { goalNetShake = 1; showBanner("⚽ 鬼島藍隊 GOAL！"); }
         else if (st.sr > scoreRed) { goalNetShake = 1; showBanner("🔴 烈焰紅隊 GOAL！"); }
         scoreBlue = st.sb; scoreRed = st.sr; timeLeft = st.tl;
+        if (typeof st.kc === "number") {
+          kickoffCd = st.kc;
+          if (st.kt) {
+            kickoffTakerId = st.kt;
+            const ct = document.getElementById("countdownTeam");
+            if (ct) ct.textContent = st.kt.startsWith("b") ? "⚽ 鬼島藍隊開球" : "🔴 烈焰紅隊開球";
+          }
+        }
         document.getElementById("scoreBlue").textContent = String(scoreBlue);
         document.getElementById("scoreRed").textContent = String(scoreRed);
         const now = performance.now();
