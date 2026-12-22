@@ -214,15 +214,64 @@ export class SoccerRoomClient {
   async pushMatchState(payload) {
     if (!this.roomCode) return;
     this._broadcast("MATCH_STATE", { payload });
-    if (!this.isRtdbReady || this._pushBusy || this.getHumanCount() < 2) return;
+    if (!this.isRtdbReady || this.getHumanCount() < 2) return;
+    this._pendingPush = payload;
+    if (this._pushBusy) return;
     this._pushBusy = true;
     try {
-      const path = this.isHost
-        ? `soccer_rooms/${this.roomCode}/matchState`
-        : `soccer_rooms/${this.roomCode}/clientInputs/${this.playerId}`;
-      await this._fetchJson(path, { method: "PUT", body: JSON.stringify(payload) });
+      while (this._pendingPush) {
+        const nextPayload = this._pendingPush;
+        this._pendingPush = null;
+        const path = this.isHost
+          ? `soccer_rooms/${this.roomCode}/matchState`
+          : `soccer_rooms/${this.roomCode}/clientInputs/${this.playerId}`;
+        await this._fetchJson(path, { method: "PUT", body: JSON.stringify(nextPayload) });
+      }
     } catch {}
     finally { this._pushBusy = false; }
+  }
+
+  _startMatchStream() {
+    this._stopMatchStream();
+    if (!this.isRtdbReady || !this.roomCode || typeof EventSource === "undefined") return;
+    const subPath = this.isHost
+      ? `soccer_rooms/${this.roomCode}/clientInputs.json`
+      : `soccer_rooms/${this.roomCode}/matchState.json`;
+    try {
+      const es = new EventSource(`${this.rtdbUrl}/${subPath}`);
+      const handleEvent = (ev) => {
+        if (!ev || !ev.data || ev.data === "null") return;
+        try {
+          const parsed = JSON.parse(ev.data);
+          const data = parsed && parsed.data;
+          if (!data || !this.onRemoteMatchUpdate) return;
+          if (!this.isHost) {
+            if (parsed.path === "/" || !parsed.path) {
+              this.onRemoteMatchUpdate({ type: "HOST_STATE", state: data });
+            }
+          } else {
+            if (parsed.path === "/" || !parsed.path) {
+              this.onRemoteMatchUpdate({ type: "CLIENT_INPUTS", inputs: data });
+            } else {
+              const pid = String(parsed.path).replace(/^\//, "").split("/")[0];
+              if (pid && typeof data === "object") {
+                this.onRemoteMatchUpdate({ type: "CLIENT_INPUTS", inputs: { [pid]: data } });
+              }
+            }
+          }
+        } catch {}
+      };
+      es.addEventListener("put", handleEvent);
+      es.addEventListener("patch", handleEvent);
+      this._matchEs = es;
+    } catch {}
+  }
+
+  _stopMatchStream() {
+    if (this._matchEs) {
+      try { this._matchEs.close(); } catch {}
+      this._matchEs = null;
+    }
   }
 
   startPolling() {
@@ -236,6 +285,11 @@ export class SoccerRoomClient {
           this.roomData = room;
           this.isHost = room.hostId === this.playerId;
           if (this.onRoomUpdate) this.onRoomUpdate(room);
+          if (room.status === "playing" && this.getHumanCount() >= 2 && !this._matchEs) {
+            this._startMatchStream();
+          } else if (room.status !== "playing" && this._matchEs) {
+            this._stopMatchStream();
+          }
         }
       } catch {}
       finally { this._pollBusy = false; }
@@ -244,6 +298,8 @@ export class SoccerRoomClient {
     const pollMatch = async () => {
       if (!this.roomCode || !this.isRtdbReady || !this.roomData || this.roomData.status !== "playing") return;
       if (this.getHumanCount() < 2 || this._matchPollBusy) return;
+      if (!this._matchEs) this._startMatchStream();
+      if (this._matchEs && this._matchEs.readyState === 1) return;
       this._matchPollBusy = true;
       try {
         if (!this.isHost && this.onRemoteMatchUpdate) {
@@ -258,12 +314,13 @@ export class SoccerRoomClient {
     };
 
     this.pollTimer = setInterval(pollRoom, 550);
-    this.syncTimer = setInterval(pollMatch, 75);
+    this.syncTimer = setInterval(pollMatch, 90);
   }
 
   stopPolling() {
     if (this.pollTimer) { clearInterval(this.pollTimer); this.pollTimer = null; }
     if (this.syncTimer) { clearInterval(this.syncTimer); this.syncTimer = null; }
+    this._stopMatchStream();
   }
 
   async leaveRoom() {

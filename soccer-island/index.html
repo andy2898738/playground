@@ -472,7 +472,7 @@
     let ballTrail = [];
     let stickyOwner = null;
     const stickyPresser = { blue: null, red: null };
-    let lastNetSyncAt = 0;
+    let lastNetSyncAt = 0, netSeq = 0, pendingNetAct = null, pendingNetPwr = 0;
 
     function updatePosUI() {
       document.getElementById("btnMatchPos").textContent = playAsGK ? "🧤 門將 #1" : "⚔️ 前鋒 #9";
@@ -483,6 +483,7 @@
     function resetPositions(kickoffTeam = (Math.random() < 0.5 ? "blue" : "red")) {
       ball = { x: FW / 2, y: FH / 2, z: 0, vx: 0, vy: 0, vz: 0, spin: 0, fire: 0, meteor: 0, meteorTeam: null, ownerId: null };
       ballTrail = []; particles = []; skillVfx = [];
+      window._remoteBallTarget = null;
       camX = playAsGK ? 480 : FW / 2;
       stickyOwner = kickoffTeam;
       stickyPresser.blue = null;
@@ -499,37 +500,56 @@
         redForm[kickoffSlot][1] = FH / 2;
         blueForm[4][0] = FW / 2 - 210;
       }
+
+      const slotOwner = { blue: {}, red: {} };
+      const roomPlayers = Object.values((client.roomData && client.roomData.players) || {})
+        .sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0) || String(a.id).localeCompare(String(b.id)));
+      ["blue", "red"].forEach(team => {
+        const avail = [4, 3, 1, 2];
+        let gkTaken = false;
+        roomPlayers.filter(rp => (rp.team || "blue") === team).forEach(rp => {
+          let slot = -1;
+          if (rp.pos === "gk" && !gkTaken) { slot = 0; gkTaken = true; }
+          else if (avail.length) { slot = avail.shift(); }
+          else if (!gkTaken) { slot = 0; gkTaken = true; }
+          if (slot >= 0) slotOwner[team][slot] = rp;
+        });
+      });
+
+      const hasMeInRoom = roomPlayers.some(rp => rp.id === session.playerId);
       const humanSlot = playAsGK ? 0 : 4;
       players = [];
-      blueForm.forEach(([x, y, num], i) => {
-        const isMe = (myTeam === "blue" && i === humanSlot);
-        players.push({
-          id: `b${i}`, team: "blue", isHuman: isMe, slot: i, homeX: x, homeY: y, num,
-          x, y, vx: 0, vy: 0, stamina: 100, role: isMe ? myHero : ROLES[i % 4],
-          skillCd: 0, dashT: 0, tackleT: 0, kickT: 0, kickCd: 0, callT: 0, frozen: 0, fx: 1, fy: 0, walk: 0
+      const pushTeam = (form, team, fxDir) => {
+        form.forEach(([x, y, num], i) => {
+          const rp = slotOwner[team][i] || null;
+          const isMe = hasMeInRoom ? Boolean(rp && rp.id === session.playerId) : (myTeam === team && i === humanSlot);
+          const remotePid = (!isMe && rp) ? rp.id : null;
+          const role = isMe ? myHero : (rp ? (ROLES.find(r => r.id === rp.heroId) || ROLES[i % 4]) : ROLES[i % 4]);
+          players.push({
+            id: `${team[0]}${i}`, team, isHuman: isMe, remotePid, slot: i, homeX: x, homeY: y, num,
+            x, y, vx: 0, vy: 0, stamina: 100, role,
+            skillCd: 0, dashT: 0, tackleT: 0, kickT: 0, kickCd: 0, callT: 0, frozen: 0, fx: fxDir, fy: 0, walk: 0
+          });
         });
-      });
-      redForm.forEach(([x, y, num], i) => {
-        const isMe = (myTeam === "red" && i === humanSlot);
-        players.push({
-          id: `r${i}`, team: "red", isHuman: isMe, slot: i, homeX: x, homeY: y, num,
-          x, y, vx: 0, vy: 0, stamina: 100, role: isMe ? myHero : ROLES[i % 4],
-          skillCd: 0, dashT: 0, tackleT: 0, kickT: 0, kickCd: 0, callT: 0, frozen: 0, fx: -1, fy: 0, walk: 0
-        });
-      });
+      };
+      pushTeam(blueForm, "blue", 1);
+      pushTeam(redForm, "red", -1);
       updatePosUI();
     }
 
     function startMatchLocal() {
       scoreBlue = 0; scoreRed = 0; timeLeft = matchTime;
       matchRunning = true; matchEnded = false;
+      window._lastHostSeq = 0;
+      window._remoteBallTarget = null;
       document.getElementById("scoreBlue").textContent = "0";
       document.getElementById("scoreRed").textContent = "0";
       document.getElementById("finishModal").classList.remove("open");
-      const firstKick = Math.random() < 0.5 ? "blue" : "red";
+      const firstKick = (client.roomData && client.roomData.firstKick) ? client.roomData.firstKick : (Math.random() < 0.5 ? "blue" : "red");
       resetPositions(firstKick);
       showBanner(firstKick === "blue" ? "⚽ 鬼島藍隊開球！" : "🔴 烈焰紅隊開球！");
       switchView("view-match");
+      syncPitchSize();
     }
 
     function finishMatch() {
@@ -591,29 +611,81 @@
       skillCalloutTimer = 1.15;
     }
 
+    function queueNetAction(act, pwr = 0) {
+      if (!client.isHost && client.roomCode && client.getHumanCount() >= 2) {
+        pendingNetAct = act;
+        pendingNetPwr = Number(pwr.toFixed(2));
+        lastNetSyncAt = 0;
+      }
+    }
+
+    function performDash(p) {
+      if (!p || p.frozen > 0 || p.dashT > 0 || p.stamina < 35) return;
+      p.stamina = Math.max(0, p.stamina - 35);
+      p.dashT = 0.28;
+      fx.push({ x: p.x, y: p.y, r: 10, maxR: 42, col: "#22d3ee", life: 0.3 });
+    }
+
     function doDash() {
       const me = players.find(p => p.isHuman);
       if (!me || me.frozen > 0 || me.dashT > 0 || me.stamina < 35) return;
-      me.stamina = Math.max(0, me.stamina - 35);
-      me.dashT = 0.28;
-      fx.push({ x: me.x, y: me.y, r: 10, maxR: 42, col: "#22d3ee", life: 0.3 });
+      performDash(me);
+      queueNetAction("dash");
+    }
+
+    function performPass(p) {
+      if (!p || p.frozen > 0) return;
+      if (ball.ownerId === p.id || Math.hypot(ball.x - p.x, ball.y - p.y) < 58) {
+        p.kickT = 0.22; p.callT = 0;
+        ball.ownerId = null; p.kickCd = 0.42;
+        const atkDir = p.team === "blue" ? 1 : -1;
+        const mates = players.filter(m => m.team === p.team && m.id !== p.id).sort((a, b) => (b.x - a.x) * atkDir);
+        const target = mates[0] || { x: p.x + atkDir * 200, y: p.y };
+        const a = Math.atan2(target.y - ball.y, target.x - ball.x);
+        ball.vx = Math.cos(a) * 610; ball.vy = Math.sin(a) * 610; ball.vz = 115;
+        fx.push({ x: ball.x, y: ball.y, r: 10, maxR: 42, col: "#34d399", life: 0.35 });
+      } else {
+        p.callT = 1.6;
+        fx.push({ x: p.x, y: p.y, r: 12, maxR: 54, col: "#facc15", life: 0.4 });
+      }
     }
 
     function doPass() {
       const me = players.find(p => p.isHuman);
       if (!me || me.frozen > 0) return;
-      if (ball.ownerId === me.id || Math.hypot(ball.x - me.x, ball.y - me.y) < 58) {
-        me.kickT = 0.22; me.callT = 0;
-        ball.ownerId = null; me.kickCd = 0.42;
-        const atkDir = me.team === "blue" ? 1 : -1;
-        const mates = players.filter(p => p.team === me.team && p.id !== me.id).sort((a, b) => (b.x - a.x) * atkDir);
-        const target = mates[0] || { x: me.x + atkDir * 200, y: me.y };
-        const a = Math.atan2(target.y - ball.y, target.x - ball.x);
-        ball.vx = Math.cos(a) * 610; ball.vy = Math.sin(a) * 610; ball.vz = 115;
-        fx.push({ x: ball.x, y: ball.y, r: 10, maxR: 42, col: "#34d399", life: 0.35 });
+      performPass(me);
+      queueNetAction("pass");
+    }
+
+    function performShootOrTackle(p, pwr = 0) {
+      if (!p || p.frozen > 0) return;
+      const atkDir = p.team === "blue" ? 1 : -1;
+      if (ball.ownerId === p.id || Math.hypot(ball.x - p.x, ball.y - p.y) < 58) {
+        ball.ownerId = null; p.kickCd = 0.45; p.kickT = 0.28;
+        let tx = p.team === "blue" ? FW - 20 : 20, ty = FH / 2 + (Math.random() - 0.5) * 140;
+        if (p.slot === 0) {
+          const fwds = players.filter(m => m.team === p.team && m.id !== p.id).sort((a, b) => (b.x - a.x) * atkDir);
+          if (fwds[0]) { tx = fwds[0].x + atkDir * 70; ty = fwds[0].y; }
+        }
+        const a = Math.atan2(ty - ball.y, tx - ball.x);
+        const spd = (p.slot === 0 ? 680 : 600) + pwr * 440;
+        ball.vx = Math.cos(a) * spd; ball.vy = Math.sin(a) * spd; ball.vz = 175 + pwr * 220;
+        if (pwr > 0.55) ball.fire = 0.8;
+        fx.push({ x: ball.x, y: ball.y, r: 14, maxR: 58, col: pwr > 0.55 ? "#f97316" : "#38bdf8", life: 0.4 });
+      } else if (p.slot === 0) {
+        p.dashT = 0.60; p.tackleT = 0.60;
+        const db = Math.hypot(ball.x - p.x, ball.y - p.y);
+        if (db > 5 && db < 280) {
+          const da = Math.atan2(ball.y - p.y, ball.x - p.x);
+          p.vx = Math.cos(da) * 480; p.vy = Math.sin(da) * 480;
+        } else {
+          p.vx = p.fx * 380; p.vy = p.fy * 380;
+        }
+        fx.push({ x: p.x, y: p.y, r: 12, maxR: 52, col: "#c084fc", life: 0.45 });
       } else {
-        me.callT = 1.6;
-        fx.push({ x: me.x, y: me.y, r: 12, maxR: 54, col: "#facc15", life: 0.4 });
+        p.dashT = 0.55; p.tackleT = 0.55;
+        p.vx = p.fx * 440; p.vy = p.fy * 440;
+        fx.push({ x: p.x, y: p.y, r: 10, maxR: 40, col: "#fbbf24", life: 0.40 });
       }
     }
 
@@ -622,34 +694,8 @@
       if (!me || me.frozen > 0) { shootCharge = 0; isCharging = false; return; }
       const pwr = Math.min(1, shootCharge);
       shootCharge = 0; isCharging = false;
-      const atkDir = me.team === "blue" ? 1 : -1;
-      if (ball.ownerId === me.id || Math.hypot(ball.x - me.x, ball.y - me.y) < 58) {
-        ball.ownerId = null; me.kickCd = 0.45; me.kickT = 0.28;
-        let tx = me.team === "blue" ? FW - 20 : 20, ty = FH / 2 + (Math.random() - 0.5) * 140;
-        if (me.slot === 0) {
-          const fwds = players.filter(p => p.team === me.team && p.id !== me.id).sort((a, b) => (b.x - a.x) * atkDir);
-          if (fwds[0]) { tx = fwds[0].x + atkDir * 70; ty = fwds[0].y; }
-        }
-        const a = Math.atan2(ty - ball.y, tx - ball.x);
-        const spd = (me.slot === 0 ? 680 : 600) + pwr * 440;
-        ball.vx = Math.cos(a) * spd; ball.vy = Math.sin(a) * spd; ball.vz = 175 + pwr * 220;
-        if (pwr > 0.55) ball.fire = 0.8;
-        fx.push({ x: ball.x, y: ball.y, r: 14, maxR: 58, col: pwr > 0.55 ? "#f97316" : "#38bdf8", life: 0.4 });
-      } else if (me.slot === 0) {
-        me.dashT = 0.60; me.tackleT = 0.60;
-        const db = Math.hypot(ball.x - me.x, ball.y - me.y);
-        if (db > 5 && db < 280) {
-          const da = Math.atan2(ball.y - me.y, ball.x - me.x);
-          me.vx = Math.cos(da) * 480; me.vy = Math.sin(da) * 480;
-        } else {
-          me.vx = me.fx * 380; me.vy = me.fy * 380;
-        }
-        fx.push({ x: me.x, y: me.y, r: 12, maxR: 52, col: "#c084fc", life: 0.45 });
-      } else {
-        me.dashT = 0.55; me.tackleT = 0.55;
-        me.vx = me.fx * 440; me.vy = me.fy * 440;
-        fx.push({ x: me.x, y: me.y, r: 10, maxR: 40, col: "#fbbf24", life: 0.40 });
-      }
+      performShootOrTackle(me, pwr);
+      queueNetAction("shoot", pwr);
     }
 
     function spawnBurst(x, y, z, count, colors, spdMin, spdMax, vzMin, vzMax, sizeMin, sizeMax, lifeMin, lifeMax, grav = 420) {
@@ -753,7 +799,7 @@
 
     function triggerSkill() {
       const me = players.find(p => p.isHuman);
-      activateSkill(me);
+      if (activateSkill(me)) queueNetAction("skill");
     }
 
     function step(dt) {
@@ -764,13 +810,126 @@
       if (isCharging) shootCharge = Math.min(1, shootCharge + dt * 1.45);
       document.getElementById("shootRing").setAttribute("stroke-dashoffset", String(220 * (1 - shootCharge)));
 
-      timeLeft = Math.max(0, timeLeft - dt);
+      const isNetClient = !client.isHost && client.roomCode && client.getHumanCount() >= 2;
+      if (!isNetClient) {
+        timeLeft = Math.max(0, timeLeft - dt);
+        if (timeLeft <= 0) { finishMatch(); return; }
+      }
       const mm = String(Math.floor(timeLeft / 60)).padStart(2, "0");
       const ss = String(Math.floor(timeLeft % 60)).padStart(2, "0");
       document.getElementById("timerTxt").textContent = `${mm}:${ss}`;
-      if (timeLeft <= 0) { finishMatch(); return; }
 
       const me = players.find(p => p.isHuman);
+
+      if (isNetClient) {
+        const lerpF = Math.min(1, dt * 18);
+        players.forEach(p => {
+          if (p.skillCd > 0) p.skillCd = Math.max(0, p.skillCd - dt);
+          if (p.dashT > 0) p.dashT = Math.max(0, p.dashT - dt);
+          if (p.tackleT > 0) p.tackleT = Math.max(0, p.tackleT - dt);
+          if (p.kickT > 0) p.kickT = Math.max(0, p.kickT - dt);
+          if (p.kickCd > 0) p.kickCd = Math.max(0, p.kickCd - dt);
+          if (p.callT > 0) p.callT = Math.max(0, p.callT - dt);
+          if (p.frozen > 0) { p.frozen = Math.max(0, p.frozen - dt); p.vx = 0; p.vy = 0; return; }
+          if (p.isHuman) {
+            const ix = joyVec.active ? joyVec.x : (keys.right - keys.left);
+            const iy = joyVec.active ? joyVec.y : (keys.down - keys.up);
+            const m = Math.hypot(ix, iy);
+            let dirX = 0, dirY = 0, throttle = 0;
+            if (m > 0.05) { dirX = ix / Math.max(1, m); dirY = iy / Math.max(1, m); throttle = Math.min(1, m); }
+            const topSpd = p.role.speed * (p.dashT > 0 ? 1.85 : 1);
+            p.vx += (dirX * topSpd * throttle - p.vx) * Math.min(1, dt * 18);
+            p.vy += (dirY * topSpd * throttle - p.vy) * Math.min(1, dt * 18);
+            const curSpd = Math.hypot(p.vx, p.vy);
+            if (curSpd > 8) {
+              p.x = Math.max(40, Math.min(FW - 40, p.x + p.vx * dt));
+              p.y = Math.max(30, Math.min(FH - 30, p.y + p.vy * dt));
+              p.walk += dt * (4 + (curSpd / 240) * 8);
+              if (curSpd > 32) { p.fx = p.vx / curSpd; p.fy = p.vy / curSpd; }
+            } else { p.vx = 0; p.vy = 0; p.walk = 0; }
+            if (p.netTarget) {
+              const drift = Math.hypot(p.netTarget.x - p.x, p.netTarget.y - p.y);
+              if (drift > 180) { p.x = p.netTarget.x; p.y = p.netTarget.y; }
+              else if (drift > 45) { p.x += (p.netTarget.x - p.x) * Math.min(1, dt * 6); p.y += (p.netTarget.y - p.y) * Math.min(1, dt * 6); }
+            }
+          } else if (p.netTarget) {
+            const ox = p.x, oy = p.y;
+            const dist = Math.hypot(p.netTarget.x - p.x, p.netTarget.y - p.y);
+            if (dist > 220) { p.x = p.netTarget.x; p.y = p.netTarget.y; }
+            else { p.x += (p.netTarget.x - p.x) * lerpF; p.y += (p.netTarget.y - p.y) * lerpF; }
+            p.vx = (p.x - ox) / Math.max(0.008, dt);
+            p.vy = (p.y - oy) / Math.max(0.008, dt);
+            const sp = Math.hypot(p.vx, p.vy);
+            if (sp > 14) p.walk += dt * (4 + (sp / 240) * 8); else p.walk = 0;
+            if (Number.isFinite(p.netTarget.fx)) p.fx = p.netTarget.fx;
+            p.frozen = p.netTarget.fr ? Math.max(p.frozen, 0.25) : 0;
+            p.dashT = p.netTarget.dt ? Math.max(p.dashT, 0.15) : 0;
+            p.tackleT = p.netTarget.tt ? Math.max(p.tackleT, 0.15) : 0;
+          }
+        });
+        if (window._remoteBallTarget) {
+          const bt = window._remoteBallTarget;
+          const lead = Math.min(0.08, Math.max(0, (performance.now() - bt.at) / 1000));
+          const tx = bt.x + (bt.vx || 0) * lead;
+          const ty = bt.y + (bt.vy || 0) * lead;
+          const bDist = Math.hypot(tx - ball.x, ty - ball.y);
+          if (bDist > 220) { ball.x = tx; ball.y = ty; }
+          else { ball.x += (tx - ball.x) * Math.min(1, dt * 22); ball.y += (ty - ball.y) * Math.min(1, dt * 22); }
+          ball.z += ((bt.z || 0) - ball.z) * Math.min(1, dt * 20);
+          ball.vx = bt.vx || 0; ball.vy = bt.vy || 0;
+          ball.ownerId = bt.o || null;
+          ball.fire = bt.f ? 0.5 : 0;
+          ball.meteor = bt.m ? 0.5 : 0;
+          if (ball.meteor > 0) {
+            ballTrail.push({ x: ball.x, y: ball.y, z: ball.z });
+            if (ballTrail.length > 14) ballTrail.shift();
+          } else if (ballTrail.length) ballTrail.shift();
+          ball.spin += Math.hypot(ball.vx, ball.vy) * dt * 0.025;
+        }
+        const focusX = (me && me.slot === 0) ? (ball.x * 0.65 + me.x * 0.35) : ball.x;
+        const halfSpan = Math.min(FW * 0.45, VW * 0.56);
+        camX += (Math.max(halfSpan, Math.min(FW - halfSpan, focusX)) - camX) * Math.min(1, dt * 6.5);
+        for (let i = fx.length - 1; i >= 0; i--) { fx[i].life -= dt; if (fx[i].life <= 0) fx.splice(i, 1); }
+        for (let i = skillVfx.length - 1; i >= 0; i--) { skillVfx[i].life -= dt; if (skillVfx[i].life <= 0) skillVfx.splice(i, 1); }
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const pt = particles[i];
+          pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.z += pt.vz * dt; pt.vz -= pt.grav * dt;
+          if (pt.z < 0) { pt.z = 0; pt.vz *= -0.35; }
+          pt.life -= dt;
+          if (pt.life <= 0) particles.splice(i, 1);
+        }
+        if (me) {
+          if (me.dashT <= 0) me.stamina = Math.min(100, me.stamina + (Math.hypot(me.vx, me.vy) > 15 ? 16 : 26) * dt);
+          const ratio = me.skillCd > 0 ? (1 - me.skillCd / me.role.cd) : 1;
+          document.getElementById("skillRing").setAttribute("stroke-dashoffset", String(176 * (1 - ratio)));
+          document.getElementById("skillLabel").textContent = me.skillCd > 0 ? `${me.skillCd.toFixed(1)}s` : me.role.skill.slice(0, 2);
+          document.getElementById("btnSkill").classList.toggle("skill-ready", me.skillCd <= 0);
+          const dashRing = document.getElementById("dashRing");
+          dashRing.setAttribute("stroke-dashoffset", String(151 * (1 - me.stamina / 100)));
+          dashRing.setAttribute("stroke", me.stamina >= 35 ? "#22d3ee" : "#f59e0b");
+          document.getElementById("dashLabel").textContent = me.stamina >= 35 ? "衝刺" : `${Math.floor(me.stamina)}%`;
+          document.getElementById("btnDash").style.opacity = me.stamina >= 35 ? "1" : "0.6";
+          const hasBall = ball.ownerId === me.id || Math.hypot(ball.x - me.x, ball.y - me.y) < 58;
+          document.getElementById("passIcon").textContent = hasBall ? "🎯" : "📢";
+          document.getElementById("passLabel").textContent = hasBall ? "傳球" : (me.callT > 0 ? "要球中" : "要球");
+          document.getElementById("btnPass").classList.toggle("border-amber-400", !hasBall && me.callT > 0);
+          const nowMs = performance.now();
+          if (nowMs - lastNetSyncAt > 42) {
+            lastNetSyncAt = nowMs;
+            const act = pendingNetAct;
+            const pwr = pendingNetPwr;
+            pendingNetAct = null; pendingNetPwr = 0;
+            client.pushMatchState({
+              pid: session.playerId, slotId: me.id, seq: ++netSeq,
+              x: Math.round(me.x), y: Math.round(me.y),
+              vx: Math.round(me.vx), vy: Math.round(me.vy),
+              fx: Number(me.fx.toFixed(2)), fy: Number(me.fy.toFixed(2)),
+              ...(act ? { act, pwr } : {})
+            });
+          }
+        }
+        return;
+      }
       const getNearest = (team, includeHuman = true) => {
         let best = null, bestD = Infinity;
         players.forEach(p => {
@@ -840,6 +999,13 @@
           const iy = joyVec.active ? joyVec.y : (keys.down - keys.up);
           const m = Math.hypot(ix, iy);
           if (m > 0.05) { dirX = ix / Math.max(1, m); dirY = iy / Math.max(1, m); throttle = Math.min(1, m); }
+        } else if (p.remotePid && p.netTarget) {
+          const dx = p.netTarget.x - p.x, dy = p.netTarget.y - p.y;
+          const d = Math.hypot(dx, dy);
+          if (d > 170) { p.x = p.netTarget.x; p.y = p.netTarget.y; }
+          else if (d > 6) { dirX = dx / d; dirY = dy / d; throttle = Math.min(1, d / 24); }
+          if (Number.isFinite(p.netTarget.fx)) p.fx = p.netTarget.fx;
+          if (Number.isFinite(p.netTarget.fy)) p.fy = p.netTarget.fy;
         } else if (ball.ownerId === p.id) {
           const goalX = p.team === "blue" ? FW - 90 : 90;
           let avoidY = 0;
@@ -1104,18 +1270,23 @@
         document.getElementById("btnPass").classList.toggle("border-amber-400", !hasBall && me.callT > 0);
       }
 
-      // Throttled RTDB multiplayer sync (~10Hz)
+      // Real-time RTDB/SSE multiplayer sync (~22Hz)
       const nowMs = performance.now();
-      if (client.roomCode && nowMs - lastNetSyncAt > 95) {
+      if (client.roomCode && nowMs - lastNetSyncAt > 42) {
         lastNetSyncAt = nowMs;
         if (client.isHost) {
           client.pushMatchState({
-            sb: scoreBlue, sr: scoreRed, tl: Number(timeLeft.toFixed(1)),
-            b: { x: Math.round(ball.x), y: Math.round(ball.y), z: Math.round(ball.z), o: ball.ownerId },
-            ps: players.map(p => ({ id: p.id, x: Math.round(p.x), y: Math.round(p.y), fx: Number(p.fx.toFixed(2)) }))
+            seq: ++netSeq, sb: scoreBlue, sr: scoreRed, tl: Number(timeLeft.toFixed(1)), ended: matchEnded,
+            b: {
+              x: Math.round(ball.x), y: Math.round(ball.y), z: Math.round(ball.z),
+              vx: Math.round(ball.vx), vy: Math.round(ball.vy),
+              o: ball.ownerId, f: ball.fire > 0 ? 1 : 0, m: ball.meteor > 0 ? 1 : 0
+            },
+            ps: players.map(p => ({
+              id: p.id, x: Math.round(p.x), y: Math.round(p.y), fx: Number(p.fx.toFixed(2)),
+              fr: p.frozen > 0 ? 1 : 0, dt: p.dashT > 0 ? 1 : 0, tt: p.tackleT > 0 ? 1 : 0
+            }))
           });
-        } else if (me) {
-          client.pushMatchState({ x: Math.round(me.x), y: Math.round(me.y), fx: Number(me.fx.toFixed(2)), fy: Number(me.fy.toFixed(2)) });
         }
       }
     }
@@ -1557,8 +1728,9 @@
     document.getElementById("btnFillAI").onclick = () => showToast("🤖 已由 AI 補滿 5v5 空缺席位，隨時可開賽！");
     document.getElementById("btnStartMatch").onclick = async () => {
       if (betEnabled && betAmt > session.coins) { showToast("⚠️ 鬼島幣不足以支付運彩下注！"); return; }
+      const firstKick = Math.random() < 0.5 ? "blue" : "red";
       if (client.isHost && client.roomCode) {
-        await client.patchRoom({ status: "playing", startedAt: client.serverNowMs(), matchTime, prizeAmt, betEnabled });
+        await client.patchRoom({ status: "playing", firstKick, startedAt: client.serverNowMs(), matchTime, prizeAmt, betEnabled });
       }
       startMatchLocal();
     };
@@ -1629,6 +1801,8 @@
         const st = msg.state;
         if (st.seq && window._lastHostSeq && st.seq < window._lastHostSeq) return;
         if (st.seq) window._lastHostSeq = st.seq;
+        if (st.sb > scoreBlue) { goalNetShake = 1; showBanner("⚽ 鬼島藍隊 GOAL！"); }
+        else if (st.sr > scoreRed) { goalNetShake = 1; showBanner("🔴 烈焰紅隊 GOAL！"); }
         scoreBlue = st.sb; scoreRed = st.sr; timeLeft = st.tl;
         document.getElementById("scoreBlue").textContent = String(scoreBlue);
         document.getElementById("scoreRed").textContent = String(scoreRed);
@@ -1637,19 +1811,43 @@
         if (Array.isArray(st.ps)) {
           st.ps.forEach(rp => {
             const lp = players.find(x => x.id === rp.id);
-            if (lp && !lp.isHuman) lp.netTarget = { ...rp, at: now };
+            if (lp) lp.netTarget = { ...rp, at: now };
           });
         }
+        if (st.ended && !matchEnded) finishMatch();
       } else if (msg.type === "CLIENT_INPUTS" && msg.inputs && client.isHost) {
         const now = performance.now();
-        Object.values(msg.inputs).forEach(ci => {
+        const applyInput = ci => {
           if (!ci || !ci.slotId || ci.pid === session.playerId) return;
-          const lp = players.find(x => x.id === ci.slotId && !x.isHuman);
-          if (lp) lp.netTarget = { ...ci, at: now };
-        });
+          const lp = players.find(x => (x.remotePid === ci.pid || x.id === ci.slotId) && !x.isHuman);
+          if (!lp) return;
+          lp.netTarget = { ...ci, at: now };
+          if (ci.act && (!ci.seq || ci.seq > (lp._lastActSeq || 0))) {
+            lp._lastActSeq = ci.seq || ((lp._lastActSeq || 0) + 1);
+            if (Number.isFinite(ci.fx)) lp.fx = ci.fx;
+            if (Number.isFinite(ci.fy)) lp.fy = ci.fy;
+            if (ci.act === "dash") performDash(lp);
+            else if (ci.act === "pass") performPass(lp);
+            else if (ci.act === "shoot") performShootOrTackle(lp, Number(ci.pwr) || 0);
+            else if (ci.act === "skill") activateSkill(lp);
+          }
+        };
+        Object.values(msg.inputs).forEach(applyInput);
       } else if (msg.pid && msg.slotId && client.isHost) {
-        const lp = players.find(x => x.id === msg.slotId && !x.isHuman);
-        if (lp) lp.netTarget = { ...msg, at: performance.now() };
+        const now = performance.now();
+        const lp = players.find(x => (x.remotePid === msg.pid || x.id === msg.slotId) && !x.isHuman);
+        if (lp) {
+          lp.netTarget = { ...msg, at: now };
+          if (msg.act && (!msg.seq || msg.seq > (lp._lastActSeq || 0))) {
+            lp._lastActSeq = msg.seq || ((lp._lastActSeq || 0) + 1);
+            if (Number.isFinite(msg.fx)) lp.fx = msg.fx;
+            if (Number.isFinite(msg.fy)) lp.fy = msg.fy;
+            if (msg.act === "dash") performDash(lp);
+            else if (msg.act === "pass") performPass(lp);
+            else if (msg.act === "shoot") performShootOrTackle(lp, Number(msg.pwr) || 0);
+            else if (msg.act === "skill") activateSkill(lp);
+          }
+        }
       }
     };
 
