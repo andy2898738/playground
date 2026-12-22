@@ -424,7 +424,7 @@
         • <b>左右移動</b>順著階梯不斷往下跳，避免撞到頂部尖刺或掉出畫面底部。<br/>
         • <b>🟩 普通石階</b>：回血 +1 HP<br/>
         • <b>🔺 尖刺階梯</b>：扣 4 HP 並噴血閃爍<br/>
-        • <b>🟦 彈簧跳板</b>：向上高跳<br/>
+        • <b>🟦 彈簧跳板</b>：向上高跳並回血 +1 HP<br/>
         • <b>🟨 傳送帶</b>：自動向左／右推動<br/>
         • <b>🟫 脆弱木階</b>：踩上 0.45 秒後碎裂掉落<br/>
         • <b>👻 影子連線</b>：多人同種子出發，彼此無碰撞、即時顯示對手影子位置！
@@ -774,7 +774,10 @@
         act.y = landed.y - PH; act.vy = 0;
         if (landed.type === "convL") act.x = Math.max(6, act.x - 85 * dt);
         if (landed.type === "convR") act.x = Math.min(W - 6 - PW, act.x + 85 * dt);
-        if (landed.type === "spring") { act.vy = -410; landed.springCompress = 1; }
+        if (landed.type === "spring") {
+          act.vy = -410; landed.springCompress = 1;
+          if (!isShadow) act.hp = Math.min(act.maxHp, act.hp + 1);
+        }
         else if (landed.type === "fragile") { if (landed.breakT === 0) landed.breakT = 0.45; }
         else if (!isShadow) {
           if (landed.type === "spike" && act.invuln <= 0) {
