@@ -136,7 +136,7 @@
 
   <!-- VIEW 2: 2.5D SIDE-SCROLLING SOCCER MATCH -->
   <div id="view-match" class="view relative items-center justify-center bg-slate-950">
-    <canvas id="pitch" width="960" height="540" class="w-full h-full object-contain block"></canvas>
+    <canvas id="pitch" width="960" height="540" class="w-full h-full block"></canvas>
 
     <!-- Top-Left Quick Exit & GK Toggle -->
     <div class="match-top-hud absolute top-2.5 left-3 flex items-center gap-1.5">
@@ -448,7 +448,22 @@
     // ==================== 2.5D MATCH ENGINE ====================
     const canvas = document.getElementById("pitch");
     const ctx = canvas.getContext("2d");
-    const VW = 960, VH = 540, FW = 2200, FH = 920;
+    let VW = 960;
+    const VH = 540, FW = 2200, FH = 920;
+    function syncPitchSize() {
+      const w = canvas.clientWidth || window.innerWidth || 960;
+      const h = canvas.clientHeight || window.innerHeight || 540;
+      if (h > 0) {
+        const nextW = Math.max(720, Math.min(1600, Math.round(VH * (w / h))));
+        if (nextW !== VW || canvas.width !== nextW) {
+          VW = nextW;
+          canvas.width = VW;
+          canvas.height = VH;
+        }
+      }
+    }
+    window.addEventListener("resize", syncPitchSize);
+    window.addEventListener("orientationchange", () => setTimeout(syncPitchSize, 80));
     const keys = { up: 0, down: 0, left: 0, right: 0 };
     const joyVec = { x: 0, y: 0, active: false, pid: null };
     let scoreBlue = 0, scoreRed = 0, timeLeft = 90, matchRunning = false, matchEnded = false;
@@ -1058,7 +1073,8 @@
       }
 
       const focusX = (me && me.slot === 0) ? (ball.x * 0.65 + me.x * 0.35) : ball.x;
-      const targetCam = Math.max(VW * 0.56, Math.min(FW - VW * 0.56, focusX));
+      const halfSpan = Math.min(FW * 0.45, VW * 0.56);
+      const targetCam = Math.max(halfSpan, Math.min(FW - halfSpan, focusX));
       camX += (targetCam - camX) * Math.min(1, dt * 5.8);
 
       for (let i = fx.length - 1; i >= 0; i--) { fx[i].life -= dt; if (fx[i].life <= 0) fx.splice(i, 1); }
@@ -1256,6 +1272,7 @@
 
     function draw() {
       if (!ball) return;
+      syncPitchSize();
       ctx.save();
       const sky = ctx.createLinearGradient(0, 0, 0, 170);
       sky.addColorStop(0, "#020617"); sky.addColorStop(1, "#1e3a8a");
