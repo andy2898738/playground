@@ -11,6 +11,8 @@
     .view.active { display: flex; }
     .hud-btn { backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); transition: transform 0.08s ease; }
     .hud-btn:active { transform: scale(0.92); }
+    button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: transform 0.08s ease, filter 0.1s ease; }
+    button:active { transform: scale(0.95); filter: brightness(1.12); }
     @keyframes readyPulse {
       0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.55), 0 8px 20px rgba(0,0,0,0.45); }
       50% { box-shadow: 0 0 18px 4px rgba(250, 204, 21, 0.75), 0 8px 20px rgba(0,0,0,0.45); }
@@ -358,6 +360,13 @@
       document.getElementById(id).classList.add("active");
     }
 
+    function setHtmlIfChanged(id, html) {
+      const el = document.getElementById(id);
+      if (!el || el.dataset.lastHtml === html) return;
+      el.dataset.lastHtml = html;
+      el.innerHTML = html;
+    }
+
     // Lobby Rendering
     function renderLobby() {
       document.getElementById("myCoinsTxt").textContent = `$${session.coins.toLocaleString()}`;
@@ -400,13 +409,13 @@
         `).join("");
       };
 
-      document.getElementById("blueRoster").innerHTML = fillRoster(blueHumans, "blue");
-      document.getElementById("redRoster").innerHTML = fillRoster(redHumans, "red");
+      setHtmlIfChanged("blueRoster", fillRoster(blueHumans, "blue"));
+      setHtmlIfChanged("redRoster", fillRoster(redHumans, "red"));
 
       const shortHero = { striker: "烈焰", winger: "閃電", defender: "冰霜", keeper: "磁力" };
-      document.getElementById("heroPills").innerHTML = ROLES.map(h => `
+      setHtmlIfChanged("heroPills", ROLES.map(h => `
         <button onclick="SoccerApp.selectHero('${h.id}')" class="px-2 py-1 rounded-lg text-[11px] font-bold border cursor-pointer whitespace-nowrap ${h.id === myHero.id ? "border-amber-400 bg-amber-500/20 text-amber-200" : "border-slate-700 bg-slate-800 text-slate-300"}">${h.icon} ${shortHero[h.id]}</button>
-      `).join("");
+      `).join(""));
 
       const rTime = (client.roomData && client.roomData.matchTime) || matchTime;
       const rPrize = (client.roomData && Number.isFinite(client.roomData.prizeAmt)) ? client.roomData.prizeAmt : prizeAmt;
@@ -416,19 +425,19 @@
       document.getElementById("timeTriggerVal").textContent = `${matchTime}秒 ▾`;
       document.getElementById("prizeTriggerVal").textContent = `$${prizeAmt.toLocaleString()} ▾`;
 
-      document.getElementById("timeOptions").innerHTML = [60, 90, 120, 180].map(t => `
+      setHtmlIfChanged("timeOptions", [60, 90, 120, 180].map(t => `
         <button onclick="SoccerApp.setTime(${t});document.getElementById('timeModal').classList.remove('open')" class="py-2 rounded-xl text-xs font-black border cursor-pointer whitespace-nowrap ${matchTime === t ? "border-sky-400 bg-sky-500/25 text-sky-200" : "border-slate-700 bg-slate-800/70 text-slate-300"}">${t}秒</button>
-      `).join("");
+      `).join(""));
 
-      document.getElementById("prizeOptions").innerHTML = [
+      setHtmlIfChanged("prizeOptions", [
         ...[100, 500, 1000, 5000].map(p => `<button onclick="SoccerApp.setPrize(${p});document.getElementById('prizeModal').classList.remove('open')" class="py-2 rounded-xl text-xs font-black border cursor-pointer whitespace-nowrap ${prizeAmt === p ? "border-amber-400 bg-amber-500/25 text-amber-200" : "border-slate-700 bg-slate-800/70 text-slate-300"}">$${p.toLocaleString()}</button>`),
         `<button onclick="document.getElementById('prizeModal').classList.remove('open');SoccerApp.openCustom('prize')" class="col-span-2 py-2 rounded-xl text-xs font-black border border-dashed border-amber-400/60 bg-amber-500/10 text-amber-300 cursor-pointer whitespace-nowrap">自訂金額</button>`
-      ].join("");
+      ].join(""));
 
-      document.getElementById("betAmtOptions").innerHTML = [
+      setHtmlIfChanged("betAmtOptions", [
         ...[50, 200, 500].map(a => `<button onclick="SoccerApp.setBetAmt(${a})" class="px-2 py-0.5 rounded-lg text-[10px] font-black border cursor-pointer whitespace-nowrap ${betAmt === a ? "border-emerald-400 bg-emerald-500/25 text-emerald-200" : "border-slate-700 bg-slate-800 text-slate-300"}">$${a}</button>`),
         `<button onclick="SoccerApp.openCustom('bet')" class="px-2 py-0.5 rounded-lg text-[10px] font-black border border-dashed border-amber-400/60 bg-amber-500/10 text-amber-300 cursor-pointer whitespace-nowrap">自訂</button>`
-      ].join("");
+      ].join(""));
 
       const odds = betTeam === "blue" ? 1.85 : 2.05;
       const ret = Math.round(betAmt * odds);
@@ -1719,13 +1728,18 @@
       if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = 0;
       if (e.key === " " && isCharging) releaseShootOrTackle();
     });
+    const pressPulse = el => {
+      if (!el) return;
+      el.classList.add("ring-2", "ring-white");
+      setTimeout(() => el.classList.remove("ring-2", "ring-white"), 130);
+    };
     const bs = document.getElementById("btnShoot");
-    bs.addEventListener("pointerdown", e => { e.preventDefault(); pressShootOrTackle(); });
+    bs.addEventListener("pointerdown", e => { e.preventDefault(); try { bs.setPointerCapture(e.pointerId); } catch {} pressPulse(bs); pressShootOrTackle(); });
     bs.addEventListener("pointerup", () => { if (isCharging) releaseShootOrTackle(); });
     bs.addEventListener("pointercancel", () => { if (isCharging) releaseShootOrTackle(); });
-    document.getElementById("btnPass").addEventListener("pointerdown", e => { e.preventDefault(); doPass(); });
-    document.getElementById("btnSkill").addEventListener("pointerdown", e => { e.preventDefault(); triggerSkill(); });
-    document.getElementById("btnDash").addEventListener("pointerdown", e => { e.preventDefault(); doDash(); });
+    document.getElementById("btnPass").addEventListener("pointerdown", e => { e.preventDefault(); pressPulse(e.currentTarget); doPass(); });
+    document.getElementById("btnSkill").addEventListener("pointerdown", e => { e.preventDefault(); pressPulse(e.currentTarget); triggerSkill(); });
+    document.getElementById("btnDash").addEventListener("pointerdown", e => { e.preventDefault(); pressPulse(e.currentTarget); doDash(); });
 
     // ==================== LOBBY & TOWER INTEGRATION ====================
     window.SoccerApp = {

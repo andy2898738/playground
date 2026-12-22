@@ -178,6 +178,7 @@ export class SoccerRoomClient {
 
   async patchRoom(patch) {
     if (!this.roomCode || !this.roomData) return;
+    this._mutatingAt = Date.now();
     Object.assign(this.roomData, patch);
     this._broadcast("ROOM_STATE", { roomData: this.roomData });
     if (this.onRoomUpdate) this.onRoomUpdate(this.roomData);
@@ -193,6 +194,7 @@ export class SoccerRoomClient {
 
   async patchPlayer(patch) {
     if (!this.roomCode || !this.roomData || !this.playerId) return;
+    this._mutatingAt = Date.now();
     this.roomData.players = this.roomData.players || {};
     this.roomData.players[this.playerId] = { ...(this.roomData.players[this.playerId] || {}), ...patch };
     this._broadcast("ROOM_STATE", { roomData: this.roomData });
@@ -278,9 +280,12 @@ export class SoccerRoomClient {
     this.stopPolling();
     const pollRoom = async () => {
       if (!this.roomCode || this._pollBusy || !this.isRtdbReady) return;
+      if (this._mutatingAt && Date.now() - this._mutatingAt < 900) return;
       this._pollBusy = true;
       try {
+        const reqAt = Date.now();
         const room = await this._fetchJson(`soccer_rooms/${this.roomCode}`);
+        if (this._mutatingAt && this._mutatingAt > reqAt) return;
         if (room && room.code) {
           this.roomData = room;
           this.isHost = room.hostId === this.playerId;
