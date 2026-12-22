@@ -73,8 +73,15 @@
       padding: 14px; display: flex; flex-direction: column; gap: 12px;
       box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
     }
+    .wr-head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
     .wr-title { margin: 0; font-size: 18px; font-weight: 900; color: #f8fafc; }
     .wr-sub { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .player-name-pill {
+      display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; flex-shrink: 0;
+      padding: 5px 11px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.42);
+      color: #e0f2fe; font-size: 12px; font-weight: 900;
+    }
 
     .mode-switcher { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .mode-tab {
@@ -247,9 +254,12 @@
     <!-- VIEW 1: Sudoku-style Waiting Room -->
     <main id="view-lobby" class="view-panel active">
       <section class="wr-card">
-        <div>
-          <h1 class="wr-title">深淵階梯島 · 等候室</h1>
-          <p class="wr-sub">經典《小朋友下樓梯》玩法 · 支援直式／橫式自由切換 · 影子同步無碰撞</p>
+        <div class="wr-head-row">
+          <div>
+            <h1 class="wr-title">深淵階梯島 · 等候室</h1>
+            <p class="wr-sub">經典《小朋友下樓梯》玩法 · 支援直式／橫式自由切換 · 影子同步無碰撞</p>
+          </div>
+          <div class="player-name-pill" title="目前玩家暱稱">🧗 <span id="lobbyNickTxt">深淵探險家</span></div>
         </div>
 
         <div class="mode-switcher">
@@ -487,6 +497,8 @@
 
     function renderLobby() {
       document.getElementById("coinTxt").textContent = session.coins.toLocaleString();
+      const nickEl = document.getElementById("lobbyNickTxt");
+      if (nickEl) nickEl.textContent = session.nickname || "深淵探險家";
       ["easy", "normal", "fast", "hell"].forEach(k => {
         const el = document.getElementById(`best-${k}`);
         if (el) el.textContent = `最佳 B${bestDepth[k] || 0}`;
@@ -1186,11 +1198,31 @@
       if (d.type === "TOWER_SESSION_SNAPSHOT" || d.type === "TOWER_SESSION_SYNC") {
         if (d.rtdbUrl) { window.TOWER_RTDB_URL = d.rtdbUrl; client.rtdbUrl = d.rtdbUrl.replace(/\/+$/, ""); client.isRtdbReady = true; }
         session.isAuthenticated = Boolean(d.isAuthenticated);
-        if (d.playerId) session.playerId = String(d.playerId);
+        const prevId = session.playerId;
         const pd = d.playerData || d;
+        if (d.playerId) session.playerId = String(d.playerId);
         if (pd.nickname) session.nickname = String(pd.nickname).slice(0, 12);
         if (Number.isFinite(Number(pd.coins))) { session.coins = Math.max(0, Math.round(Number(pd.coins))); localStorage.setItem("shaft_coins", String(session.coins)); }
         if (Array.isArray(pd.friends)) session.friends = pd.friends;
+        if (client.roomCode && client.roomData && client.roomData.status === "waiting") {
+          client.playerId = session.playerId;
+          if (client.roomData.hostId === prevId) {
+            client.roomData.hostId = session.playerId;
+            client.isHost = true;
+          }
+          client.roomData.players = client.roomData.players || {};
+          if (prevId !== session.playerId && client.roomData.players[prevId]) {
+            delete client.roomData.players[prevId];
+          }
+          client.roomData.players[session.playerId] = {
+            id: session.playerId,
+            name: session.nickname,
+            joinedAt: (client.roomData.players[session.playerId] && client.roomData.players[session.playerId].joinedAt) || Date.now()
+          };
+          if (client.isRtdbReady) {
+            client.patchRoom({ hostId: client.roomData.hostId, players: client.roomData.players }).catch(() => {});
+          }
+        }
         renderLobby();
       } else if (d.type === "TOWER_FRIENDS_STATUS" && Array.isArray(d.friends)) {
         session.friends = d.friends;
@@ -1206,9 +1238,9 @@
       if (joinCode && /^\d{6}$/.test(joinCode.trim())) {
         window.setMode("pvp");
         try { await client.joinRoom(joinCode.trim(), { id: session.playerId, name: session.nickname }); }
-        catch { await client.createRoom({ id: session.playerId, name: session.nickname }, { pvpRule, betAmt }); }
+        catch { await client.createRoom({ id: session.playerId, name: session.nickname }, { pvpRule, pvpDiff, betAmt }); }
       } else {
-        await client.createRoom({ id: session.playerId, name: session.nickname }, { pvpRule, betAmt });
+        await client.createRoom({ id: session.playerId, name: session.nickname }, { pvpRule, pvpDiff, betAmt });
       }
       renderLobby();
     })();
