@@ -457,12 +457,19 @@
     import { ShaftRoomClient } from "./rtdb.js";
 
     const client = new ShaftRoomClient();
+    const hubAuthId = localStorage.getItem("tower_active_auth_id") || "";
+    const hubGuestId = localStorage.getItem("tower_guest_id") || "";
+    let hubCached = null;
+    try {
+      const rawHub = localStorage.getItem(hubAuthId ? `tower_player_${hubAuthId}` : (hubGuestId ? `tower_guest_wallet_${hubGuestId}` : ""));
+      if (rawHub) hubCached = JSON.parse(rawHub);
+    } catch {}
     const session = {
-      playerId: localStorage.getItem("tower_active_auth_id") || localStorage.getItem("tower_guest_id") || `guest_${Math.random().toString(36).slice(2, 8)}`,
-      nickname: localStorage.getItem("tower_nickname") || "深淵探險家",
-      coins: Math.max(0, Number(localStorage.getItem("shaft_coins") || 500)),
-      isAuthenticated: false,
-      friends: []
+      playerId: hubAuthId || hubGuestId || `guest_${Math.random().toString(36).slice(2, 8)}`,
+      nickname: ((hubCached && hubCached.nickname) || localStorage.getItem("tower_nickname") || (hubAuthId || "訪客玩家")).slice(0, 12),
+      coins: Math.max(0, Number((hubCached && Number.isFinite(Number(hubCached.coins)) ? hubCached.coins : localStorage.getItem("shaft_coins")) || 500)),
+      isAuthenticated: Boolean(hubAuthId),
+      friends: Array.isArray(hubCached && hubCached.friends) ? hubCached.friends : []
     };
 
     let lobbyMode = "solo", diff = "easy", pvpDiff = "normal", pvpRule = "survival", betAmt = 100;
@@ -1192,6 +1199,27 @@
       });
     };
 
+    function syncRoomSelfProfile(prevId) {
+      if (!client.roomCode || !client.roomData || client.roomData.status !== "waiting") return;
+      client.playerId = session.playerId;
+      if (prevId && client.roomData.hostId === prevId) {
+        client.roomData.hostId = session.playerId;
+        client.isHost = true;
+      }
+      client.roomData.players = client.roomData.players || {};
+      if (prevId && prevId !== session.playerId && client.roomData.players[prevId]) {
+        delete client.roomData.players[prevId];
+      }
+      client.roomData.players[session.playerId] = {
+        id: session.playerId,
+        name: session.nickname,
+        joinedAt: (client.roomData.players[session.playerId] && client.roomData.players[session.playerId].joinedAt) || Date.now()
+      };
+      if (client.isRtdbReady) {
+        client.patchRoom({ hostId: client.roomData.hostId, players: client.roomData.players }).catch(() => {});
+      }
+    }
+
     window.addEventListener("message", ev => {
       const d = ev && ev.data;
       if (!d || typeof d !== "object") return;
@@ -1201,28 +1229,14 @@
         const prevId = session.playerId;
         const pd = d.playerData || d;
         if (d.playerId) session.playerId = String(d.playerId);
-        if (pd.nickname) session.nickname = String(pd.nickname).slice(0, 12);
+        const nextNick = (pd.nickname && String(pd.nickname).trim()) || (d.isAuthenticated && d.playerId ? String(d.playerId) : "");
+        if (nextNick) {
+          session.nickname = nextNick.slice(0, 12);
+          try { localStorage.setItem("tower_nickname", session.nickname); } catch {}
+        }
         if (Number.isFinite(Number(pd.coins))) { session.coins = Math.max(0, Math.round(Number(pd.coins))); localStorage.setItem("shaft_coins", String(session.coins)); }
         if (Array.isArray(pd.friends)) session.friends = pd.friends;
-        if (client.roomCode && client.roomData && client.roomData.status === "waiting") {
-          client.playerId = session.playerId;
-          if (client.roomData.hostId === prevId) {
-            client.roomData.hostId = session.playerId;
-            client.isHost = true;
-          }
-          client.roomData.players = client.roomData.players || {};
-          if (prevId !== session.playerId && client.roomData.players[prevId]) {
-            delete client.roomData.players[prevId];
-          }
-          client.roomData.players[session.playerId] = {
-            id: session.playerId,
-            name: session.nickname,
-            joinedAt: (client.roomData.players[session.playerId] && client.roomData.players[session.playerId].joinedAt) || Date.now()
-          };
-          if (client.isRtdbReady) {
-            client.patchRoom({ hostId: client.roomData.hostId, players: client.roomData.players }).catch(() => {});
-          }
-        }
+        syncRoomSelfProfile(prevId);
         renderLobby();
       } else if (d.type === "TOWER_FRIENDS_STATUS" && Array.isArray(d.friends)) {
         session.friends = d.friends;
@@ -1233,6 +1247,7 @@
     });
 
     (async () => {
+      renderLobby();
       postParent({ type: "TOWER_REQUEST_SESSION" });
       const joinCode = new URLSearchParams(window.location.search).get("join");
       if (joinCode && /^\d{6}$/.test(joinCode.trim())) {
@@ -1242,6 +1257,7 @@
       } else {
         await client.createRoom({ id: session.playerId, name: session.nickname }, { pvpRule, pvpDiff, betAmt });
       }
+      syncRoomSelfProfile(session.playerId);
       renderLobby();
     })();
   </script>
