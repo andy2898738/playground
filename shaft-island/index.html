@@ -304,6 +304,16 @@
             </div>
           </div>
 
+          <div>
+            <div class="sec-head"><h2>🎯 下潛速度（難度）</h2></div>
+            <div class="pill-group" id="pvpDiffPills">
+              <button class="opt-pill" data-diff="easy" onclick="pickPvpDiff('easy', this)">入門緩降</button>
+              <button class="opt-pill active" data-diff="normal" onclick="pickPvpDiff('normal', this)">標準街機</button>
+              <button class="opt-pill" data-diff="fast" onclick="pickPvpDiff('fast', this)">極速深淵</button>
+              <button class="opt-pill" data-diff="hell" onclick="pickPvpDiff('hell', this)">地獄狂降</button>
+            </div>
+          </div>
+
           <div class="cfg-row">
             <div>
               <div class="sec-head"><h2>⚔️ 對戰模式</h2></div>
@@ -445,7 +455,7 @@
       friends: []
     };
 
-    let lobbyMode = "solo", diff = "easy", pvpRule = "survival", betAmt = 100;
+    let lobbyMode = "solo", diff = "easy", pvpDiff = "normal", pvpRule = "survival", betAmt = 100;
     const bestDepth = JSON.parse(localStorage.getItem("shaft_best_v1") || '{"easy":0,"normal":0,"fast":0,"hell":0}');
     const SPEED_CFG = {
       easy: { scroll: 62 },
@@ -501,8 +511,12 @@
 
       if (client.roomData && !client.isHost) {
         pvpRule = client.roomData.pvpRule || pvpRule;
+        pvpDiff = client.roomData.pvpDiff || pvpDiff;
         betAmt = Number.isFinite(client.roomData.betAmt) ? client.roomData.betAmt : betAmt;
       }
+      document.querySelectorAll("#pvpDiffPills .opt-pill").forEach(b => {
+        b.classList.toggle("active", b.dataset.diff === pvpDiff);
+      });
       const startBtn = document.getElementById("btnStartPvp");
       if (startBtn) startBtn.textContent = client.isHost ? "🚀 開始多人影子對戰" : "⏳ 等待房主開始對戰";
     }
@@ -518,6 +532,13 @@
       diff = d;
       document.querySelectorAll("#diffGrid .diff-btn").forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
+    };
+    window.pickPvpDiff = (d, btn) => {
+      if (!client.isHost && client.getHumanCount() >= 2) { showToast("⚠️ 僅房主可調整難度"); return; }
+      pvpDiff = d;
+      document.querySelectorAll("#pvpDiffPills .opt-pill").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      if (client.isHost) client.patchRoom({ pvpDiff: d });
     };
     window.pickPvpRule = (r, btn) => {
       pvpRule = r;
@@ -547,7 +568,7 @@
       showToast(`📋 已複製房號：${client.roomCode || ""}`);
     };
     window.createNewRoom = async () => {
-      await client.createRoom({ id: session.playerId, name: session.nickname }, { pvpRule, betAmt });
+      await client.createRoom({ id: session.playerId, name: session.nickname }, { pvpRule, pvpDiff, betAmt });
       renderLobby();
       showToast(`🔄 已建立新房 ${client.roomCode}`);
     };
@@ -632,7 +653,7 @@
       matchMode = mode;
       rng = mulberry32(seed || 123456);
       stairs = []; particles = []; worldY = 0; stairIdx = 0; dmgFlash = 0; remoteShadows = {};
-      scrollSpd = mode === "solo" ? SPEED_CFG[diff].scroll : SPEED_CFG.normal.scroll;
+      scrollSpd = mode === "solo" ? SPEED_CFG[diff].scroll : (SPEED_CFG[pvpDiff] ? SPEED_CFG[pvpDiff].scroll : SPEED_CFG.normal.scroll);
       raceTime = 60;
 
       stairs.push({ id: 0, x: W / 2 - 60, y: 200, w: 120, h: 13, type: "normal", breakT: 0, broken: false, springCompress: 0, healed: true });
@@ -662,7 +683,7 @@
       const nextId = Date.now();
       activeMatchId = nextId;
       if (client.isHost && client.roomCode) {
-        await client.patchRoom({ status: "playing", seed, matchId: nextId, pvpRule, betAmt, startedAt: client.serverNowMs() });
+        await client.patchRoom({ status: "playing", seed, matchId: nextId, pvpRule, pvpDiff, betAmt, startedAt: client.serverNowMs(), shadows: null });
       }
       initMatch("pvp", seed);
     };
@@ -833,12 +854,21 @@
         stepActor(sh, dt, true);
       });
 
+      const nowMs = performance.now();
       Object.values(remoteShadows).forEach(rs => {
         if (!rs.alive) return;
-        if (Number.isFinite(rs.tx)) rs.x += (rs.tx - rs.x) * Math.min(1, dt * 16);
-        const relY = player.y + ((rs.wy || worldY) - worldY);
-        rs.y = Number.isFinite(rs.y) ? rs.y + (relY - rs.y) * Math.min(1, dt * 16) : relY;
+        const stale = (nowMs - (rs.rxAt || nowMs)) > 350;
+        if (!stale) {
+          rs.rx = Math.max(6, Math.min(W - 6 - PW, (rs.rx ?? rs.x ?? W / 2) + (rs.vx || 0) * dt));
+          if (Number.isFinite(rs.rwy)) rs.rwy += (rs.vy || 0) * dt;
+        }
+        const targetX = Number.isFinite(rs.rx) ? rs.rx : (rs.x || W / 2);
+        const targetY = Number.isFinite(rs.rwy) ? (rs.rwy - worldY) : 165;
+        rs.x = Number.isFinite(rs.x) ? rs.x + (targetX - rs.x) * Math.min(1, dt * 20) : targetX;
+        if (!Number.isFinite(rs.y) || Math.abs(targetY - rs.y) > 90) rs.y = targetY;
+        else rs.y += (targetY - rs.y) * Math.min(1, dt * 20);
         if (Math.abs(rs.vx || 0) > 10) rs.walk = (rs.walk || 0) + dt * 12;
+        else rs.walk = 0;
       });
 
       for (let i = particles.length - 1; i >= 0; i--) {
@@ -856,12 +886,14 @@
         if (pt.life <= 0) particles.splice(i, 1);
       }
 
-      if (matchMode === "pvp" && client.roomCode && performance.now() - lastPushAt > 45) {
-        lastPushAt = performance.now();
+      if (matchMode === "pvp" && client.roomCode && nowMs - lastPushAt > 35) {
+        lastPushAt = nowMs;
         client.pushShadowState({
-          id: session.playerId, name: session.nickname,
-          x: Math.round(player.x), wy: Math.round(worldY + (player.y - 165)),
-          vx: Math.round(player.vx), dir: player.dir, depth: player.depth, hp: player.hp, alive: player.alive
+          id: session.playerId, name: session.nickname, matchId: activeMatchId,
+          x: Math.round(player.x), wy: Math.round(worldY + player.y),
+          vx: Math.round(player.vx), vy: Math.round(player.vy),
+          dir: player.dir, walk: Number((player.walk || 0).toFixed(2)),
+          depth: player.depth, hp: player.hp, alive: player.alive
         });
       }
 
@@ -892,7 +924,7 @@
     function drawActor(act, col, isShadow) {
       if (!act.alive) return;
       ctx.save();
-      if (isShadow) ctx.globalAlpha = 0.38;
+      if (isShadow) ctx.globalAlpha = 0.56;
       else if (act.invuln > 0 && Math.floor(act.invuln * 16) % 2 === 0) ctx.globalAlpha = 0.45;
       const cx = act.x + PW / 2, by = act.y + PH;
       const walkVal = act.walk || 0;
@@ -940,8 +972,16 @@
         ctx.fillStyle = beam;
         ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + (act.dir || 1) * 52, ly + 6); ctx.lineTo(lx + (act.dir || 1) * 42, ly + 42); ctx.closePath(); ctx.fill();
       } else {
-        ctx.fillStyle = col; ctx.font = "bold 9px sans-serif"; ctx.textAlign = "center";
-        ctx.fillText(act.name || "影子", cx, act.y - 5);
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(cx, hy - 1.2, 6.2, Math.PI, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 0.88;
+        ctx.font = "bold 9px sans-serif"; ctx.textAlign = "center";
+        const label = act.name || "影子";
+        const tw = Math.min(84, ctx.measureText(label).width + 8);
+        ctx.fillStyle = "rgba(2,6,23,0.72)";
+        ctx.beginPath(); ctx.roundRect(cx - tw / 2, act.y - 16, tw, 12, 4); ctx.fill();
+        ctx.fillStyle = col;
+        ctx.fillText(label, cx, act.y - 7);
       }
       ctx.restore();
     }
@@ -1116,6 +1156,7 @@
       if (!client.isHost && room.status === "playing" && room.matchId && room.matchId !== activeMatchId && !running) {
         activeMatchId = room.matchId;
         pvpRule = room.pvpRule || "survival";
+        pvpDiff = room.pvpDiff || "normal";
         betAmt = Number(room.betAmt) || 0;
         if (betAmt > 0) syncCoins(-betAmt, "鬼島下樓梯底注");
         window.setMode("pvp");
@@ -1124,10 +1165,18 @@
     };
     client.onShadowsUpdate = map => {
       if (!map || typeof map !== "object") return;
+      const now = performance.now();
       Object.values(map).forEach(s => {
         if (!s || !s.id || s.id === session.playerId) return;
-        const cur = remoteShadows[s.id] || { x: s.x, y: 165, walk: 0 };
-        remoteShadows[s.id] = { ...cur, ...s, tx: s.x };
+        if (s.matchId && activeMatchId && s.matchId !== activeMatchId) return;
+        const cur = remoteShadows[s.id] || { x: s.x, y: Number.isFinite(s.wy) ? (s.wy - worldY) : 165, walk: 0 };
+        remoteShadows[s.id] = {
+          ...cur,
+          ...s,
+          rx: s.x,
+          rwy: Number.isFinite(s.wy) ? s.wy : (cur.rwy || worldY + 165),
+          rxAt: now
+        };
       });
     };
 

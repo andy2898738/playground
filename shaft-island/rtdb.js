@@ -103,6 +103,7 @@ export class ShaftRoomClient {
       hostId: hostProfile.id,
       status: "waiting",
       pvpRule: settings.pvpRule || "survival",
+      pvpDiff: settings.pvpDiff || "normal",
       betAmt: Math.max(0, Number(settings.betAmt) || 0),
       seed: Math.floor(Math.random() * 999999) + 1,
       matchId: 0,
