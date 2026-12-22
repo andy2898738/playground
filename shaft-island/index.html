@@ -35,26 +35,31 @@
       max-width: 980px; margin: 0 auto; gap: 8px;
     }
     @media (orientation: portrait) and (pointer: coarse) {
-      .app-shell { padding-top: max(50px, calc(env(safe-area-inset-top, 0px) + 10px)); }
+      html:not(.in-tower-hub) .app-shell { padding-top: max(50px, calc(env(safe-area-inset-top, 0px) + 10px)); }
     }
     @media (orientation: landscape) and (max-height: 560px) and (pointer: coarse) {
       html:not(.in-tower-hub) .app-shell { padding-top: max(36px, calc(env(safe-area-inset-top, 0px) + 6px)); }
     }
 
     .topbar {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 6px 10px; border-radius: 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 6px 10px; border-radius: 14px; min-height: 44px; flex-wrap: nowrap;
       background: rgba(15, 23, 42, 0.88); border: 1px solid var(--border); flex-shrink: 0;
     }
-    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 6px; }
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; min-width: 0; }
+    .island-tag { font-size: 12px; font-weight: 900; color: #7dd3fc; white-space: nowrap; }
+    @media (max-width: 480px) {
+      .island-tag { display: none; }
+      .nav-btn { padding: 5px 8px; font-size: 11.5px; }
+    }
     .coin-pill {
-      display: inline-flex; align-items: center; gap: 5px;
+      display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; flex-shrink: 0;
       padding: 5px 11px; border-radius: 999px;
       background: rgba(251, 191, 36, 0.16); border: 1px solid rgba(251, 191, 36, 0.45);
       color: #fde68a; font-weight: 900; font-size: 13px;
     }
     .nav-btn {
-      padding: 5px 10px; border-radius: 10px;
+      padding: 5px 10px; border-radius: 10px; flex-shrink: 0;
       background: rgba(30, 41, 59, 0.9); border: 1px solid rgba(148, 163, 184, 0.3);
       color: #e2e8f0; font-size: 12px; font-weight: 800; white-space: nowrap;
     }
@@ -230,7 +235,7 @@
     <header class="topbar">
       <div class="topbar-left">
         <div class="coin-pill">🪙 <span id="coinTxt">500</span></div>
-        <span style="font-size:12px;font-weight:900;color:#7dd3fc;">🪜 深淵階梯島</span>
+        <span class="island-tag">🪜 深淵階梯島</span>
       </div>
       <div class="topbar-right">
         <button class="nav-btn" onclick="openRules()">📖 玩法</button>
@@ -320,7 +325,7 @@
 
           <div>
             <div class="sec-head">
-              <h2>👻 同場選手（不足 4 人自動補 AI 影子）</h2>
+              <h2>👻 同場選手（真人即時影子同步）</h2>
               <span class="badge" id="pvpCountBadge">1 真人</span>
             </div>
             <div class="players-preview" id="pvpRoster"></div>
@@ -487,10 +492,7 @@
         col: colors[idx % colors.length],
         tag: p.id === (client.roomData && client.roomData.hostId) ? "房主" : "就緒"
       })) : [{ name: `${session.nickname}（你）`, me: true, col: "#fbbf24", tag: "房主" }];
-      while (list.length < 4) {
-        list.push({ name: `AI 影子${list.length}`, me: false, col: colors[list.length % colors.length], tag: "AI 補位" });
-      }
-      setHtmlIfChanged("pvpRoster", list.slice(0, 4).map(p => `
+      setHtmlIfChanged("pvpRoster", list.map(p => `
         <div class="p-chip ${p.me ? "me" : ""}">
           <span><i class="shadow-dot" style="background:${p.col};"></i>${p.name}</span>
           <span style="font-size:10px;color:#94a3b8;">${p.tag}</span>
@@ -639,14 +641,7 @@
 
       player = { x: W / 2 - PW / 2, y: 165, vx: 0, vy: 0, hp: 12, maxHp: 12, invuln: 0, ceilDropT: 0, depth: 1, alive: true, dir: 1, walk: 0 };
 
-      const humanCount = client.getHumanCount();
-      const aiNeeded = mode === "pvp" ? Math.max(0, 4 - humanCount) : 0;
-      const aiNames = ["阿凱影子", "小美影子", "阿宅影子"];
-      const aiCols = ["#38bdf8", "#f472b6", "#a78bfa"];
-      aiShadows = Array.from({ length: aiNeeded }, (_, i) => ({
-        name: aiNames[i % aiNames.length], col: aiCols[i % aiCols.length],
-        x: W / 2 - 36 + i * 24, y: 165, vx: 0, vy: 0, hp: 12, depth: 1, alive: true, dir: 1, walk: 0, invuln: 0, ceilDropT: 0, targetX: W / 2
-      }));
+      aiShadows = [];
 
       running = true;
       document.getElementById("timerPill").classList.toggle("hidden", !(mode === "pvp" && pvpRule === "race60"));
