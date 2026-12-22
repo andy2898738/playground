@@ -461,14 +461,24 @@
       document.getElementById("skillIcon").textContent = myHero.icon;
     }
 
-    function resetPositions() {
+    function resetPositions(kickoffTeam = (Math.random() < 0.5 ? "blue" : "red")) {
       ball = { x: FW / 2, y: FH / 2, z: 0, vx: 0, vy: 0, vz: 0, spin: 0, fire: 0, ownerId: null };
       camX = playAsGK ? 480 : FW / 2;
-      stickyOwner = null;
+      stickyOwner = kickoffTeam;
       stickyPresser.blue = null;
       stickyPresser.red = null;
       const blueForm = [[110, 460, 1], [620, 175, 4], [620, 745, 5], [820, 420, 7], [970, 520, 9]];
       const redForm = [[2090, 460, 1], [1580, 175, 4], [1580, 745, 5], [1380, 420, 7], [1230, 520, 10]];
+      const kickoffSlot = Math.random() < 0.5 ? 4 : 3;
+      if (kickoffTeam === "blue") {
+        blueForm[kickoffSlot][0] = FW / 2 - 24;
+        blueForm[kickoffSlot][1] = FH / 2;
+        redForm[4][0] = FW / 2 + 210;
+      } else {
+        redForm[kickoffSlot][0] = FW / 2 + 24;
+        redForm[kickoffSlot][1] = FH / 2;
+        blueForm[4][0] = FW / 2 - 210;
+      }
       const humanSlot = playAsGK ? 0 : 4;
       players = [];
       blueForm.forEach(([x, y, num], i) => {
@@ -496,7 +506,9 @@
       document.getElementById("scoreBlue").textContent = "0";
       document.getElementById("scoreRed").textContent = "0";
       document.getElementById("finishModal").classList.remove("open");
-      resetPositions();
+      const firstKick = Math.random() < 0.5 ? "blue" : "red";
+      resetPositions(firstKick);
+      showBanner(firstKick === "blue" ? "⚽ 鬼島藍隊開球！" : "🔴 烈焰紅隊開球！");
       switchView("view-match");
     }
 
@@ -943,10 +955,10 @@
       const inGoalY = ball.y > 330 && ball.y < 590;
       if (ball.x < 28 && inGoalY) {
         scoreRed++; document.getElementById("scoreRed").textContent = String(scoreRed);
-        goalNetShake = 1; showBanner("🔴 烈焰紅隊 GOAL！"); resetPositions();
+        goalNetShake = 1; showBanner("🔴 烈焰紅隊 GOAL！"); resetPositions("blue");
       } else if (ball.x > FW - 28 && inGoalY) {
         scoreBlue++; document.getElementById("scoreBlue").textContent = String(scoreBlue);
-        goalNetShake = 1; showBanner("⚽ 鬼島藍隊 GOAL！"); resetPositions();
+        goalNetShake = 1; showBanner("⚽ 鬼島藍隊 GOAL！"); resetPositions("red");
       } else if (ball.x < 28 || ball.x > FW - 28) {
         ball.vx *= -0.82; ball.x = Math.max(28, Math.min(FW - 28, ball.x));
       }
