@@ -266,6 +266,7 @@
         <button type="button" class="airship-map-card" onclick="SoccerApp.flyToFloor('4F')"><div class="airship-map-thumb"><img src="../survival-camp/assets/sudoku_4f.jpg" alt="迷霧數獨古島" /></div><div class="airship-map-title">迷霧數獨古島</div></button>
         <button type="button" class="airship-map-card" onclick="SoccerApp.flyToFloor('5F')"><div class="airship-map-thumb"><img src="../survival-camp/assets/kart_5f.jpg" alt="鬼島卡丁車" /></div><div class="airship-map-title">鬼島卡丁車</div></button>
         <button type="button" class="airship-map-card" onclick="SoccerApp.flyToFloor('7F')"><div class="airship-map-thumb"><img src="../survival-camp/assets/blackjack_7f.jpg" alt="鬼島21點" /></div><div class="airship-map-title">鬼島21點</div></button>
+        <button type="button" class="airship-map-card" onclick="SoccerApp.flyToFloor('8F')"><div class="airship-map-thumb"><img src="../survival-camp/assets/shaft_8f.jpg" alt="鬼島下樓梯" /></div><div class="airship-map-title">鬼島下樓梯</div></button>
       </div>
     </div>
   </div>
@@ -1765,7 +1766,7 @@
       },
       flyToFloor: floor => {
         document.getElementById("travelModal").classList.remove("open");
-        const routes = { "1F": "../survival-camp/", "2F": "https://andy2898738.github.io/Rummikub/", "3F": "../dragon-gate/", "4F": "../sudoku/", "5F": "../kart-island/", "7F": "../blackjack-island/" };
+        const routes = { "1F": "../survival-camp/", "2F": "https://andy2898738.github.io/Rummikub/", "3F": "../dragon-gate/", "4F": "../sudoku/", "5F": "../kart-island/", "7F": "../blackjack-island/", "8F": "../shaft-island/" };
         if (window.parent && window.parent !== window) postParent({ type: "TOWER_SWITCH_FLOOR", targetFloor: floor });
         else if (routes[floor]) window.location.href = routes[floor];
       }

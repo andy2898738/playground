@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>深淵階梯島 · 鬼島下樓梯 · 鬼島求生</title>
+  <style>
+    :root {
+      --bg-deep: #090e1c;
+      --surface: rgba(15, 23, 42, 0.92);
+      --border: rgba(56, 189, 248, 0.28);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --gold: #fbbf24;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100dvh; overflow: hidden;
+      background: radial-gradient(circle at 50% 15%, #1e293b 0%, #090e1c 65%, #020617 100%);
+      color: var(--text);
+      font-family: "Noto Sans TC", system-ui, -apple-system, sans-serif;
+      touch-action: manipulation;
+    }
+    button { touch-action: manipulation; cursor: pointer; font-family: inherit; transition: transform 0.08s ease, filter 0.1s ease; }
+    button:active { transform: scale(0.95); filter: brightness(1.12); }
+    .hidden { display: none !important; }
+
+    .app-shell {
+      display: flex; flex-direction: column; width: 100%; height: 100dvh;
+      padding-top: max(8px, env(safe-area-inset-top, 0px));
+      padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
+      padding-left: max(10px, env(safe-area-inset-left, 0px));
+      padding-right: max(10px, env(safe-area-inset-right, 0px));
+      max-width: 980px; margin: 0 auto; gap: 8px;
+    }
+    @media (orientation: portrait) and (pointer: coarse) {
+      .app-shell { padding-top: max(50px, calc(env(safe-area-inset-top, 0px) + 10px)); }
+    }
+    @media (orientation: landscape) and (max-height: 560px) and (pointer: coarse) {
+      html:not(.in-tower-hub) .app-shell { padding-top: max(36px, calc(env(safe-area-inset-top, 0px) + 6px)); }
+    }
+
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 6px 10px; border-radius: 14px;
+      background: rgba(15, 23, 42, 0.88); border: 1px solid var(--border); flex-shrink: 0;
+    }
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 6px; }
+    .coin-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 5px 11px; border-radius: 999px;
+      background: rgba(251, 191, 36, 0.16); border: 1px solid rgba(251, 191, 36, 0.45);
+      color: #fde68a; font-weight: 900; font-size: 13px;
+    }
+    .nav-btn {
+      padding: 5px 10px; border-radius: 10px;
+      background: rgba(30, 41, 59, 0.9); border: 1px solid rgba(148, 163, 184, 0.3);
+      color: #e2e8f0; font-size: 12px; font-weight: 800; white-space: nowrap;
+    }
+    .nav-btn.sky { background: rgba(14, 165, 233, 0.2); border-color: rgba(56, 189, 248, 0.5); color: #bae6fd; }
+
+    .view-panel { display: none; flex: 1; min-height: 0; overflow-y: auto; }
+    .view-panel.active { display: flex; flex-direction: column; }
+
+    .wr-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+      padding: 14px; display: flex; flex-direction: column; gap: 12px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+    }
+    .wr-title { margin: 0; font-size: 18px; font-weight: 900; color: #f8fafc; }
+    .wr-sub { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+
+    .mode-switcher { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .mode-tab {
+      display: flex; align-items: center; gap: 9px; padding: 10px 12px; border-radius: 14px;
+      border: 1.5px solid rgba(148, 163, 184, 0.25); background: rgba(30, 41, 59, 0.65);
+      color: #cbd5e1; text-align: left;
+    }
+    .mode-tab.active {
+      border-color: #38bdf8; background: linear-gradient(135deg, rgba(14, 165, 233, 0.24), rgba(99, 102, 241, 0.18));
+      color: #fff; box-shadow: 0 0 16px rgba(56, 189, 248, 0.2);
+    }
+    .mt-ico { font-size: 20px; }
+    .mt-txt strong { display: block; font-size: 13px; font-weight: 900; }
+    .mt-txt small { display: block; font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+
+    .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+    .sec-head h2 { margin: 0; font-size: 13px; font-weight: 900; color: #e2e8f0; }
+    .badge { font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: rgba(52, 211, 153, 0.18); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.35); }
+
+    .diff-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    @media (orientation: landscape) and (min-width: 640px) { .diff-grid { grid-template-columns: repeat(4, 1fr); } }
+    .diff-btn {
+      display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
+      padding: 10px; border-radius: 12px;
+      border: 1.5px solid rgba(148, 163, 184, 0.25); background: rgba(30, 41, 59, 0.7);
+      color: #e2e8f0;
+    }
+    .diff-btn.active { border-color: #fbbf24; background: rgba(251, 191, 36, 0.16); color: #fef3c7; }
+    .diff-name { font-size: 13px; font-weight: 900; }
+    .diff-reward { font-size: 11px; color: #fcd34d; font-weight: 700; }
+    .diff-best { font-size: 10.5px; color: #7dd3fc; font-weight: 700; }
+
+    .room-box {
+      background: rgba(2, 6, 23, 0.55); border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .room-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .room-code { font-family: ui-monospace, monospace; font-size: 20px; font-weight: 900; letter-spacing: 2px; color: #38bdf8; }
+    .mini-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .btn-mini {
+      padding: 5px 9px; border-radius: 9px; font-size: 11px; font-weight: 800;
+      background: rgba(30, 41, 59, 0.9); border: 1px solid rgba(148, 163, 184, 0.3); color: #e2e8f0;
+    }
+    .btn-mini.invite { background: rgba(251, 191, 36, 0.18); border-color: rgba(251, 191, 36, 0.5); color: #fde68a; }
+    .join-row { display: flex; gap: 6px; }
+    .join-row input {
+      flex: 1; min-width: 0; padding: 6px 10px; border-radius: 10px;
+      background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(148, 163, 184, 0.3);
+      color: #fff; font-size: 12px; font-family: ui-monospace, monospace; outline: none;
+    }
+
+    .cfg-row { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    @media (orientation: landscape) and (min-width: 640px) { .cfg-row { grid-template-columns: 1fr 1fr; } }
+    .pill-group { display: flex; gap: 6px; flex-wrap: wrap; }
+    .opt-pill {
+      padding: 6px 10px; border-radius: 10px; font-size: 11.5px; font-weight: 800;
+      background: rgba(30, 41, 59, 0.75); border: 1px solid rgba(148, 163, 184, 0.25); color: #cbd5e1;
+    }
+    .opt-pill.active { border-color: #38bdf8; background: rgba(56, 189, 248, 0.22); color: #e0f2fe; }
+
+    .players-preview { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    @media (orientation: landscape) and (min-width: 640px) { .players-preview { grid-template-columns: repeat(4, 1fr); } }
+    .p-chip {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 6px 9px; border-radius: 10px; font-size: 11.5px; font-weight: 800;
+      background: rgba(30, 41, 59, 0.65); border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    .p-chip.me { border-color: #fbbf24; background: rgba(251, 191, 36, 0.14); color: #fef3c7; }
+    .shadow-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+
+    .btn-primary {
+      width: 100%; padding: 11px 16px; border-radius: 14px; border: none;
+      background: linear-gradient(135deg, #0ea5e9, #10b981);
+      color: #020617; font-size: 14px; font-weight: 900;
+      box-shadow: 0 8px 22px rgba(16, 185, 129, 0.3);
+    }
+
+    #view-game { overflow: hidden; gap: 6px; }
+    .game-layout { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; position: relative; }
+    @media (orientation: landscape) {
+      .game-layout { flex-direction: row; align-items: stretch; justify-content: center; gap: 10px; }
+    }
+
+    .game-hud-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 6px 10px; border-radius: 12px;
+      background: rgba(15, 23, 42, 0.9); border: 1px solid var(--border); flex-shrink: 0;
+    }
+    .hp-wrap { display: flex; align-items: center; gap: 6px; }
+    .hp-bar { width: 96px; height: 10px; border-radius: 999px; background: rgba(255,255,255,0.12); overflow: hidden; border: 1px solid rgba(255,255,255,0.18); }
+    .hp-fill { height: 100%; background: linear-gradient(90deg, #ef4444, #34d399); transition: width 0.15s; }
+    .stat-pill { font-size: 12px; font-weight: 900; color: #fde68a; font-variant-numeric: tabular-nums; }
+
+    .stage-wrap {
+      flex: 1; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center;
+      border-radius: 16px; overflow: hidden;
+      background: #040914; border: 1.5px solid rgba(56, 189, 248, 0.32);
+    }
+    #shaftCanvas { width: 100%; height: 100%; display: block; object-fit: contain; }
+
+    .side-rank {
+      display: none; width: 210px; flex-shrink: 0;
+      background: rgba(15, 23, 42, 0.88); border: 1px solid var(--border);
+      border-radius: 14px; padding: 10px; flex-direction: column; gap: 8px;
+    }
+    @media (orientation: landscape) and (min-width: 660px) { .side-rank { display: flex; } }
+    .rank-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 8px; border-radius: 9px; font-size: 11.5px; font-weight: 800;
+      background: rgba(30, 41, 59, 0.6); border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+    .rank-row.me { border-color: #fbbf24; background: rgba(251, 191, 36, 0.15); }
+    .rank-row.dead { opacity: 0.45; }
+
+    .touch-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex-shrink: 0; height: 58px; }
+    @media (orientation: landscape) {
+      .touch-controls {
+        position: absolute; inset: auto 12px 10px 12px; height: 54px; pointer-events: none; z-index: 10;
+        display: flex; justify-content: space-between;
+      }
+      .touch-btn { width: 118px; pointer-events: auto; opacity: 0.82; }
+    }
+    .touch-btn {
+      border-radius: 14px; border: 1.5px solid rgba(56, 189, 248, 0.45);
+      background: rgba(15, 23, 42, 0.85); color: #e0f2fe;
+      font-size: 20px; font-weight: 900; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+    }
+    .touch-btn.pressed { background: rgba(56, 189, 248, 0.32); border-color: #7dd3fc; transform: scale(0.96); }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.82); backdrop-filter: blur(5px);
+      display: none; align-items: center; justify-content: center; z-index: 50; padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: 100%; max-width: 380px; background: #0f172a; border: 1.5px solid rgba(56, 189, 248, 0.45);
+      border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px; text-align: center;
+    }
+    .airship-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .airship-map-card { background: rgba(15,23,42,0.9); border: 1px solid rgba(148,163,184,0.28); border-radius: 12px; overflow: hidden; cursor: pointer; text-align: center; padding: 0 0 6px; }
+    .airship-map-card:hover { border-color: #38bdf8; }
+    .airship-map-thumb { width: 100%; height: 58px; overflow: hidden; }
+    .airship-map-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .airship-map-title { font-size: 11px; font-weight: 800; color: #e2e8f0; margin-top: 4px; }
+    .toast {
+      position: fixed; bottom: 78px; left: 50%; transform: translateX(-50%);
+      padding: 7px 14px; border-radius: 999px; background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(251, 191, 36, 0.55); color: #fde68a; font-size: 12px; font-weight: 800;
+      z-index: 70; pointer-events: none;
+    }
+  </style>
+  <script>if (window.self !== window.top) document.documentElement.classList.add('in-tower-hub');</script>
+</head>
+<body>
+  <div id="toast" class="toast hidden"></div>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="coin-pill">🪙 <span id="coinTxt">500</span></div>
+        <span style="font-size:12px;font-weight:900;color:#7dd3fc;">🪜 深淵階梯島</span>
+      </div>
+      <div class="topbar-right">
+        <button class="nav-btn" onclick="openRules()">📖 玩法</button>
+        <button class="nav-btn sky" onclick="document.getElementById('travelModal').classList.add('open')">✈️ 他島</button>
+        <button class="nav-btn" onclick="exitToCamp()">🏕️ 營地</button>
+      </div>
+    </header>
+
+    <!-- VIEW 1: Sudoku-style Waiting Room -->
+    <main id="view-lobby" class="view-panel active">
+      <section class="wr-card">
+        <div>
+          <h1 class="wr-title">深淵階梯島 · 等候室</h1>
+          <p class="wr-sub">經典《小朋友下樓梯》玩法 · 支援直式／橫式自由切換 · 影子同步無碰撞</p>
+        </div>
+
+        <div class="mode-switcher">
+          <button id="tabSolo" class="mode-tab active" onclick="setMode('solo')">
+            <span class="mt-ico">🏔️</span>
+            <span class="mt-txt"><strong>單機挑戰</strong><small>4 種速度 · 挑戰最高層</small></span>
+          </button>
+          <button id="tabPvp" class="mode-tab" onclick="setMode('pvp')">
+            <span class="mt-ico">👥</span>
+            <span class="mt-txt"><strong>連線對戰</strong><small>影子同步 · 生存／競速</small></span>
+          </button>
+        </div>
+
+        <div id="soloPanel">
+          <div class="sec-head">
+            <h2>🎯 選擇下潛速度</h2>
+            <span class="badge">免入場費 · 依層數領金幣</span>
+          </div>
+          <div class="diff-grid" id="diffGrid">
+            <button class="diff-btn active" onclick="pickDiff('easy', this)">
+              <span class="diff-name">入門緩降</span><span class="diff-reward">每 5 層 +15 🪙</span><span class="diff-best" id="best-easy">最佳 B0</span>
+            </button>
+            <button class="diff-btn" onclick="pickDiff('normal', this)">
+              <span class="diff-name">標準街機</span><span class="diff-reward">每 5 層 +25 🪙</span><span class="diff-best" id="best-normal">最佳 B0</span>
+            </button>
+            <button class="diff-btn" onclick="pickDiff('fast', this)">
+              <span class="diff-name">極速深淵</span><span class="diff-reward">每 5 層 +40 🪙</span><span class="diff-best" id="best-fast">最佳 B0</span>
+            </button>
+            <button class="diff-btn" onclick="pickDiff('hell', this)">
+              <span class="diff-name">地獄狂降</span><span class="diff-reward">每 5 層 +60 🪙</span><span class="diff-best" id="best-hell">最佳 B0</span>
+            </button>
+          </div>
+          <button class="btn-primary" style="margin-top:12px;" onclick="startSolo()">🚀 開始下潛挑戰</button>
+        </div>
+
+        <div id="pvpPanel" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+          <div class="room-box">
+            <div class="room-top">
+              <div>
+                <div style="font-size:10.5px;color:#94a3b8;font-weight:700;">浮空島房號（同種子即時同步）</div>
+                <div id="roomCode" class="room-code">------</div>
+              </div>
+              <div class="mini-row">
+                <button class="btn-mini" onclick="copyRoom()">📋 複製</button>
+                <button class="btn-mini invite" onclick="openInvite()">🎈 邀請島友</button>
+                <button class="btn-mini" onclick="createNewRoom()">🔄 新房</button>
+              </div>
+            </div>
+            <div class="join-row">
+              <input id="joinInput" maxlength="6" placeholder="輸入好友 6 碼房號加入" />
+              <button class="btn-mini" onclick="joinByInput()">進房</button>
+            </div>
+          </div>
+
+          <div class="cfg-row">
+            <div>
+              <div class="sec-head"><h2>⚔️ 對戰模式</h2></div>
+              <div class="pill-group" id="pvpRulePills">
+                <button class="opt-pill active" onclick="pickPvpRule('survival', this)">🏆 最後生存戰</button>
+                <button class="opt-pill" onclick="pickPvpRule('race60', this)">⏱️ 60秒競速</button>
+              </div>
+            </div>
+            <div>
+              <div class="sec-head"><h2>🪙 底注彩池</h2></div>
+              <div class="pill-group" id="betPills">
+                <button class="opt-pill" onclick="pickBet(0, this)">免費</button>
+                <button class="opt-pill active" onclick="pickBet(100, this)">$100</button>
+                <button class="opt-pill" onclick="pickBet(300, this)">$300</button>
+                <button class="opt-pill" onclick="openCustomBet()">自訂</button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="sec-head">
+              <h2>👻 同場選手（不足 4 人自動補 AI 影子）</h2>
+              <span class="badge" id="pvpCountBadge">1 真人</span>
+            </div>
+            <div class="players-preview" id="pvpRoster"></div>
+          </div>
+
+          <button id="btnStartPvp" class="btn-primary" onclick="startPvp()">🚀 開始多人影子對戰</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- VIEW 2: Playable Game Stage -->
+    <main id="view-game" class="view-panel">
+      <div class="game-hud-bar">
+        <div class="hp-wrap">
+          <span style="font-size:12px;font-weight:900;">❤️ HP</span>
+          <div class="hp-bar"><div id="hpFill" class="hp-fill" style="width:100%"></div></div>
+          <span id="hpNum" style="font-size:11px;font-weight:900;">12/12</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span id="timerPill" class="stat-pill hidden">⏱️ 60s</span>
+          <span id="depthTxt" class="stat-pill" style="color:#38bdf8;">B1 層</span>
+          <button class="nav-btn" style="padding:3px 8px;font-size:11px;" onclick="backToLobby()">離開</button>
+        </div>
+      </div>
+
+      <div class="game-layout">
+        <div class="stage-wrap">
+          <canvas id="shaftCanvas" width="380" height="560"></canvas>
+        </div>
+        <aside id="sideRank" class="side-rank">
+          <div style="font-size:12px;font-weight:900;color:#7dd3fc;">👻 即時深度排行</div>
+          <div id="rankList" style="display:flex;flex-direction:column;gap:6px;"></div>
+          <div style="margin-top:auto;font-size:10.5px;color:#94a3b8;line-height:1.4;">
+            電腦可用 <b>← / →</b> 或 <b>A / D</b><br/>橫／直式皆可自由遊玩
+          </div>
+        </aside>
+        <div class="touch-controls">
+          <button id="btnLeft" class="touch-btn">◀ 左移</button>
+          <button id="btnRight" class="touch-btn">右移 ▶</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Result Modal -->
+  <div id="resultModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div id="resTitle" style="font-size:20px;font-weight:900;color:#fbbf24;">🏆 挑戰結算</div>
+      <div id="resDetail" style="font-size:13px;color:#e2e8f0;line-height:1.6;"></div>
+      <div style="display:flex;gap:8px;margin-top:4px;">
+        <button class="nav-btn" style="flex:1;padding:9px;" onclick="closeResultToLobby()">🏠 回等候室</button>
+        <button class="btn-primary" style="flex:1;padding:9px;" onclick="replayGame()">🔄 再玩一局</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Bet Modal -->
+  <div id="customModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div style="font-size:15px;font-weight:900;color:#fbbf24;">🪙 自訂底注金額</div>
+      <input id="customBetInput" type="number" min="10" step="10" value="100" style="padding:8px 12px;border-radius:10px;background:#020617;border:1px solid #475569;color:#fff;font-size:15px;text-align:center;" />
+      <div style="display:flex;gap:8px;">
+        <button class="nav-btn" style="flex:1;padding:8px;" onclick="document.getElementById('customModal').classList.remove('open')">取消</button>
+        <button class="btn-primary" style="flex:1;padding:8px;" onclick="confirmCustomBet()">確認</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Travel Modal -->
+  <div id="travelModal" class="modal-backdrop" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="modal-box" style="max-width:430px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="font-size:14px;color:#7dd3fc;">✈️ 飛船空島航線（飛往其他島嶼）</strong>
+        <button class="btn-mini" onclick="document.getElementById('travelModal').classList.remove('open')">✕</button>
+      </div>
+      <div class="airship-grid">
+        <button class="airship-map-card" onclick="flyToFloor('1F')"><div class="airship-map-thumb"><img src="../survival-camp/assets/camp_1f.jpg" alt="求生營地" /></div><div class="airship-map-title">求生營地</div></button>
+        <button class="airship-map-card" onclick="flyToFloor('2F')"><div class="airship-map-thumb"><img src="../survival-camp/assets/rummikub_2f.jpg" alt="浮空拉密島" /></div><div class="airship-map-title">浮空拉密島</div></button>
+        <button class="airship-map-card" onclick="flyToFloor('3F')"><div class="airship-map-thumb"><img src="../survival-camp/assets/dragongate_3f.jpg" alt="龍門競技島" /></div><div class="airship-map-title">龍門競技島</div></button>
+        <button class="airship-map-card" onclick="flyToFloor('4F')"><div class="airship-map-thumb"><img src="../survival-camp/assets/sudoku_4f.jpg" alt="迷霧數獨古島" /></div><div class="airship-map-title">迷霧數獨古島</div></button>
+        <button class="airship-map-card" onclick="flyToFloor('5F')"><div class="airship-map-thumb"><img src="../survival-camp/assets/kart_5f.jpg" alt="鬼島卡丁車" /></div><div class="airship-map-title">鬼島卡丁車</div></button>
+        <button class="airship-map-card" onclick="flyToFloor('6F')"><div class="airship-map-thumb"><img src="../survival-camp/assets/soccer_6f.jpg" alt="鬼島5v5足球" /></div><div class="airship-map-title">鬼島5v5足球</div></button>
+        <button class="airship-map-card" onclick="flyToFloor('7F')"><div class="airship-map-thumb"><img src="../survival-camp/assets/blackjack_7f.jpg" alt="鬼島21點" /></div><div class="airship-map-title">鬼島21點</div></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rules Modal -->
+  <div id="rulesModal" class="modal-backdrop" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="modal-box" style="text-align:left;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="font-size:15px;color:#38bdf8;">📖 深淵階梯島玩法</strong>
+        <button class="btn-mini" onclick="document.getElementById('rulesModal').classList.remove('open')">✕</button>
+      </div>
+      <div style="font-size:12px;color:#cbd5e1;line-height:1.65;">
+        • <b>左右移動</b>順著階梯不斷往下跳，避免撞到頂部尖刺或掉出畫面底部。<br/>
+        • <b>🟩 普通石階</b>：回血 +1 HP<br/>
+        • <b>🔺 尖刺階梯</b>：扣 4 HP 並噴血閃爍<br/>
+        • <b>🟦 彈簧跳板</b>：向上高跳<br/>
+        • <b>🟨 傳送帶</b>：自動向左／右推動<br/>
+        • <b>🟫 脆弱木階</b>：踩上 0.45 秒後碎裂掉落<br/>
+        • <b>👻 影子連線</b>：多人同種子出發，彼此無碰撞、即時顯示對手影子位置！
+      </div>
+    </div>
+  </div>
+
+  <script src="../shared/tower-invite-dm.js"></script>
+  <script type="module">
+    import { ShaftRoomClient } from "./rtdb.js";
+
+    const client = new ShaftRoomClient();
+    const session = {
+      playerId: localStorage.getItem("tower_active_auth_id") || localStorage.getItem("tower_guest_id") || `guest_${Math.random().toString(36).slice(2, 8)}`,
+      nickname: localStorage.getItem("tower_nickname") || "深淵探險家",
+      coins: Math.max(0, Number(localStorage.getItem("shaft_coins") || 500)),
+      isAuthenticated: false,
+      friends: []
+    };
+
+    let lobbyMode = "solo", diff = "easy", pvpRule = "survival", betAmt = 100;
+    const bestDepth = JSON.parse(localStorage.getItem("shaft_best_v1") || '{"easy":0,"normal":0,"fast":0,"hell":0}');
+    const SPEED_CFG = {
+      easy: { scroll: 62 },
+      normal: { scroll: 82 },
+      fast: { scroll: 105 },
+      hell: { scroll: 132 }
+    };
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg; t.classList.remove("hidden");
+      clearTimeout(window._tt); window._tt = setTimeout(() => t.classList.add("hidden"), 2300);
+    }
+    function postParent(payload) {
+      try { if (window.parent && window.parent !== window) window.parent.postMessage(payload, "*"); } catch {}
+    }
+    function syncCoins(delta, reason) {
+      session.coins = Math.max(0, Math.round(session.coins + delta));
+      localStorage.setItem("shaft_coins", String(session.coins));
+      document.getElementById("coinTxt").textContent = session.coins.toLocaleString();
+      if (delta !== 0) postParent({ type: "TOWER_SYNC_COINS", delta, coins: session.coins, floor: "8F", reason });
+    }
+    function setHtmlIfChanged(id, html) {
+      const el = document.getElementById(id);
+      if (!el || el.dataset.lastHtml === html) return;
+      el.dataset.lastHtml = html;
+      el.innerHTML = html;
+    }
+
+    function renderLobby() {
+      document.getElementById("coinTxt").textContent = session.coins.toLocaleString();
+      ["easy", "normal", "fast", "hell"].forEach(k => {
+        const el = document.getElementById(`best-${k}`);
+        if (el) el.textContent = `最佳 B${bestDepth[k] || 0}`;
+      });
+      document.getElementById("roomCode").textContent = client.roomCode || "------";
+      const roomPlayers = Object.values((client.roomData && client.roomData.players) || {});
+      document.getElementById("pvpCountBadge").textContent = `${Math.max(1, roomPlayers.length)} 真人`;
+
+      const colors = ["#fbbf24", "#38bdf8", "#f472b6", "#a78bfa", "#34d399", "#fb7185"];
+      const list = roomPlayers.length ? roomPlayers.map((p, idx) => ({
+        name: p.name + (p.id === session.playerId ? "（你）" : ""),
+        me: p.id === session.playerId,
+        col: colors[idx % colors.length],
+        tag: p.id === (client.roomData && client.roomData.hostId) ? "房主" : "就緒"
+      })) : [{ name: `${session.nickname}（你）`, me: true, col: "#fbbf24", tag: "房主" }];
+      while (list.length < 4) {
+        list.push({ name: `AI 影子${list.length}`, me: false, col: colors[list.length % colors.length], tag: "AI 補位" });
+      }
+      setHtmlIfChanged("pvpRoster", list.slice(0, 4).map(p => `
+        <div class="p-chip ${p.me ? "me" : ""}">
+          <span><i class="shadow-dot" style="background:${p.col};"></i>${p.name}</span>
+          <span style="font-size:10px;color:#94a3b8;">${p.tag}</span>
+        </div>
+      `).join(""));
+
+      if (client.roomData && !client.isHost) {
+        pvpRule = client.roomData.pvpRule || pvpRule;
+        betAmt = Number.isFinite(client.roomData.betAmt) ? client.roomData.betAmt : betAmt;
+      }
+      const startBtn = document.getElementById("btnStartPvp");
+      if (startBtn) startBtn.textContent = client.isHost ? "🚀 開始多人影子對戰" : "⏳ 等待房主開始對戰";
+    }
+
+    window.setMode = m => {
+      lobbyMode = m;
+      document.getElementById("tabSolo").classList.toggle("active", m === "solo");
+      document.getElementById("tabPvp").classList.toggle("active", m === "pvp");
+      document.getElementById("soloPanel").classList.toggle("hidden", m !== "solo");
+      document.getElementById("pvpPanel").classList.toggle("hidden", m !== "pvp");
+    };
+    window.pickDiff = (d, btn) => {
+      diff = d;
+      document.querySelectorAll("#diffGrid .diff-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    };
+    window.pickPvpRule = (r, btn) => {
+      pvpRule = r;
+      document.querySelectorAll("#pvpRulePills .opt-pill").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      if (client.isHost) client.patchRoom({ pvpRule: r });
+    };
+    window.pickBet = (a, btn) => {
+      betAmt = a;
+      document.querySelectorAll("#betPills .opt-pill").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      if (client.isHost) client.patchRoom({ betAmt: a });
+    };
+    window.openCustomBet = () => {
+      document.getElementById("customBetInput").value = String(betAmt || 100);
+      document.getElementById("customModal").classList.add("open");
+    };
+    window.confirmCustomBet = () => {
+      const v = Math.max(10, Math.min(5000, Math.round(Number(document.getElementById("customBetInput").value) || 100)));
+      betAmt = v;
+      document.getElementById("customModal").classList.remove("open");
+      if (client.isHost) client.patchRoom({ betAmt: v });
+      showToast(`🪙 已設定底注 $${v}`);
+    };
+    window.copyRoom = () => {
+      navigator.clipboard?.writeText(client.roomCode || "").catch(() => {});
+      showToast(`📋 已複製房號：${client.roomCode || ""}`);
+    };
+    window.createNewRoom = async () => {
+      await client.createRoom({ id: session.playerId, name: session.nickname }, { pvpRule, betAmt });
+      renderLobby();
+      showToast(`🔄 已建立新房 ${client.roomCode}`);
+    };
+    window.joinByInput = async () => {
+      const code = document.getElementById("joinInput").value.trim();
+      if (!/^\d{6}$/.test(code)) { showToast("⚠️ 請輸入 6 碼數字房號"); return; }
+      try {
+        await client.joinRoom(code, { id: session.playerId, name: session.nickname });
+        renderLobby();
+        showToast(`✅ 已加入房間 ${code}`);
+      } catch { showToast("❌ 找不到該房間"); }
+    };
+    window.openInvite = () => {
+      if (window.TowerInviteDm && window.TowerInviteDm.open) {
+        window.TowerInviteDm.open({
+          floor: "8F",
+          gameName: "鬼島下樓梯",
+          shortName: "下樓梯",
+          roomCode: client.roomCode || "",
+          entryFee: betAmt,
+          isAuthenticated: session.isAuthenticated,
+          playerId: session.playerId || "",
+          friends: session.friends || [],
+          onToast: showToast,
+          onCopyCode: window.copyRoom,
+          onOpenAuth: () => postParent({ type: "TOWER_OPEN_AUTH" }),
+          onJoinRoom: async code => {
+            try { await client.joinRoom(code, { id: session.playerId, name: session.nickname }); renderLobby(); } catch {}
+          }
+        });
+      } else showToast("🎈 房號：" + (client.roomCode || "建立中"));
+    };
+    window.openRules = () => document.getElementById("rulesModal").classList.add("open");
+    window.exitToCamp = () => {
+      if (window.parent && window.parent !== window) postParent({ type: "TOWER_EXIT_GAME", targetFloor: "8F" });
+      else window.location.href = "../survival-camp/";
+    };
+    window.flyToFloor = floor => {
+      document.getElementById("travelModal").classList.remove("open");
+      const routes = { "1F": "../survival-camp/", "2F": "https://andy2898738.github.io/Rummikub/", "3F": "../dragon-gate/", "4F": "../sudoku/", "5F": "../kart-island/", "6F": "../soccer-island/", "7F": "../blackjack-island/" };
+      if (window.parent && window.parent !== window) postParent({ type: "TOWER_SWITCH_FLOOR", targetFloor: floor });
+      else if (routes[floor]) window.location.href = routes[floor];
+    };
+
+    // ==================== GAME ENGINE ====================
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return () => {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    const canvas = document.getElementById("shaftCanvas");
+    const ctx = canvas.getContext("2d");
+    const W = 380, H = 560, PW = 24, PH = 30;
+    let rng, stairs = [], particles = [], player = null, aiShadows = [], remoteShadows = {};
+    let running = false, matchMode = "solo", scrollSpd = 62, worldY = 0, nextStairY = 120, stairIdx = 0;
+    let raceTime = 60, keys = { left: 0, right: 0 }, lastTs = 0, dmgFlash = 0, lastPushAt = 0, activeMatchId = 0;
+    const dustMotes = Array.from({ length: 28 }, () => ({
+      x: Math.random() * W, y: Math.random() * H, r: 0.8 + Math.random() * 1.6, a: 0.15 + Math.random() * 0.35, sp: 0.3 + Math.random() * 0.7
+    }));
+
+    function spawnStair(y) {
+      stairIdx++;
+      const r = rng();
+      let type = "normal";
+      if (stairIdx > 3) {
+        if (r < 0.16) type = "spike";
+        else if (r < 0.30) type = "spring";
+        else if (r < 0.45) type = rng() < 0.5 ? "convL" : "convR";
+        else if (r < 0.62) type = "fragile";
+      }
+      const sw = 88;
+      const x = 14 + rng() * (W - 28 - sw);
+      stairs.push({ id: stairIdx, x, y, w: sw, h: 13, type, breakT: 0, broken: false, springCompress: 0, healed: false });
+    }
+
+    function initMatch(mode, seed) {
+      matchMode = mode;
+      rng = mulberry32(seed || 123456);
+      stairs = []; particles = []; worldY = 0; stairIdx = 0; dmgFlash = 0; remoteShadows = {};
+      scrollSpd = mode === "solo" ? SPEED_CFG[diff].scroll : SPEED_CFG.normal.scroll;
+      raceTime = 60;
+
+      stairs.push({ id: 0, x: W / 2 - 60, y: 200, w: 120, h: 13, type: "normal", breakT: 0, broken: false, springCompress: 0, healed: true });
+      nextStairY = 278;
+      while (nextStairY < H + 120) { spawnStair(nextStairY); nextStairY += 76; }
+
+      player = { x: W / 2 - PW / 2, y: 165, vx: 0, vy: 0, hp: 12, maxHp: 12, invuln: 0, depth: 1, alive: true, dir: 1, walk: 0 };
+
+      const humanCount = client.getHumanCount();
+      const aiNeeded = mode === "pvp" ? Math.max(0, 4 - humanCount) : 0;
+      const aiNames = ["阿凱影子", "小美影子", "阿宅影子"];
+      const aiCols = ["#38bdf8", "#f472b6", "#a78bfa"];
+      aiShadows = Array.from({ length: aiNeeded }, (_, i) => ({
+        name: aiNames[i % aiNames.length], col: aiCols[i % aiCols.length],
+        x: W / 2 - 36 + i * 24, y: 165, vx: 0, vy: 0, hp: 12, depth: 1, alive: true, dir: 1, walk: 0, invuln: 0, targetX: W / 2
+      }));
+
+      running = true;
+      document.getElementById("timerPill").classList.toggle("hidden", !(mode === "pvp" && pvpRule === "race60"));
+      document.getElementById("sideRank").classList.toggle("hidden", mode !== "pvp");
+      document.getElementById("view-lobby").classList.remove("active");
+      document.getElementById("view-game").classList.add("active");
+      updateHud();
+    }
+
+    window.startSolo = () => {
+      initMatch("solo", Math.floor(Math.random() * 999999) + 1);
+    };
+    window.startPvp = async () => {
+      if (!client.isHost && client.getHumanCount() >= 2) { showToast("⏳ 等待房主開始對戰"); return; }
+      if (betAmt > session.coins) { showToast("⚠️ 金幣不足！"); return; }
+      if (betAmt > 0) syncCoins(-betAmt, "鬼島下樓梯底注");
+      const seed = Math.floor(Math.random() * 999999) + 1;
+      const nextId = Date.now();
+      activeMatchId = nextId;
+      if (client.isHost && client.roomCode) {
+        await client.patchRoom({ status: "playing", seed, matchId: nextId, pvpRule, betAmt, startedAt: client.serverNowMs() });
+      }
+      initMatch("pvp", seed);
+    };
+    window.backToLobby = () => {
+      running = false;
+      if (client.isHost && client.roomCode) client.patchRoom({ status: "waiting" });
+      document.getElementById("resultModal").classList.remove("open");
+      document.getElementById("view-game").classList.remove("active");
+      document.getElementById("view-lobby").classList.add("active");
+      renderLobby();
+    };
+    window.replayGame = () => {
+      document.getElementById("resultModal").classList.remove("open");
+      if (matchMode === "solo") window.startSolo(); else window.startPvp();
+    };
+    window.closeResultToLobby = () => window.backToLobby();
+
+    function spawnBloodSplatter(x, y, count = 20, dirY = -1) {
+      dmgFlash = 0.30;
+      const cols = ["#dc2626", "#991b1b", "#ef4444", "#7f1d1d"];
+      for (let i = 0; i < count; i++) {
+        const ang = (dirY < 0 ? -Math.PI * 0.5 : Math.PI * 0.5) + (Math.random() - 0.5) * 2.1;
+        const spd = 70 + Math.random() * 190;
+        particles.push({
+          x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+          col: cols[i % cols.length], r: 1.8 + Math.random() * 2.6, life: 0.45 + Math.random() * 0.35, blood: true
+        });
+      }
+    }
+
+    function updateHud() {
+      if (!player) return;
+      document.getElementById("hpFill").style.width = `${Math.max(0, (player.hp / player.maxHp) * 100)}%`;
+      document.getElementById("hpNum").textContent = `${Math.max(0, player.hp)}/${player.maxHp}`;
+      document.getElementById("depthTxt").textContent = `B${player.depth} 層`;
+      if (matchMode === "pvp" && pvpRule === "race60") {
+        document.getElementById("timerPill").textContent = `⏱️ ${Math.ceil(raceTime)}s`;
+      }
+      if (matchMode === "pvp") {
+        const list = [
+          { name: `${session.nickname}(你)`, depth: player.depth, alive: player.alive, me: true, col: "#fbbf24" },
+          ...Object.values(remoteShadows).map(s => ({ name: s.name || "島友", depth: s.depth || 1, alive: s.alive !== false, me: false, col: "#34d399" })),
+          ...aiShadows.map(s => ({ name: s.name, depth: s.depth, alive: s.alive, me: false, col: s.col }))
+        ].sort((a, b) => (b.alive - a.alive) || (b.depth - a.depth));
+        setHtmlIfChanged("rankList", list.map((r, i) => `
+          <div class="rank-row ${r.me ? "me" : ""} ${!r.alive ? "dead" : ""}">
+            <span>${i + 1}. <i class="shadow-dot" style="background:${r.col};"></i>${r.name}</span>
+            <span>B${r.depth}${r.alive ? "" : " 💀"}</span>
+          </div>
+        `).join(""));
+      }
+    }
+
+    function endMatch(reason) {
+      running = false;
+      let reward = 0;
+      if (matchMode === "solo") {
+        if (player.depth > (bestDepth[diff] || 0)) {
+          bestDepth[diff] = player.depth;
+          localStorage.setItem("shaft_best_v1", JSON.stringify(bestDepth));
+        }
+        const mult = { easy: 15, normal: 25, fast: 40, hell: 60 }[diff];
+        reward = Math.floor(player.depth / 5) * mult;
+      } else {
+        const allOthers = [...Object.values(remoteShadows), ...aiShadows];
+        const maxOtherDepth = allOthers.length ? Math.max(...allOthers.map(s => s.depth || 1)) : 0;
+        const aliveOthers = allOthers.filter(s => s.alive !== false).length;
+        const won = (pvpRule === "survival" && player.alive && aliveOthers === 0) ||
+                    (pvpRule === "race60" && player.depth >= maxOtherDepth);
+        if (won) reward = betAmt > 0 ? betAmt * Math.max(2, 1 + allOthers.length) : 150;
+      }
+      if (reward > 0) syncCoins(reward, "鬼島下樓梯結算");
+      document.getElementById("resTitle").textContent = reward > 0 ? "🏆 結算完成" : "💀 掉入深淵";
+      document.getElementById("resDetail").innerHTML = `結束原因：<b>${reason}</b><br/>下潛深度：<b>B${player.depth} 層</b><br/>獲得獎勵：<b style="color:#fbbf24;">+${reward} 🪙</b>`;
+      document.getElementById("resultModal").classList.add("open");
+    }
+
+    function stepActor(act, dt, isShadow) {
+      if (!act.alive) return;
+      if (act.invuln > 0) act.invuln = Math.max(0, act.invuln - dt);
+      let move = 0;
+      if (!isShadow) {
+        move = keys.right - keys.left;
+      } else {
+        const below = stairs.filter(s => !s.broken && s.y > act.y + 8 && s.y < act.y + 200 && s.type !== "spike");
+        const target = below.sort((a, b) => a.y - b.y)[0];
+        if (target) act.targetX = target.x + target.w / 2 - PW / 2;
+        const dx = act.targetX - act.x;
+        if (Math.abs(dx) > 6) move = dx > 0 ? 1 : -1;
+      }
+      act.vx = move * 235;
+      if (move !== 0) { act.dir = move; act.walk += dt * 12; } else { act.walk = 0; }
+      const prevBottom = act.y + PH;
+      act.vy = Math.min(540, act.vy + 980 * dt);
+      act.x = Math.max(6, Math.min(W - 6 - PW, act.x + act.vx * dt));
+      act.y += act.vy * dt;
+
+      let landed = null;
+      if (act.vy >= 0) {
+        for (const s of stairs) {
+          if (s.broken) continue;
+          if (act.x + PW - 4 > s.x && act.x + 4 < s.x + s.w && prevBottom <= s.y + 8 && act.y + PH >= s.y) { landed = s; break; }
+        }
+      }
+      if (landed) {
+        act.y = landed.y - PH; act.vy = 0;
+        if (landed.type === "convL") act.x = Math.max(6, act.x - 85 * dt);
+        if (landed.type === "convR") act.x = Math.min(W - 6 - PW, act.x + 85 * dt);
+        if (landed.type === "spring") { act.vy = -410; landed.springCompress = 1; }
+        else if (landed.type === "fragile") { if (landed.breakT === 0) landed.breakT = 0.45; }
+        else if (!isShadow) {
+          if (landed.type === "spike" && act.invuln <= 0) {
+            act.hp -= 4; act.invuln = 0.85;
+            spawnBloodSplatter(act.x + PW / 2, act.y + PH - 3, 22, -1);
+          } else if (landed.type === "normal" && !landed.healed) {
+            landed.healed = true;
+            act.hp = Math.min(act.maxHp, act.hp + 1);
+          }
+        }
+      }
+      if (act.y < 24) {
+        act.y = 26; act.vy = 140;
+        if (!isShadow && act.invuln <= 0) {
+          act.hp -= 4; act.invuln = 0.75;
+          spawnBloodSplatter(act.x + PW / 2, 26, 22, 1);
+        }
+      }
+      if (act.y > H + 12 || act.hp <= 0) act.alive = false;
+    }
+
+    function step(dt) {
+      if (!running) return;
+      if (dmgFlash > 0) dmgFlash = Math.max(0, dmgFlash - dt);
+      const curScroll = scrollSpd + Math.min(95, Math.floor(player.depth / 12) * 7);
+      const dy = curScroll * dt;
+      worldY += dy;
+      player.depth = Math.max(1, Math.floor(worldY / 76) + 1);
+
+      for (const s of stairs) {
+        s.y -= dy;
+        if (s.springCompress > 0) s.springCompress = Math.max(0, s.springCompress - dt * 4);
+        if (s.breakT > 0 && !s.broken) {
+          s.breakT -= dt;
+          if (s.breakT <= 0) {
+            s.broken = true;
+            for (let i = 0; i < 6; i++) particles.push({ x: s.x + Math.random() * s.w, y: s.y, vx: (Math.random() - 0.5) * 90, vy: 40 + Math.random() * 80, col: "#a16207", r: 2.5, life: 0.45 });
+          }
+        }
+      }
+      stairs = stairs.filter(s => s.y > -40);
+      while (stairs.length === 0 || stairs[stairs.length - 1].y < H + 80) {
+        spawnStair((stairs.length ? stairs[stairs.length - 1].y : H) + 76);
+      }
+
+      player.y -= dy;
+      stepActor(player, dt, false);
+
+      aiShadows.forEach(sh => {
+        if (!sh.alive) return;
+        sh.y -= dy;
+        sh.depth = Math.max(sh.depth, player.depth + Math.floor((sh.y - player.y) / 76));
+        stepActor(sh, dt, true);
+      });
+
+      Object.values(remoteShadows).forEach(rs => {
+        if (!rs.alive) return;
+        if (Number.isFinite(rs.tx)) rs.x += (rs.tx - rs.x) * Math.min(1, dt * 16);
+        const relY = player.y + ((rs.wy || worldY) - worldY);
+        rs.y = Number.isFinite(rs.y) ? rs.y + (relY - rs.y) * Math.min(1, dt * 16) : relY;
+        if (Math.abs(rs.vx || 0) > 10) rs.walk = (rs.walk || 0) + dt * 12;
+      });
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += (pt.blood ? 560 : 260) * dt; pt.life -= dt;
+        if (pt.blood && pt.vy > 0) {
+          for (const s of stairs) {
+            if (!s.broken && pt.x >= s.x + 2 && pt.x <= s.x + s.w - 2 && pt.y >= s.y && pt.y <= s.y + s.h) {
+              s.bloodStains = s.bloodStains || [];
+              if (s.bloodStains.length < 10) s.bloodStains.push({ ox: pt.x - s.x, r: 2 + Math.random() * 2.5 });
+              pt.life = 0; break;
+            }
+          }
+        }
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+
+      if (matchMode === "pvp" && client.roomCode && performance.now() - lastPushAt > 45) {
+        lastPushAt = performance.now();
+        client.pushShadowState({
+          id: session.playerId, name: session.nickname,
+          x: Math.round(player.x), wy: Math.round(worldY + (player.y - 165)),
+          vx: Math.round(player.vx), dir: player.dir, depth: player.depth, hp: player.hp, alive: player.alive
+        });
+      }
+
+      if (matchMode === "pvp" && pvpRule === "race60") {
+        raceTime = Math.max(0, raceTime - dt);
+        if (raceTime <= 0) { endMatch("時間到！"); return; }
+      }
+      if (!player.alive) {
+        if (matchMode === "pvp" && pvpRule === "race60") {
+          player.alive = true; player.hp = 12; player.invuln = 1.5;
+          player.depth = Math.max(1, player.depth - 5);
+          const safe = stairs.find(s => !s.broken && s.y > 140 && s.y < H - 120) || stairs[0];
+          if (safe) { player.x = safe.x + safe.w / 2 - PW / 2; player.y = safe.y - PH - 10; player.vy = 0; }
+          showToast("⚡ 復活成功（-5 層）！");
+        } else {
+          endMatch(player.hp <= 0 ? "HP 歸零" : "墜入深淵");
+          return;
+        }
+      } else if (matchMode === "pvp" && pvpRule === "survival") {
+        const allOthers = [...Object.values(remoteShadows), ...aiShadows];
+        if (allOthers.length > 0 && allOthers.every(s => s.alive === false)) {
+          endMatch("你是最後存活者！"); return;
+        }
+      }
+      updateHud();
+    }
+
+    function drawActor(act, col, isShadow) {
+      if (!act.alive) return;
+      ctx.save();
+      if (isShadow) ctx.globalAlpha = 0.38;
+      else if (act.invuln > 0 && Math.floor(act.invuln * 16) % 2 === 0) ctx.globalAlpha = 0.45;
+      const cx = act.x + PW / 2, by = act.y + PH;
+      const walkVal = act.walk || 0;
+      const stride = Math.sin(walkVal) * 4.5;
+      const bob = Math.abs(Math.cos(walkVal)) * 1.5;
+
+      ctx.fillStyle = "rgba(0,0,0,0.42)";
+      ctx.beginPath(); ctx.ellipse(cx, by + 1, 9, 3, 0, 0, Math.PI * 2); ctx.fill();
+
+      ctx.lineCap = "round";
+      const drawLeg = (hipX, footX, isFront) => {
+        ctx.strokeStyle = isShadow ? col : (isFront ? "#334155" : "#1e293b");
+        ctx.lineWidth = 4.2;
+        ctx.beginPath(); ctx.moveTo(hipX, by - 11 - bob); ctx.lineTo(footX, by - 2); ctx.stroke();
+        ctx.fillStyle = isShadow ? col : "#0f172a";
+        ctx.beginPath(); ctx.ellipse(footX + (act.dir || 1) * 2, by - 1, 4.2, 2.2, 0, 0, Math.PI * 2); ctx.fill();
+      };
+      drawLeg(cx - 3.5, cx - 3.5 - stride, false);
+      drawLeg(cx + 3.5, cx + 3.5 + stride, true);
+
+      const torsoG = ctx.createLinearGradient(act.x + 2, act.y + 9 - bob, act.x + PW - 2, by - 9 - bob);
+      if (isShadow) { torsoG.addColorStop(0, col); torsoG.addColorStop(1, col); }
+      else { torsoG.addColorStop(0, "#ea580c"); torsoG.addColorStop(1, "#9a3412"); }
+      ctx.fillStyle = torsoG;
+      ctx.beginPath(); ctx.roundRect(act.x + 4, act.y + 9 - bob, PW - 8, 13, 3.5); ctx.fill();
+      if (!isShadow) {
+        ctx.strokeStyle = "rgba(15,23,42,0.75)"; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(act.x + 6, act.y + 11 - bob); ctx.lineTo(cx, act.y + 20 - bob); ctx.lineTo(act.x + PW - 6, act.y + 11 - bob); ctx.stroke();
+      }
+      ctx.strokeStyle = isShadow ? col : "#f59e0b"; ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.moveTo(cx + (act.dir || 1) * 2, act.y + 12 - bob); ctx.lineTo(cx + (act.dir || 1) * 5 - stride * 0.7, act.y + 20 - bob); ctx.stroke();
+
+      const hy = act.y + 5.5 - bob;
+      ctx.fillStyle = isShadow ? col : "#eab38f";
+      ctx.beginPath(); ctx.arc(cx, hy, 5.4, 0, Math.PI * 2); ctx.fill();
+      if (!isShadow) {
+        const helmG = ctx.createLinearGradient(cx - 6, hy - 7, cx + 6, hy);
+        helmG.addColorStop(0, "#fef08a"); helmG.addColorStop(1, "#ca8a04");
+        ctx.fillStyle = helmG;
+        ctx.beginPath(); ctx.arc(cx, hy - 1.2, 6.2, Math.PI, Math.PI * 2); ctx.fill();
+        const lx = cx + (act.dir || 1) * 5.2, ly = hy - 2.5;
+        ctx.fillStyle = "#e0f2fe"; ctx.beginPath(); ctx.arc(lx, ly, 1.8, 0, Math.PI * 2); ctx.fill();
+        const beam = ctx.createRadialGradient(lx, ly, 1, lx + (act.dir || 1) * 28, ly + 22, 46);
+        beam.addColorStop(0, "rgba(224,242,254,0.22)"); beam.addColorStop(1, "rgba(224,242,254,0)");
+        ctx.fillStyle = beam;
+        ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + (act.dir || 1) * 52, ly + 6); ctx.lineTo(lx + (act.dir || 1) * 42, ly + 42); ctx.closePath(); ctx.fill();
+      } else {
+        ctx.fillStyle = col; ctx.font = "bold 9px sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(act.name || "影子", cx, act.y - 5);
+      }
+      ctx.restore();
+    }
+
+    function draw() {
+      const bg = ctx.createLinearGradient(0, 0, W, 0);
+      bg.addColorStop(0, "#090d16"); bg.addColorStop(0.18, "#162032");
+      bg.addColorStop(0.5, "#1e293b"); bg.addColorStop(0.82, "#162032"); bg.addColorStop(1, "#090d16");
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+      const seamOff = -(worldY % 96);
+      ctx.strokeStyle = "rgba(2,6,23,0.55)"; ctx.lineWidth = 2;
+      for (let y = seamOff; y < H; y += 96) {
+        ctx.beginPath(); ctx.moveTo(12, y); ctx.lineTo(W - 12, y); ctx.stroke();
+        ctx.strokeStyle = "rgba(148,163,184,0.08)";
+        ctx.beginPath(); ctx.moveTo(12, y + 2); ctx.lineTo(W - 12, y + 2); ctx.stroke();
+        ctx.strokeStyle = "rgba(2,6,23,0.55)";
+      }
+      [0, W - 12].forEach(wx => {
+        const wg = ctx.createLinearGradient(wx, 0, wx + 12, 0);
+        wg.addColorStop(0, "#1e293b"); wg.addColorStop(0.5, "#475569"); wg.addColorStop(1, "#0f172a");
+        ctx.fillStyle = wg; ctx.fillRect(wx, 0, 12, H);
+        ctx.fillStyle = "rgba(203,213,225,0.35)";
+        for (let ry = -(worldY % 32); ry < H; ry += 32) {
+          ctx.beginPath(); ctx.arc(wx + 6, ry, 1.5, 0, Math.PI * 2); ctx.fill();
+        }
+      });
+
+      ctx.fillStyle = "rgba(148,163,184,0.14)";
+      ctx.font = "900 22px ui-monospace, monospace"; ctx.textAlign = "center";
+      const baseMarker = Math.floor(worldY / 380) * 5;
+      for (let k = 0; k < 3; k++) {
+        const my = ((baseMarker / 5 + k) * 380) - worldY + 120;
+        if (my > 40 && my < H - 20) ctx.fillText(`B${baseMarker + k * 5 + 5}`, W / 2, my);
+      }
+
+      const spot = ctx.createLinearGradient(0, 0, 0, 220);
+      spot.addColorStop(0, "rgba(244,63,94,0.14)"); spot.addColorStop(1, "rgba(15,23,42,0)");
+      ctx.fillStyle = spot; ctx.fillRect(12, 0, W - 24, 220);
+
+      const nowT = performance.now() * 0.001;
+      dustMotes.forEach(m => {
+        const my = (m.y - worldY * m.sp) % H;
+        const drawY = my < 0 ? my + H : my;
+        ctx.fillStyle = `rgba(226,232,240,${m.a})`;
+        ctx.beginPath(); ctx.arc(m.x + Math.sin(nowT + m.y) * 3, drawY, m.r, 0, Math.PI * 2); ctx.fill();
+      });
+
+      stairs.forEach(s => {
+        if (s.broken) return;
+        const shake = s.breakT > 0 ? (Math.random() - 0.5) * 4 : 0;
+        const sx = s.x + shake, sy = s.y + (s.springCompress * 5);
+        ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.fillRect(sx + 3, sy + s.h, s.w - 4, 4);
+
+        if (s.type === "normal") {
+          const g = ctx.createLinearGradient(sx, sy, sx, sy + s.h);
+          g.addColorStop(0, "#64748b"); g.addColorStop(0.3, "#475569"); g.addColorStop(1, "#1e293b");
+          ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(sx, sy, s.w, s.h, 3); ctx.fill();
+          ctx.fillStyle = "#34d399"; ctx.fillRect(sx + 2, sy, s.w - 4, 3);
+          ctx.fillStyle = "rgba(226,232,240,0.4)";
+          ctx.beginPath(); ctx.arc(sx + 6, sy + 7.5, 1.4, 0, Math.PI * 2); ctx.arc(sx + s.w - 6, sy + 7.5, 1.4, 0, Math.PI * 2); ctx.fill();
+        } else if (s.type === "spike") {
+          const g = ctx.createLinearGradient(sx, sy + 5, sx, sy + s.h);
+          g.addColorStop(0, "#475569"); g.addColorStop(1, "#1e293b");
+          ctx.fillStyle = g; ctx.fillRect(sx, sy + 5, s.w, s.h - 5);
+          for (let tx = sx + 4; tx < sx + s.w - 6; tx += 11) {
+            ctx.fillStyle = "#cbd5e1"; ctx.beginPath(); ctx.moveTo(tx, sy + 6); ctx.lineTo(tx + 5, sy - 6); ctx.lineTo(tx + 5, sy + 6); ctx.fill();
+            ctx.fillStyle = "#64748b"; ctx.beginPath(); ctx.moveTo(tx + 5, sy - 6); ctx.lineTo(tx + 10, sy + 6); ctx.lineTo(tx + 5, sy + 6); ctx.fill();
+            ctx.fillStyle = "#ef4444"; ctx.beginPath(); ctx.arc(tx + 5, sy - 5.5, 1.3, 0, Math.PI * 2); ctx.fill();
+          }
+        } else if (s.type === "spring") {
+          ctx.fillStyle = "#1e293b"; ctx.fillRect(sx + 6, sy + 8, s.w - 12, 5);
+          ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 2.2;
+          const coilTop = sy + 2 + s.springCompress * 4;
+          for (let cx = sx + 14; cx <= sx + s.w - 14; cx += 18) {
+            ctx.beginPath(); ctx.moveTo(cx - 4, sy + 9); ctx.lineTo(cx + 4, coilTop + 3); ctx.lineTo(cx - 4, coilTop); ctx.stroke();
+          }
+          const pg = ctx.createLinearGradient(sx, coilTop - 3, sx, coilTop + 3);
+          pg.addColorStop(0, "#7dd3fc"); pg.addColorStop(1, "#0284c7");
+          ctx.fillStyle = pg; ctx.beginPath(); ctx.roundRect(sx, coilTop - 3, s.w, 6, 3); ctx.fill();
+        } else if (s.type === "convL" || s.type === "convR") {
+          ctx.fillStyle = "#27272a"; ctx.beginPath(); ctx.roundRect(sx, sy, s.w, s.h, 6.5); ctx.fill();
+          ctx.strokeStyle = "#52525b"; ctx.lineWidth = 1.5; ctx.stroke();
+          const dir = s.type === "convL" ? -1 : 1;
+          const treadOff = ((nowT * 52 * dir) % 14 + 14) % 14;
+          ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2;
+          for (let tx = sx + 10 + treadOff; tx < sx + s.w - 10; tx += 14) {
+            ctx.beginPath(); ctx.moveTo(tx - dir * 3, sy + 3); ctx.lineTo(tx + dir * 2, sy + 6.5); ctx.lineTo(tx - dir * 3, sy + 10); ctx.stroke();
+          }
+          [sx + 6, sx + s.w - 6].forEach(rx => {
+            ctx.fillStyle = "#94a3b8"; ctx.beginPath(); ctx.arc(rx, sy + 6.5, 4, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#1e293b"; ctx.beginPath(); ctx.arc(rx, sy + 6.5, 1.5, 0, Math.PI * 2); ctx.fill();
+          });
+        } else if (s.type === "fragile") {
+          const wg = ctx.createLinearGradient(sx, sy, sx, sy + s.h);
+          wg.addColorStop(0, "#a16207"); wg.addColorStop(0.5, "#78350f"); wg.addColorStop(1, "#451a03");
+          ctx.fillStyle = wg; ctx.beginPath(); ctx.roundRect(sx, sy, s.w, s.h, 2.5); ctx.fill();
+          ctx.strokeStyle = "rgba(253,230,138,0.22)"; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(sx + 6, sy + 4); ctx.lineTo(sx + s.w - 8, sy + 4); ctx.moveTo(sx + 10, sy + 9); ctx.lineTo(sx + s.w - 6, sy + 9); ctx.stroke();
+          ctx.strokeStyle = "#1c1917"; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(sx + s.w * 0.44, sy); ctx.lineTo(sx + s.w * 0.50, sy + 7); ctx.lineTo(sx + s.w * 0.47, sy + s.h); ctx.stroke();
+        }
+        if (s.bloodStains && s.bloodStains.length) {
+          ctx.fillStyle = "rgba(153,27,27,0.88)";
+          s.bloodStains.forEach(bs => {
+            ctx.beginPath(); ctx.ellipse(sx + bs.ox, sy + 1.5, bs.r * 1.4, bs.r * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+          });
+        }
+      });
+
+      Object.values(remoteShadows).forEach(rs => {
+        if (rs.alive !== false && rs.y > -40 && rs.y < H + 40) drawActor(rs, "#34d399", true);
+      });
+      aiShadows.forEach(sh => drawActor(sh, sh.col, true));
+      if (player) drawActor(player, "#fbbf24", false);
+
+      particles.forEach(pt => {
+        ctx.globalAlpha = Math.max(0, pt.life * 2.0);
+        ctx.fillStyle = pt.col;
+        if (pt.blood) {
+          ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r || 2.8, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = pt.col; ctx.lineWidth = (pt.r || 2.5) * 0.8; ctx.lineCap = "round";
+          ctx.beginPath(); ctx.moveTo(pt.x, pt.y); ctx.lineTo(pt.x - pt.vx * 0.025, pt.y - pt.vy * 0.025); ctx.stroke();
+        } else {
+          ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r || 2.6, 0, Math.PI * 2); ctx.fill();
+        }
+      });
+      ctx.globalAlpha = 1;
+
+      const cg = ctx.createLinearGradient(0, 0, 0, 15);
+      cg.addColorStop(0, "#0f172a"); cg.addColorStop(0.6, "#334155"); cg.addColorStop(1, "#1e293b");
+      ctx.fillStyle = cg; ctx.fillRect(0, 0, W, 15);
+      for (let tx = 0; tx < W; tx += 14) {
+        ctx.fillStyle = "#cbd5e1"; ctx.beginPath(); ctx.moveTo(tx, 15); ctx.lineTo(tx + 7, 27); ctx.lineTo(tx + 7, 15); ctx.fill();
+        ctx.fillStyle = "#64748b"; ctx.beginPath(); ctx.moveTo(tx + 7, 15); ctx.lineTo(tx + 7, 27); ctx.lineTo(tx + 14, 15); ctx.fill();
+      }
+      if (dmgFlash > 0) {
+        const vg = ctx.createRadialGradient(W / 2, H / 2, W * 0.25, W / 2, H / 2, H * 0.72);
+        vg.addColorStop(0, "rgba(220,38,38,0)");
+        vg.addColorStop(1, `rgba(185,28,28,${(dmgFlash * 1.4).toFixed(2)})`);
+        ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+      }
+    }
+
+    function loop(ts) {
+      const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0.016);
+      lastTs = ts;
+      if (running) { step(dt); draw(); }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+
+    window.addEventListener("keydown", e => {
+      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = 1;
+      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = 1;
+    });
+    window.addEventListener("keyup", e => {
+      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = 0;
+      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = 0;
+    });
+    const bindHold = (id, key) => {
+      const el = document.getElementById(id);
+      el.addEventListener("pointerdown", e => { e.preventDefault(); keys[key] = 1; el.classList.add("pressed"); });
+      const up = () => { keys[key] = 0; el.classList.remove("pressed"); };
+      el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up); el.addEventListener("pointerleave", up);
+    };
+    bindHold("btnLeft", "left");
+    bindHold("btnRight", "right");
+
+    client.onRoomUpdate = room => {
+      renderLobby();
+      if (!client.isHost && room.status === "playing" && room.matchId && room.matchId !== activeMatchId && !running) {
+        activeMatchId = room.matchId;
+        pvpRule = room.pvpRule || "survival";
+        betAmt = Number(room.betAmt) || 0;
+        if (betAmt > 0) syncCoins(-betAmt, "鬼島下樓梯底注");
+        window.setMode("pvp");
+        initMatch("pvp", room.seed || 123456);
+      }
+    };
+    client.onShadowsUpdate = map => {
+      if (!map || typeof map !== "object") return;
+      Object.values(map).forEach(s => {
+        if (!s || !s.id || s.id === session.playerId) return;
+        const cur = remoteShadows[s.id] || { x: s.x, y: 165, walk: 0 };
+        remoteShadows[s.id] = { ...cur, ...s, tx: s.x };
+      });
+    };
+
+    window.addEventListener("message", ev => {
+      const d = ev && ev.data;
+      if (!d || typeof d !== "object") return;
+      if (d.type === "TOWER_SESSION_SNAPSHOT" || d.type === "TOWER_SESSION_SYNC") {
+        if (d.rtdbUrl) { window.TOWER_RTDB_URL = d.rtdbUrl; client.rtdbUrl = d.rtdbUrl.replace(/\/+$/, ""); client.isRtdbReady = true; }
+        session.isAuthenticated = Boolean(d.isAuthenticated);
+        if (d.playerId) session.playerId = String(d.playerId);
+        const pd = d.playerData || d;
+        if (pd.nickname) session.nickname = String(pd.nickname).slice(0, 12);
+        if (Number.isFinite(Number(pd.coins))) { session.coins = Math.max(0, Math.round(Number(pd.coins))); localStorage.setItem("shaft_coins", String(session.coins)); }
+        if (Array.isArray(pd.friends)) session.friends = pd.friends;
+        renderLobby();
+      } else if (d.type === "TOWER_FRIENDS_STATUS" && Array.isArray(d.friends)) {
+        session.friends = d.friends;
+      } else if (d.type === "TOWER_JOIN_ROOM" && /^\d{6}$/.test(String(d.roomCode || ""))) {
+        window.setMode("pvp");
+        client.joinRoom(d.roomCode, { id: session.playerId, name: session.nickname }).then(() => renderLobby()).catch(() => {});
+      }
+    });
+
+    (async () => {
+      postParent({ type: "TOWER_REQUEST_SESSION" });
+      const joinCode = new URLSearchParams(window.location.search).get("join");
+      if (joinCode && /^\d{6}$/.test(joinCode.trim())) {
+        window.setMode("pvp");
+        try { await client.joinRoom(joinCode.trim(), { id: session.playerId, name: session.nickname }); }
+        catch { await client.createRoom({ id: session.playerId, name: session.nickname }, { pvpRule, betAmt }); }
+      } else {
+        await client.createRoom({ id: session.playerId, name: session.nickname }, { pvpRule, betAmt });
+      }
+      renderLobby();
+    })();
+  </script>
+</body>
+</html>
