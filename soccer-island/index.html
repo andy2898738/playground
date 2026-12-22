@@ -449,7 +449,7 @@
     const keys = { up: 0, down: 0, left: 0, right: 0 };
     const joyVec = { x: 0, y: 0, active: false, pid: null };
     let scoreBlue = 0, scoreRed = 0, timeLeft = 90, matchRunning = false, matchEnded = false;
-    let players = [], ball = null, fx = [], bannerTimer = 0;
+    let players = [], ball = null, fx = [], particles = [], skillVfx = [], bannerTimer = 0;
     let camX = FW / 2, camShake = 0, shootCharge = 0, isCharging = false, goalNetShake = 0;
     let ballTrail = [];
     let stickyOwner = null;
@@ -464,7 +464,7 @@
 
     function resetPositions(kickoffTeam = (Math.random() < 0.5 ? "blue" : "red")) {
       ball = { x: FW / 2, y: FH / 2, z: 0, vx: 0, vy: 0, vz: 0, spin: 0, fire: 0, meteor: 0, meteorTeam: null, ownerId: null };
-      ballTrail = [];
+      ballTrail = []; particles = []; skillVfx = [];
       camX = playAsGK ? 480 : FW / 2;
       stickyOwner = kickoffTeam;
       stickyPresser.blue = null;
@@ -626,6 +626,23 @@
       }
     }
 
+    function spawnBurst(x, y, z, count, colors, spdMin, spdMax, vzMin, vzMax, sizeMin, sizeMax, lifeMin, lifeMax, grav = 420) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = spdMin + Math.random() * (spdMax - spdMin);
+        const life = lifeMin + Math.random() * (lifeMax - lifeMin);
+        particles.push({
+          x, y, z,
+          vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+          vz: vzMin + Math.random() * (vzMax - vzMin),
+          size: sizeMin + Math.random() * (sizeMax - sizeMin),
+          col: colors[i % colors.length],
+          life, maxLife: life, grav
+        });
+      }
+      if (particles.length > 260) particles.splice(0, particles.length - 260);
+    }
+
     function activateSkill(p) {
       if (!p || p.skillCd > 0 || p.frozen > 0) return false;
       p.skillCd = p.role.cd; p.kickT = 0.3;
@@ -641,28 +658,61 @@
           camShake = 11;
           fx.push({ x: ball.x, y: ball.y, r: 18, maxR: 115, col: "#ef4444", life: 0.55 });
           fx.push({ x: ball.x, y: ball.y, r: 10, maxR: 70, col: "#fef08a", life: 0.35 });
+          spawnBurst(ball.x, ball.y, 12, 24, ["#ef4444", "#f97316", "#fde047", "#ffffff"], 120, 380, 90, 260, 3.2, 6.5, 0.35, 0.65, 340);
           if (p.isHuman) showBanner("🔥 流星爆射！");
         } else {
           p.dashT = 0.35;
           p.vx = p.fx * 460; p.vy = p.fy * 460;
           fx.push({ x: p.x, y: p.y, r: 16, maxR: 65, col: "#f97316", life: 0.35 });
+          spawnBurst(p.x, p.y, 14, 12, ["#f97316", "#fde047"], 80, 220, 60, 160, 2.5, 5, 0.25, 0.45);
         }
       } else if (p.role.id === "winger") {
+        const oldX = p.x, oldY = p.y;
         p.x = Math.max(55, Math.min(FW - 55, p.x + p.fx * 175));
         p.y = Math.max(45, Math.min(FH - 45, p.y + p.fy * 175));
         if (ball.ownerId === p.id || Math.hypot(ball.x - p.x, ball.y - p.y) < 125) {
           ball.ownerId = p.id; ball.x = p.x + p.fx * 20; ball.y = p.y + p.fy * 20;
         }
-        fx.push({ x: p.x, y: p.y, r: 14, maxR: 70, col: "#38bdf8", life: 0.45 });
+        camShake = Math.max(camShake, 5);
+        skillVfx.push({ type: "bolt", x1: oldX, y1: oldY, x2: p.x, y2: p.y, life: 0.42, maxLife: 0.42 });
+        [0.2, 0.5, 0.8].forEach((t, idx) => {
+          skillVfx.push({ type: "afterimage", x: oldX + (p.x - oldX) * t, y: oldY + (p.y - oldY) * t, life: 0.32 + idx * 0.06, maxLife: 0.44 });
+        });
+        fx.push({ x: oldX, y: oldY, r: 12, maxR: 68, col: "#38bdf8", life: 0.38 });
+        fx.push({ x: p.x, y: p.y, r: 16, maxR: 92, col: "#fde047", life: 0.45 });
+        spawnBurst(oldX, oldY, 18, 12, ["#38bdf8", "#fde047", "#ffffff"], 90, 260, 70, 200, 2.2, 4.8, 0.25, 0.45, 220);
+        spawnBurst(p.x, p.y, 18, 16, ["#38bdf8", "#fde047", "#e0f2fe"], 110, 320, 80, 240, 2.5, 5.2, 0.3, 0.52, 220);
+        if (p.isHuman) showBanner("⚡ 瞬移過人！");
       } else if (p.role.id === "defender") {
-        fx.push({ x: p.x, y: p.y, r: 26, maxR: 165, col: "#60a5fa", life: 0.55 });
+        camShake = Math.max(camShake, 6);
+        skillVfx.push({ type: "frostNova", x: p.x, y: p.y, r: 175, life: 0.65, maxLife: 0.65 });
+        fx.push({ x: p.x, y: p.y, r: 26, maxR: 175, col: "#60a5fa", life: 0.55 });
+        fx.push({ x: p.x, y: p.y, r: 12, maxR: 115, col: "#e0f2fe", life: 0.40 });
+        spawnBurst(p.x, p.y, 16, 28, ["#e0f2fe", "#7dd3fc", "#60a5fa", "#ffffff"], 130, 360, 70, 240, 3, 6.2, 0.4, 0.78, 180);
         players.forEach(o => {
           if (o.team !== p.team && Math.hypot(o.x - p.x, o.y - p.y) < 175) {
             o.frozen = 1.8; if (ball.ownerId === o.id) ball.ownerId = null;
+            spawnBurst(o.x, o.y, 22, 10, ["#e0f2fe", "#38bdf8"], 50, 140, 80, 190, 2.8, 5, 0.35, 0.6, 160);
           }
         });
+        if (p.isHuman) showBanner("❄️ 極凍力場！");
       } else if (p.role.id === "keeper") {
-        fx.push({ x: p.x, y: p.y, r: 22, maxR: 155, col: "#a855f7", life: 0.5 });
+        camShake = Math.max(camShake, 5);
+        fx.push({ x: p.x, y: p.y, r: 22, maxR: 170, col: "#a855f7", life: 0.5 });
+        fx.push({ x: p.x, y: p.y, r: 10, maxR: 105, col: "#f0abfc", life: 0.36 });
+        skillVfx.push({ type: "magPull", x1: ball.x, y1: ball.y, z1: ball.z, x2: p.x, y2: p.y, life: 0.48, maxLife: 0.48 });
+        for (let i = 0; i < 20; i++) {
+          const ang = (i / 20) * Math.PI * 2;
+          const rad = 110 + Math.random() * 55;
+          const sx = p.x + Math.cos(ang) * rad, sy = p.y + Math.sin(ang) * rad;
+          particles.push({
+            x: sx, y: sy, z: 16 + Math.random() * 18,
+            vx: (p.x - sx) * 3.1, vy: (p.y - sy) * 3.1, vz: 25,
+            size: 3 + Math.random() * 3,
+            col: i % 2 === 0 ? "#c084fc" : "#f0abfc",
+            life: 0.38, maxLife: 0.38, grav: 0
+          });
+        }
         const db = Math.hypot(ball.x - p.x, ball.y - p.y);
         if (db < 195) {
           if (db < 72 && p.kickCd <= 0) {
@@ -673,6 +723,7 @@
             ball.vx = Math.cos(a) * 640; ball.vy = Math.sin(a) * 640; ball.vz = 110;
           }
         }
+        if (p.isHuman) showBanner("🧲 磁力搶斷！");
       }
       return true;
     }
@@ -949,6 +1000,7 @@
           ball.meteor = Math.max(0, ball.meteor - dt);
           ballTrail.push({ x: ball.x, y: ball.y, z: ball.z });
           if (ballTrail.length > 14) ballTrail.shift();
+          spawnBurst(ball.x, ball.y, ball.z + 4, 2, ["#ef4444", "#f97316", "#fde047"], 25, 95, 10, 85, 2.2, 4.5, 0.22, 0.42, 160);
         } else if (ballTrail.length) {
           ballTrail.shift();
         }
@@ -969,6 +1021,7 @@
             const kd = Math.max(1, Math.hypot(p.x - ball.x, p.y - ball.y));
             p.vx = ((p.x - ball.x) / kd) * 420; p.vy = ((p.y - ball.y) / kd) * 420;
             fx.push({ x: p.x, y: p.y, r: 12, maxR: 55, col: "#f97316", life: 0.35 });
+            spawnBurst(p.x, p.y, 18, 12, ["#f97316", "#fde047", "#ffffff"], 90, 240, 80, 190, 2.5, 5, 0.25, 0.45);
             return false;
           }
           return true;
@@ -1000,6 +1053,14 @@
       camX += (targetCam - camX) * Math.min(1, dt * 5.8);
 
       for (let i = fx.length - 1; i >= 0; i--) { fx[i].life -= dt; if (fx[i].life <= 0) fx.splice(i, 1); }
+      for (let i = skillVfx.length - 1; i >= 0; i--) { skillVfx[i].life -= dt; if (skillVfx[i].life <= 0) skillVfx.splice(i, 1); }
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.z += pt.vz * dt; pt.vz -= pt.grav * dt;
+        if (pt.z < 0) { pt.z = 0; pt.vz *= -0.35; }
+        pt.life -= dt;
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
 
       if (me) {
         if (me.dashT <= 0) me.stamina = Math.min(100, me.stamina + (Math.hypot(me.vx, me.vy) > 15 ? 16 : 26) * dt);
@@ -1280,6 +1341,51 @@
         const p = project(f.x, f.y), prog = 1 - f.life / 0.55;
         ctx.strokeStyle = f.col; ctx.globalAlpha = Math.max(0, f.life * 2); ctx.lineWidth = 4.5 * p.s;
         ctx.beginPath(); ctx.ellipse(p.sx, p.sy, (f.r + prog * (f.maxR - f.r)) * p.s, (f.r + prog * (f.maxR - f.r)) * 0.62 * p.s, 0, 0, Math.PI * 2); ctx.stroke();
+      });
+      skillVfx.forEach(v => {
+        const a = Math.max(0, v.life / v.maxLife);
+        ctx.globalAlpha = a;
+        if (v.type === "bolt") {
+          const p1 = project(v.x1, v.y1, 22), p2 = project(v.x2, v.y2, 22);
+          ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 6 * p1.s; ctx.lineCap = "round";
+          ctx.beginPath(); ctx.moveTo(p1.sx, p1.sy);
+          for (let s = 1; s < 5; s++) {
+            const t = s / 5;
+            ctx.lineTo(p1.sx + (p2.sx - p1.sx) * t + (Math.random() - 0.5) * 18, p1.sy + (p2.sy - p1.sy) * t + (Math.random() - 0.5) * 14);
+          }
+          ctx.lineTo(p2.sx, p2.sy); ctx.stroke();
+          ctx.strokeStyle = "#fef08a"; ctx.lineWidth = 2.4 * p1.s; ctx.stroke();
+        } else if (v.type === "afterimage") {
+          const p = project(v.x, v.y, 0);
+          ctx.fillStyle = "rgba(56,189,248,0.55)";
+          ctx.beginPath(); ctx.ellipse(p.sx, p.sy - 24 * p.s, 10 * p.s, 22 * p.s, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "rgba(253,224,71,0.7)";
+          ctx.beginPath(); ctx.arc(p.sx, p.sy - 44 * p.s, 8 * p.s, 0, Math.PI * 2); ctx.fill();
+        } else if (v.type === "frostNova") {
+          const p = project(v.x, v.y, 2);
+          const curR = v.r * (1 - a * 0.45);
+          ctx.strokeStyle = "#e0f2fe"; ctx.lineWidth = 3 * p.s;
+          for (let k = 0; k < 8; k++) {
+            const ang = (k / 8) * Math.PI * 2 + (1 - a) * 1.4;
+            const ex = p.sx + Math.cos(ang) * curR * p.s, ey = p.sy + Math.sin(ang) * curR * 0.62 * p.s;
+            ctx.beginPath(); ctx.moveTo(p.sx, p.sy); ctx.lineTo(ex, ey); ctx.stroke();
+          }
+        } else if (v.type === "magPull") {
+          const p1 = project(v.x1, v.y1, v.z1 + 6), p2 = project(v.x2, v.y2, 24);
+          for (let k = 0; k < 3; k++) {
+            ctx.strokeStyle = k === 1 ? "#f0abfc" : "#a855f7";
+            ctx.lineWidth = (k === 1 ? 2.5 : 4.2) * p2.s;
+            const mx = (p1.sx + p2.sx) * 0.5 + Math.sin(performance.now() * 0.025 + k * 2.1) * 16;
+            const my = (p1.sy + p2.sy) * 0.5 + Math.cos(performance.now() * 0.025 + k * 2.1) * 12;
+            ctx.beginPath(); ctx.moveTo(p1.sx, p1.sy); ctx.quadraticCurveTo(mx, my, p2.sx, p2.sy); ctx.stroke();
+          }
+        }
+      });
+      particles.forEach(pt => {
+        const p = project(pt.x, pt.y, pt.z);
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillStyle = pt.col;
+        ctx.beginPath(); ctx.arc(p.sx, p.sy, pt.size * p.s, 0, Math.PI * 2); ctx.fill();
       });
       ctx.globalAlpha = 1;
 
