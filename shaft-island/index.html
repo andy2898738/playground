@@ -637,7 +637,7 @@
       nextStairY = 278;
       while (nextStairY < H + 120) { spawnStair(nextStairY); nextStairY += 76; }
 
-      player = { x: W / 2 - PW / 2, y: 165, vx: 0, vy: 0, hp: 12, maxHp: 12, invuln: 0, depth: 1, alive: true, dir: 1, walk: 0 };
+      player = { x: W / 2 - PW / 2, y: 165, vx: 0, vy: 0, hp: 12, maxHp: 12, invuln: 0, ceilDropT: 0, depth: 1, alive: true, dir: 1, walk: 0 };
 
       const humanCount = client.getHumanCount();
       const aiNeeded = mode === "pvp" ? Math.max(0, 4 - humanCount) : 0;
@@ -645,7 +645,7 @@
       const aiCols = ["#38bdf8", "#f472b6", "#a78bfa"];
       aiShadows = Array.from({ length: aiNeeded }, (_, i) => ({
         name: aiNames[i % aiNames.length], col: aiCols[i % aiCols.length],
-        x: W / 2 - 36 + i * 24, y: 165, vx: 0, vy: 0, hp: 12, depth: 1, alive: true, dir: 1, walk: 0, invuln: 0, targetX: W / 2
+        x: W / 2 - 36 + i * 24, y: 165, vx: 0, vy: 0, hp: 12, depth: 1, alive: true, dir: 1, walk: 0, invuln: 0, ceilDropT: 0, targetX: W / 2
       }));
 
       running = true;
@@ -748,6 +748,7 @@
     function stepActor(act, dt, isShadow) {
       if (!act.alive) return;
       if (act.invuln > 0) act.invuln = Math.max(0, act.invuln - dt);
+      if (act.ceilDropT > 0) act.ceilDropT = Math.max(0, act.ceilDropT - dt);
       let move = 0;
       if (!isShadow) {
         move = keys.right - keys.left;
@@ -769,6 +770,8 @@
       if (act.vy >= 0) {
         for (const s of stairs) {
           if (s.broken) continue;
+          if (s.y < 28 + PH) continue;
+          if (act.ceilDropT > 0 && (s.y < 150 || s.type === "spring")) continue;
           if (act.x + PW - 4 > s.x && act.x + 4 < s.x + s.w && prevBottom <= s.y + 8 && act.y + PH >= s.y) { landed = s; break; }
         }
       }
@@ -789,7 +792,7 @@
         }
       }
       if (act.y < 24) {
-        act.y = 26; act.vy = 140;
+        act.y = 28; act.vy = 220; act.ceilDropT = 0.28;
         if (!isShadow && act.invuln <= 0) {
           act.hp -= 4; act.invuln = 0.75;
           spawnBloodSplatter(act.x + PW / 2, 26, 22, 1);
