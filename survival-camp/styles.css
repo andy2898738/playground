@@ -255,6 +255,7 @@ button:not(:disabled):active { transform: scale(0.96); }
 .visit-exit-btn { flex-shrink: 0; padding: 7px 11px; border-radius: 10px; border: 0; background: linear-gradient(135deg, #f59e0b, #d97706); color: #1e293b; font-size: 12px; font-weight: 900; cursor: pointer; white-space: nowrap; }
 .visit-dock-exit-btn { background: linear-gradient(135deg, #f59e0b, #d97706) !important; color: #1e293b !important; border-color: rgba(254, 243, 199, 0.72) !important; font-weight: 900 !important; }
 body.is-visiting #btnBuildMode,
+body.is-visiting #btnOpenVisitors,
 body.is-visiting #btnDailyClaim,
 body.is-visiting #btnReliefClaim,
 body.is-visiting #btnOpenBag { display: none !important; }

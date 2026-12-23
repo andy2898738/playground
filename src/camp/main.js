@@ -66,6 +66,16 @@ function updateTopHud() {
     const oc = Number(store.onlineCount || 0);
     rCount.textContent = oc > 0 ? `${oc}人` : "在線";
   }
+  const vBadge = $("hudVisitorBadge");
+  if (vBadge && typeof store.getUnreadVisitorSummary === "function") {
+    const unread = store.getUnreadVisitorSummary();
+    if (unread.total > 0) {
+      vBadge.style.display = "inline-flex";
+      vBadge.textContent = String(unread.total);
+    } else {
+      vBadge.style.display = "none";
+    }
+  }
   const d = new Date();
   const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const ti = (k, sz = 13) => (window.TowerIcons ? window.TowerIcons.icon(k, sz) : "");
@@ -204,18 +214,23 @@ function openVisitorLogsModal() {
   store.markVisitorsSeen();
   openModal("visitorLogs", "📜 營地訪客紀錄", () => {
     const body = $("modalBody");
-    const logs = Array.isArray(store.camp.visitorLogs) ? store.camp.visitorLogs : [];
+    const rawLogs = Array.isArray(store.camp.visitorLogs) ? store.camp.visitorLogs : [];
+    const logs = [...rawLogs].sort((a, b) => (Number(b?.at) || 0) - (Number(a?.at) || 0));
     if (logs.length === 0) {
       body.innerHTML = `<div class="panel-tip">目前還沒有好友來拜訪過你的營地，快去「👥 好友」或「📡 在線」串門子吧！</div>`;
       return;
     }
+    const nowDt = new Date();
+    const todayKey = `${nowDt.getFullYear()}-${nowDt.getMonth()}-${nowDt.getDate()}`;
     body.innerHTML = `
-      <div class="panel-tip">最近 25 筆好友來訪動態</div>
+      <div class="panel-tip">最近 25 筆好友來訪動態（依拜訪時間由新到舊）</div>
       <div class="visitor-log-list">
         ${logs.map((ev) => {
           const dt = new Date(Number(ev.at) || Date.now());
           const hh = String(dt.getHours()).padStart(2, "0");
           const mm = String(dt.getMinutes()).padStart(2, "0");
+          const isToday = `${dt.getFullYear()}-${dt.getMonth()}-${dt.getDate()}` === todayKey;
+          const timeLabel = isToday ? `今天 ${hh}:${mm}` : `${dt.getMonth() + 1}/${dt.getDate()} ${hh}:${mm}`;
           const desc = ev.action === "steal"
             ? `🥷 <b>${escapeHtml(ev.fromNick || ev.fromId)}</b> 偷走了 #${Number(ev.plotIndex) + 1} 格的 ${ev.cropIcon || "🌱"} ${escapeHtml(ev.cropName || "作物")}`
             : ev.action === "steal_prod"
@@ -225,7 +240,7 @@ function openVisitorLogsModal() {
                 : `💧 <b>${escapeHtml(ev.fromNick || ev.fromId)}</b> 幫 #${Number(ev.plotIndex) + 1} 格的 ${ev.cropIcon || "🌱"} ${escapeHtml(ev.cropName || "作物")} 澆水`;
           return `
             <div class="visitor-log-item">
-              <div style="font-size:12.5px;line-height:1.4;">${desc}<div style="font-size:11px;color:#94a3b8;margin-top:2px;">${hh}:${mm}</div></div>
+              <div style="font-size:12.5px;line-height:1.4;">${desc}<div style="font-size:11px;color:#94a3b8;margin-top:2px;">${timeLabel}</div></div>
               ${ev.fromId ? `<button type="button" class="btn-secondary btn-xs" data-visit-back="${escapeHtml(ev.fromId)}" data-visit-nick="${escapeHtml(ev.fromNick || ev.fromId)}">🏡 回訪</button>` : ""}
             </div>
           `;
@@ -324,7 +339,6 @@ function openFarmModal() {
     const hasSecondFarm = store.hasSecondFarm();
     const now = Date.now();
     const body = $("modalBody");
-    const vLogCount = Array.isArray(store.camp.visitorLogs) ? store.camp.visitorLogs.length : 0;
 
     const seedPickerHtml = Object.values(CROPS)
       .map((c) => {
@@ -380,10 +394,7 @@ function openFarmModal() {
       : "";
 
     body.innerHTML = `
-      <div class="panel-tip" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-        <span>選擇上方種子點擊空地種植，<b>地瓜苗永久免費</b>。</span>
-        <button type="button" class="btn-secondary btn-xs" id="btnOpenVisitorLogs" style="flex-shrink:0;">📜 訪客${vLogCount > 0 ? ` (${vLogCount})` : ""}</button>
-      </div>
+      <div class="panel-tip">選擇上方種子點擊空地種植，<b>地瓜苗永久免費</b>。</div>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;margin-bottom:8px;border-radius:10px;background:rgba(251,191,36,0.12);border:1px solid rgba(251,191,36,0.28);font-size:12.5px;font-weight:800;color:#fde68a;">
         <span>💰 目前持有金幣</span>
         <span style="color:#fbbf24;font-size:13.5px;">${fmtCoins(store.coins)} 幣</span>
@@ -399,8 +410,6 @@ function openFarmModal() {
       ${hasSecondFarm ? `<div class="section-head">🌾 第二農田（#13～#24${store.hasGreenhouse2() ? " · 溫室加速 35%" : ""}）</div><div class="plots-grid">${secondPlotsHtml}</div>` : ""}
     `;
 
-    const logBtn = $("btnOpenVisitorLogs");
-    if (logBtn) logBtn.onclick = () => openVisitorLogsModal();
     body.querySelectorAll("[data-crop]").forEach((b) => { b.onclick = () => { selectedSeedCropId = b.dataset.crop; refreshActiveModal(); }; });
     body.querySelectorAll("[data-plant]").forEach((b) => { b.onclick = () => store.plantPlot(Number(b.dataset.plant), selectedSeedCropId); });
     body.querySelectorAll("[data-water]").forEach((b) => { b.onclick = () => store.waterPlot(Number(b.dataset.water)); });
@@ -2169,6 +2178,8 @@ window.addEventListener("DOMContentLoaded", () => {
   $("btnOpenFriends").onclick = () => store.openHubModal("friends");
   $("btnOpenRadar").onclick = () => store.openHubModal("radar");
   $("btnOpenBag").onclick = () => openBagModal();
+  const btnOpenVisitors = $("btnOpenVisitors");
+  if (btnOpenVisitors) btnOpenVisitors.onclick = () => openVisitorLogsModal();
   $("modalClose").onclick = closeModal;
   let modalBackdropDown = false;
   $("modalBackdrop").addEventListener("pointerdown", (e) => { modalBackdropDown = (e.target === $("modalBackdrop")); });
@@ -2329,7 +2340,7 @@ window.addEventListener("DOMContentLoaded", () => {
       const parts = [];
       if (sum.stealCount > 0) parts.push(`🥷 被偷 ${sum.stealCount} 次`);
       if (sum.waterCount > 0) parts.push(`💧 幫澆 ${sum.waterCount} 次`);
-      showToast(`👀 離開期間有好友來訪（${parts.join("・")}），快到農田「📜 訪客」看看！`);
+      showToast(`離開期間有好友來訪（${parts.join("・")}），快點擊下方「訪客」看看！`);
     }
   };
 

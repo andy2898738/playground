@@ -757,6 +757,7 @@ export class CampStore {
     }
     const logs = Array.isArray(targetCamp.visitorLogs) ? targetCamp.visitorLogs : [];
     logs.unshift(ev);
+    logs.sort((a, b) => (Number(b?.at) || 0) - (Number(a?.at) || 0));
     targetCamp.visitorLogs = logs.slice(0, 25);
     targetCamp.updatedAt = Math.max(Date.now(), (Number(targetCamp.updatedAt) || 0) + 1);
     this._saveLocal();
