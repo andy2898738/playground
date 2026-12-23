@@ -769,10 +769,13 @@
       } else {
         const allOthers = [...Object.values(remoteShadows), ...aiShadows];
         const maxOtherDepth = allOthers.length ? Math.max(...allOthers.map(s => s.depth || 1)) : 0;
-        const aliveOthers = allOthers.filter(s => s.alive !== false).length;
-        const won = (pvpRule === "survival" && player.alive && aliveOthers === 0) ||
+        const expectedOthers = Math.max(0, client.getHumanCount() - 1);
+        const allOthersDead = allOthers.length >= expectedOthers && allOthers.length > 0 && allOthers.every(s => s.alive === false);
+        const lastToDie = !player.alive && allOthersDead && allOthers.every(s => !s.deadAt || s.deadAt < (player.deadAt || Infinity));
+        const won = (pvpRule === "survival" && ((player.alive && allOthersDead) || lastToDie)) ||
                     (pvpRule === "race60" && player.depth >= maxOtherDepth);
-        if (won) reward = betAmt > 0 ? betAmt * Math.max(2, 1 + allOthers.length) : 150;
+        const totalPlayers = Math.max(1 + allOthers.length, client.getHumanCount());
+        if (won) reward = betAmt > 0 ? betAmt * Math.max(2, totalPlayers) : 150;
       }
       if (reward > 0) syncCoins(reward, "鬼島下樓梯結算");
       document.getElementById("resTitle").textContent = reward > 0 ? "🏆 結算完成" : "💀 掉入深淵";
@@ -928,12 +931,22 @@
           if (safe) { player.x = safe.x + safe.w / 2 - PW / 2; player.y = safe.y - PH - 10; player.vy = 0; }
           showToast("⚡ 復活成功（-5 層）！");
         } else {
+          player.deadAt = client.serverNowMs();
+          if (matchMode === "pvp" && client.roomCode) {
+            client.pushShadowState({
+              id: session.playerId, name: session.nickname, matchId: activeMatchId,
+              x: Math.round(player.x), wy: Math.round(worldY + player.y),
+              vx: 0, vy: 0, dir: player.dir, walk: 0,
+              depth: player.depth, hp: 0, alive: false, deadAt: player.deadAt
+            });
+          }
           endMatch(player.hp <= 0 ? "HP 歸零" : "墜入深淵");
           return;
         }
       } else if (matchMode === "pvp" && pvpRule === "survival") {
         const allOthers = [...Object.values(remoteShadows), ...aiShadows];
-        if (allOthers.length > 0 && allOthers.every(s => s.alive === false)) {
+        const expectedOthers = Math.max(0, client.getHumanCount() - 1);
+        if (allOthers.length >= expectedOthers && allOthers.length > 0 && allOthers.every(s => s.alive === false)) {
           endMatch("你是最後存活者！"); return;
         }
       }
