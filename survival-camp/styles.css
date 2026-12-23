@@ -238,11 +238,11 @@ button:not(:disabled):active { transform: scale(0.96); }
 
 .panel-tip { background: rgba(45, 212, 191, 0.12); border: 1px solid rgba(45, 212, 191, 0.28); padding: 9px 12px; border-radius: 12px; font-size: 12px; color: #ccfbf1; }
 .seed-picker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
-.seed-pill { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 9px 6px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.14); background: var(--bg-card); color: #fff; cursor: pointer; text-align: center; }
+.seed-pill { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; overflow: hidden; padding: 9px 4px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.14); background: var(--bg-card); color: #fff; cursor: pointer; text-align: center; }
 .seed-pill-icon { width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; font-size: 28px; line-height: 1; }
 .seed-pill-icon .item-icon-img { width: 36px; height: 36px; }
-.seed-pill-name { font-size: 12px; font-weight: 800; line-height: 1.25; white-space: nowrap; }
-.seed-pill-meta, .seed-pill small { color: var(--muted); font-weight: 600; font-size: 10.5px; line-height: 1.25; white-space: nowrap; }
+.seed-pill-name { font-size: 12px; font-weight: 800; line-height: 1.25; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.seed-pill-meta, .seed-pill small { color: var(--muted); font-weight: 600; font-size: 10px; line-height: 1.25; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .seed-pill.active { border-color: var(--green); background: rgba(74, 222, 128, 0.16); }
 .action-bar { display: flex; gap: 8px; flex-wrap: wrap; }
 .action-bar.action-bar-3 { flex-wrap: nowrap; gap: 6px; }
@@ -261,8 +261,10 @@ body.is-visiting #btnOpenBag { display: none !important; }
 body.is-visiting #btnExitVisitBottom { display: inline-flex !important; }
 .visitor-log-list { display: flex; flex-direction: column; gap: 8px; }
 .visitor-log-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--bg-card); border: 1px solid rgba(255,255,255,0.12); }
-.plots-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.plot-card { background: var(--bg-card); border: 1px solid rgba(255,255,255,0.14); border-radius: 12px; padding: 10px 6px; display: flex; flex-direction: column; align-items: center; gap: 4px; color: #fff; text-align: center; }
+.plots-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.plot-card { background: var(--bg-card); border: 1px solid rgba(255,255,255,0.14); border-radius: 12px; padding: 9px 4px; min-width: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: 4px; color: #fff; text-align: center; }
+.plot-card .btn-tiny { max-width: 100%; overflow: hidden; text-overflow: ellipsis; padding: 3px 5px; font-size: 10px; display: inline-flex; align-items: center; justify-content: center; gap: 2px; }
+.plot-card .ti-icon { width: 10.5px !important; height: 10.5px !important; margin: 0 1px 0 0 !important; }
 .plot-card.empty { cursor: pointer; border-style: dashed; }
 .plot-card.ready { cursor: pointer; border-color: var(--gold); background: rgba(251, 191, 36, 0.18); }
 .plot-card.locked { opacity: 0.45; }
@@ -310,7 +312,7 @@ body.is-visiting #btnExitVisitBottom { display: inline-flex !important; }
 @media (max-width: 640px) {
   .avatar-editor { grid-template-columns: 1fr; }
   .avatar-preview-wrap { height: 210px; }
-  .plots-grid { grid-template-columns: repeat(3, 1fr); }
+  .plots-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .two-col { grid-template-columns: 1fr; }
   .recipe-card, .item-row { flex-direction: column; align-items: stretch; }
   .recipe-btns, .row-actions { justify-content: flex-end; }
@@ -625,8 +627,8 @@ body.is-visiting #btnExitVisitBottom { display: inline-flex !important; }
 /* 3x3 Ranch Grid (九宮格牧場) */
 .ranch-grid-3x3 {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
 }
 .ranch-cell {
   display: flex;
@@ -634,8 +636,10 @@ body.is-visiting #btnExitVisitBottom { display: inline-flex !important; }
   align-items: center;
   justify-content: space-between;
   gap: 4px;
+  min-width: 0;
+  overflow: hidden;
   min-height: 112px;
-  padding: 8px 6px;
+  padding: 7px 4px;
   border-radius: 12px;
   background: rgba(15, 23, 42, 0.72);
   border: 1.5px solid rgba(148, 163, 184, 0.25);
@@ -693,21 +697,42 @@ body.is-visiting #btnExitVisitBottom { display: inline-flex !important; }
   font-size: 10px;
   color: #cbd5e1;
   line-height: 1.2;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.ranch-cell-rem .ti-icon,
+.ranch-cell-actions .btn-xs .ti-icon {
+  width: 10.5px !important;
+  height: 10.5px !important;
+  margin: 0 1px 0 0 !important;
 }
 .ranch-cell-actions {
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 4px;
+  gap: 3px;
   flex-wrap: nowrap;
 }
 .ranch-cell-actions .btn-xs {
   flex: 1 1 0;
   min-width: 0;
-  padding: 3px 4px;
+  padding: 3px 2px;
   font-size: 10px;
+  line-height: 1.2;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
   text-align: center;
 }
 .btn-xs {
