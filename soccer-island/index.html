@@ -42,10 +42,10 @@
 </head>
 <body>
   <!-- VIEW 1: LANDSCAPE WAITING ROOM (橫幅設計・無換行・無重疊) -->
-  <div id="view-lobby" class="view active flex-col bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 overflow-hidden">
-    <!-- Single-Row Top Header -->
-    <div class="flex items-center justify-between gap-2 px-3 py-2 bg-slate-950/90 border-b border-white/10 shrink-0 whitespace-nowrap overflow-x-auto">
-      <div class="flex items-center gap-2 shrink-0">
+  <div id="view-lobby" class="view active flex-col bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 overflow-y-auto sm:overflow-hidden">
+    <!-- Single-Row Top Header (wraps cleanly on narrow portrait) -->
+    <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 px-3 py-2 bg-slate-950/90 border-b border-white/10 shrink-0">
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap sm:flex-nowrap min-w-0">
         <button id="btnExitTower" class="ti-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold cursor-pointer whitespace-nowrap"><span data-ti="camp" data-ti-size="14"></span> 營地</button>
         <button id="btnOpenTravel" class="ti-btn px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-sky-200 text-xs font-black cursor-pointer whitespace-nowrap"><span data-ti="airship" data-ti-size="14"></span> 他島</button>
         <span class="ti-nowrap text-xs sm:text-sm font-black text-amber-400" style="display:inline-flex;align-items:center;gap:5px;"><span data-ti="soccer" data-ti-size="15"></span> 5v5足球</span>
@@ -54,7 +54,7 @@
         <span class="ti-pill text-[11px] font-mono font-black text-amber-300" id="myCoinsTxt">$0</span>
       </div>
 
-      <div class="flex items-center gap-1.5 shrink-0">
+      <div class="flex items-center gap-1.5 flex-wrap sm:flex-nowrap shrink-0">
         <div class="flex items-center gap-1 bg-slate-900 border border-slate-700 rounded-lg px-2 py-0.5">
           <input id="joinCodeInput" type="text" maxlength="6" placeholder="6碼房號" class="w-16 bg-transparent text-xs font-mono text-white outline-none" />
           <button id="btnJoinRoom" class="px-2 py-0.5 rounded bg-sky-500 text-slate-950 text-[11px] font-black cursor-pointer whitespace-nowrap">加入</button>
@@ -64,10 +64,10 @@
       </div>
     </div>
 
-    <!-- Main Landscape 2-Column Split (12-col always horizontal) -->
-    <div class="flex-1 min-h-0 p-2.5 grid grid-cols-12 gap-2.5 overflow-hidden">
+    <!-- Main Landscape 2-Column Split (stacks on portrait, 12-col on landscape) -->
+    <div class="flex-1 min-h-0 p-2.5 grid grid-cols-1 sm:grid-cols-12 gap-2.5 overflow-y-auto sm:overflow-hidden">
       <!-- Left (7 cols): 5v5 Roster + Hero & Position -->
-      <div class="col-span-7 flex flex-col gap-2 min-h-0">
+      <div class="sm:col-span-7 flex flex-col gap-2 min-h-0">
         <div class="grid grid-cols-2 gap-2 flex-1 min-h-0">
           <div class="rounded-2xl bg-sky-950/35 border border-sky-500/35 p-2 flex flex-col gap-1.5 min-h-0">
             <div class="flex items-center justify-between px-1 shrink-0 whitespace-nowrap">
@@ -93,7 +93,7 @@
       </div>
 
       <!-- Right (5 cols): Pop-up Time/Prize + Sportsbook + Start -->
-      <div class="col-span-5 flex flex-col gap-2 min-h-0 justify-between">
+      <div class="sm:col-span-5 flex flex-col gap-2 min-h-0 justify-between">
         <!-- Pop-up Triggers for Time & Prize -->
         <div class="grid grid-cols-2 gap-2 shrink-0">
           <button id="btnOpenTimeModal" class="rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-sky-400/40 px-3 py-2 flex items-center justify-between cursor-pointer whitespace-nowrap">
