@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>鬼島5v5技能足球 · 鬼島求生</title>
+  <link rel="stylesheet" href="../shared/tower-ui.css" />
+  <script src="../shared/tower-icons.js"></script>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
     html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #020617; color: #f8fafc; overscroll-behavior: none; touch-action: none; user-select: none; -webkit-user-select: none; font-family: system-ui, -apple-system, sans-serif; }
@@ -44,12 +46,12 @@
     <!-- Single-Row Top Header -->
     <div class="flex items-center justify-between gap-2 px-3 py-2 bg-slate-950/90 border-b border-white/10 shrink-0 whitespace-nowrap overflow-x-auto">
       <div class="flex items-center gap-2 shrink-0">
-        <button id="btnExitTower" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold cursor-pointer whitespace-nowrap">← 營地</button>
-        <button id="btnOpenTravel" class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-sky-200 text-xs font-black cursor-pointer whitespace-nowrap">✈️ 他島</button>
-        <span class="text-xs sm:text-sm font-black text-amber-400 whitespace-nowrap">⚽ 6F 5v5足球</span>
-        <span id="connBadge" class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-[10px] text-emerald-300 whitespace-nowrap">🟢 連線</span>
+        <button id="btnExitTower" class="ti-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold cursor-pointer whitespace-nowrap"><span data-ti="camp" data-ti-size="14"></span> 營地</button>
+        <button id="btnOpenTravel" class="ti-btn px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-sky-200 text-xs font-black cursor-pointer whitespace-nowrap"><span data-ti="airship" data-ti-size="14"></span> 他島</button>
+        <span class="ti-nowrap text-xs sm:text-sm font-black text-amber-400" style="display:inline-flex;align-items:center;gap:5px;"><span data-ti="soccer" data-ti-size="15"></span> 5v5足球</span>
+        <span id="connBadge" class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-[10px] text-emerald-300 whitespace-nowrap">連線</span>
         <span class="text-[11px] text-slate-300 whitespace-nowrap">房號 <b id="roomCodeTxt" class="font-mono text-white">------</b></span>
-        <span class="text-[11px] font-mono font-black text-amber-300 whitespace-nowrap" id="myCoinsTxt">$0</span>
+        <span class="ti-pill text-[11px] font-mono font-black text-amber-300" id="myCoinsTxt">$0</span>
       </div>
 
       <div class="flex items-center gap-1.5 shrink-0">
@@ -57,8 +59,8 @@
           <input id="joinCodeInput" type="text" maxlength="6" placeholder="6碼房號" class="w-16 bg-transparent text-xs font-mono text-white outline-none" />
           <button id="btnJoinRoom" class="px-2 py-0.5 rounded bg-sky-500 text-slate-950 text-[11px] font-black cursor-pointer whitespace-nowrap">加入</button>
         </div>
-        <button id="btnOpenInvite" class="px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 text-xs font-black cursor-pointer whitespace-nowrap">🎈 邀請</button>
-        <button id="btnFillAI" class="px-2.5 py-1 rounded-lg bg-sky-500/20 border border-sky-400/50 text-sky-200 text-xs font-black cursor-pointer whitespace-nowrap">🤖 補滿</button>
+        <button id="btnOpenInvite" class="ti-btn px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 text-xs font-black cursor-pointer whitespace-nowrap"><span data-ti="friends" data-ti-size="14"></span> 邀請</button>
+        <button id="btnFillAI" class="ti-btn px-2.5 py-1 rounded-lg bg-sky-500/20 border border-sky-400/50 text-sky-200 text-xs font-black cursor-pointer whitespace-nowrap">補滿</button>
       </div>
     </div>
 
@@ -69,14 +71,14 @@
         <div class="grid grid-cols-2 gap-2 flex-1 min-h-0">
           <div class="rounded-2xl bg-sky-950/35 border border-sky-500/35 p-2 flex flex-col gap-1.5 min-h-0">
             <div class="flex items-center justify-between px-1 shrink-0 whitespace-nowrap">
-              <span class="text-xs font-black text-sky-300">🔵 藍隊</span>
+              <span class="text-xs font-black text-sky-300">藍隊</span>
               <button onclick="SoccerApp.switchTeam('blue')" class="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/25 border border-sky-400/50 text-sky-200 font-bold cursor-pointer whitespace-nowrap">加入</button>
             </div>
             <div id="blueRoster" class="flex-1 flex flex-col justify-between gap-1 min-h-0"></div>
           </div>
           <div class="rounded-2xl bg-rose-950/35 border border-rose-500/35 p-2 flex flex-col gap-1.5 min-h-0">
             <div class="flex items-center justify-between px-1 shrink-0 whitespace-nowrap">
-              <span class="text-xs font-black text-rose-300">🔴 紅隊</span>
+              <span class="text-xs font-black text-rose-300">紅隊</span>
               <button onclick="SoccerApp.switchTeam('red')" class="text-[10px] px-2 py-0.5 rounded-full bg-rose-500/25 border border-rose-400/50 text-rose-200 font-bold cursor-pointer whitespace-nowrap">加入</button>
             </div>
             <div id="redRoster" class="flex-1 flex flex-col justify-between gap-1 min-h-0"></div>
@@ -86,7 +88,7 @@
         <!-- Bottom Left: Hero Pills & Position Toggle (Single-line) -->
         <div class="rounded-xl bg-slate-900/85 border border-white/10 px-2.5 py-1.5 flex items-center justify-between gap-2 shrink-0 whitespace-nowrap">
           <div id="heroPills" class="flex items-center gap-1 overflow-x-auto"></div>
-          <button id="btnTogglePos" class="px-2.5 py-1 rounded-lg bg-purple-500/25 border border-purple-400/60 text-purple-200 text-[11px] font-black cursor-pointer shrink-0 whitespace-nowrap">⚔️ 前鋒 #9</button>
+          <button id="btnTogglePos" class="px-2.5 py-1 rounded-lg bg-purple-500/25 border border-purple-400/60 text-purple-200 text-[11px] font-black cursor-pointer shrink-0 whitespace-nowrap">前鋒 #9</button>
         </div>
       </div>
 
@@ -95,11 +97,11 @@
         <!-- Pop-up Triggers for Time & Prize -->
         <div class="grid grid-cols-2 gap-2 shrink-0">
           <button id="btnOpenTimeModal" class="rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-sky-400/40 px-3 py-2 flex items-center justify-between cursor-pointer whitespace-nowrap">
-            <span class="text-[11px] font-bold text-slate-300">⏱️ 時間</span>
+            <span class="ti-nowrap text-[11px] font-bold text-slate-300" style="display:inline-flex;align-items:center;gap:4px;"><span data-ti="timer" data-ti-size="13"></span> 時間</span>
             <span id="timeTriggerVal" class="text-xs font-black text-sky-300">90秒 ▾</span>
           </button>
           <button id="btnOpenPrizeModal" class="rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-amber-400/40 px-3 py-2 flex items-center justify-between cursor-pointer whitespace-nowrap">
-            <span class="text-[11px] font-bold text-slate-300">🏆 獎金</span>
+            <span class="ti-nowrap text-[11px] font-bold text-slate-300" style="display:inline-flex;align-items:center;gap:4px;"><span data-ti="trophy" data-ti-size="13"></span> 獎金</span>
             <span id="prizeTriggerVal" class="text-xs font-black text-amber-300">$500 ▾</span>
           </button>
         </div>
@@ -107,17 +109,17 @@
         <!-- Compact Sportsbook Card (運彩模式) -->
         <div class="flex-1 min-h-0 rounded-2xl bg-gradient-to-br from-amber-950/40 to-slate-900/90 border border-amber-400/40 p-2.5 flex flex-col justify-between gap-1.5">
           <div class="flex items-center justify-between whitespace-nowrap">
-            <span class="text-xs font-black text-amber-300">🎟️ 運彩模式</span>
+            <span class="text-xs font-black text-amber-300">運彩模式</span>
             <button id="btnToggleBetMode" class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/25 border border-emerald-400 text-emerald-300 cursor-pointer whitespace-nowrap">● 開啟</button>
           </div>
           <div id="betPanel" class="flex-1 flex flex-col justify-between gap-1.5">
             <div class="grid grid-cols-2 gap-2">
               <button id="betBlue" class="px-2.5 py-2 rounded-xl border-2 flex items-center justify-between cursor-pointer border-sky-400 bg-sky-500/20 whitespace-nowrap">
-                <span class="text-xs font-black text-sky-200">🔵 藍勝</span>
+                <span class="text-xs font-black text-sky-200">藍勝</span>
                 <span class="text-xs font-black text-amber-300">1.85x</span>
               </button>
-              <button id="betRed" class="px-2.5 py-2 rounded-xl border-2 flex items-center justify-between cursor-pointer border-slate-700 bg-slate-800/60 whitespace-nowrap">
-                <span class="text-xs font-black text-rose-200">🔴 紅勝</span>
+              <button id="betRed" class="px-2.5 py-2 rounded-xl border-2 flex items-center justify-between cursor-pointer border-slate-700 bg-slate-900/70 whitespace-nowrap">
+                <span class="text-xs font-black text-rose-200">紅勝</span>
                 <span class="text-xs font-black text-amber-300">2.05x</span>
               </button>
             </div>
@@ -129,8 +131,8 @@
           </div>
         </div>
 
-        <button id="btnStartMatch" class="w-full py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-sky-500 text-slate-950 font-black text-sm shadow-lg hover:brightness-110 cursor-pointer shrink-0 whitespace-nowrap">
-          ⚽ 開始對戰
+        <button id="btnStartMatch" class="ti-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-sky-500 text-slate-950 font-black text-sm shadow-lg hover:brightness-110 cursor-pointer shrink-0 whitespace-nowrap">
+          <span data-ti="play" data-ti-size="16"></span> 開始對戰
         </button>
       </div>
     </div>
@@ -188,12 +190,12 @@
           <circle cx="28" cy="28" r="24" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="3.5" />
           <circle id="dashRing" cx="28" cy="28" r="24" fill="none" stroke="#22d3ee" stroke-width="3.5" stroke-dasharray="151" stroke-dashoffset="0" stroke-linecap="round" />
         </svg>
-        <span class="text-sm sm:text-base leading-none relative z-10">💨</span>
+        <span class="relative z-10" data-ti="sprint" data-ti-size="18"></span>
         <span id="dashLabel" class="text-[9px] font-black text-cyan-200 mt-0.5 relative z-10">衝刺</span>
       </button>
 
       <button id="btnPass" class="hud-btn pointer-events-auto absolute bottom-16 right-28 sm:bottom-20 sm:right-32 w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-emerald-950/80 border-2 border-emerald-400/85 flex flex-col items-center justify-center shadow-lg cursor-pointer">
-        <span id="passIcon" class="text-base sm:text-lg leading-none">📢</span>
+        <span id="passIcon" data-ti="dm" data-ti-size="18"></span>
         <span id="passLabel" class="text-[10px] font-black text-emerald-200 mt-0.5">要球</span>
       </button>
 
@@ -202,7 +204,7 @@
           <circle cx="32" cy="32" r="28" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="4" />
           <circle id="skillRing" cx="32" cy="32" r="28" fill="none" stroke="#facc15" stroke-width="4" stroke-dasharray="176" stroke-dashoffset="0" stroke-linecap="round" />
         </svg>
-        <span id="skillIcon" class="text-lg leading-none relative z-10">🔥</span>
+        <span id="skillIcon" class="relative z-10" data-ti="ult" data-ti-size="20"></span>
         <span id="skillLabel" class="text-[9px] font-black text-amber-200 mt-0.5 relative z-10">大招</span>
       </button>
 
@@ -211,7 +213,7 @@
           <circle cx="40" cy="40" r="35" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="5" />
           <circle id="shootRing" cx="40" cy="40" r="35" fill="none" stroke="#f97316" stroke-width="5" stroke-dasharray="220" stroke-dashoffset="220" stroke-linecap="round" />
         </svg>
-        <span class="text-2xl leading-none relative z-10">⚽</span>
+        <span class="relative z-10" data-ti="shoot" data-ti-size="26"></span>
         <span id="shootLabel" class="text-[10px] font-black text-white mt-0.5 relative z-10">射門/鏟</span>
       </button>
     </div>
@@ -458,7 +460,8 @@
       document.getElementById("betPanel").style.pointerEvents = betEnabled ? "auto" : "none";
 
       document.getElementById("btnTogglePos").textContent = playAsGK ? "🧤 門將 #1" : "⚔️ 前鋒 #9";
-      document.getElementById("btnStartMatch").textContent = `⚽ 開始對戰（${matchTime}秒 · $${prizeAmt.toLocaleString()}）`;
+      const startBtn = document.getElementById("btnStartMatch");
+      if (startBtn) startBtn.innerHTML = `${window.TowerIcons ? window.TowerIcons.icon("play", 16) : ""} 開始對戰（${matchTime}秒 · $${prizeAmt.toLocaleString()}）`;
     }
 
     // ==================== 2.5D MATCH ENGINE ====================
@@ -492,9 +495,13 @@
     let kickoffCd = 0, kickoffTakerId = null;
 
     function updatePosUI() {
-      document.getElementById("btnMatchPos").textContent = playAsGK ? "🧤 門將 #1" : "⚔️ 前鋒 #9";
+      document.getElementById("btnMatchPos").textContent = playAsGK ? "門將 #1" : "前鋒 #9";
       document.getElementById("shootLabel").textContent = playAsGK ? "飛撲/開球" : "射門/鏟";
-      document.getElementById("skillIcon").textContent = myHero.icon;
+      const si = document.getElementById("skillIcon");
+      if (si && window.TowerIcons) {
+        const iconKey = myHero.id === "defender" ? "shield" : myHero.id === "sprinter" ? "sprint" : "ult";
+        si.innerHTML = window.TowerIcons.ICONS[iconKey] || window.TowerIcons.ICONS.ult;
+      }
     }
 
     function resetPositions(kickoffTeam = (Math.random() < 0.5 ? "blue" : "red")) {
@@ -985,7 +992,11 @@
           document.getElementById("dashLabel").textContent = me.stamina >= 35 ? "衝刺" : `${Math.floor(me.stamina)}%`;
           document.getElementById("btnDash").style.opacity = me.stamina >= 35 ? "1" : "0.6";
           const hasBall = ball.ownerId === me.id || Math.hypot(ball.x - me.x, ball.y - me.y) < 58;
-          document.getElementById("passIcon").textContent = hasBall ? "🎯" : "📢";
+          if (window._lastPassHasBall !== hasBall) {
+            window._lastPassHasBall = hasBall;
+            const pi = document.getElementById("passIcon");
+            if (pi && window.TowerIcons) pi.innerHTML = window.TowerIcons.ICONS[hasBall ? "pass" : "dm"];
+          }
           document.getElementById("passLabel").textContent = hasBall ? "傳球" : (me.callT > 0 ? "要球中" : "要球");
           document.getElementById("btnPass").classList.toggle("border-amber-400", !hasBall && me.callT > 0);
           const nowMs = performance.now();
@@ -1340,7 +1351,11 @@
         document.getElementById("dashLabel").textContent = me.stamina >= 35 ? "衝刺" : `${Math.floor(me.stamina)}%`;
         document.getElementById("btnDash").style.opacity = me.stamina >= 35 ? "1" : "0.6";
         const hasBall = ball.ownerId === me.id || Math.hypot(ball.x - me.x, ball.y - me.y) < 58;
-        document.getElementById("passIcon").textContent = hasBall ? "🎯" : "📢";
+        if (window._lastPassHasBall !== hasBall) {
+          window._lastPassHasBall = hasBall;
+          const pi = document.getElementById("passIcon");
+          if (pi && window.TowerIcons) pi.innerHTML = window.TowerIcons.ICONS[hasBall ? "pass" : "dm"];
+        }
         document.getElementById("passLabel").textContent = hasBall ? "傳球" : (me.callT > 0 ? "要球中" : "要球");
         document.getElementById("btnPass").classList.toggle("border-amber-400", !hasBall && me.callT > 0);
       }

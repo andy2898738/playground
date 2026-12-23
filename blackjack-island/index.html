@@ -7,6 +7,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../shared/tower-ui.css" />
+  <script src="../shared/tower-icons.js"></script>
   <link rel="stylesheet" href="./styles.css?v=7" />
   <script>if (window.self !== window.top) document.documentElement.classList.add('dg-in-hub');</script>
 </head>
@@ -16,14 +18,14 @@
   <div class="app-shell">
     <header class="topbar">
       <div class="topbar-left">
-        <button type="button" class="player-pill" onclick="BJApp.openModal('accountModal')" title="查看空島金幣">
-          <span class="pill-coins">🪙 <span id="topCoinValue">500</span></span>
+        <button type="button" class="player-pill ti-pill" onclick="BJApp.openModal('accountModal')" title="查看空島金幣">
+          <span class="pill-coins ti-pill"><span data-ti="coin" data-ti-size="15"></span> <span id="topCoinValue">500</span></span>
         </button>
       </div>
       <div class="topbar-right">
-        <button type="button" class="icon-btn" onclick="BJApp.openModal('rulesModal')" title="21點規則">📖</button>
-        <button type="button" class="btn-back-hub" onclick="BJApp.openModal('travelModal')">✈️ 他島</button>
-        <button type="button" class="btn-back-hub" onclick="BJApp.handleBackAction()">🏕️ 營地</button>
+        <button type="button" class="icon-btn ti-btn" onclick="BJApp.openModal('rulesModal')" title="21點規則"><span data-ti="rules" data-ti-size="15"></span></button>
+        <button type="button" class="btn-back-hub ti-btn" onclick="BJApp.openModal('travelModal')"><span data-ti="airship" data-ti-size="14"></span> 他島</button>
+        <button type="button" class="btn-back-hub ti-btn" onclick="BJApp.handleBackAction()"><span data-ti="camp" data-ti-size="14"></span> 營地</button>
       </div>
     </header>
 
@@ -175,13 +177,13 @@
         <div class="room-code-box">
           <span class="room-code-caption">浮空島房號</span>
           <span id="waitingRoomCode" class="room-code-digits">------</span>
-          <button type="button" class="btn-cta btn-ghost btn-sm" onclick="BJApp.copyRoomCode()">📋 複製房號</button>
-          <button type="button" class="btn-cta btn-ghost btn-sm" onclick="BJApp.openInviteModal()">🎈 邀請島友</button>
+          <button type="button" class="btn-cta btn-ghost btn-sm ti-btn" onclick="BJApp.copyRoomCode()"><span data-ti="copy" data-ti-size="13"></span> 複製房號</button>
+          <button type="button" class="btn-cta btn-ghost btn-sm ti-btn" onclick="BJApp.openInviteModal()"><span data-ti="friends" data-ti-size="13"></span> 邀請島友</button>
         </div>
         <div class="waiting-badges-wrap">
-          <span class="ante-pill">🟢 連線就緒</span>
+          <span class="ante-pill">連線就緒</span>
           <span id="waitingAnteBadge" class="ante-pill">底注 10 幣</span>
-          <button id="btnEditWaitingAnte" type="button" class="btn-cta btn-ghost btn-sm" onclick="BJApp.openAnteEditor()">✏️ 改底注</button>
+          <button id="btnEditWaitingAnte" type="button" class="btn-cta btn-ghost btn-sm ti-btn" onclick="BJApp.openAnteEditor()">改底注</button>
           <span id="waitingCountBadge" class="shoe-pill">1 / 6 席</span>
         </div>
       </div>
@@ -190,12 +192,12 @@
 
       <div class="waiting-footer">
         <div id="hostAiControlGroup" class="waiting-actions-left">
-          <button type="button" class="btn-cta btn-ghost btn-sm" onclick="BJApp.addAiBot()">🤖 +1 AI</button>
-          <button type="button" class="btn-cta btn-ghost btn-sm" onclick="BJApp.fillAiToCount(6)">⚡ 補滿 6 人</button>
+          <button type="button" class="btn-cta btn-ghost btn-sm ti-btn" onclick="BJApp.addAiBot()">+1 AI</button>
+          <button type="button" class="btn-cta btn-ghost btn-sm ti-btn" onclick="BJApp.fillAiToCount(6)"><span data-ti="sprint" data-ti-size="13"></span> 補滿 6 人</button>
         </div>
         <div class="waiting-actions-right">
-          <button id="btnHostStartGame" type="button" class="btn-cta btn-gold" style="padding:9px 18px;font-size:0.92rem;" onclick="BJApp.hostStartGame()">
-            🃏 開桌發牌
+          <button id="btnHostStartGame" type="button" class="btn-cta btn-gold ti-btn" style="padding:9px 18px;font-size:0.92rem;" onclick="BJApp.hostStartGame()">
+            <span data-ti="play" data-ti-size="15"></span> 開桌發牌
           </button>
         </div>
       </div>
@@ -205,11 +207,11 @@
     <section id="view-table" class="view-panel" aria-label="21點牌桌">
       <div class="bj-dealer-zone">
         <div class="bj-dealer-head">
-          <span>🎩 莊家</span>
+          <span style="display:inline-flex;align-items:center;gap:5px;"><span data-ti="blackjack" data-ti-size="15"></span> 莊家</span>
           <div class="bj-dealer-pills">
             <span id="tableShoeCount" class="shoe-pill">餘 312張</span>
             <span id="tableAntePill" class="ante-pill">注 10</span>
-            <span id="turnTimerPill" class="ante-pill">⏳ 20s</span>
+            <span id="turnTimerPill" class="ante-pill">20s</span>
           </div>
         </div>
         <div id="dealerCardsWrap" class="bj-cards-row"></div>
@@ -219,15 +221,15 @@
       <div id="tablePlayersGrid" class="bj-players-grid"></div>
 
       <div id="bjActionBar" class="bj-action-bar">
-        <button id="btnHit" type="button" class="btn-cta btn-gold" onclick="BJApp.doAction('hit')">🃏 要牌 (Hit)</button>
-        <button id="btnStand" type="button" class="btn-cta btn-ghost" onclick="BJApp.doAction('stand')">✋ 停牌 (Stand)</button>
-        <button id="btnDouble" type="button" class="btn-cta btn-ghost" onclick="BJApp.doAction('double')">⚡ 加倍 (Double)</button>
-        <button id="btnSplit" type="button" class="btn-cta btn-ghost" onclick="BJApp.doAction('split')">✂️ 分牌 (Split)</button>
+        <button id="btnHit" type="button" class="btn-cta btn-gold ti-btn" onclick="BJApp.doAction('hit')"><span data-ti="cardHit" data-ti-size="16"></span> 要牌 (Hit)</button>
+        <button id="btnStand" type="button" class="btn-cta btn-ghost ti-btn" onclick="BJApp.doAction('stand')"><span data-ti="cardStand" data-ti-size="16"></span> 停牌 (Stand)</button>
+        <button id="btnDouble" type="button" class="btn-cta btn-ghost ti-btn" onclick="BJApp.doAction('double')"><span data-ti="sprint" data-ti-size="15"></span> 加倍 (Double)</button>
+        <button id="btnSplit" type="button" class="btn-cta btn-ghost ti-btn" onclick="BJApp.doAction('split')"><span data-ti="sort" data-ti-size="15"></span> 分牌 (Split)</button>
       </div>
 
       <div id="bjSettledBar" class="bj-action-bar" style="display:none;">
-        <button id="btnNextRound" type="button" class="btn-cta btn-gold" onclick="BJApp.nextRound()">🔄 下一局</button>
-        <button type="button" class="btn-cta btn-ghost" onclick="BJApp.backToWaiting()">🏠 回等候房</button>
+        <button id="btnNextRound" type="button" class="btn-cta btn-gold ti-btn" onclick="BJApp.nextRound()"><span data-ti="refresh" data-ti-size="15"></span> 下一局</button>
+        <button type="button" class="btn-cta btn-ghost ti-btn" onclick="BJApp.backToWaiting()"><span data-ti="exit" data-ti-size="15"></span> 回等候房</button>
       </div>
     </section>
   </div>

@@ -13,6 +13,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;800;900&display=swap" rel="stylesheet" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <link rel="stylesheet" href="../shared/tower-ui.css" />
+  <script src="../shared/tower-icons.js"></script>
   <link rel="stylesheet" href="./styles.css?v=6" />
 </head>
 <body>
@@ -22,20 +24,20 @@
     <!-- Top Navigation Bar (Minimal Rummikub-style glass pills) -->
     <header class="topbar">
       <div class="topbar-left">
-        <button id="accountPillBtn" type="button" class="player-pill" onclick="DGApp.openAccountModal()" title="查看空島金幣與收支">
-          <span class="pill-coins">🪙 <span id="topCoinValue">500</span></span>
+        <button id="accountPillBtn" type="button" class="player-pill ti-pill" onclick="DGApp.openAccountModal()" title="查看空島金幣與收支">
+          <span class="pill-coins ti-pill"><span data-ti="coin" data-ti-size="15"></span> <span id="topCoinValue">500</span></span>
         </button>
       </div>
 
       <div class="topbar-right">
-        <button id="btnToggleSound" type="button" class="icon-btn" onclick="DGApp.toggleMute()" title="切換音效">
-          🔊
+        <button id="btnToggleSound" type="button" class="icon-btn ti-btn" onclick="DGApp.toggleMute()" title="切換音效">
+          <span data-ti="sound" data-ti-size="15"></span>
         </button>
-        <button id="btnTravelIsland" type="button" class="btn-back-hub" onclick="DGApp.openModal('travelModal')">
-          ✈️ 他島
+        <button id="btnTravelIsland" type="button" class="btn-back-hub ti-btn" onclick="DGApp.openModal('travelModal')">
+          <span data-ti="airship" data-ti-size="14"></span> 他島
         </button>
-        <button id="btnExitToHub" type="button" class="btn-back-hub" onclick="DGApp.handleBackAction()">
-          🏕️ 營地
+        <button id="btnExitToHub" type="button" class="btn-back-hub ti-btn" onclick="DGApp.handleBackAction()">
+          <span data-ti="camp" data-ti-size="14"></span> 營地
         </button>
       </div>
     </header>

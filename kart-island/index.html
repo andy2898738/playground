@@ -7,6 +7,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
   <title>鬼島卡丁車 · Kart Island · 鬼島求生</title>
+  <link rel="stylesheet" href="../shared/tower-ui.css" />
+  <script src="../shared/tower-icons.js"></script>
   <link rel="stylesheet" href="./styles.css?v=19" />
   <script>if (window.self !== window.top) document.documentElement.classList.add('in-tower-hub');</script>
 </head>
@@ -16,8 +18,8 @@
   <!-- Mobile Portrait Rotate-to-Landscape Overlay -->
   <div id="rotateLandscapeOverlay" class="rotate-overlay" role="dialog" aria-modal="true" aria-labelledby="rotateTitle">
     <div class="rotate-card">
-      <div class="rotate-phone-icon" aria-hidden="true">📱</div>
-      <h2 id="rotateTitle">📱 請先將手機打橫</h2>
+      <div class="rotate-phone-icon" aria-hidden="true"><span data-ti="kart" data-ti-size="36"></span></div>
+      <h2 id="rotateTitle">請先將手機打橫</h2>
       <p>橫向雙拇指操控可獲得《鬼島卡丁車》最佳甩尾與賽道體驗！</p>
       <button type="button" class="btn-rotate-skip" onclick="KartApp.dismissRotatePrompt()">先略過（直立瀏覽）</button>
     </div>
@@ -27,23 +29,23 @@
   <main id="lobbyView" class="view-screen active">
     <header class="lobby-topbar">
       <div class="brand-group">
-        <span class="brand-emblem">🏁</span>
+        <span class="brand-emblem"><span data-ti="kart" data-ti-size="20"></span></span>
         <div class="room-code-wrap">
           <span class="room-live-dot">LIVE</span>
           <span id="roomCodeDisplay" class="room-code">------</span>
-          <button type="button" class="btn-copy-code" onclick="KartApp.copyRoomCode()" title="複製房號">📋</button>
-          <button type="button" class="btn-switch-room" onclick="KartApp.openPicker('join')" title="輸入房號進房或開新房">🔑 換房</button>
+          <button type="button" class="btn-copy-code ti-btn" onclick="KartApp.copyRoomCode()" title="複製房號"><span data-ti="copy" data-ti-size="14"></span></button>
+          <button type="button" class="btn-switch-room ti-btn" onclick="KartApp.openPicker('join')" title="輸入房號進房或開新房"><span data-ti="refresh" data-ti-size="13"></span> 換房</button>
         </div>
-        <span id="rtdbStatusBadge" class="rtdb-badge fallback">🤖 單人 / AI</span>
+        <span id="rtdbStatusBadge" class="rtdb-badge fallback">單人 / AI</span>
       </div>
       <div class="topbar-actions">
-        <div class="coin-pill" title="空島金幣">
-          <span>👤 <strong id="lobbyNickValue">鬼島車手</strong></span>
+        <div class="coin-pill ti-pill" title="空島金幣">
+          <span style="display:inline-flex;align-items:center;gap:4px;"><span data-ti="user" data-ti-size="14"></span> <strong id="lobbyNickValue">鬼島車手</strong></span>
           <span class="sep">|</span>
-          <span>🪙 <strong id="lobbyCoinValue">500</strong></span>
+          <span style="display:inline-flex;align-items:center;gap:4px;"><span data-ti="coin" data-ti-size="14"></span> <strong id="lobbyCoinValue">500</strong></span>
         </div>
-        <button type="button" class="btn-exit-hub" onclick="KartApp.openControls()" title="操控說明">📖</button>
-        <button type="button" class="btn-exit-hub accent" onclick="KartApp.exitToTower()" title="搭乘飛艇返回求生營地">🎈 飛艇</button>
+        <button type="button" class="btn-exit-hub ti-btn" onclick="KartApp.openControls()" title="操控說明"><span data-ti="rules" data-ti-size="15"></span></button>
+        <button type="button" class="btn-exit-hub accent ti-btn" onclick="KartApp.exitToTower()" title="搭乘飛艇返回求生營地"><span data-ti="airship" data-ti-size="14"></span> 飛艇</button>
       </div>
     </header>
 

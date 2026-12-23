@@ -4,14 +4,14 @@
   if (global.TowerInviteDm) return;
 
   const FLOOR_LABELS = {
-    "1F": "🏕️ 求生營地",
-    "2F": "🀄 拉密浮空島",
-    "3F": "🐉 龍門空島",
-    "4F": "🔢 數獨古島",
-    "5F": "🏎️ 鬼島卡丁車",
-    "6F": "⚽ 鬼島5v5足球",
-    "7F": "🃏 鬼島21點",
-    "8F": "🪜 鬼島下樓梯"
+    "1F": "求生營地",
+    "2F": "拉密浮空島",
+    "3F": "龍門空島",
+    "4F": "數獨古島",
+    "5F": "鬼島卡丁車",
+    "6F": "鬼島5v5足球",
+    "7F": "鬼島21點",
+    "8F": "深淵階梯島"
   };
 
   const state = {
@@ -270,6 +270,9 @@
         flex-shrink: 0;
       }
       .tidm-btn-dm {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
         border: 1px solid rgba(56, 189, 248, 0.45);
         background: rgba(14, 165, 233, 0.18);
         color: #67e8f9;
@@ -288,6 +291,9 @@
         font-weight: 900;
       }
       .tidm-btn-inv {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
         border: none;
         background: linear-gradient(135deg, #0ea5e9, #06b6d4);
         color: #fff;
@@ -517,15 +523,15 @@
         <div class="tidm-card" role="dialog" aria-modal="true" aria-label="島友傳訊">
           <div class="tidm-head">
             <div style="min-width:0;">
-              <h3 class="tidm-title" id="tidm-dm-title">💬 島友傳訊</h3>
+              <h3 class="tidm-title" id="tidm-dm-title">${global.TowerIcons ? global.TowerIcons.icon("dm", 16) : ""} 島友傳訊</h3>
               <div class="tidm-sub">保留最近 40 則 · 與空島大廳即時同步</div>
             </div>
-            <button type="button" class="tidm-close" id="tidm-dm-close">✕</button>
+            <button type="button" class="tidm-close" id="tidm-dm-close">${global.TowerIcons ? global.TowerIcons.icon("close", 14) : "✕"}</button>
           </div>
           <div class="tidm-dm-msgs" id="tidm-dm-messages"></div>
           <div class="tidm-quick-row" id="tidm-dm-quick"></div>
           <div class="tidm-input-row">
-            <button type="button" class="tidm-drop-room hidden" id="tidm-dm-drop-room" title="在私訊中附帶目前登島房號卡">🎈 丟房號</button>
+            <button type="button" class="tidm-drop-room hidden" id="tidm-dm-drop-room" title="在私訊中附帶目前登島房號卡">${global.TowerIcons ? global.TowerIcons.icon("airship", 14) : ""} 丟房號</button>
             <input type="text" class="tidm-input" id="tidm-dm-input" maxlength="80" placeholder="輸入傳訊內容..." />
             <button type="button" class="tidm-send-btn" id="tidm-dm-send">送出</button>
           </div>

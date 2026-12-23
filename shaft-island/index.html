@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>深淵階梯島 · 鬼島下樓梯 · 鬼島求生</title>
+  <link rel="stylesheet" href="../shared/tower-ui.css" />
+  <script src="../shared/tower-icons.js"></script>
   <style>
     :root {
       --bg-deep: #090e1c;
@@ -252,13 +254,13 @@
   <div class="app-shell">
     <header class="topbar">
       <div class="topbar-left">
-        <div class="coin-pill">🪙 <span id="coinTxt">500</span></div>
-        <span class="island-tag">🪜 深淵階梯島</span>
+        <div class="coin-pill ti-pill"><span data-ti="coin" data-ti-size="15"></span> <span id="coinTxt">500</span></div>
+        <span class="island-tag ti-nowrap" style="display:inline-flex;align-items:center;gap:5px;"><span data-ti="shaft" data-ti-size="15"></span> 深淵階梯島</span>
       </div>
       <div class="topbar-right">
-        <button class="nav-btn" onclick="openRules()">📖 玩法</button>
-        <button class="nav-btn sky" onclick="document.getElementById('travelModal').classList.add('open')">✈️ 他島</button>
-        <button class="nav-btn" onclick="exitToCamp()">🏕️ 營地</button>
+        <button class="nav-btn ti-btn" onclick="openRules()"><span data-ti="rules" data-ti-size="14"></span> 玩法</button>
+        <button class="nav-btn sky ti-btn" onclick="document.getElementById('travelModal').classList.add('open')"><span data-ti="airship" data-ti-size="14"></span> 他島</button>
+        <button class="nav-btn ti-btn" onclick="exitToCamp()"><span data-ti="camp" data-ti-size="14"></span> 營地</button>
       </div>
     </header>
 
@@ -270,40 +272,40 @@
             <h1 class="wr-title">深淵階梯島 · 等候室</h1>
             <p class="wr-sub">經典《小朋友下樓梯》玩法 · 支援直式／橫式自由切換 · 影子同步無碰撞</p>
           </div>
-          <div class="player-name-pill" title="目前玩家暱稱">🧗 <span id="lobbyNickTxt">深淵探險家</span></div>
+          <div class="player-name-pill ti-pill" title="目前玩家暱稱"><span data-ti="user" data-ti-size="14"></span> <span id="lobbyNickTxt">深淵探險家</span></div>
         </div>
 
         <div class="mode-switcher">
           <button id="tabSolo" class="mode-tab active" onclick="setMode('solo')">
-            <span class="mt-ico">🏔️</span>
+            <span class="mt-ico" data-ti="shaft" data-ti-size="22"></span>
             <span class="mt-txt"><strong>單機挑戰</strong><small>4 種速度 · 挑戰最高層</small></span>
           </button>
           <button id="tabPvp" class="mode-tab" onclick="setMode('pvp')">
-            <span class="mt-ico">👥</span>
+            <span class="mt-ico" data-ti="friends" data-ti-size="22"></span>
             <span class="mt-txt"><strong>連線對戰</strong><small>影子同步 · 生存／競速</small></span>
           </button>
         </div>
 
         <div id="soloPanel">
           <div class="sec-head">
-            <h2>🎯 選擇下潛速度</h2>
+            <h2>選擇下潛速度</h2>
             <span class="badge">免入場費 · 依層數領金幣</span>
           </div>
           <div class="diff-grid" id="diffGrid">
             <button class="diff-btn active" onclick="pickDiff('easy', this)">
-              <span class="diff-name">入門緩降</span><span class="diff-reward">每 5 層 +15 🪙</span><span class="diff-best" id="best-easy">最佳 B0</span>
+              <span class="diff-name">入門緩降</span><span class="diff-reward">每 5 層 +15 幣</span><span class="diff-best" id="best-easy">最佳 B0</span>
             </button>
             <button class="diff-btn" onclick="pickDiff('normal', this)">
-              <span class="diff-name">標準街機</span><span class="diff-reward">每 5 層 +25 🪙</span><span class="diff-best" id="best-normal">最佳 B0</span>
+              <span class="diff-name">標準街機</span><span class="diff-reward">每 5 層 +25 幣</span><span class="diff-best" id="best-normal">最佳 B0</span>
             </button>
             <button class="diff-btn" onclick="pickDiff('fast', this)">
-              <span class="diff-name">極速深淵</span><span class="diff-reward">每 5 層 +40 🪙</span><span class="diff-best" id="best-fast">最佳 B0</span>
+              <span class="diff-name">極速深淵</span><span class="diff-reward">每 5 層 +40 幣</span><span class="diff-best" id="best-fast">最佳 B0</span>
             </button>
             <button class="diff-btn" onclick="pickDiff('hell', this)">
-              <span class="diff-name">地獄狂降</span><span class="diff-reward">每 5 層 +60 🪙</span><span class="diff-best" id="best-hell">最佳 B0</span>
+              <span class="diff-name">地獄狂降</span><span class="diff-reward">每 5 層 +60 幣</span><span class="diff-best" id="best-hell">最佳 B0</span>
             </button>
           </div>
-          <button class="btn-primary" style="margin-top:12px;" onclick="startSolo()">🚀 開始下潛挑戰</button>
+          <button class="btn-primary ti-btn" style="margin-top:12px;" onclick="startSolo()"><span data-ti="play" data-ti-size="16"></span> 開始下潛挑戰</button>
         </div>
 
         <div id="pvpPanel" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
@@ -314,19 +316,19 @@
                 <div id="roomCode" class="room-code">------</div>
               </div>
               <div class="mini-row">
-                <button class="btn-mini" onclick="copyRoom()">📋 複製</button>
-                <button class="btn-mini invite" onclick="openInvite()">🎈 邀請島友</button>
-                <button class="btn-mini" onclick="createNewRoom()">🔄 新房</button>
+                <button class="btn-mini ti-btn" onclick="copyRoom()"><span data-ti="copy" data-ti-size="13"></span> 複製</button>
+                <button class="btn-mini invite ti-btn" onclick="openInvite()"><span data-ti="friends" data-ti-size="13"></span> 邀請島友</button>
+                <button class="btn-mini ti-btn" onclick="createNewRoom()"><span data-ti="refresh" data-ti-size="13"></span> 新房</button>
               </div>
             </div>
             <div class="join-row">
               <input id="joinInput" maxlength="6" placeholder="輸入好友 6 碼房號加入" />
-              <button class="btn-mini" onclick="joinByInput()">進房</button>
+              <button class="btn-mini ti-btn" onclick="joinByInput()">進房</button>
             </div>
           </div>
 
           <div>
-            <div class="sec-head"><h2>🎯 下潛速度（難度）</h2></div>
+            <div class="sec-head"><h2>下潛速度（難度）</h2></div>
             <div class="pill-group" id="pvpDiffPills">
               <button class="opt-pill" data-diff="easy" onclick="pickPvpDiff('easy', this)">入門緩降</button>
               <button class="opt-pill active" data-diff="normal" onclick="pickPvpDiff('normal', this)">標準街機</button>
@@ -337,14 +339,14 @@
 
           <div class="cfg-row">
             <div>
-              <div class="sec-head"><h2>⚔️ 對戰模式</h2></div>
+              <div class="sec-head"><h2>對戰模式</h2></div>
               <div class="pill-group" id="pvpRulePills">
-                <button class="opt-pill active" onclick="pickPvpRule('survival', this)">🏆 最後生存戰</button>
-                <button class="opt-pill" onclick="pickPvpRule('race60', this)">⏱️ 60秒競速</button>
+                <button class="opt-pill active ti-btn" onclick="pickPvpRule('survival', this)"><span data-ti="trophy" data-ti-size="13"></span> 最後生存戰</button>
+                <button class="opt-pill ti-btn" onclick="pickPvpRule('race60', this)"><span data-ti="timer" data-ti-size="13"></span> 60秒競速</button>
               </div>
             </div>
             <div>
-              <div class="sec-head"><h2>🪙 底注彩池</h2></div>
+              <div class="sec-head"><h2>底注彩池</h2></div>
               <div class="pill-group" id="betPills">
                 <button class="opt-pill" onclick="pickBet(0, this)">免費</button>
                 <button class="opt-pill active" onclick="pickBet(100, this)">$100</button>
@@ -356,13 +358,13 @@
 
           <div>
             <div class="sec-head">
-              <h2>👻 同場選手（真人即時影子同步）</h2>
+              <h2>同場選手（真人即時影子同步）</h2>
               <span class="badge" id="pvpCountBadge">1 真人</span>
             </div>
             <div class="players-preview" id="pvpRoster"></div>
           </div>
 
-          <button id="btnStartPvp" class="btn-primary" onclick="startPvp()">🚀 開始多人影子對戰</button>
+          <button id="btnStartPvp" class="btn-primary ti-btn" onclick="startPvp()"><span data-ti="play" data-ti-size="16"></span> 開始多人影子對戰</button>
         </div>
       </section>
     </main>
@@ -371,14 +373,14 @@
     <main id="view-game" class="view-panel">
       <div class="game-hud-bar">
         <div class="hp-wrap">
-          <span style="font-size:12px;font-weight:900;">❤️ HP</span>
+          <span style="display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:900;"><span data-ti="hp" data-ti-size="14"></span> HP</span>
           <div class="hp-bar"><div id="hpFill" class="hp-fill" style="width:100%"></div></div>
-          <span id="hpNum" style="font-size:11px;font-weight:900;">12/12</span>
+          <span id="hpNum" style="font-size:11px;font-weight:900;font-variant-numeric:tabular-nums;">12/12</span>
         </div>
-        <div style="display:flex;align-items:center;gap:10px;">
-          <span id="timerPill" class="stat-pill hidden">⏱️ 60s</span>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span id="timerPill" class="stat-pill hidden" style="display:inline-flex;align-items:center;gap:4px;"><span data-ti="timer" data-ti-size="13"></span> 60s</span>
           <span id="depthTxt" class="stat-pill" style="color:#38bdf8;">B1 層</span>
-          <button class="nav-btn" style="padding:3px 8px;font-size:11px;" onclick="backToLobby()">離開</button>
+          <button class="nav-btn ti-btn" style="padding:4px 9px;font-size:11px;" onclick="backToLobby()"><span data-ti="exit" data-ti-size="12"></span> 離開</button>
         </div>
       </div>
 
