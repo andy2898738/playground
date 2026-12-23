@@ -49,16 +49,16 @@
       background: rgba(15, 23, 42, 0.88); border: 1px solid var(--border); flex-shrink: 0;
     }
     .topbar-left, .topbar-right { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; min-width: 0; }
-    .island-tag { font-size: 12px; font-weight: 900; color: #7dd3fc; white-space: nowrap; }
-    @media (max-width: 480px) {
+    .island-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 900; color: #7dd3fc; white-space: nowrap; }
+    @media (max-width: 520px) {
       .island-tag { display: none; }
       .nav-btn { padding: 5px 7px; font-size: 11px; gap: 4px; }
     }
-    @media (max-width: 400px) {
+    @media (max-width: 420px) {
       .app-shell { padding-left: max(6px, env(safe-area-inset-left, 0px)); padding-right: max(6px, env(safe-area-inset-right, 0px)); }
       .topbar { padding: 5px 7px; gap: 4px; }
       .topbar-left, .topbar-right { gap: 4px; }
-      .coin-pill { padding: 4px 8px; font-size: 12px; gap: 4px; }
+      .coin-pill { padding: 4px 8px; font-size: 11.5px; gap: 4px; }
       .nav-btn { padding: 4px 6px; font-size: 10.5px; gap: 3px; }
     }
     .coin-pill {
@@ -169,26 +169,19 @@
     }
 
     body.in-game .topbar { display: none !important; }
-    body.in-game .app-shell { padding: 0 !important; max-width: none; gap: 0; }
-    #view-game { overflow: hidden; gap: 0; position: relative; }
+    body.in-game .app-shell { padding-left: 0 !important; padding-right: 0 !important; padding-bottom: 0 !important; max-width: none; gap: 0; }
+    #view-game { overflow: hidden; gap: 6px; position: relative; }
     .game-layout { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0; position: relative; }
     @media (orientation: landscape) {
       .game-layout { flex-direction: row; align-items: stretch; justify-content: center; gap: 10px; }
     }
 
     .game-hud-bar {
-      position: absolute;
-      top: max(8px, env(safe-area-inset-top, 0px));
-      left: max(8px, env(safe-area-inset-left, 0px));
-      right: max(8px, env(safe-area-inset-right, 0px));
-      z-index: 20;
+      margin: 0 8px; flex-shrink: 0; z-index: 20;
       display: flex; align-items: center; justify-content: space-between; gap: 6px;
       padding: 6px 9px; border-radius: 12px;
-      background: rgba(9, 14, 28, 0.72); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-      border: 1px solid var(--border); flex-shrink: 0;
-    }
-    @media (orientation: portrait) and (pointer: coarse) {
-      .game-hud-bar { top: max(50px, calc(env(safe-area-inset-top, 0px) + 10px)); }
+      background: rgba(9, 14, 28, 0.85); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
     }
     .hp-wrap { display: flex; align-items: center; gap: 5px; min-width: 0; }
     .hp-bar { width: 84px; height: 9px; border-radius: 999px; background: rgba(255,255,255,0.12); overflow: hidden; border: 1px solid rgba(255,255,255,0.18); flex-shrink: 0; }
@@ -200,9 +193,9 @@
       flex: 1; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center;
       border-radius: 0; overflow: hidden; background: #040914; border: none;
     }
-    #shaftCanvas { width: 100%; height: 100%; display: block; object-fit: fill; }
+    #shaftCanvas { width: 100%; height: 100%; display: block; }
     @media (orientation: landscape) {
-      #shaftCanvas { object-fit: contain; }
+      #shaftCanvas { width: auto; max-width: 100%; height: 100%; aspect-ratio: 380 / 560; }
     }
 
     .side-rank {
@@ -271,7 +264,7 @@
     <header class="topbar">
       <div class="topbar-left">
         <div class="coin-pill ti-pill"><span data-ti="coin" data-ti-size="15"></span> <span id="coinTxt">500</span></div>
-        <span class="island-tag ti-nowrap" style="display:inline-flex;align-items:center;gap:5px;"><span data-ti="shaft" data-ti-size="15"></span> 深淵階梯島</span>
+        <span class="island-tag ti-nowrap"><span data-ti="shaft" data-ti-size="15"></span> 深淵階梯島</span>
       </div>
       <div class="topbar-right">
         <button class="nav-btn ti-btn" onclick="openRules()"><span data-ti="rules" data-ti-size="14"></span> 玩法</button>
@@ -678,7 +671,24 @@
 
     const canvas = document.getElementById("shaftCanvas");
     const ctx = canvas.getContext("2d");
-    const W = 380, H = 560, PW = 24, PH = 30;
+    const W = 380, PW = 24, PH = 30;
+    let H = 560;
+    function syncCanvasSize() {
+      const cw = canvas.clientWidth || window.innerWidth || 380;
+      const ch = canvas.clientHeight || window.innerHeight || 560;
+      if (cw <= 0 || ch <= 0) return;
+      const isLand = window.innerWidth > window.innerHeight;
+      H = isLand ? 560 : Math.max(520, Math.min(940, Math.round(W * (ch / cw))));
+      const dpr = Math.min(3, window.devicePixelRatio || 1);
+      const targetW = Math.round(cw * dpr);
+      const targetH = Math.round(ch * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      const scale = targetW / W;
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    }
     let rng, stairs = [], particles = [], player = null, aiShadows = [], remoteShadows = {};
     let running = false, matchMode = "solo", scrollSpd = 62, worldY = 0, nextStairY = 120, stairIdx = 0;
     let raceTime = 60, keys = { left: 0, right: 0 }, lastTs = 0, dmgFlash = 0, lastPushAt = 0, activeMatchId = 0;
@@ -703,6 +713,11 @@
 
     function initMatch(mode, seed) {
       matchMode = mode;
+      document.body.classList.add("in-game");
+      document.getElementById("view-lobby").classList.remove("active");
+      document.getElementById("view-game").classList.add("active");
+      syncCanvasSize();
+
       rng = mulberry32(seed || 123456);
       stairs = []; particles = []; worldY = 0; stairIdx = 0; dmgFlash = 0; remoteShadows = {};
       scrollSpd = mode === "solo" ? SPEED_CFG[diff].scroll : (SPEED_CFG[pvpDiff] ? SPEED_CFG[pvpDiff].scroll : SPEED_CFG.normal.scroll);
@@ -719,9 +734,6 @@
       running = true;
       document.getElementById("timerPill").classList.toggle("hidden", !(mode === "pvp" && pvpRule === "race60"));
       document.getElementById("sideRank").classList.toggle("hidden", mode !== "pvp");
-      document.body.classList.add("in-game");
-      document.getElementById("view-lobby").classList.remove("active");
-      document.getElementById("view-game").classList.add("active");
       updateHud();
     }
 
@@ -1196,9 +1208,10 @@
     function loop(ts) {
       const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0.016);
       lastTs = ts;
-      if (running) { step(dt); draw(); }
+      if (running) { syncCanvasSize(); step(dt); draw(); }
       requestAnimationFrame(loop);
     }
+    window.addEventListener("resize", () => { if (running) syncCanvasSize(); });
     requestAnimationFrame(loop);
 
     window.addEventListener("keydown", e => {
