@@ -401,6 +401,65 @@ const SVG_ICONS = {
     <rect x="25" y="21" width="5" height="4" rx="1" fill="#78350f"/>
     <circle cx="22" cy="22" r="2.2" fill="#ef4444"/>
     <circle cx="29" cy="20.5" r="1.6" fill="#22c55e"/>
+  </svg>`,
+
+  // ===== 5. 林場樹木與原木（松樹 / 橡樹 / 櫻花樹） =====
+  decor_pine: `<svg viewBox="0 0 48 48" fill="none">
+    <ellipse cx="24" cy="43" rx="12" ry="2.6" fill="#000" opacity="0.22"/>
+    <rect x="20.5" y="32" width="7" height="10" rx="2" fill="#78350f" stroke="#451a03" stroke-width="1.8"/>
+    <path d="M24 5L35 19H29L37 28H29L39 36H9L19 28H11L19 19H13L24 5Z" fill="#15803d" stroke="#052e16" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M24 7L31 17H17L24 7Z" fill="#22c55e" opacity="0.65"/>
+    <path d="M16 26H32L24 16L16 26Z" fill="#16a34a" opacity="0.5"/>
+  </svg>`,
+
+  decor_oak: `<svg viewBox="0 0 48 48" fill="none">
+    <ellipse cx="24" cy="43" rx="13" ry="2.6" fill="#000" opacity="0.22"/>
+    <path d="M20 42V29C20 27 17 25 16 23M28 42V29C28 27 31 25 32 23" stroke="#573014" stroke-width="2.2" stroke-linecap="round"/>
+    <rect x="19.5" y="27" width="9" height="15" rx="2.5" fill="#854d0e" stroke="#451a03" stroke-width="1.8"/>
+    <circle cx="24" cy="17" r="11" fill="#65a30d" stroke="#365314" stroke-width="2"/>
+    <circle cx="15" cy="21" r="7.5" fill="#4d7c0f" stroke="#365314" stroke-width="1.8"/>
+    <circle cx="33" cy="21" r="7.5" fill="#84cc16" stroke="#365314" stroke-width="1.8"/>
+    <circle cx="24" cy="13" r="6.5" fill="#a3e635" opacity="0.55"/>
+    <circle cx="19" cy="19" r="1.6" fill="#d97706"/>
+    <circle cx="30" cy="22" r="1.6" fill="#d97706"/>
+  </svg>`,
+
+  decor_sakura: `<svg viewBox="0 0 48 48" fill="none">
+    <ellipse cx="24" cy="43" rx="13" ry="2.6" fill="#000" opacity="0.22"/>
+    <path d="M21 42C21 35 20 31 16 25M27 42C27 35 28 31 32 25" stroke="#4a2511" stroke-width="2" stroke-linecap="round"/>
+    <rect x="20" y="28" width="8" height="14" rx="2.5" fill="#6b3416" stroke="#3f1d0b" stroke-width="1.8"/>
+    <circle cx="24" cy="17" r="11" fill="#f472b6" stroke="#9d174d" stroke-width="2"/>
+    <circle cx="14.5" cy="21" r="7.5" fill="#f9a8d4" stroke="#9d174d" stroke-width="1.8"/>
+    <circle cx="33.5" cy="21" r="7.5" fill="#ec4899" stroke="#9d174d" stroke-width="1.8"/>
+    <circle cx="24" cy="12" r="6" fill="#fbcfe8" opacity="0.8"/>
+    <circle cx="18" cy="18" r="1.8" fill="#fff" opacity="0.85"/>
+    <circle cx="29" cy="16" r="1.5" fill="#fff" opacity="0.85"/>
+    <ellipse cx="11" cy="33" rx="2" ry="1.2" transform="rotate(-25 11 33)" fill="#f9a8d4"/>
+    <ellipse cx="37" cy="31" rx="2" ry="1.2" transform="rotate(20 37 31)" fill="#f472b6"/>
+  </svg>`,
+
+  wood_pine: `<svg viewBox="0 0 48 48" fill="none">
+    <ellipse cx="24" cy="40" rx="14" ry="3" fill="#000" opacity="0.22"/>
+    <rect x="8" y="20" width="28" height="14" rx="6" fill="#92400e" stroke="#451a03" stroke-width="2"/>
+    <ellipse cx="35" cy="27" rx="5" ry="7" fill="#fde68a" stroke="#78350f" stroke-width="1.8"/>
+    <ellipse cx="35" cy="27" rx="2.2" ry="3.2" stroke="#b45309" stroke-width="1.4"/>
+    <path d="M13 24H26M15 29H24" stroke="#78350f" stroke-width="1.8" stroke-linecap="round"/>
+  </svg>`,
+
+  wood_oak: `<svg viewBox="0 0 48 48" fill="none">
+    <ellipse cx="24" cy="40" rx="14" ry="3" fill="#000" opacity="0.22"/>
+    <rect x="9" y="24" width="30" height="9" rx="2.5" fill="#b45309" stroke="#451a03" stroke-width="2"/>
+    <rect x="11" y="15" width="26" height="9" rx="2.5" fill="#d97706" stroke="#451a03" stroke-width="2"/>
+    <path d="M14 28.5H30M16 19.5H28" stroke="#78350f" stroke-width="1.6" stroke-linecap="round"/>
+  </svg>`,
+
+  wood_sakura: `<svg viewBox="0 0 48 48" fill="none">
+    <ellipse cx="24" cy="40" rx="14" ry="3" fill="#000" opacity="0.22"/>
+    <rect x="8" y="20" width="28" height="14" rx="6" fill="#831843" stroke="#500724" stroke-width="2"/>
+    <ellipse cx="35" cy="27" rx="5" ry="7" fill="#fbcfe8" stroke="#831843" stroke-width="1.8"/>
+    <ellipse cx="35" cy="27" rx="2.2" ry="3.2" stroke="#db2777" stroke-width="1.4"/>
+    <circle cx="17" cy="24" r="2.2" fill="#f9a8d4"/>
+    <circle cx="23" cy="28" r="1.8" fill="#f472b6"/>
   </svg>`
 };
 
@@ -430,6 +489,12 @@ export function renderItemIcon(itemId, fallbackEmoji = "📦", sizeClass = "") {
     const cropKey = "crop_" + itemId.slice(5);
     if (SVG_ICONS[cropKey]) {
       return `<span class="${cls}">${wrapSeed(SVG_ICONS[cropKey])}</span>`;
+    }
+  }
+  if (itemId.startsWith("seedling_")) {
+    const treeKey = "decor_" + itemId.slice(9);
+    if (SVG_ICONS[treeKey]) {
+      return `<span class="${cls}">${wrapSeed(SVG_ICONS[treeKey])}</span>`;
     }
   }
   return `<span class="rpg-emoji-fallback">${fallbackEmoji}</span>`;
