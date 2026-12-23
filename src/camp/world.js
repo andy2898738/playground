@@ -5593,10 +5593,10 @@ export class CampWorld {
       this.controls.update();
     }
 
-    // 陰影貼圖每 3 幀更新一次（非彈窗狀態），大幅降低手機 GPU 負載
+    // 陰影貼圖每 30 幀更新一次（非彈窗狀態），大幅降低手機 GPU 負載
     if (!modalOpen) {
       this._shadowFrameCounter = (this._shadowFrameCounter || 0) + 1;
-      if (this._shadowFrameCounter % 3 === 0) {
+      if (this._shadowFrameCounter % 30 === 0) {
         this.renderer.shadowMap.needsUpdate = true;
       }
     }

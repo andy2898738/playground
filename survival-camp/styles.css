@@ -33,8 +33,7 @@ button { touch-action: manipulation; }
   position: absolute;
   top: 0; left: 0;
   border: 1px solid rgba(45, 212, 191, 0.45);
-  background: rgba(11, 25, 44, 0.82);
-  backdrop-filter: blur(8px);
+  background: rgba(11, 25, 44, 0.92);
   color: #fff;
   font-size: 12px;
   font-weight: 700;
@@ -82,7 +81,6 @@ button { touch-action: manipulation; }
 .hud-mini-btn {
   border: 1px solid var(--border);
   background: var(--bg-glass);
-  backdrop-filter: blur(10px);
   color: var(--text);
   font-size: 11px; font-weight: 700;
   padding: 4px 8px; border-radius: 9px;
@@ -108,7 +106,6 @@ button { touch-action: manipulation; }
 .hud-btn {
   border: 1px solid var(--border);
   background: var(--bg-glass);
-  backdrop-filter: blur(10px);
   color: var(--text);
   font-size: 13px; font-weight: 700;
   padding: 8px 12px; border-radius: 12px;
@@ -119,7 +116,6 @@ button { touch-action: manipulation; }
 .hud-btn:active { transform: scale(0.96); }
 .player-pill {
   background: var(--bg-glass);
-  backdrop-filter: blur(10px);
   border: 1px solid var(--border);
   color: var(--text);
   padding: 6px 12px; border-radius: 12px;
@@ -154,7 +150,6 @@ body.in-tent .joy-wrap { display: none; }
   width: 96px; height: 96px; border-radius: 50%;
   background: rgba(11, 25, 44, 0.45);
   border: 2px solid rgba(45, 212, 191, 0.35);
-  backdrop-filter: blur(6px);
   display: flex; align-items: center; justify-content: center; touch-action: none;
 }
 .joy-knob { width: 40px; height: 40px; border-radius: 50%; background: rgba(255, 255, 255, 0.85); box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35); pointer-events: none; }
@@ -173,7 +168,7 @@ body.in-tent .joy-wrap { display: none; }
 .tent-bar {
   position: fixed; left: 50%; bottom: max(22px, env(safe-area-inset-bottom)); transform: translateX(-50%);
   display: none; gap: 8px;
-  background: var(--bg-glass); backdrop-filter: blur(12px);
+  background: var(--bg-glass);
   border: 1px solid var(--border); padding: 10px 12px; border-radius: 18px; z-index: 25;
   flex-wrap: nowrap; white-space: nowrap; max-width: 94vw;
 }
@@ -250,7 +245,7 @@ button:not(:disabled):active { transform: scale(0.96); }
 .action-bar.action-bar-3 { flex-wrap: nowrap; gap: 6px; }
 .action-bar.action-bar-3 > button { flex: 1 1 0; min-width: 0; padding: 9px 6px; font-size: 12.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 10px; border: 0; cursor: pointer; }
 .btn-water { background: linear-gradient(135deg, #38bdf8, #0284c7); color: #fff; box-shadow: 0 2px 8px rgba(14, 165, 233, 0.28); }
-.visit-mode-banner { position: fixed; top: calc(max(8px, env(safe-area-inset-top, 0px)) + 86px); left: 50%; transform: translateX(-50%); z-index: 42; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 24px); padding: 8px 12px; border-radius: 14px; background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(52, 211, 153, 0.55); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42); backdrop-filter: blur(8px); color: #fff; }
+.visit-mode-banner { position: fixed; top: calc(max(8px, env(safe-area-inset-top, 0px)) + 86px); left: 50%; transform: translateX(-50%); z-index: 42; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 24px); padding: 8px 12px; border-radius: 14px; background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(52, 211, 153, 0.55); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42); color: #fff; }
 .visit-banner-info { display: flex; flex-direction: column; min-width: 0; }
 .visit-banner-info span { font-size: 13px; font-weight: 800; color: #6ee7b7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .visit-banner-info small { font-size: 11px; color: #cbd5e1; white-space: nowrap; }
@@ -341,7 +336,7 @@ body.is-visiting #btnExitVisitBottom { display: inline-flex !important; }
   overflow: hidden;
   border-radius: 14px;
   border: 1.5px solid rgba(148, 163, 184, 0.28);
-  background: rgba(15, 23, 42, 0.78);
+  background: rgba(15, 23, 42, 0.90);
   padding: 0;
   color: inherit;
   cursor: pointer;
@@ -380,7 +375,6 @@ body.is-visiting #btnExitVisitBottom { display: inline-flex !important; }
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.3px;
-  backdrop-filter: blur(6px);
 }
 .airship-floor-pill {
   background: rgba(15, 23, 42, 0.72);
@@ -513,7 +507,6 @@ body.is-visiting #btnExitVisitBottom { display: inline-flex !important; }
   background: rgba(15, 23, 42, 0.96);
   border: 1.5px solid rgba(251, 191, 36, 0.55);
   box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(10px);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -761,10 +754,8 @@ body.is-visiting #btnExitVisitBottom { display: inline-flex !important; }
   pointer-events: auto;
   appearance: none;
   border: 1px solid rgba(255,255,255,0.16);
-  background: rgba(15, 23, 42, 0.78);
+  background: rgba(15, 23, 42, 0.90);
   color: #f1f5f9;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   border-radius: 999px;
   padding: 7px 11px;
   font-size: 12px;
@@ -776,11 +767,9 @@ body.is-visiting #btnExitVisitBottom { display: inline-flex !important; }
 .tent-pill-btn:active { transform: scale(0.95); }
 .tent-level-badge {
   pointer-events: auto;
-  background: rgba(15, 23, 42, 0.78);
+  background: rgba(15, 23, 42, 0.90);
   border: 1px solid rgba(251, 191, 36, 0.45);
   color: #fde68a;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   border-radius: 999px;
   padding: 6px 12px;
   font-size: 11.5px;
@@ -799,8 +788,6 @@ body.is-visiting #btnExitVisitBottom { display: inline-flex !important; }
   border: 1.5px solid rgba(251, 191, 36, 0.85);
   background: rgba(15, 23, 42, 0.88);
   color: #fde68a;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   box-shadow: 0 6px 18px rgba(0,0,0,0.45);
   cursor: pointer;
   padding: 0;
@@ -827,9 +814,7 @@ body.is-visiting #btnExitVisitBottom { display: inline-flex !important; }
   max-width: calc(100vw - 16px);
   align-items: center;
   gap: 6px;
-  background: rgba(15, 23, 42, 0.86);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: rgba(15, 23, 42, 0.92);
   border: 1px solid rgba(56, 189, 248, 0.4);
   border-radius: 20px;
   padding: 6px 10px 6px 14px;
@@ -857,9 +842,7 @@ body.is-visiting #btnExitVisitBottom { display: inline-flex !important; }
   gap: 8px;
   overflow-x: auto;
   padding: 8px 10px;
-  background: rgba(15, 23, 42, 0.78);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: rgba(15, 23, 42, 0.90);
   border: 1px solid rgba(255,255,255,0.12);
   border-radius: 18px;
   box-shadow: 0 12px 32px rgba(0,0,0,0.45);
@@ -1054,10 +1037,8 @@ body.is-visiting #btnExitVisitBottom { display: inline-flex !important; }
   pointer-events: auto;
   appearance: none;
   border: 1px solid rgba(251, 191, 36, 0.55);
-  background: rgba(15, 23, 42, 0.84);
+  background: rgba(15, 23, 42, 0.92);
   color: #fde68a;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   border-radius: 999px;
   padding: 9px 15px;
   font-size: 12.5px;

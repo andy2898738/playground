@@ -103,9 +103,12 @@ try {
   throw err;
 }
 
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+const isTouchDevice = ("ontouchstart" in window) || (navigator.maxTouchPoints > 0);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isTouchDevice ? 1.25 : 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.needsUpdate = true;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
 
@@ -1122,12 +1125,29 @@ window.IslandWorld = {
     renderHudAndInspector();
   },
   resetCamera: resetCameraView,
-  resize: handleResize
+  resize: handleResize,
+  setPaused(on) {
+    const next = !!on;
+    if (next === isWorldPaused) return;
+    isWorldPaused = next;
+    if (isWorldPaused) {
+      if (worldRafId) {
+        cancelAnimationFrame(worldRafId);
+        worldRafId = 0;
+      }
+    } else {
+      clock.getDelta();
+      if (!worldRafId) animate();
+    }
+  }
 };
 
 // =========================================================
 // 8. 啟動與主渲染迴圈
 // =========================================================
+let isWorldPaused = false;
+let worldRafId = 0;
+let _islandShadowFrame = 0;
 const projVec = new THREE.Vector3();
 const lookAheadPos = new THREE.Vector3();
 
@@ -1165,7 +1185,11 @@ if (autoFestival) {
 }
 
 function animate() {
-  requestAnimationFrame(animate);
+  if (isWorldPaused) {
+    worldRafId = 0;
+    return;
+  }
+  worldRafId = requestAnimationFrame(animate);
   const dt = Math.min(0.05, clock.getDelta());
   const elapsed = clock.getElapsedTime();
 
@@ -1262,6 +1286,8 @@ function animate() {
 
   controls.target.lerp(desiredCamTarget, 0.06);
   controls.update();
+  _islandShadowFrame = (_islandShadowFrame + 1) % 30;
+  if (_islandShadowFrame === 0) renderer.shadowMap.needsUpdate = true;
   renderer.render(scene, camera);
 
   // 使用未縮放 CSS 尺寸投影 3D 浮島頭頂標籤
