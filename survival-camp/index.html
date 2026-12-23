@@ -51,12 +51,12 @@
 
   <div id="tentDecorOverlay" class="tent-decor-overlay">
     <div class="tent-top">
-      <button type="button" id="btnExitTent" class="tent-pill-btn">⬅️ 返回營地</button>
-      <div id="tentLevelBadge" class="tent-level-badge">⛺ Lv.1 冒險帆布帳篷</div>
+      <button type="button" id="btnExitTent" class="tent-pill-btn"><span data-ti="arrowL" data-ti-size="14"></span> 返回營地</button>
+      <div id="tentLevelBadge" class="tent-level-badge"><span data-ti="tent" data-ti-size="14"></span> Lv.1 冒險帆布帳篷</div>
       <div class="tent-top-actions">
-        <button type="button" id="btnTentChest" class="tent-pill-btn">📦 儲藏室</button>
-        <button type="button" id="btnTentTheme" class="tent-pill-btn">🎨 主題</button>
-        <button type="button" id="btnTentResetCam" class="tent-pill-btn">🎯 重置</button>
+        <button type="button" id="btnTentChest" class="tent-pill-btn"><span data-ti="bag" data-ti-size="14"></span> 儲藏室</button>
+        <button type="button" id="btnTentTheme" class="tent-pill-btn"><span data-ti="star" data-ti-size="14"></span> 主題</button>
+        <button type="button" id="btnTentResetCam" class="tent-pill-btn"><span data-ti="refresh" data-ti-size="14"></span> 重置</button>
       </div>
     </div>
     <button id="btnRotateFloat" class="rotate-float-btn" type="button" title="旋轉方向" aria-label="旋轉方向">
@@ -72,8 +72,8 @@
           <input type="range" id="tentRotSlider" class="rot-slider" min="0" max="359" step="1" value="0" aria-label="旋轉角度" />
           <span id="tentRotDeg" class="rot-deg-badge">0°</span>
         </div>
-        <button type="button" id="btnTentRotateBar" class="tent-sel-btn">🔄 旋轉</button>
-        <button type="button" id="btnTentStore" class="tent-sel-btn">📦 收回儲藏室</button>
+        <button type="button" id="btnTentRotateBar" class="tent-sel-btn"><span data-ti="refresh" data-ti-size="13"></span> 旋轉</button>
+        <button type="button" id="btnTentStore" class="tent-sel-btn"><span data-ti="bag" data-ti-size="13"></span> 收回儲藏室</button>
         <button type="button" id="btnTentDone" class="tent-sel-btn close">✕</button>
       </div>
     </div>
@@ -81,12 +81,12 @@
 
   <div id="campBuildOverlay" class="tent-decor-overlay">
     <div class="tent-top">
-      <button type="button" id="btnBuildDone" class="tent-pill-btn build-done-btn">✅ 完成建造</button>
-      <div class="tent-level-badge">🛠️ 建造模式 · 點選設施或樹木拖移／旋轉</div>
+      <button type="button" id="btnBuildDone" class="tent-pill-btn build-done-btn"><span data-ti="check" data-ti-size="14"></span> 完成建造</button>
+      <div class="tent-level-badge"><span data-ti="hammer" data-ti-size="14"></span> 建造模式 · 點選設施或樹木拖移／旋轉</div>
       <div class="tent-top-actions">
-        <button type="button" id="btnBuildCraft" class="tent-pill-btn">🔨 製作家具</button>
-        <button type="button" id="btnBuildStorage" class="tent-pill-btn">📦 儲藏室</button>
-        <button type="button" id="btnBuildReset" class="tent-pill-btn">↺ 恢復預設</button>
+        <button type="button" id="btnBuildCraft" class="tent-pill-btn"><span data-ti="hammer" data-ti-size="14"></span> 製作家具</button>
+        <button type="button" id="btnBuildStorage" class="tent-pill-btn"><span data-ti="bag" data-ti-size="14"></span> 儲藏室</button>
+        <button type="button" id="btnBuildReset" class="tent-pill-btn"><span data-ti="refresh" data-ti-size="14"></span> 恢復預設</button>
       </div>
     </div>
     <button id="btnBuildRotate" class="rotate-float-btn" type="button" title="旋轉方向" aria-label="旋轉方向">
@@ -102,9 +102,9 @@
           <input type="range" id="campBuildRotSlider" class="rot-slider" min="0" max="359" step="1" value="0" aria-label="旋轉角度" />
           <span id="campBuildRotDeg" class="rot-deg-badge">0°</span>
         </div>
-        <button type="button" id="btnBuildRotateBar" class="tent-sel-btn">🔄 旋轉</button>
-        <button type="button" id="btnBuildStore" class="tent-sel-btn" style="display:none;">📦 收起</button>
-        <button type="button" id="btnBuildChop" class="tent-sel-btn danger" style="display:none;">🪓 砍除</button>
+        <button type="button" id="btnBuildRotateBar" class="tent-sel-btn"><span data-ti="refresh" data-ti-size="13"></span> 旋轉</button>
+        <button type="button" id="btnBuildStore" class="tent-sel-btn" style="display:none;"><span data-ti="bag" data-ti-size="13"></span> 收起</button>
+        <button type="button" id="btnBuildChop" class="tent-sel-btn danger" style="display:none;">砍除</button>
         <button type="button" id="btnBuildDeselect" class="tent-sel-btn close">✕</button>
       </div>
     </div>
@@ -123,7 +123,7 @@
   <div id="feedPromptBackdrop" class="modal-backdrop feed-prompt-backdrop">
     <div class="modal-sheet feed-prompt-sheet">
       <div class="modal-header">
-        <h2 id="feedPromptTitle">🥕 選擇餵食農作物</h2>
+        <h2 id="feedPromptTitle"><span data-ti="carrot" data-ti-size="16"></span> 選擇餵食農作物</h2>
         <button type="button" id="feedPromptClose" class="modal-close" aria-label="關閉">✕</button>
       </div>
       <div id="feedPromptBody" class="modal-body"></div>
@@ -133,12 +133,12 @@
   <div id="furnPreviewBackdrop" class="modal-backdrop feed-prompt-backdrop">
     <div class="modal-sheet feed-prompt-sheet">
       <div class="modal-header">
-        <h2 id="furnPreviewTitle">🪑 家具實景預覽</h2>
+        <h2 id="furnPreviewTitle"><span data-ti="chair" data-ti-size="16"></span> 家具實景預覽</h2>
         <button type="button" id="furnPreviewClose" class="modal-close" aria-label="關閉">✕</button>
       </div>
       <div class="modal-body">
         <canvas id="furnPreviewCanvas" class="furn-preview-canvas"></canvas>
-        <div class="furn-preview-tip">🔄 可左右拖曳旋轉檢視 360° 實景外觀</div>
+        <div class="furn-preview-tip"><span data-ti="refresh" data-ti-size="13"></span> 可左右拖曳旋轉檢視 360° 實景外觀</div>
         <div id="furnPreviewDesc" class="furn-preview-desc"></div>
         <div class="feed-prompt-actions">
           <button type="button" id="furnPreviewOk" class="btn-primary btn-sm">關閉預覽</button>

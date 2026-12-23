@@ -5,16 +5,25 @@ import { getActiveFestival } from "../festival.js";
 import { buildTentExteriorLevels, createTentInteriorController } from "./tentSystem.js";
 import { buildCraftFurnitureMesh, CRAFT_FURN_BOUNDS } from "./furnMeshes.js";
 
-// 6 大可互動設備座標
+// 7 大可互動設備座標
 export const ZONES = [
-  { id: "tent", label: "⛺ 冒險帳篷", pos: new THREE.Vector3(1.2, 0, -11.0), labelY: 2.8 },
-  { id: "farm", label: "🌱 戶外農地", pos: new THREE.Vector3(-2.4, 0, -1.8), labelY: 3.3 },
-  { id: "forest", label: "🌲 島嶼林場", pos: new THREE.Vector3(6.6, 0, 5.2), labelY: 2.8 },
-  { id: "campfire", label: "🔥 營火＆料理", pos: new THREE.Vector3(3.4, 0, -7.2), labelY: 2.2 },
-  { id: "animals", label: "🥚 孵蛋與牧場", pos: new THREE.Vector3(-2.4, 0, 5.2), labelY: 0.7 },
-  { id: "merchant", label: "⚓ 碼頭商店", pos: new THREE.Vector3(-2.8, 0, -12.8), labelY: 2.3 },
-  { id: "airship", label: "🎈 飛艇碼頭", pos: new THREE.Vector3(7.5, 0.2, -1.6), labelY: 2.9 }
+  { id: "tent", iconKey: "tent", label: "冒險帳篷", pos: new THREE.Vector3(1.2, 0, -11.0), labelY: 2.8 },
+  { id: "farm", iconKey: "sprout", label: "戶外農地", pos: new THREE.Vector3(-2.4, 0, -1.8), labelY: 3.3 },
+  { id: "forest", iconKey: "tree", label: "島嶼林場", pos: new THREE.Vector3(6.6, 0, 5.2), labelY: 2.8 },
+  { id: "campfire", iconKey: "flame", label: "營火＆料理", pos: new THREE.Vector3(3.4, 0, -7.2), labelY: 2.2 },
+  { id: "animals", iconKey: "egg", label: "孵蛋與牧場", pos: new THREE.Vector3(-2.4, 0, 5.2), labelY: 0.7 },
+  { id: "merchant", iconKey: "anchor", label: "碼頭商店", pos: new THREE.Vector3(-2.8, 0, -12.8), labelY: 2.3 },
+  { id: "airship", iconKey: "airship", label: "飛艇碼頭", pos: new THREE.Vector3(7.5, 0.2, -1.6), labelY: 2.9 }
 ];
+
+function setWorldLabelHtml(el, iconKey, text, badgeIconKey = "", badgeText = "") {
+  if (!el) return;
+  const ti = typeof window !== "undefined" ? window.TowerIcons : null;
+  const mainIcon = ti && iconKey ? ti.icon(iconKey, 14) : "";
+  const subIcon = ti && badgeIconKey ? ti.icon(badgeIconKey, 12) : "";
+  const badge = badgeText ? ` <span style="display:inline-flex;align-items:center;gap:2px;color:#fde68a;">(${subIcon}${badgeText})</span>` : "";
+  el.innerHTML = `${mainIcon}<span>${text}</span>${badge}`;
+}
 
 function disposeObjectSubtree(obj) {
   if (!obj) return;
@@ -415,17 +424,17 @@ function jitterGeometry(geo, amount = 0.28, lockTopY = null) {
 }
 
 const STATUS_SPRITE_CACHE = new Map();
-function makeStatusSprite(emoji) {
-  if (!STATUS_SPRITE_CACHE.has(emoji)) {
+function makeStatusSprite(statusKey) {
+  if (!STATUS_SPRITE_CACHE.has(statusKey)) {
     const c = document.createElement("canvas");
     c.width = 128;
     c.height = 128;
     const ctx = c.getContext("2d");
-    ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+    ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
     ctx.beginPath();
     ctx.arc(64, 58, 44, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.75)";
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.78)";
     ctx.lineWidth = 4;
     ctx.stroke();
     ctx.beginPath();
@@ -434,15 +443,59 @@ function makeStatusSprite(emoji) {
     ctx.lineTo(76, 98);
     ctx.closePath();
     ctx.fill();
-    ctx.font = "54px sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(emoji, 64, 60);
+    ctx.save();
+    ctx.translate(64, 58);
+    if (statusKey === "ready") {
+      ctx.fillStyle = "#fde047";
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const r = i % 2 === 0 ? 24 : 9;
+        const a = (i * Math.PI) / 4 - Math.PI / 2;
+        if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.closePath();
+      ctx.fill();
+    } else if (statusKey === "love") {
+      ctx.fillStyle = "#fb7185";
+      ctx.beginPath();
+      ctx.moveTo(0, 18);
+      ctx.bezierCurveTo(-24, 2, -26, -18, -10, -18);
+      ctx.bezierCurveTo(-2, -18, 0, -10, 0, -10);
+      ctx.bezierCurveTo(0, -10, 2, -18, 10, -18);
+      ctx.bezierCurveTo(26, -18, 24, 2, 0, 18);
+      ctx.fill();
+    } else if (statusKey === "hungry") {
+      ctx.fillStyle = "#fb923c";
+      ctx.beginPath();
+      ctx.moveTo(-14, 14);
+      ctx.lineTo(10, -12);
+      ctx.lineTo(16, -6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "#4ade80";
+      ctx.lineWidth = 4;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(12, -10);
+      ctx.lineTo(18, -18);
+      ctx.moveTo(12, -10);
+      ctx.lineTo(20, -10);
+      ctx.stroke();
+    } else {
+      // byproduct / gift box vector
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillRect(-16, -10, 32, 24);
+      ctx.fillStyle = "#fde047";
+      ctx.fillRect(-4, -10, 8, 24);
+      ctx.fillRect(-16, -2, 32, 6);
+    }
+    ctx.restore();
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
-    STATUS_SPRITE_CACHE.set(emoji, tex);
+    STATUS_SPRITE_CACHE.set(statusKey, tex);
   }
-  const mat = new THREE.SpriteMaterial({ map: STATUS_SPRITE_CACHE.get(emoji), transparent: true, depthTest: false });
+  const mat = new THREE.SpriteMaterial({ map: STATUS_SPRITE_CACHE.get(statusKey), transparent: true, depthTest: false });
   const sp = new THREE.Sprite(mat);
   sp.scale.set(0.46, 0.46, 1);
   return sp;
@@ -1618,7 +1671,7 @@ export class CampWorld {
       treeHit.position.y = 1.4;
       t.add(treeHit);
       this.islandGroup.add(t);
-      this.pineTrees.push({ id: `tree_${idx}`, label: `🌲 松樹 #${idx + 1}`, group: t, hitMesh: treeHit, defaultPos: { x, z, rot: 0 } });
+      this.pineTrees.push({ id: `tree_${idx}`, label: `松樹 #${idx + 1}`, group: t, hitMesh: treeHit, defaultPos: { x, z, rot: 0 } });
     });
 
     // 岩壁發光青色魔晶（統一採用與岩體相同的八面體水晶樣式）
@@ -4187,7 +4240,7 @@ export class CampWorld {
       const el = document.createElement("button");
       el.type = "button";
       el.className = "world-label";
-      el.textContent = z.label;
+      setWorldLabelHtml(el, z.iconKey, z.label);
       el.addEventListener("click", (e) => {
         e.stopPropagation();
         this.callbacks.onZoneInteract && this.callbacks.onZoneInteract(z.id);
@@ -4249,10 +4302,10 @@ export class CampWorld {
       this.tentCtrl.applyLevel(tentLv);
     }
     if (this.zoneLabels && this.zoneLabels.tent) {
-      const names = { 1: "⛺ 帳篷儲物箱", 2: "⛺ Lv.2 雙層大帳篷", 3: "🪵 Lv.3 原木小屋", 4: "🏰 Lv.4 石砌宅邸" };
+      const names = { 1: ["tent", "帳篷儲物箱"], 2: ["tent", "Lv.2 雙層大帳篷"], 3: ["cabin", "Lv.3 原木小屋"], 4: ["castle", "Lv.4 石砌宅邸"] };
       const inc = this.store.getTentAccumulatedIncome ? this.store.getTentAccumulatedIncome(now) : { coins: 0 };
-      const base = names[tentLv] || "⛺ 帳篷儲物箱";
-      this.zoneLabels.tent.textContent = inc.coins > 0 ? `${base} (💰+${inc.coins})` : base;
+      const [iconKey, base] = names[tentLv] || ["tent", "帳篷儲物箱"];
+      setWorldLabelHtml(this.zoneLabels.tent, iconKey, base, inc.coins > 0 ? "coin" : "", inc.coins > 0 ? `+${inc.coins}` : "");
     }
 
     if (this.kitchenGroup) this.kitchenGroup.visible = this.store.hasUpgrade("kitchen");
@@ -4407,14 +4460,14 @@ export class CampWorld {
         waitTime = 2.0 + Math.random() * 2.5;
       }
 
-      let badgeEmoji = null;
-      if (prod?.ready) badgeEmoji = prod.byproduct.icon;
-      else if (prog.ready) badgeEmoji = "✨";
-      else if (ani.fedFav) badgeEmoji = "💖";
-      else if (ani.fedCount === 0) badgeEmoji = "🥕";
+      let badgeKey = null;
+      if (prod?.ready) badgeKey = "byproduct";
+      else if (prog.ready) badgeKey = "ready";
+      else if (ani.fedFav) badgeKey = "love";
+      else if (ani.fedCount === 0) badgeKey = "hungry";
 
-      if (badgeEmoji) {
-        const sp = makeStatusSprite(badgeEmoji);
+      if (badgeKey) {
+        const sp = makeStatusSprite(badgeKey);
         sp.position.set(0, 1.15, 0);
         mesh.add(sp);
         mesh.userData.statusSprite = sp;
@@ -4442,16 +4495,16 @@ export class CampWorld {
     const readyAnimals = camp.animals.filter((a) => this.store.getAnimalProgress(a, now).ready).length;
     const readyByproducts = camp.animals.filter((a) => this.store.getByproductProgress(a, now)?.ready).length;
 
-    const farmName = this.store.hasSecondFarm()
-      ? (this.store.hasGreenhouse() && this.store.hasGreenhouse2() ? "🌿 雙區溫室農田" : "🌾 雙區農田")
-      : (this.store.hasGreenhouse() ? "🌿 溫室農田" : "🌱 戶外農地");
-    if (this.zoneLabels.farm) this.zoneLabels.farm.textContent = readyCrops > 0 ? `${farmName} (✨${readyCrops}可收)` : farmName;
-    const ranchName = this.store.hasSecondPen()
-      ? (this.store.hasNursery() && this.store.hasNursery2() ? "🌟 雙區恆溫牧場" : "🏡 雙區牧場")
-      : (this.store.hasNursery() ? "🌟 恆溫牧場" : "🥚 孵蛋與牧場");
+    const [farmIcon, farmName] = this.store.hasSecondFarm()
+      ? (this.store.hasGreenhouse() && this.store.hasGreenhouse2() ? ["leaf", "雙區溫室農田"] : ["wheat", "雙區農田"])
+      : (this.store.hasGreenhouse() ? ["leaf", "溫室農田"] : ["sprout", "戶外農地"]);
+    if (this.zoneLabels.farm) setWorldLabelHtml(this.zoneLabels.farm, farmIcon, farmName, readyCrops > 0 ? "star" : "", readyCrops > 0 ? `${readyCrops}可收` : "");
+    const [ranchIcon, ranchName] = this.store.hasSecondPen()
+      ? (this.store.hasNursery() && this.store.hasNursery2() ? ["star", "雙區恆溫牧場"] : ["ranch", "雙區牧場"])
+      : (this.store.hasNursery() ? ["star", "恆溫牧場"] : ["egg", "孵蛋與牧場"]);
     if (this.zoneLabels.animals) {
       const totalReady = readyEggs + readyAnimals + readyByproducts;
-      this.zoneLabels.animals.textContent = totalReady > 0 ? `${ranchName} (✨${totalReady}就緒)` : ranchName;
+      setWorldLabelHtml(this.zoneLabels.animals, ranchIcon, ranchName, totalReady > 0 ? "star" : "", totalReady > 0 ? `${totalReady}就緒` : "");
     }
 
     // 同步林場 3D 樹木與標籤
@@ -4472,7 +4525,7 @@ export class CampWorld {
       }
     }
     if (this.zoneLabels.forest) {
-      this.zoneLabels.forest.textContent = readyTrees > 0 ? `🌲 島嶼林場 (✨${readyTrees}可採)` : "🌲 島嶼林場";
+      setWorldLabelHtml(this.zoneLabels.forest, "tree", "島嶼林場", readyTrees > 0 ? "star" : "", readyTrees > 0 ? `${readyTrees}可採` : "");
     }
 
     // 同步玩家自由擺放的裝飾樹 (placedDecors)
@@ -4539,14 +4592,14 @@ export class CampWorld {
     const p1Dims = this._getPastureDims(1);
     const p2Dims = this._getPastureDims(2);
     const specs = {
-      tent: { id: "tent", label: "⛺ 帳篷", group: this.tentExtRoot, radius: 2.15, hl: { shape: "rect", hw: 2.05, hd: 2.05 }, defaultPos: { x: 1.2, z: -11.0, rot: 0 }, zoneId: "tent", visible: () => true },
-      campfire: { id: "campfire", label: "🔥 營火＆料理", group: this.campfireGroup, radius: 1.85, hl: { shape: "circle", r: 1.35 }, defaultPos: { x: 3.4, z: -7.2, rot: 0 }, zoneId: "campfire", visible: () => true },
-      merchant: { id: "merchant", label: "⚓ 碼頭商店", group: this.merchantGroup, radius: 1.85, hl: { shape: "rect", hw: 1.65, hd: 1.35 }, defaultPos: { x: mMeta.x, z: mMeta.z, rot: 0.45 }, zoneId: "merchant", visible: () => true },
-      farm1: { id: "farm1", label: "🌱 第一農田", group: this.farmGroup, radius: 2.35, hl: { shape: "rect", hw: 2.52, hd: 2.02 }, pairGroup: "farm", snapStepX: 4.8, snapStepZ: 3.85, defaultPos: { x: -2.4, z: -1.8, rot: 0 }, zoneId: "farm", visible: () => true },
-      farm2: { id: "farm2", label: "🌾 第二農田", group: this.secondFarmGroup, radius: 2.35, hl: { shape: "rect", hw: 2.52, hd: 2.02 }, pairGroup: "farm", snapStepX: 4.8, snapStepZ: 3.85, defaultPos: { x: 2.4, z: -1.8, rot: 0 }, zoneId: null, visible: () => Boolean(this.store?.hasSecondFarm?.()) },
-      pasture1: { id: "pasture1", label: "🥚 第一牧場", group: this.firstPastureGroup, radius: 2.55, hl: { shape: "rect", hw: p1Dims.w * 0.5 + 0.14, hd: p1Dims.d * 0.5 + 0.14 }, pairGroup: "pasture", snapStepX: this._getPastureHw(1) + this._getPastureHw(2), snapStepZ: 4.5, defaultPos: { x: p1x, z: 5.2, rot: 0 }, zoneId: "animals", visible: () => true },
-      pasture2: { id: "pasture2", label: "🏡 第二牧場", group: this.secondPastureGroup, radius: 2.55, hl: { shape: "rect", hw: p2Dims.w * 0.5 + 0.14, hd: p2Dims.d * 0.5 + 0.14 }, pairGroup: "pasture", snapStepX: this._getPastureHw(1) + this._getPastureHw(2), snapStepZ: 4.5, defaultPos: { x: p2x, z: 5.2, rot: 0 }, zoneId: null, visible: () => Boolean(this.store?.hasSecondPen?.()) },
-      forest: { id: "forest", label: "🌲 島嶼林場", group: this.forestGroup, radius: 2.35, hl: { shape: "rect", hw: 2.12, hd: 2.12 }, defaultPos: { x: 6.6, z: 5.2, rot: 0 }, zoneId: "forest", visible: () => true }
+      tent: { id: "tent", label: "帳篷", group: this.tentExtRoot, radius: 2.15, hl: { shape: "rect", hw: 2.05, hd: 2.05 }, defaultPos: { x: 1.2, z: -11.0, rot: 0 }, zoneId: "tent", visible: () => true },
+      campfire: { id: "campfire", label: "營火＆料理", group: this.campfireGroup, radius: 1.85, hl: { shape: "circle", r: 1.35 }, defaultPos: { x: 3.4, z: -7.2, rot: 0 }, zoneId: "campfire", visible: () => true },
+      merchant: { id: "merchant", label: "碼頭商店", group: this.merchantGroup, radius: 1.85, hl: { shape: "rect", hw: 1.65, hd: 1.35 }, defaultPos: { x: mMeta.x, z: mMeta.z, rot: 0.45 }, zoneId: "merchant", visible: () => true },
+      farm1: { id: "farm1", label: "第一農田", group: this.farmGroup, radius: 2.35, hl: { shape: "rect", hw: 2.52, hd: 2.02 }, pairGroup: "farm", snapStepX: 4.8, snapStepZ: 3.85, defaultPos: { x: -2.4, z: -1.8, rot: 0 }, zoneId: "farm", visible: () => true },
+      farm2: { id: "farm2", label: "第二農田", group: this.secondFarmGroup, radius: 2.35, hl: { shape: "rect", hw: 2.52, hd: 2.02 }, pairGroup: "farm", snapStepX: 4.8, snapStepZ: 3.85, defaultPos: { x: 2.4, z: -1.8, rot: 0 }, zoneId: null, visible: () => Boolean(this.store?.hasSecondFarm?.()) },
+      pasture1: { id: "pasture1", label: "第一牧場", group: this.firstPastureGroup, radius: 2.55, hl: { shape: "rect", hw: p1Dims.w * 0.5 + 0.14, hd: p1Dims.d * 0.5 + 0.14 }, pairGroup: "pasture", snapStepX: this._getPastureHw(1) + this._getPastureHw(2), snapStepZ: 4.5, defaultPos: { x: p1x, z: 5.2, rot: 0 }, zoneId: "animals", visible: () => true },
+      pasture2: { id: "pasture2", label: "第二牧場", group: this.secondPastureGroup, radius: 2.55, hl: { shape: "rect", hw: p2Dims.w * 0.5 + 0.14, hd: p2Dims.d * 0.5 + 0.14 }, pairGroup: "pasture", snapStepX: this._getPastureHw(1) + this._getPastureHw(2), snapStepZ: 4.5, defaultPos: { x: p2x, z: 5.2, rot: 0 }, zoneId: null, visible: () => Boolean(this.store?.hasSecondPen?.()) },
+      forest: { id: "forest", label: "島嶼林場", group: this.forestGroup, radius: 2.35, hl: { shape: "rect", hw: 2.12, hd: 2.12 }, defaultPos: { x: 6.6, z: 5.2, rot: 0 }, zoneId: "forest", visible: () => true }
     };
     (this.pineTrees || []).forEach((tr) => {
       specs[tr.id] = {
@@ -4571,7 +4624,7 @@ export class CampWorld {
         const radius = bounds?.radius || 0.95;
         specs[uid] = {
           id: uid,
-          label: `${fMeta?.icon || "🪑"} ${fMeta?.name || "自製家具"}`,
+          label: `${fMeta?.name || "自製家具"}`,
           group: entry.group,
           radius,
           hl: bounds ? { shape: "rect", hw: bounds.halfW + 0.1, hd: bounds.halfD + 0.1 } : { shape: "circle", r: radius },
@@ -4583,10 +4636,9 @@ export class CampWorld {
         };
       } else {
         const tName = TREES[entry.treeId]?.name || "裝飾樹";
-        const tIcon = TREES[entry.treeId]?.icon || "🌲";
         specs[uid] = {
           id: uid,
-          label: `${tIcon} ${tName}`,
+          label: `${tName}`,
           group: entry.group,
           radius: 0.78,
           hl: { shape: "circle", r: 0.44 },
@@ -4772,7 +4824,7 @@ export class CampWorld {
       }
     }
     if (!found) {
-      this.store.toast("⚠️ 島上暫無空位可放置擺設");
+      this.store.toast("島上暫無空位可放置擺設");
       return null;
     }
     const placed = this.store.placeDecorTree(itemId, px, pz, 0);
@@ -4855,7 +4907,7 @@ export class CampWorld {
       this.selectBuildItem(null);
       this.store.storeDecorTree(uid);
       this.syncFromState();
-      if (!cancel) this.store.toast("⚠️ 此處與其他設施重疊或超出邊界，已退回儲藏室");
+      if (!cancel) this.store.toast("此處與其他設施重疊或超出邊界，已退回儲藏室");
       return { ok: false, canceled: cancel };
     }
     this.saveCurrentCampLayout();
@@ -5160,7 +5212,7 @@ export class CampWorld {
               if (sp.id === "campfire" && this.fireLight) {
                 this.fireLight.position.set(lx, ly + 1.2, lz);
               }
-              this.store.toast("⚠️ 此處與其他設施或邊界重疊");
+              this.store.toast("此處與其他設施或邊界重疊");
             } else {
               this.saveCurrentCampLayout();
             }

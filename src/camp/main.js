@@ -42,6 +42,7 @@ function showToast(msg) {
   const el = $("toast");
   if (!el) return;
   el.textContent = msg;
+  if (window.TowerIcons && window.TowerIcons.emojifyElement) window.TowerIcons.emojifyElement(el, 14);
   el.classList.add("show");
   clearTimeout(showToast._t);
   showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
@@ -67,16 +68,17 @@ function updateTopHud() {
   }
   const d = new Date();
   const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const ti = (k, sz = 13) => (window.TowerIcons ? window.TowerIcons.icon(k, sz) : "");
   const dailyBtn = $("btnDailyClaim");
   if (dailyBtn) {
     const claimed = store.lastClaimDate === today;
-    dailyBtn.textContent = claimed ? "✅ 已簽到" : "🪂 簽到 +100";
+    dailyBtn.innerHTML = claimed ? `${ti("check", 12)} 已簽到` : `${ti("gift", 12)} 簽到 +100`;
     dailyBtn.className = `hud-mini-btn ${claimed ? "done" : "ready"}`;
   }
   const reliefBtn = $("btnReliefClaim");
   if (reliefBtn) {
     const eligible = store.coins < 50;
-    reliefBtn.textContent = eligible ? "🛟 領救濟 +100" : "🛟 救濟金";
+    reliefBtn.innerHTML = eligible ? `${ti("coin", 12)} 領救濟 +100` : `${ti("coin", 12)} 救濟金`;
     reliefBtn.className = `hud-mini-btn ${eligible ? "relief-ready" : "done"}`;
   }
   const visiting = Boolean(store.isVisiting && store.isVisiting());
@@ -88,8 +90,8 @@ function updateTopHud() {
       banner.style.display = "flex";
       const tEl = $("visitBannerTitle");
       const lEl = $("visitBannerLimits");
-      if (tEl) tEl.textContent = `🏡 正在拜訪「${store.visitHost.hostNick}」的營地`;
-      if (lEl) lEl.textContent = `💧🥕 幫忙 ${lim.waterLeft}/15 · 🥷 偷收 ${lim.stealLeft}/10`;
+      if (tEl) tEl.innerHTML = `${ti("ranch", 14)} 正在拜訪「${escapeHtml(store.visitHost.hostNick)}」的營地`;
+      if (lEl) lEl.innerHTML = `${ti("sprout", 12)} 幫忙 ${lim.waterLeft}/15 · ${ti("bag", 12)} 偷收 ${lim.stealLeft}/10`;
     } else {
       banner.style.display = "none";
     }
@@ -140,7 +142,11 @@ function openModal(type, title, renderFn) {
   } catch (err) {
     console.error("openModal render error:", err);
     const body = $("modalBody");
-    if (body) body.innerHTML = `<div class="panel-tip">⚠️ 畫面載入失敗，請關閉重試或重新整理頁面。</div>`;
+    if (body) body.innerHTML = `<div class="panel-tip">畫面載入失敗，請關閉重試或重新整理頁面。</div>`;
+  }
+  if (window.TowerIcons && window.TowerIcons.emojifyElement) {
+    window.TowerIcons.emojifyElement($("modalTitle"), 16);
+    window.TowerIcons.emojifyElement($("modalBody"), 14);
   }
 }
 
@@ -150,6 +156,10 @@ function refreshActiveModal() {
       $("modalTitle").textContent = activeModal.title();
     }
     activeModal.renderFn();
+    if (window.TowerIcons && window.TowerIcons.emojifyElement) {
+      window.TowerIcons.emojifyElement($("modalTitle"), 16);
+      window.TowerIcons.emojifyElement($("modalBody"), 14);
+    }
   }
 }
 
@@ -540,7 +550,10 @@ function openFurniturePreviewModal(furnId) {
   const descEl = $("furnPreviewDesc");
   if (!bd || !canvas) return;
 
-  if (titleEl) titleEl.textContent = `${meta.icon} ${meta.name}`;
+  if (titleEl) {
+    const ic = window.TowerIcons ? window.TowerIcons.icon("chair", 16) : "";
+    titleEl.innerHTML = `${ic} ${escapeHtml(meta.name)}`;
+  }
   if (descEl) descEl.textContent = meta.desc || "";
   bd.classList.add("active");
 

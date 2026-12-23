@@ -675,6 +675,9 @@
       row.appendChild(actions);
       box.appendChild(row);
     });
+    if (window.TowerIcons && window.TowerIcons.emojifyElement) {
+      window.TowerIcons.emojifyElement(box, 13);
+    }
 
     if (needTick) {
       state.cooldownTimer = setTimeout(() => {

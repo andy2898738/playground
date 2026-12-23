@@ -769,6 +769,7 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
         return `<button type="button" class="tent-furn-chip" data-cfurn="${f.id}"><span>${f.icon}</span><small>${f.name} ×${bag[f.id]}</small></button>`;
       }).join("");
       catalogEl.innerHTML = baseChips + craftChips;
+      if (window.TowerIcons && window.TowerIcons.emojifyElement) window.TowerIcons.emojifyElement(catalogEl, 14);
       catalogEl.querySelectorAll("[data-fid]").forEach((b) => {
         b.onclick = () => togglePlaceFurniture(b.dataset.fid);
       });
@@ -780,7 +781,10 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
       if (selectedId && placedMap.has(selectedId)) {
         const meta = getFurnMetaById(selectedId);
         selBarEl.classList.add("show");
-        if (selTitleEl) selTitleEl.textContent = meta ? `${meta.icon} ${meta.name}` : "家具";
+        if (selTitleEl) {
+          selTitleEl.textContent = meta ? `${meta.icon} ${meta.name}` : "家具";
+          if (window.TowerIcons && window.TowerIcons.emojifyElement) window.TowerIcons.emojifyElement(selTitleEl, 14);
+        }
         syncRotSliderUI();
       } else {
         selBarEl.classList.remove("show");
@@ -1044,7 +1048,11 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
     });
     updateSelectBox();
 
-    if (levelBadgeEl) levelBadgeEl.textContent = `⛺ Lv.${lv.lv} ${lv.name} (${lv.size}×${lv.size})`;
+    if (levelBadgeEl) {
+      const k = lv.lv >= 4 ? "castle" : lv.lv === 3 ? "cabin" : "tent";
+      const ic = window.TowerIcons ? window.TowerIcons.icon(k, 14) : "";
+      levelBadgeEl.innerHTML = `${ic} Lv.${lv.lv} ${lv.name} (${lv.size}×${lv.size})`;
+    }
   }
 
   // 點選與按住拖移邏輯

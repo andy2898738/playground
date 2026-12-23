@@ -4120,7 +4120,7 @@
         } else {
           const displayName = (playerData.nickname || "").trim() || playerId;
           nameEl.textContent =
-            displayName.toLowerCase() === playerId ? `🔐 ${playerId}` : `🔐 ${displayName} (${playerId})`;
+            displayName.toLowerCase() === playerId ? `${playerId}` : `${displayName} (${playerId})`;
         }
       }
       document.getElementById("coinBalance").textContent = playerData.coins;
@@ -4134,6 +4134,9 @@
       renderInspector();
       renderShop();
       renderWallet();
+      if (window.TowerIcons && window.TowerIcons.emojifyElement) {
+        window.TowerIcons.emojifyElement(document.body, 14);
+      }
 
       try {
         const frame = document.getElementById("gameShellFrame");

@@ -46,7 +46,29 @@
     drift: `<svg viewBox="0 0 24 24" fill="none"><path d="M5 17c3-5 6-7 12-8l2 3M4 13c3-4 6-6 11-7" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 6l4 2.5-2.5 4" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
     cardHit: `<svg viewBox="0 0 24 24" fill="none"><rect x="6" y="4" width="12" height="16" rx="2" fill="#34d399" fill-opacity=".2" stroke="#34d399" stroke-width="2"/><path d="M12 8.5v7M8.5 12h7" stroke="#6ee7b7" stroke-width="2" stroke-linecap="round"/></svg>`,
     cardStand: `<svg viewBox="0 0 24 24" fill="none"><rect x="6" y="6" width="12" height="12" rx="3" fill="#f43f5e" fill-opacity=".2" stroke="#f43f5e" stroke-width="2"/><path d="M9 12h6" stroke="#fda4af" stroke-width="2.2" stroke-linecap="round"/></svg>`,
-    sort: `<svg viewBox="0 0 24 24" fill="none"><path d="M4 7h10M4 12h7M4 17h4M16 6v12M13.5 15.5L16 18l2.5-2.5" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+    sort: `<svg viewBox="0 0 24 24" fill="none"><path d="M4 7h10M4 12h7M4 17h4M16 6v12M13.5 15.5L16 18l2.5-2.5" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    tent: `<svg viewBox="0 0 24 24" fill="none"><path d="M3 19L12 5l9 14H3z" fill="#fb923c" fill-opacity=".28" stroke="#fb923c" stroke-width="2" stroke-linejoin="round"/><path d="M12 5v14M9.5 19l2.5-5 2.5 5" stroke="#fde68a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    cabin: `<svg viewBox="0 0 24 24" fill="none"><path d="M4 11l8-6 8 6v8H4v-8z" fill="#d97706" fill-opacity=".28" stroke="#f59e0b" stroke-width="2" stroke-linejoin="round"/><path d="M10 19v-5h4v5" stroke="#fde68a" stroke-width="1.8"/></svg>`,
+    castle: `<svg viewBox="0 0 24 24" fill="none"><path d="M4 20V8h3V5h3v3h4V5h3v3h3v12H4z" fill="#94a3b8" fill-opacity=".28" stroke="#cbd5e1" stroke-width="2" stroke-linejoin="round"/><path d="M10 20v-4a2 2 0 1 1 4 0v4" stroke="#fbbf24" stroke-width="1.8"/></svg>`,
+    sprout: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 20V10M12 12c0-4 3-6 7-6 0 4-3 6-7 6zM12 14c0-3.5-2.5-5.5-6-5.5 0 3.5 2.5 5.5 6 5.5z" fill="#4ade80" fill-opacity=".25" stroke="#4ade80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    leaf: `<svg viewBox="0 0 24 24" fill="none"><path d="M5 19C5 10 11 5 19 5c0 8-5 14-14 14z" fill="#34d399" fill-opacity=".28" stroke="#34d399" stroke-width="2" stroke-linejoin="round"/><path d="M5 19c4-4 7-7 11-10" stroke="#a7f3d0" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+    wheat: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 21V5M8 9l4 3 4-3M8 13l4 3 4-3M8 17l4 3 4-3" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    tree: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 3l6 7h-3l4 6H5l4-6H6l6-7z" fill="#22c55e" fill-opacity=".28" stroke="#4ade80" stroke-width="2" stroke-linejoin="round"/><path d="M12 16v5" stroke="#a16207" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+    flame: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 3c2 3 6 5.5 6 10.5a6 6 0 1 1-12 0c0-2.5 1-4.5 2.5-6 0 2 1.2 3 2.5 3-1-2.5 0-5.5 1-7.5z" fill="#fb923c" fill-opacity=".35" stroke="#fb923c" stroke-width="2" stroke-linejoin="round"/></svg>`,
+    egg: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 3c3.5 0 6.5 6 6.5 11a6.5 6.5 0 1 1-13 0c0-5 3-11 6.5-11z" fill="#fef3c7" fill-opacity=".3" stroke="#fde68a" stroke-width="2"/></svg>`,
+    ranch: `<svg viewBox="0 0 24 24" fill="none"><path d="M3 11l9-6 9 6v8H3v-8z" fill="#f97316" fill-opacity=".25" stroke="#fb923c" stroke-width="2" stroke-linejoin="round"/><path d="M9 19v-5h6v5" stroke="#fde68a" stroke-width="1.8"/></svg>`,
+    star: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 3l2.4 5.6L20 9.4l-4.2 4 1 5.8-4.8-2.8-4.8 2.8 1-5.8L4 9.4l5.6-.8L12 3z" fill="#fde047" fill-opacity=".35" stroke="#facc15" stroke-width="2" stroke-linejoin="round"/></svg>`,
+    anchor: `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="6" r="2.2" stroke="#38bdf8" stroke-width="2"/><path d="M12 8.2V20M8 12h8M5 14a7 7 0 0 0 14 0" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    chair: `<svg viewBox="0 0 24 24" fill="none"><path d="M7 4h10v7H7V4zM6 11h12v4H6v-4zM7 15v5M17 15v5" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    warn: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 3L2.8 19.5h18.4L12 3z" fill="#fbbf24" fill-opacity=".25" stroke="#fbbf24" stroke-width="2" stroke-linejoin="round"/><path d="M12 9.5v4.5M12 17h.01" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+    heart: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 20s-7-4.5-8.5-9.2C2.3 7 5 4.2 8.2 4.2c1.8 0 3.1.9 3.8 2.1.7-1.2 2-2.1 3.8-2.1 3.2 0 5.9 2.8 4.7 6.6C19 15.5 12 20 12 20z" fill="#fb7185" fill-opacity=".35" stroke="#fb7185" stroke-width="2" stroke-linejoin="round"/></svg>`,
+    carrot: `<svg viewBox="0 0 24 24" fill="none"><path d="M7 17L16 8l-2-2-9 9-1 4 3-2z" fill="#fb923c" fill-opacity=".35" stroke="#fb923c" stroke-width="2" stroke-linejoin="round"/><path d="M15 7l2-3M17 9l3-2" stroke="#4ade80" stroke-width="2" stroke-linecap="round"/></svg>`,
+    bag: `<svg viewBox="0 0 24 24" fill="none"><path d="M6 8h12l1 12H5L6 8z" fill="#38bdf8" fill-opacity=".22" stroke="#38bdf8" stroke-width="2" stroke-linejoin="round"/><path d="M9 8V6a3 3 0 0 1 6 0v2" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round"/></svg>`,
+    hammer: `<svg viewBox="0 0 24 24" fill="none"><path d="M14 4l6 6-2.5 2.5-6-6L14 4zM12 8L4 16l3 3 8-8" fill="#94a3b8" fill-opacity=".25" stroke="#cbd5e1" stroke-width="2" stroke-linejoin="round"/></svg>`,
+    cook: `<svg viewBox="0 0 24 24" fill="none"><circle cx="10" cy="12" r="6" fill="#94a3b8" fill-opacity=".22" stroke="#cbd5e1" stroke-width="2"/><circle cx="10" cy="12" r="2.2" fill="#fbbf24"/><path d="M15 16l5 4" stroke="#fb923c" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+    gift: `<svg viewBox="0 0 24 24" fill="none"><rect x="4" y="9" width="16" height="11" rx="2" fill="#f43f5e" fill-opacity=".22" stroke="#fb7185" stroke-width="2"/><path d="M3 9h18v3H3V9zM12 9v11M12 9c-2 0-3.5-1.2-3.5-2.6S10 4 12 6.5C14 4 15.5 5 15.5 6.4S14 9 12 9z" stroke="#fda4af" stroke-width="1.8" stroke-linejoin="round"/></svg>`,
+    lock: `<svg viewBox="0 0 24 24" fill="none"><rect x="5" y="10" width="14" height="10" rx="2" fill="#94a3b8" fill-opacity=".2" stroke="#94a3b8" stroke-width="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/></svg>`,
+    chat: `<svg viewBox="0 0 24 24" fill="none"><path d="M4 5h16v11H8l-4 4V5z" fill="#38bdf8" fill-opacity=".2" stroke="#38bdf8" stroke-width="2" stroke-linejoin="round"/></svg>`
   };
 
   const FLOOR_ICON_MAP = {
@@ -69,6 +91,120 @@
     return icon(FLOOR_ICON_MAP[String(floorId || "").toUpperCase()] || "airship", size);
   }
 
+  const EMOJI_TO_ICON = {
+    "💰": "coin", "🪙": "coin", "💎": "star",
+    "⛺": "tent", "🏕️": "tent", "🏕": "tent", "🪵": "cabin", "🏰": "castle",
+    "🌱": "sprout", "🌿": "leaf", "🪴": "leaf", "🌾": "wheat", "🌲": "tree", "🌳": "tree", "🌴": "tree", "🎍": "tree", "🎄": "tree", "🎋": "tree",
+    "🔥": "flame", "🍳": "cook", "🥚": "egg", "🐣": "egg", "🏡": "ranch", "🏠": "ranch",
+    "🌟": "star", "✨": "star", "⭐": "star", "⚓": "anchor", "🪑": "chair", "🛋️": "chair", "🛋": "chair", "🛏️": "chair", "🛏": "chair",
+    "⚠️": "warn", "⚠": "warn", "💖": "heart", "❤️": "heart", "❤": "heart", "🩷": "heart", "🥕": "carrot",
+    "🎒": "bag", "📦": "bag", "🔨": "hammer", "🛠️": "hammer", "🛠": "hammer", "🪓": "hammer",
+    "🎁": "gift", "🔒": "lock", "🔓": "lock", "💬": "chat", "📜": "rules", "📖": "rules",
+    "👥": "friends", "📡": "radar", "🔔": "bell", "🎈": "airship", "✈️": "airship", "✈": "airship", "🛫": "airship",
+    "🏆": "trophy", "🥇": "trophy", "🥈": "trophy", "🥉": "trophy",
+    "🔊": "sound", "🔇": "mute", "☀️": "theme", "☀": "theme", "🌙": "moon",
+    "👤": "user", "🛒": "shop", "🏪": "shop", "🔄": "refresh", "🔁": "refresh", "↺": "refresh",
+    "✅": "check", "✔️": "check", "✔": "check", "❌": "close", "⬅️": "arrowL", "⬅": "arrowL", "➡️": "arrowR", "➡": "arrowR",
+    "🎯": "timer", "⏳": "timer", "⏱️": "timer", "⏱": "timer", "🎮": "play", "🚀": "play",
+    "⚽": "soccer", "🏎️": "kart", "🏎": "kart", "🃏": "blackjack", "🀄": "rummi", "🔢": "sudoku", "🐉": "dragon", "🪜": "shaft",
+    "💡": "star", "👆": "play", "🎥": "play", "🪂": "gift", "🛟": "coin", "🔐": "lock", "🔑": "lock",
+    "🌸": "leaf", "🍂": "leaf", "🍀": "leaf", "🥷": "user", "💧": "sprout", "🪵": "cabin",
+    "💾": "check", "👻": "user", "🟢": "check", "⚡": "nitro", "❄️": "shield", "❄": "shield", "🧲": "star",
+    "🏔️": "castle", "🏔": "castle", "⚔️": "shoot", "⚔": "shoot", "📋": "copy", "✏️": "rules", "✏": "rules",
+    "👑": "trophy", "🏁": "play", "🗺️": "radar", "🗺": "radar", "🤖": "user", "⌨️": "chat", "⌨": "chat",
+    "🟩": "check", "🟦": "shield", "🟨": "star", "🟥": "warn", "🟪": "star", "🟫": "cabin", "🔺": "warn",
+    "🚪": "exit", "🛍️": "shop", "🛍": "shop", "📲": "airship", "📱": "airship", "↔️": "refresh", "↔": "refresh",
+    "📊": "trophy", "⏸️": "cardStand", "⏸": "cardStand", "🏳️": "exit", "🏳": "exit", "🧹": "refresh",
+    "🔽": "arrowL", "🔼": "arrowR", "🚦": "play", "⚙️": "rules", "⚙": "rules", "🛑": "cardStand", "🌀": "drift", "⏰": "timer",
+    "👌": "check", "😅": "chat", "🧱": "shield", "👏": "trophy", "🤔": "chat", "😎": "star",
+    "🗑️": "close", "🗑": "close", "➕": "cardHit", "📩": "bell", "📨": "send", "🎨": "star", "🏝️": "airship", "🏝": "airship",
+    "👉": "arrowR", "🚙": "kart", "🍌": "star", "🛁": "kart", "🙏": "star", "🫣": "warn", "💸": "coin",
+    "😂": "chat", "🥶": "shield", "🤡": "star", "☁️": "airship", "☁": "airship", "😈": "flame"
+  };
+
+  const EMOJI_KEYS_RE = new RegExp(
+    "(" + Object.keys(EMOJI_TO_ICON).sort((a, b) => b.length - a.length).map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")",
+    "g"
+  );
+
+  function emojifyElement(root = document, size = 14) {
+    if (!root || typeof document === "undefined" || !document.createTreeWalker) return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    const nodes = [];
+    let n;
+    while ((n = walker.nextNode())) {
+      const p = n.parentElement;
+      if (!p) continue;
+      const tag = p.tagName;
+      if (tag === "SCRIPT" || tag === "STYLE" || tag === "TEXTAREA" || tag === "SVG" || tag === "OPTION" || p.closest("svg")) continue;
+      if (n.nodeValue && EMOJI_KEYS_RE.test(n.nodeValue)) {
+        EMOJI_KEYS_RE.lastIndex = 0;
+        nodes.push(n);
+      }
+    }
+    nodes.forEach((textNode) => {
+      const val = textNode.nodeValue;
+      EMOJI_KEYS_RE.lastIndex = 0;
+      const frag = document.createDocumentFragment();
+      let lastIdx = 0;
+      let m;
+      while ((m = EMOJI_KEYS_RE.exec(val)) !== null) {
+        if (m.index > lastIdx) frag.appendChild(document.createTextNode(val.slice(lastIdx, m.index)));
+        const key = EMOJI_TO_ICON[m[0]];
+        if (key && ICONS[key]) {
+          const wrap = document.createElement("span");
+          wrap.className = "ti-icon";
+          wrap.setAttribute("aria-hidden", "true");
+          wrap.style.cssText = `display:inline-flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;flex-shrink:0;vertical-align:-2px;margin:0 2px;`;
+          wrap.innerHTML = ICONS[key];
+          frag.appendChild(wrap);
+        }
+        lastIdx = m.index + m[0].length;
+      }
+      if (lastIdx < val.length) frag.appendChild(document.createTextNode(val.slice(lastIdx)));
+      if (textNode.parentNode) textNode.parentNode.replaceChild(frag, textNode);
+    });
+  }
+
+  let _observerStarted = false;
+  function startEmojiObserver() {
+    if (_observerStarted || typeof MutationObserver === "undefined" || !document.body) return;
+    _observerStarted = true;
+    let pending = new Set();
+    let scheduled = false;
+    const flush = () => {
+      scheduled = false;
+      const list = Array.from(pending);
+      pending.clear();
+      list.forEach((el) => {
+        if (el && el.isConnected) emojifyElement(el, 14);
+      });
+    };
+    const obs = new MutationObserver((mutations) => {
+      for (const mut of mutations) {
+        for (const node of mut.addedNodes) {
+          if (node.nodeType === 1) {
+            if (node.classList && node.classList.contains("ti-icon")) continue;
+            if (node.textContent && EMOJI_KEYS_RE.test(node.textContent)) {
+              EMOJI_KEYS_RE.lastIndex = 0;
+              pending.add(node);
+            }
+          } else if (node.nodeType === 3 && node.parentElement) {
+            if (node.nodeValue && EMOJI_KEYS_RE.test(node.nodeValue)) {
+              EMOJI_KEYS_RE.lastIndex = 0;
+              pending.add(node.parentElement);
+            }
+          }
+        }
+      }
+      if (pending.size > 0 && !scheduled) {
+        scheduled = true;
+        Promise.resolve().then(flush);
+      }
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
+  }
+
   function mountAll(root = document) {
     if (!root || !root.querySelectorAll) return;
     root.querySelectorAll("[data-ti]").forEach((el) => {
@@ -84,6 +220,8 @@
         el.style.flexShrink = "0";
       }
     });
+    emojifyElement(root, 14);
+    if (root === document) startEmojiObserver();
   }
 
   if (typeof document !== "undefined") {
@@ -94,5 +232,5 @@
     }
   }
 
-  global.TowerIcons = { ICONS, FLOOR_ICON_MAP, icon, floorIcon, mountAll };
+  global.TowerIcons = { ICONS, FLOOR_ICON_MAP, EMOJI_TO_ICON, icon, floorIcon, mountAll, emojifyElement };
 })(typeof window !== "undefined" ? window : globalThis);
