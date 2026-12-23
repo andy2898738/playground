@@ -403,39 +403,61 @@ const SVG_ICONS = {
     <circle cx="29" cy="20.5" r="1.6" fill="#22c55e"/>
   </svg>`,
 
-  // ===== 5. 林場樹木與原木（松樹 / 橡樹 / 櫻花樹） =====
+  // ===== 5. 林場樹木與原木（依 3D 實景側面輪廓精細繪製） =====
   decor_pine: `<svg viewBox="0 0 48 48" fill="none">
-    <ellipse cx="24" cy="43" rx="12" ry="2.6" fill="#000" opacity="0.22"/>
-    <rect x="20.5" y="32" width="7" height="10" rx="2" fill="#78350f" stroke="#451a03" stroke-width="1.8"/>
-    <path d="M24 5L35 19H29L37 28H29L39 36H9L19 28H11L19 19H13L24 5Z" fill="#15803d" stroke="#052e16" stroke-width="2" stroke-linejoin="round"/>
-    <path d="M24 7L31 17H17L24 7Z" fill="#22c55e" opacity="0.65"/>
-    <path d="M16 26H32L24 16L16 26Z" fill="#16a34a" opacity="0.5"/>
+    <ellipse cx="24" cy="43.5" rx="11" ry="2.2" fill="#000" opacity="0.24"/>
+    <path d="M21 42L21.8 14H26.2L27 42C25.2 42.6 22.8 42.6 21 42Z" fill="#5c280e" stroke="#2e1205" stroke-width="1.4"/>
+    <path d="M22 31L13 33.5M26 31L35 33.5M22 23.5L15 25.5M26 23.5L33 25.5" stroke="#4a1f0a" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M7.5 34.5L12 31L15 32.5L19 28.5L24 30L29 28.5L33 32.5L36 31L40.5 34.5L36 36.5L31.5 35L27 37L24 35.2L21 37L16.5 35L12 36.5Z" fill="#064e3b" stroke="#022c22" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M9.5 27L14 23.2L17.5 24.8L21.5 20.5L24 22L26.5 20.5L30.5 24.8L34 23.2L38.5 27L34.5 28.8L30 27.4L26.5 29.2L24 27.6L21.5 29.2L18 27.4L13.5 28.8Z" fill="#047857" stroke="#022c22" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M12.5 19.8L16.5 16L19.5 17.4L22.5 13.5L24 14.8L25.5 13.5L28.5 17.4L31.5 16L35.5 19.8L31.5 21.5L27.5 20.2L24 21.8L20.5 20.2L16.5 21.5Z" fill="#10b981" stroke="#064e3b" stroke-width="1.1" stroke-linejoin="round"/>
+    <path d="M16.5 13L20 9.5L22 10.6L24 5.5L26 10.6L28 9.5L31.5 13L28 14.4L24 13.2L20 14.4Z" fill="#34d399" stroke="#065f46" stroke-width="1.1" stroke-linejoin="round"/>
+    <path d="M24 6.5L26.5 10.8L24 11.4L21.5 10.8Z" fill="#6ee7b7"/>
+    <path d="M18.5 18L21 15.5L23.5 17.5M25.5 25.5L28 23.2L30.5 25.2M13 33L15.5 30.8L18 32.8" stroke="#6ee7b7" stroke-width="1.1" stroke-linecap="round" opacity="0.65"/>
   </svg>`,
 
   decor_oak: `<svg viewBox="0 0 48 48" fill="none">
-    <ellipse cx="24" cy="43" rx="13" ry="2.6" fill="#000" opacity="0.22"/>
-    <path d="M20 42V29C20 27 17 25 16 23M28 42V29C28 27 31 25 32 23" stroke="#573014" stroke-width="2.2" stroke-linecap="round"/>
-    <rect x="19.5" y="27" width="9" height="15" rx="2.5" fill="#854d0e" stroke="#451a03" stroke-width="1.8"/>
-    <circle cx="24" cy="17" r="11" fill="#65a30d" stroke="#365314" stroke-width="2"/>
-    <circle cx="15" cy="21" r="7.5" fill="#4d7c0f" stroke="#365314" stroke-width="1.8"/>
-    <circle cx="33" cy="21" r="7.5" fill="#84cc16" stroke="#365314" stroke-width="1.8"/>
-    <circle cx="24" cy="13" r="6.5" fill="#a3e635" opacity="0.55"/>
-    <circle cx="19" cy="19" r="1.6" fill="#d97706"/>
-    <circle cx="30" cy="22" r="1.6" fill="#d97706"/>
+    <ellipse cx="24" cy="43.5" rx="11.5" ry="2.2" fill="#000" opacity="0.24"/>
+    <path d="M20.5 42.2C20.8 36 21.2 31 20.8 25.5L14 19.5M27.5 42.2C27.2 36 26.8 31 27.2 25.5L34 19.5M24 28V20" stroke="#451a03" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M20.5 42.2C20.8 36 21.2 31 21 26.5H27C26.8 31 27.2 36 27.5 42.2C25.5 42.8 22.5 42.8 20.5 42.2Z" fill="#6b3416" stroke="#2e1205" stroke-width="1.3"/>
+    <path d="M7 22.5C5.5 20.5 7 17.5 10 17.5C11 14.5 14.5 13 17.5 14C19.5 11.2 24.5 11 27 13.5C30 11.8 34.5 13 36 16C39.5 15.5 42 18.2 41 21C42.2 23 40.5 25.5 37.5 25.2C35.5 27 32 26.8 30 25.5C27.5 27.2 22.5 27.2 20 25.5C17.5 26.8 13.5 26.8 11.5 25C8.5 25.5 6.2 24 7 22.5Z" fill="#166534" stroke="#052e16" stroke-width="1.3" stroke-linejoin="round"/>
+    <circle cx="13" cy="20.5" r="4.2" fill="#15803d"/>
+    <circle cx="24" cy="21" r="4.8" fill="#15803d"/>
+    <circle cx="35" cy="20.5" r="4.2" fill="#15803d"/>
+    <circle cx="10.5" cy="18.2" r="3.4" fill="#22c55e"/>
+    <circle cx="16.5" cy="16.2" r="4.1" fill="#22c55e"/>
+    <circle cx="23.5" cy="15.2" r="4.5" fill="#4ade80"/>
+    <circle cx="30.5" cy="16" r="4.1" fill="#22c55e"/>
+    <circle cx="37" cy="18.2" r="3.4" fill="#22c55e"/>
+    <circle cx="19" cy="14" r="2.6" fill="#86efac" opacity="0.75"/>
+    <circle cx="26.5" cy="14" r="2.4" fill="#86efac" opacity="0.75"/>
+    <circle cx="33" cy="16.5" r="2" fill="#86efac" opacity="0.65"/>
+    <circle cx="12" cy="17.5" r="1.8" fill="#86efac" opacity="0.65"/>
   </svg>`,
 
   decor_sakura: `<svg viewBox="0 0 48 48" fill="none">
-    <ellipse cx="24" cy="43" rx="13" ry="2.6" fill="#000" opacity="0.22"/>
-    <path d="M21 42C21 35 20 31 16 25M27 42C27 35 28 31 32 25" stroke="#4a2511" stroke-width="2" stroke-linecap="round"/>
-    <rect x="20" y="28" width="8" height="14" rx="2.5" fill="#6b3416" stroke="#3f1d0b" stroke-width="1.8"/>
-    <circle cx="24" cy="17" r="11" fill="#f472b6" stroke="#9d174d" stroke-width="2"/>
-    <circle cx="14.5" cy="21" r="7.5" fill="#f9a8d4" stroke="#9d174d" stroke-width="1.8"/>
-    <circle cx="33.5" cy="21" r="7.5" fill="#ec4899" stroke="#9d174d" stroke-width="1.8"/>
-    <circle cx="24" cy="12" r="6" fill="#fbcfe8" opacity="0.8"/>
-    <circle cx="18" cy="18" r="1.8" fill="#fff" opacity="0.85"/>
-    <circle cx="29" cy="16" r="1.5" fill="#fff" opacity="0.85"/>
-    <ellipse cx="11" cy="33" rx="2" ry="1.2" transform="rotate(-25 11 33)" fill="#f9a8d4"/>
-    <ellipse cx="37" cy="31" rx="2" ry="1.2" transform="rotate(20 37 31)" fill="#f472b6"/>
+    <ellipse cx="24" cy="43.5" rx="11.5" ry="2.2" fill="#000" opacity="0.24"/>
+    <ellipse cx="14" cy="42.5" rx="1.6" ry="0.8" fill="#fbcfe8"/>
+    <ellipse cx="33" cy="42.8" rx="1.5" ry="0.7" fill="#fff1f7"/>
+    <ellipse cx="28" cy="44" rx="1.3" ry="0.6" fill="#f9a8d4"/>
+    <path d="M21 42.5C21.5 37 22.5 34 21.8 29.5C21.2 26.5 22 24 22.5 22L13.5 18.5M23 24L34.5 18.5M23 25V19" stroke="#2e1205" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M20.8 42.5C21.2 37.5 22.5 34 21.6 29.5C21 26.8 22 24.5 23 23H26.5C25.6 26.5 25.2 28.5 25.8 31.5C26.4 34.5 26 38.5 26.5 42.5C24.5 43 22.5 43 20.8 42.5Z" fill="#4a1f0a" stroke="#1f0b03" stroke-width="1.2"/>
+    <circle cx="11.5" cy="24.5" r="1.4" fill="#f472b6"/><circle cx="11.2" cy="27.2" r="1.1" fill="#ec4899"/>
+    <circle cx="36.5" cy="24.8" r="1.4" fill="#f472b6"/><circle cx="36.8" cy="27.5" r="1.1" fill="#ec4899"/>
+    <circle cx="29.5" cy="25.2" r="1.2" fill="#f472b6"/>
+    <path d="M6.5 20.5C5.2 18.2 7 15.2 10 15.2C11.2 12.2 14.8 11 17.8 12.2C20.2 9.6 25.2 9.8 27.6 12.2C30.8 10.6 35 11.8 36.5 14.8C39.8 14.5 42.2 17.2 41 20C42 22.2 40 24.4 37 24C35 25.6 31.5 25.4 29.5 24C27 25.6 22 25.6 19.5 24C17 25.4 13.2 25.2 11.2 23.6C8.2 24 6 22.4 6.5 20.5Z" fill="#db2777" stroke="#831843" stroke-width="1.2" stroke-linejoin="round"/>
+    <circle cx="12.5" cy="19.2" r="4" fill="#f472b6"/>
+    <circle cx="24" cy="19.5" r="4.5" fill="#f472b6"/>
+    <circle cx="35.5" cy="19.2" r="4" fill="#f472b6"/>
+    <circle cx="10" cy="16.8" r="3.4" fill="#f9a8d4"/>
+    <circle cx="16.5" cy="14.5" r="4.1" fill="#f9a8d4"/>
+    <circle cx="23.5" cy="13.5" r="4.4" fill="#fbcfe8"/>
+    <circle cx="31" cy="14.5" r="4" fill="#f9a8d4"/>
+    <circle cx="37.5" cy="16.8" r="3.4" fill="#f9a8d4"/>
+    <circle cx="19" cy="12.5" r="2.6" fill="#fff1f7" opacity="0.9"/>
+    <circle cx="27" cy="12.8" r="2.5" fill="#fff1f7" opacity="0.9"/>
+    <circle cx="12.5" cy="15.5" r="1.9" fill="#fff1f7" opacity="0.85"/>
+    <circle cx="34.5" cy="15.5" r="1.9" fill="#fff1f7" opacity="0.85"/>
   </svg>`,
 
   wood_pine: `<svg viewBox="0 0 48 48" fill="none">
