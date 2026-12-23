@@ -1967,6 +1967,16 @@ function openBagModal() {
 }
 
 function openAirshipModal() {
+  if (window.TowerAirship) {
+    window.TowerAirship.open({
+      currentFloor: "1F",
+      assetBase: "assets/",
+      onSelect: (target) => {
+        if (target && target !== "1F") store.flyToFloor(target);
+      }
+    });
+    return;
+  }
   openModal("airship", "🎈 飛艇碼頭・點擊概念圖搭乘飛艇", () => {
     const body = $("modalBody");
     const routes = [

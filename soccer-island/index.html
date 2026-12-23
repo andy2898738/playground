@@ -6,6 +6,7 @@
   <title>鬼島5v5技能足球 · 鬼島求生</title>
   <link rel="stylesheet" href="../shared/tower-ui.css" />
   <script src="../shared/tower-icons.js"></script>
+  <script src="../shared/tower-airship.js"></script>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
     html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #020617; color: #f8fafc; overscroll-behavior: none; touch-action: none; user-select: none; -webkit-user-select: none; font-family: system-ui, -apple-system, sans-serif; }
@@ -1840,7 +1841,7 @@
       if (window.parent && window.parent !== window) postParent({ type: "TOWER_EXIT_GAME", targetFloor: "6F" });
       else window.location.href = "../survival-camp/";
     };
-    document.getElementById("btnOpenTravel").onclick = () => document.getElementById("travelModal").classList.add("open");
+    document.getElementById("btnOpenTravel").onclick = () => TowerAirship.open({ currentFloor: "6F", onSelect: SoccerApp.flyToFloor });
     document.getElementById("btnOpenInvite").onclick = () => {
       if (window.TowerInviteDm && window.TowerInviteDm.open) {
         window.TowerInviteDm.open({

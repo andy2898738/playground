@@ -9,6 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../shared/tower-ui.css" />
   <script src="../shared/tower-icons.js"></script>
+  <script src="../shared/tower-airship.js"></script>
   <link rel="stylesheet" href="./styles.css?v=7" />
   <script>if (window.self !== window.top) document.documentElement.classList.add('dg-in-hub');</script>
 </head>
@@ -24,7 +25,7 @@
       </div>
       <div class="topbar-right">
         <button type="button" class="icon-btn ti-btn" onclick="BJApp.openModal('rulesModal')" title="21點規則"><span data-ti="rules" data-ti-size="15"></span></button>
-        <button type="button" class="btn-back-hub ti-btn" onclick="BJApp.openModal('travelModal')"><span data-ti="airship" data-ti-size="14"></span> 他島</button>
+        <button type="button" class="btn-back-hub ti-btn" onclick="TowerAirship.open({ currentFloor: '7F', onSelect: BJApp.flyToFloor })"><span data-ti="airship" data-ti-size="14"></span> 他島</button>
         <button type="button" class="btn-back-hub ti-btn" onclick="BJApp.handleBackAction()"><span data-ti="camp" data-ti-size="14"></span> 營地</button>
       </div>
     </header>

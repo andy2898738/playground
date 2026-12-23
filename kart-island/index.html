@@ -9,6 +9,7 @@
   <title>鬼島卡丁車 · Kart Island · 鬼島求生</title>
   <link rel="stylesheet" href="../shared/tower-ui.css" />
   <script src="../shared/tower-icons.js"></script>
+  <script src="../shared/tower-airship.js"></script>
   <link rel="stylesheet" href="./styles.css?v=19" />
   <script>if (window.self !== window.top) document.documentElement.classList.add('in-tower-hub');</script>
 </head>
@@ -45,7 +46,7 @@
           <span style="display:inline-flex;align-items:center;gap:4px;"><span data-ti="coin" data-ti-size="14"></span> <strong id="lobbyCoinValue">500</strong></span>
         </div>
         <button type="button" class="btn-exit-hub ti-btn" onclick="KartApp.openControls()" title="操控說明"><span data-ti="rules" data-ti-size="15"></span></button>
-        <button type="button" class="btn-exit-hub accent ti-btn" onclick="KartApp.exitToTower()" title="搭乘飛艇返回求生營地"><span data-ti="airship" data-ti-size="14"></span> 飛艇</button>
+        <button type="button" class="btn-exit-hub accent ti-btn" onclick="TowerAirship.open({ currentFloor: '5F' })" title="搭乘飛艇前往其他空島"><span data-ti="airship" data-ti-size="14"></span> 飛艇</button>
       </div>
     </header>
 

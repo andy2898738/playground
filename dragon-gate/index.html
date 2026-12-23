@@ -15,6 +15,7 @@
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <link rel="stylesheet" href="../shared/tower-ui.css" />
   <script src="../shared/tower-icons.js"></script>
+  <script src="../shared/tower-airship.js"></script>
   <link rel="stylesheet" href="./styles.css?v=6" />
 </head>
 <body>
@@ -33,7 +34,7 @@
         <button id="btnToggleSound" type="button" class="icon-btn ti-btn" onclick="DGApp.toggleMute()" title="切換音效">
           <span data-ti="sound" data-ti-size="15"></span>
         </button>
-        <button id="btnTravelIsland" type="button" class="btn-back-hub ti-btn" onclick="DGApp.openModal('travelModal')">
+        <button id="btnTravelIsland" type="button" class="btn-back-hub ti-btn" onclick="TowerAirship.open({ currentFloor: '3F', onSelect: (f) => DGApp.flyToFloor(f) })">
           <span data-ti="airship" data-ti-size="14"></span> 他島
         </button>
         <button id="btnExitToHub" type="button" class="btn-back-hub ti-btn" onclick="DGApp.handleBackAction()">

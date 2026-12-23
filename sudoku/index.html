@@ -15,6 +15,7 @@
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <link rel="stylesheet" href="../shared/tower-ui.css" />
   <script src="../shared/tower-icons.js"></script>
+  <script src="../shared/tower-airship.js"></script>
   <link rel="stylesheet" href="./styles.css?v=11" />
 </head>
 <body>
@@ -31,7 +32,7 @@
         </div>
         <div class="topbar-right">
           <button id="btnToggleSound" type="button" class="icon-btn ti-btn" onclick="SDApp.toggleMute()" title="音效"><span data-ti="sound" data-ti-size="15"></span></button>
-          <button id="btnTravelIsland" type="button" class="btn-back-hub ti-btn" onclick="SDApp.openModal('travelModal')"><span data-ti="airship" data-ti-size="14"></span> 他島</button>
+          <button id="btnTravelIsland" type="button" class="btn-back-hub ti-btn" onclick="TowerAirship.open({ currentFloor: '4F', onSelect: (f) => SDApp.flyToFloor(f) })"><span data-ti="airship" data-ti-size="14"></span> 他島</button>
           <button id="btnExitToHub" type="button" class="btn-back-hub ti-btn" onclick="SDApp.exitToHub()"><span data-ti="camp" data-ti-size="14"></span> 營地</button>
         </div>
       </div>

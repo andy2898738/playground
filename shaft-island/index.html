@@ -6,6 +6,7 @@
   <title>深淵階梯島 · 鬼島下樓梯 · 鬼島求生</title>
   <link rel="stylesheet" href="../shared/tower-ui.css" />
   <script src="../shared/tower-icons.js"></script>
+  <script src="../shared/tower-airship.js"></script>
   <style>
     :root {
       --bg-deep: #090e1c;
@@ -268,7 +269,7 @@
       </div>
       <div class="topbar-right">
         <button class="nav-btn ti-btn" onclick="openRules()"><span data-ti="rules" data-ti-size="14"></span> 玩法</button>
-        <button class="nav-btn sky ti-btn" onclick="document.getElementById('travelModal').classList.add('open')"><span data-ti="airship" data-ti-size="14"></span> 他島</button>
+        <button class="nav-btn sky ti-btn" onclick="TowerAirship.open({ currentFloor: '8F', onSelect: flyToFloor })"><span data-ti="airship" data-ti-size="14"></span> 他島</button>
         <button class="nav-btn ti-btn" onclick="exitToCamp()"><span data-ti="camp" data-ti-size="14"></span> 營地</button>
       </div>
     </header>
