@@ -196,21 +196,32 @@
     .rank-row.me { border-color: #fbbf24; background: rgba(251, 191, 36, 0.15); }
     .rank-row.dead { opacity: 0.45; }
 
-    .touch-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex-shrink: 0; height: 58px; }
-    @media (orientation: landscape) {
-      .touch-controls {
-        position: absolute; inset: auto 12px 10px 12px; height: 54px; pointer-events: none; z-index: 10;
-        display: flex; justify-content: space-between;
-      }
-      .touch-btn { width: 118px; pointer-events: auto; opacity: 0.82; }
+    .touch-controls {
+      position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr;
+      z-index: 10; pointer-events: auto; touch-action: none;
     }
     .touch-btn {
-      border-radius: 14px; border: 1.5px solid rgba(56, 189, 248, 0.45);
-      background: rgba(15, 23, 42, 0.85); color: #e0f2fe;
-      font-size: 20px; font-weight: 900; display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+      border: none; border-radius: 0; background: transparent;
+      color: rgba(125, 211, 252, 0.34);
+      display: flex; align-items: flex-end; padding: 14px;
+      box-shadow: none; transition: background 0.08s ease, color 0.08s ease;
     }
-    .touch-btn.pressed { background: rgba(56, 189, 248, 0.32); border-color: #7dd3fc; transform: scale(0.96); }
+    .touch-btn:active { transform: none; filter: none; }
+    #btnLeft { justify-content: flex-start; border-right: 1px dashed rgba(148, 163, 184, 0.08); }
+    #btnRight { justify-content: flex-end; }
+    .touch-hint {
+      width: 36px; height: 36px; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: rgba(15, 23, 42, 0.28); border: 1px solid rgba(56, 189, 248, 0.22);
+      pointer-events: none;
+    }
+    .touch-btn.pressed {
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.02), rgba(56, 189, 248, 0.14));
+      color: rgba(186, 230, 253, 0.92);
+    }
+    .touch-btn.pressed .touch-hint {
+      background: rgba(56, 189, 248, 0.28); border-color: rgba(125, 211, 252, 0.65);
+    }
 
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(2, 6, 23, 0.82); backdrop-filter: blur(5px);
@@ -374,18 +385,22 @@
       <div class="game-layout">
         <div class="stage-wrap">
           <canvas id="shaftCanvas" width="380" height="560"></canvas>
+          <div class="touch-controls">
+            <button id="btnLeft" class="touch-btn" aria-label="左移">
+              <span class="touch-hint"><svg viewBox="0 0 24 24" width="22" height="22" fill="none"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            </button>
+            <button id="btnRight" class="touch-btn" aria-label="右移">
+              <span class="touch-hint"><svg viewBox="0 0 24 24" width="22" height="22" fill="none"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            </button>
+          </div>
         </div>
         <aside id="sideRank" class="side-rank">
           <div style="font-size:12px;font-weight:900;color:#7dd3fc;">👻 即時深度排行</div>
           <div id="rankList" style="display:flex;flex-direction:column;gap:6px;"></div>
           <div style="margin-top:auto;font-size:10.5px;color:#94a3b8;line-height:1.4;">
-            電腦可用 <b>← / →</b> 或 <b>A / D</b><br/>橫／直式皆可自由遊玩
+            電腦可用 <b>← / →</b> 或 <b>A / D</b><br/>手機點擊畫面左／右半邊移動
           </div>
         </aside>
-        <div class="touch-controls">
-          <button id="btnLeft" class="touch-btn">◀ 左移</button>
-          <button id="btnRight" class="touch-btn">右移 ▶</button>
-        </div>
       </div>
     </main>
   </div>
