@@ -1104,9 +1104,13 @@ export class CampWorld {
     this.scene.background = new THREE.Color(0x0b192c);
     this.scene.fog = new THREE.Fog(0xc7e8fb, 36, 98);
 
-    this.camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.2, 220);
-    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: !("ontouchstart" in window || navigator.maxTouchPoints > 0), powerPreference: "high-performance" });
     const isTouch = ("ontouchstart" in window) || (navigator.maxTouchPoints > 0);
+    this.camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.2, 220);
+    try {
+      this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: !isTouch, powerPreference: "high-performance", failIfMajorPerformanceCaveat: false });
+    } catch (_err) {
+      this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: false, powerPreference: "default", failIfMajorPerformanceCaveat: false });
+    }
     this._isTouch = isTouch;
     this._viewportW = window.innerWidth || 1280;
     this._viewportH = window.innerHeight || 800;

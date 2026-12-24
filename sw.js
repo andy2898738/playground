@@ -1,4 +1,4 @@
-const CACHE_NAME = "game-world-tower-v168";
+const CACHE_NAME = "game-world-tower-v169";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
@@ -6,6 +6,9 @@ const PRECACHE_URLS = [
   "./icons/icon-192.png?v=2",
   "./icons/icon-512.png?v=2",
   "./icons/favicon-64.png?v=2",
+  "./shared/tower-ui.css",
+  "./shared/tower-icons.js",
+  "./shared/tower-airship.js",
   "./dragon-gate/",
   "./dragon-gate/index.html",
   "./dragon-gate/styles.css?v=7",
@@ -13,7 +16,7 @@ const PRECACHE_URLS = [
   "./survival-camp/",
   "./survival-camp/index.html",
   "./survival-camp/styles.css?v=39",
-  "./survival-camp/camp.bundle.js?v=166",
+  "./survival-camp/camp.bundle.js?v=167",
   "./survival-camp/assets/camp_1f.jpg",
   "./survival-camp/assets/rummikub_2f.jpg",
   "./survival-camp/assets/dragongate_3f.jpg",
@@ -52,6 +55,7 @@ self.addEventListener("fetch", (event) => {
 
   event.respondWith(
     fetch(req, { cache: "no-cache" })
+      .catch(() => fetch(req))
       .then((res) => {
         if (res && res.ok) {
           const copy = res.clone();
@@ -59,6 +63,12 @@ self.addEventListener("fetch", (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(req).then((cached) => cached || caches.match("./index.html")))
+      .catch(() =>
+        caches.match(req).then((cached) => {
+          if (cached) return cached;
+          if (req.mode === "navigate") return caches.match("./index.html");
+          return Response.error();
+        })
+      )
   );
 });
