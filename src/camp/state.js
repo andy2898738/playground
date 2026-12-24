@@ -131,6 +131,7 @@ function mergeCampState(raw) {
           .sort((a, b) => (b.amount - a.amount) || (b.at - a.at))
           .slice(0, 50)
       : [],
+    sponsorSlogan: typeof raw.sponsorSlogan === "string" ? raw.sponsorSlogan.slice(0, 24) : "",
     lastSeenVisitorAt: Number(raw.lastSeenVisitorAt) || 0,
     visitStats: raw.visitStats && typeof raw.visitStats === "object" ? raw.visitStats : null,
     updatedAt: Number(raw.updatedAt) || 0
@@ -780,6 +781,29 @@ export class CampStore {
   getSponsorList() {
     const list = Array.isArray(this.camp?.sponsorList) ? this.camp.sponsorList : [];
     return [...list].sort((a, b) => (Number(b.amount) - Number(a.amount)) || (Number(b.at) - Number(a.at)));
+  }
+
+  setSponsorSlogan(rawText) {
+    if (this.isVisiting()) return false;
+    const normalized = String(rawText || "").replace(/\r\n/g, "\n").trim();
+    const lines = normalized.split("\n").map((l) => l.trim()).filter(Boolean).slice(0, 3);
+    let out = "";
+    let count = 0;
+    for (let i = 0; i < lines.length; i++) {
+      let lineOut = "";
+      for (const ch of lines[i]) {
+        if (count >= 10) break;
+        lineOut += ch;
+        count++;
+      }
+      if (lineOut) out += (out ? "\n" : "") + lineOut;
+      if (count >= 10) break;
+    }
+    this.camp.sponsorSlogan = out;
+    this.persist("更新贊助箱標語");
+    this.emit();
+    this.toast(out ? "已更新贊助箱拉贊標語！" : "已重設為預設贊助標語");
+    return true;
   }
 
   sponsorHost(rawAmount, note = "") {

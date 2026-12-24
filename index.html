@@ -2636,6 +2636,8 @@
         forestPlots: Array.isArray(camp.forestPlots) ? camp.forestPlots : [],
         animals: Array.isArray(camp.animals) ? camp.animals : [],
         incubators: Array.isArray(camp.incubators) ? camp.incubators : [],
+        sponsorList: Array.isArray(camp.sponsorList) ? camp.sponsorList.slice(0, 50) : [],
+        sponsorSlogan: typeof camp.sponsorSlogan === "string" ? camp.sponsorSlogan.slice(0, 24) : "",
         updatedAt: Number(camp.updatedAt) || Date.now()
       };
     }

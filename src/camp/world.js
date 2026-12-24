@@ -4248,6 +4248,17 @@ export class CampWorld {
       this.labelsContainer.appendChild(el);
       this.zoneLabels[z.id] = el;
     });
+    const signEl = document.createElement("button");
+    signEl.type = "button";
+    signEl.className = "sponsor-slogan-sign";
+    signEl.style.opacity = "0";
+    signEl.style.pointerEvents = "none";
+    signEl.addEventListener("click", (e) => {
+      e.stopPropagation();
+      this.callbacks.onZoneInteract && this.callbacks.onZoneInteract("sponsor_box");
+    });
+    this.labelsContainer.appendChild(signEl);
+    this.sponsorSignEl = signEl;
   }
 
   setMode(mode) {
@@ -4570,6 +4581,18 @@ export class CampWorld {
     }
 
     this.applyCampLayout();
+    let sponsorEntry = null;
+    for (const entry of this.placedDecorGroups.values()) {
+      if (entry.furnId === "shop_sponsor_box") {
+        sponsorEntry = entry;
+        break;
+      }
+    }
+    this.sponsorSignAnchor = sponsorEntry ? sponsorEntry.group : null;
+    if (this.sponsorSignEl) {
+      const slogan = typeof camp.sponsorSlogan === "string" && camp.sponsorSlogan.trim() ? camp.sponsorSlogan.trim() : "歡迎贊助\n點擊投幣";
+      if (this.sponsorSignEl.textContent !== slogan) this.sponsorSignEl.textContent = slogan;
+    }
   }
 
   _getPastureDims(penNum) {
@@ -5599,6 +5622,38 @@ export class CampWorld {
         }
       }
     });
+    if (this.sponsorSignEl) {
+      const signEl = this.sponsorSignEl;
+      const anchor = this.sponsorSignAnchor;
+      const sPrev = cache.get("__sponsor_sign");
+      if (!anchor || this.buildMode) {
+        if (!sPrev || !sPrev.hidden) {
+          signEl.style.opacity = "0";
+          signEl.style.pointerEvents = "none";
+          cache.set("__sponsor_sign", { hidden: true, x: -9999, y: -9999 });
+        }
+      } else {
+        tmp.set(anchor.position.x, anchor.position.y + 2.65, anchor.position.z).project(this.camera);
+        if (tmp.z > 1) {
+          if (!sPrev || !sPrev.hidden) {
+            signEl.style.opacity = "0";
+            signEl.style.pointerEvents = "none";
+            cache.set("__sponsor_sign", { hidden: true, x: -9999, y: -9999 });
+          }
+        } else {
+          const sx = Math.round((tmp.x * 0.5 + 0.5) * w * 2) * 0.5;
+          const sy = Math.round((-tmp.y * 0.5 + 0.5) * h * 2) * 0.5;
+          if (!sPrev || sPrev.hidden) {
+            signEl.style.opacity = "1";
+            signEl.style.pointerEvents = "auto";
+          }
+          if (!sPrev || sPrev.hidden || Math.abs(sx - sPrev.x) >= 0.5 || Math.abs(sy - sPrev.y) >= 0.5) {
+            signEl.style.transform = `translate(-50%, -100%) translate(${sx}px, ${sy}px)`;
+            cache.set("__sponsor_sign", { hidden: false, x: sx, y: sy });
+          }
+        }
+      }
+    }
   }
 
   _animate() {

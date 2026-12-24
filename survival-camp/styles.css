@@ -55,6 +55,47 @@ button { touch-action: manipulation; }
   }
 }
 
+.sponsor-slogan-sign {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: auto;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(251, 191, 36, 0.9);
+  background: linear-gradient(145deg, rgba(69, 26, 3, 0.95), rgba(120, 53, 15, 0.92));
+  color: #fef3c7;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1.28;
+  letter-spacing: 0.4px;
+  text-align: center;
+  white-space: pre-line;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.48), 0 0 14px rgba(251, 191, 36, 0.35);
+  transition: opacity 0.15s, transform 0.12s;
+}
+.sponsor-slogan-sign::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  transform: translateX(-50%);
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 7px solid rgba(251, 191, 36, 0.92);
+}
+@media (max-width: 600px) {
+  .sponsor-slogan-sign {
+    font-size: 11px;
+    padding: 5px 10px;
+  }
+}
+
 .top-hud {
   position: fixed;
   top: calc(max(8px, env(safe-area-inset-top)) + 30px);

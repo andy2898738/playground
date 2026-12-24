@@ -2073,8 +2073,10 @@ function openSponsorBoxModal() {
           `;
         }).join("");
 
+    const curSlogan = typeof store.camp?.sponsorSlogan === "string" ? store.camp.sponsorSlogan.trim() : "";
     const sponsorFormHtml = visiting
       ? `
+        ${curSlogan ? `<div style="padding:8px 12px;border-radius:12px;background:linear-gradient(145deg,rgba(69,26,3,0.9),rgba(120,53,15,0.85));border:1.5px solid rgba(251,191,36,0.75);color:#fef3c7;font-size:13px;font-weight:900;text-align:center;white-space:pre-line;">「${escapeHtml(curSlogan)}」</div>` : ""}
         <div style="background:rgba(15,23,42,0.75);border:1px solid rgba(251,191,36,0.38);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;">
           <div style="display:flex;align-items:center;justify-content:space-between;font-size:12.5px;font-weight:800;color:#fde68a;">
             <span>輸入要贊助給「${escapeHtml(hostNick)}」的金幣</span>
@@ -2093,7 +2095,18 @@ function openSponsorBoxModal() {
           <input type="text" id="sponsorNoteInput" maxlength="40" placeholder="留下一句鼓勵的話（選填，最多 40 字）" style="width:100%;padding:7px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(15,23,42,0.85);color:#f1f5f9;font-size:12px;" />
         </div>
       `
-      : `<div class="panel-tip">好友來訪營地時，點擊你擺放的「贊助箱」即可自由輸入金額贊助金幣給你！</div>`;
+      : `
+        <div style="background:rgba(15,23,42,0.75);border:1px solid rgba(251,191,36,0.38);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;font-size:12.5px;font-weight:800;color:#fde68a;">
+            <span>自訂拉贊標語（10字內，可換行顯示）</span>
+            <span id="sponsorSloganCount" style="color:#94a3b8;font-size:11.5px;">${curSlogan.replace(/\n/g, "").length}/10 字</span>
+          </div>
+          <div style="display:flex;gap:8px;align-items:stretch;">
+            <textarea id="sponsorSloganInput" rows="2" maxlength="14" placeholder="例如：求贊助&#10;蓋大豪宅" style="flex:1;min-width:0;padding:7px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.22);background:rgba(15,23,42,0.9);color:#fff;font-size:13px;font-weight:700;resize:none;line-height:1.3;">${escapeHtml(curSlogan)}</textarea>
+            <button type="button" id="btnSaveSponsorSlogan" class="btn-gold" style="flex-shrink:0;">儲存標語</button>
+          </div>
+        </div>
+      `;
 
     body.innerHTML = `
       ${sponsorFormHtml}
@@ -2116,6 +2129,29 @@ function openSponsorBoxModal() {
           const val = Math.floor(Number(amtEl?.value || 0));
           const note = noteEl?.value || "";
           if (store.sponsorHost(val, note)) {
+            refreshActiveModal();
+          }
+        };
+      }
+    } else {
+      const sloganEl = $("sponsorSloganInput");
+      const countEl = $("sponsorSloganCount");
+      const saveBtn = $("btnSaveSponsorSlogan");
+      if (sloganEl && countEl) {
+        sloganEl.addEventListener("input", () => {
+          const len = sloganEl.value.replace(/\r?\n/g, "").trim().length;
+          countEl.textContent = `${Math.min(10, len)}/10 字`;
+          countEl.style.color = len > 10 ? "#f87171" : "#94a3b8";
+        });
+      }
+      if (saveBtn) {
+        saveBtn.onclick = () => {
+          const raw = sloganEl?.value || "";
+          if (raw.replace(/\r?\n/g, "").trim().length > 10) {
+            showToast("標語最多 10 個字（不含換行）喔！");
+            return;
+          }
+          if (store.setSponsorSlogan(raw)) {
             refreshActiveModal();
           }
         };
