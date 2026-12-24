@@ -125,7 +125,7 @@ export const CRAFT_FURN_BOUNDS = {
   shop_piano: { halfW: 0.74, halfD: 0.52, radius: 0.92 },
   shop_fireplace: { halfW: 0.68, halfD: 0.38, radius: 0.85 },
   shop_plant_fiddle: { halfW: 0.34, halfD: 0.34, radius: 0.55 },
-  shop_sponsor_box: { halfW: 0.44, halfD: 0.44, radius: 0.72 }
+  shop_sponsor_box: { halfW: 0.88, halfD: 0.88, radius: 1.28 }
 };
 
 export function buildCraftFurnitureMesh(furnId) {
@@ -1079,7 +1079,10 @@ export function buildCraftFurnitureMesh(furnId) {
     const coinGlow = new THREE.PointLight(0xfbbf24, 0.75, 2.2);
     coinGlow.position.set(0, 0.92, 0.15);
 
-    g.add(plinth, midBase, body, topTrim, brassRing, plaque, slotRim, slotHole, velvetPad, glassCollar, coinGroup, coinGlow);
+    const inner = new THREE.Group();
+    inner.add(plinth, midBase, body, topTrim, brassRing, plaque, slotRim, slotHole, velvetPad, glassCollar, coinGroup, coinGlow);
+    inner.scale.setScalar(2.0);
+    g.add(inner);
     g.userData.animate = (tSec) => {
       coinGroup.rotation.y = tSec * 1.45;
       coinGroup.position.y = 0.88 + Math.sin(tSec * 2.2) * 0.032;

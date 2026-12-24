@@ -4553,7 +4553,7 @@ export class CampWorld {
         mesh.position.set(0, 0, 0);
         grp.add(mesh);
         const hitR = d.furnId ? (CRAFT_FURN_BOUNDS[d.furnId]?.radius || 0.95) : 1.05;
-        const hitH = d.furnId ? 1.8 : 2.8;
+        const hitH = d.furnId === "shop_sponsor_box" ? 2.5 : (d.furnId ? 1.8 : 2.8);
         const hitMesh = new THREE.Mesh(
           new THREE.CylinderGeometry(hitR * 0.92, hitR, hitH, 10),
           new THREE.MeshBasicMaterial({ visible: false })
