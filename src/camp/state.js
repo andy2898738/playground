@@ -1735,8 +1735,8 @@ export class CampStore {
     const isTree = Boolean(item && item.category === "decor_tree" && TREES[item.treeId]);
     const isFurn = Boolean(item && (item.category === "craft_furn" || item.category === "shop_furn") && item.furnId);
     if (!isTree && !isFurn) return null;
-    if ((this.camp.placedDecors || []).length >= 50) {
-      this.toast("⚠️ 島上裝飾物與家具已達上限（50 件），請先收起部分擺設");
+    if ((this.camp.placedDecors || []).length >= 100) {
+      this.toast("⚠️ 島上裝飾物與家具已達上限（100 件），請先收起部分擺設");
       return null;
     }
     if (this.getTotalItemCount(itemId) <= 0) {
