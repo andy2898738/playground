@@ -1938,7 +1938,7 @@ function openStorageModal(mode = "tent") {
     }
 
     body.innerHTML = `
-      <div class="panel-tip">💡 長按拖移可直接擺到空地，點擊自動擺放</div>
+      <div class="panel-tip">💡 點擊物件會懸浮在空中，直接拖曳至空地即可放置</div>
       <div class="storage-grid">
         ${islandItems.map(({ id, qty, item }) => `
           <button type="button" class="storage-cell" data-st-island="${id}">

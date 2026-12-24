@@ -1080,6 +1080,7 @@ export class CampWorld {
     this.festivalPoints = null;
     this.festivalGroup = null;
     this.buildSelectedId = null;
+    this.buildFloatingId = null;
     this.buildDragging = false;
     this.buildDragLastValid = null;
     this.buildGroundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -4706,7 +4707,8 @@ export class CampWorld {
       const x = saved && Number.isFinite(Number(saved.x)) ? Number(saved.x) : sp.defaultPos.x;
       const z = saved && Number.isFinite(Number(saved.z)) ? Number(saved.z) : sp.defaultPos.z;
       const rot = saved && Number.isFinite(Number(saved.rot)) ? Number(saved.rot) : sp.defaultPos.rot;
-      const y = this.getGrassHeight ? this.getGrassHeight(x, z) : 0;
+      const baseY = this.getGrassHeight ? this.getGrassHeight(x, z) : 0;
+      const y = sp.id === this.buildFloatingId ? baseY + 1.45 : baseY;
       sp.group.position.set(x, y, z);
       sp.group.rotation.y = rot;
       if (sp.zoneId) {
@@ -4729,6 +4731,12 @@ export class CampWorld {
 
   setBuildMode(enabled) {
     if (this.mode === "tent" && enabled) return;
+    if (!enabled && this.buildFloatingId) {
+      const fid = this.buildFloatingId;
+      this.buildFloatingId = null;
+      this.store.storeDecorTree(fid);
+      this.syncFromState();
+    }
     this.mode = enabled ? "build" : "island";
     this.buildDragging = false;
     this.buildDragLastValid = null;
@@ -4741,6 +4749,12 @@ export class CampWorld {
   }
 
   selectBuildItem(buildId) {
+    if (this.buildFloatingId && buildId !== this.buildFloatingId) {
+      const fid = this.buildFloatingId;
+      this.buildFloatingId = null;
+      this.store.storeDecorTree(fid);
+      this.syncFromState();
+    }
     const specs = this.getBuildSpecs();
     const spec = buildId && specs[buildId] && specs[buildId].visible() ? specs[buildId] : null;
     this.buildSelectedId = spec ? spec.id : null;
@@ -4802,58 +4816,33 @@ export class CampWorld {
     const specs = this.getBuildSpecs();
     const sp = specs[this.buildSelectedId];
     if (!sp || !sp.isPlacedDecor) return;
+    if (this.buildFloatingId === sp.id) this.buildFloatingId = null;
     this.store.storeDecorTree(sp.id);
     this.syncFromState();
     this.selectBuildItem(null);
   }
 
   placeDecorItemFromCatalog(itemId) {
-    const specs = this.getBuildSpecs();
-    const dockMeta = this.airshipDockMeta || { x: -7.1, z: -12.1 };
-    const radius = CRAFT_FURN_BOUNDS[itemId]?.radius || 1.05;
-    const isSpotClear = (cx, cz) => {
-      const ang = Math.atan2(cz, cx);
-      const scale = this._islandScaleFn ? this._islandScaleFn(ang) : 1.0;
-      const maxR = Math.max(4.0, 15.7 * scale - radius * 0.45);
-      if (Math.hypot(cx, cz) > maxR) return false;
-      if (Math.hypot(cx - dockMeta.x, cz - dockMeta.z) < radius + 2.4) return false;
-      for (const other of Object.values(specs)) {
-        if (!other.visible() || !other.group) continue;
-        const minDist = (radius + other.radius) * 0.88;
-        if (Math.hypot(cx - other.group.position.x, cz - other.group.position.z) < minDist) return false;
-      }
-      return true;
-    };
-
+    if (this.buildFloatingId) {
+      const prevId = this.buildFloatingId;
+      this.buildFloatingId = null;
+      this.store.storeDecorTree(prevId);
+      this.syncFromState();
+    }
     const tx = this.controls?.target ? this.controls.target.x : 0;
     const tz = this.controls?.target ? this.controls.target.z : 0;
-    let px = tx;
-    let pz = tz;
-    let found = isSpotClear(tx, tz);
-    if (!found) {
-      outer: for (let r = 1.4; r <= 16.0; r += 1.2) {
-        const steps = Math.max(8, Math.round((2 * Math.PI * r) / 1.4));
-        for (let i = 0; i < steps; i++) {
-          const a = (i / steps) * Math.PI * 2;
-          const cx = Math.round((tx + Math.cos(a) * r) * 100) / 100;
-          const cz = Math.round((tz + Math.sin(a) * r) * 100) / 100;
-          if (isSpotClear(cx, cz)) {
-            px = cx;
-            pz = cz;
-            found = true;
-            break outer;
-          }
-        }
-      }
-    }
-    if (!found) {
-      this.store.toast("島上暫無空位可放置擺設");
-      return null;
-    }
-    const placed = this.store.placeDecorTree(itemId, px, pz, 0);
+    const placed = this.store.placeDecorTree(itemId, tx, tz, 0);
     if (!placed || !placed.uid) return null;
+    this.buildFloatingId = placed.uid;
     this.syncFromState();
+    const sp = this.getBuildSpecs()[placed.uid];
+    if (sp && sp.group) {
+      const ny = this.getGrassHeight ? this.getGrassHeight(tx, tz) : 0;
+      sp.group.position.set(tx, ny + 1.45, tz);
+    }
     this.selectBuildItem(placed.uid);
+    this._updateBuildHighlight(this.isBuildSpotValid(placed.uid, tx, tz));
+    this.store.toast("✨ 物件已懸浮在空中，直接拖曳至空地即可放置");
     return placed.uid;
   }
 
@@ -5078,11 +5067,12 @@ export class CampWorld {
       return;
     }
     const col = valid ? 0x2dd4bf : 0xef4444;
+    const hlY = (this.getGrassHeight ? this.getGrassHeight(sp.group.position.x, sp.group.position.z) : 0) + 0.14;
     const hl = sp.hl || { shape: "circle", r: sp.radius };
     if (hl.shape === "rect") {
       this.buildHighlightMesh.visible = false;
       this.buildHighlightRect.visible = true;
-      this.buildHighlightRect.position.set(sp.group.position.x, sp.group.position.y + 0.14, sp.group.position.z);
+      this.buildHighlightRect.position.set(sp.group.position.x, hlY, sp.group.position.z);
       this.buildHighlightRect.rotation.y = sp.group.rotation.y || 0;
       const hw = Math.max(0.25, Number(hl.hw) || 1.0);
       const hd = Math.max(0.25, Number(hl.hd) || 1.0);
@@ -5102,7 +5092,7 @@ export class CampWorld {
     } else {
       this.buildHighlightRect.visible = false;
       this.buildHighlightMesh.visible = true;
-      this.buildHighlightMesh.position.set(sp.group.position.x, sp.group.position.y + 0.14, sp.group.position.z);
+      this.buildHighlightMesh.position.set(sp.group.position.x, hlY, sp.group.position.z);
       this.buildHighlightMesh.scale.setScalar(Number(hl.r) || sp.radius);
       this.buildHighlightMesh.material.color.setHex(col);
     }
@@ -5158,6 +5148,32 @@ export class CampWorld {
       this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
       this.raycaster.setFromCamera(this.pointer, this.camera);
+
+      if (this.buildFloatingId) {
+        const sp = this.getBuildSpecs()[this.buildFloatingId];
+        if (sp && sp.group) {
+          this.buildSelectedId = this.buildFloatingId;
+          this.buildDragging = true;
+          this.buildDragLastValid = null;
+          if (this.controls) this.controls.enabled = false;
+          if (this.raycaster.ray.intersectPlane(this.buildGroundPlane, groundPt)) {
+            const ang = Math.atan2(groundPt.z, groundPt.x);
+            const scale = this._islandScaleFn ? this._islandScaleFn(ang) : 1.0;
+            const maxR = Math.max(4.0, 15.7 * scale - sp.radius * 0.45);
+            const dist = Math.hypot(groundPt.x, groundPt.z);
+            const rawX = dist > maxR ? (groundPt.x / dist) * maxR : groundPt.x;
+            const rawZ = dist > maxR ? (groundPt.z / dist) * maxR : groundPt.z;
+            const snapped = this._applyBuildSnap(sp, rawX, rawZ);
+            const ny = this.getGrassHeight ? this.getGrassHeight(snapped.x, snapped.z) : 0;
+            sp.group.position.set(snapped.x, ny + 1.45, snapped.z);
+            if (snapped.snappedRot !== null) sp.group.rotation.y = snapped.snappedRot;
+            this._updateBuildHighlight(this.isBuildSpotValid(sp.id, snapped.x, snapped.z));
+          }
+          return;
+        }
+        this.buildFloatingId = null;
+      }
+
       const zoneHits = this.raycaster.intersectObjects(this.zoneHitMeshes, false);
       const hitBuildId = zoneHits.find((h) => h.object.userData.buildId)?.object.userData.buildId || null;
       if (hitBuildId) {
@@ -5174,7 +5190,8 @@ export class CampWorld {
     });
 
     this.canvas.addEventListener("pointermove", (e) => {
-      if (this.mode !== "build" || !this.buildDragging || !this.buildSelectedId) return;
+      const isFloatingHover = Boolean(this.mode === "build" && this.buildFloatingId && e.pointerType === "mouse");
+      if (this.mode !== "build" || (!this.buildDragging && !isFloatingHover) || !this.buildSelectedId) return;
       const rect = this.canvas.getBoundingClientRect();
       this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -5192,7 +5209,8 @@ export class CampWorld {
       const snapped = this._applyBuildSnap(sp, rawX, rawZ);
       const nx = snapped.x;
       const nz = snapped.z;
-      const ny = this.getGrassHeight ? this.getGrassHeight(nx, nz) : 0;
+      const baseY = this.getGrassHeight ? this.getGrassHeight(nx, nz) : 0;
+      const ny = sp.id === this.buildFloatingId ? baseY + 1.45 : baseY;
 
       sp.group.position.set(nx, ny, nz);
       if (snapped.snappedRot !== null && Math.abs(sp.group.rotation.y - snapped.snappedRot) > 0.001) {
@@ -5204,10 +5222,10 @@ export class CampWorld {
       }
       if (sp.zoneId) {
         const zObj = ZONES.find((zn) => zn.id === sp.zoneId);
-        if (zObj) zObj.pos.set(nx, ny, nz);
+        if (zObj) zObj.pos.set(nx, baseY, nz);
       }
       if (sp.id === "campfire" && this.fireLight) {
-        this.fireLight.position.set(nx, ny + 1.2, nz);
+        this.fireLight.position.set(nx, baseY + 1.2, nz);
       }
       const valid = this.isBuildSpotValid(sp.id, nx, nz);
       this._updateBuildHighlight(valid);
@@ -5223,6 +5241,21 @@ export class CampWorld {
           if (this.controls) this.controls.enabled = true;
           if (sp && sp.group) {
             const valid = this.isBuildSpotValid(sp.id, sp.group.position.x, sp.group.position.z);
+            if (sp.id === this.buildFloatingId) {
+              if (valid) {
+                const ly = this.getGrassHeight ? this.getGrassHeight(sp.group.position.x, sp.group.position.z) : 0;
+                sp.group.position.y = ly;
+                this.buildFloatingId = null;
+                this.saveCurrentCampLayout();
+                this._updateBuildHighlight(true);
+                this.store.toast("✅ 已放置物件");
+              } else {
+                this._updateBuildHighlight(false);
+                this.store.toast("⚠️ 此處與其他設施或邊界重疊，請移至空地再放開");
+              }
+              this.buildDragLastValid = null;
+              return;
+            }
             if (!valid && this.buildDragLastValid) {
               const lx = this.buildDragLastValid.x;
               const lz = this.buildDragLastValid.z;
@@ -5279,6 +5312,13 @@ export class CampWorld {
 
   _updateAnimations(dt) {
     if (this.mode === "tent") return;
+    if (this.mode === "build" && this.buildFloatingId) {
+      const sp = this.getBuildSpecs()[this.buildFloatingId];
+      if (sp && sp.group) {
+        const baseY = this.getGrassHeight ? this.getGrassHeight(sp.group.position.x, sp.group.position.z) : 0;
+        sp.group.position.y = baseY + 1.45 + Math.sin(this.elapsed * 4.2) * 0.12;
+      }
+    }
     this.flameParts.forEach((f, i) => {
       const sy = 0.86 + Math.sin(this.elapsed * (8.5 + i * 2.4) + i * 1.3) * 0.18;
       const sxz = 0.94 + Math.cos(this.elapsed * (6 + i * 1.9) + i) * 0.08;
