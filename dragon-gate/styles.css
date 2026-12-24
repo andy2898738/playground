@@ -581,8 +581,7 @@ button:disabled {
 
 #btnJoinRoom {
   flex-shrink: 0;
-  padding-left: 14px;
-  padding-right: 14px;
+  padding: 0;
 }
 
 /* 手機橫向矮螢幕（Landscape）改為左右雙欄一頁式呈現，同樣零捲軸 */
@@ -1916,6 +1915,12 @@ body::before {
 .orb-join {
   width: 46px;
   height: 46px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  line-height: 1;
   border-radius: 50%;
   border: 1.5px solid rgba(94, 234, 212, 0.75);
   background: radial-gradient(circle at 35% 30%, #38bdf8, #0284c7);

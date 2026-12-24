@@ -1922,6 +1922,12 @@ body::before {
 .orb-join {
   width: 46px;
   height: 46px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  line-height: 1;
   border-radius: 50%;
   border: 1.5px solid rgba(94, 234, 212, 0.75);
   background: radial-gradient(circle at 35% 30%, #38bdf8, #0284c7);
