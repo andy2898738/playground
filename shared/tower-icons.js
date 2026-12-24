@@ -136,7 +136,7 @@
       const p = n.parentElement;
       if (!p) continue;
       const tag = p.tagName;
-      if (tag === "SCRIPT" || tag === "STYLE" || tag === "TEXTAREA" || tag === "SVG" || tag === "OPTION" || p.closest("svg")) continue;
+      if (tag === "SCRIPT" || tag === "STYLE" || tag === "TEXTAREA" || tag === "SVG" || tag === "OPTION" || p.closest("svg") || p.closest(".rpg-emoji-fallback")) continue;
       if (n.nodeValue && EMOJI_KEYS_RE.test(n.nodeValue)) {
         EMOJI_KEYS_RE.lastIndex = 0;
         nodes.push(n);
