@@ -132,6 +132,17 @@ export class CampStore {
     this.guestId = "guest";
     this.nickname = "求生冒險者";
     this.coins = 100;
+    try {
+      const qs = new URLSearchParams(window.location.search);
+      if (qs.get("offline") !== "1") {
+        const cachedAuthId = String(localStorage.getItem("tower_active_auth_id") || "").trim().toLowerCase();
+        if (/^[a-z0-9_]{3,20}$/.test(cachedAuthId)) {
+          this.isAuthenticated = true;
+          this.playerId = cachedAuthId;
+          this.nickname = cachedAuthId;
+        }
+      }
+    } catch (e) {}
     this.logs = [];
     this.skyMode = "day";
     this.camp = createDefaultCampState();
@@ -154,6 +165,14 @@ export class CampStore {
 
   _loadLocalFallback() {
     try {
+      if (this.isAuthenticated && this.playerId) {
+        const pRaw = localStorage.getItem(`tower_player_${this.playerId}`);
+        if (pRaw) {
+          const pParsed = JSON.parse(pRaw);
+          if (pParsed.nickname) this.nickname = String(pParsed.nickname);
+          if (Number.isFinite(Number(pParsed.coins))) this.coins = Math.max(0, Math.round(Number(pParsed.coins)));
+        }
+      }
       const raw = localStorage.getItem(this._storageKey());
       if (raw) {
         const parsed = JSON.parse(raw);

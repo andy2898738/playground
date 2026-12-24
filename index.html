@@ -3472,38 +3472,44 @@
     let bootPct = 12;
     let bootTargetPct = 38;
     let bootLoaderFinished = false;
+    let bootFinishing = false;
     function setBootProgress(pct, statusText) {
-      if (bootLoaderFinished) return;
-      bootTargetPct = Math.max(bootTargetPct, Math.min(100, pct));
+      if (bootLoaderFinished || bootFinishing) return;
+      bootTargetPct = Math.max(bootTargetPct, Math.min(99, pct));
       const statusEl = document.getElementById("bootStatusTxt");
       if (statusEl && statusText) statusEl.textContent = statusText;
     }
     function finishBootLoader() {
-      if (bootLoaderFinished) return;
-      bootLoaderFinished = true;
-      bootPct = 100;
+      if (bootLoaderFinished || bootFinishing) return;
+      bootFinishing = true;
       bootTargetPct = 100;
-      const fill = document.getElementById("bootProgressFill");
-      const pctEl = document.getElementById("bootPctTxt");
       const statusEl = document.getElementById("bootStatusTxt");
-      const loader = document.getElementById("towerBootLoader");
-      if (fill) fill.style.width = "100%";
-      if (pctEl) pctEl.textContent = "100%";
       if (statusEl) statusEl.textContent = "飛艇已靠岸，準備登島！";
-      if (loader) {
-        setTimeout(() => loader.classList.add("done"), 380);
-      }
     }
+    let bootLastTickAt = Date.now();
     const bootTickTimer = setInterval(() => {
       if (bootLoaderFinished) { clearInterval(bootTickTimer); return; }
+      const now = Date.now();
+      const dtMs = Math.max(16, Math.min(250, now - bootLastTickAt));
+      bootLastTickAt = now;
       if (bootPct < bootTargetPct) {
-        bootPct = Math.min(bootTargetPct, bootPct + (bootTargetPct - bootPct > 15 ? 3 : 1));
+        const ratePerSec = bootFinishing ? 140 : (bootTargetPct - bootPct > 15 ? 75 : 35);
+        const step = Math.max(1, Math.round((ratePerSec * dtMs) / 1000));
+        bootPct = Math.min(bootTargetPct, bootPct + step);
         const fill = document.getElementById("bootProgressFill");
         const pctEl = document.getElementById("bootPctTxt");
         if (fill) fill.style.width = bootPct + "%";
         if (pctEl) pctEl.textContent = bootPct + "%";
       }
-    }, 55);
+      if (bootFinishing && bootPct >= 100) {
+        bootLoaderFinished = true;
+        clearInterval(bootTickTimer);
+        const loader = document.getElementById("towerBootLoader");
+        if (loader) {
+          setTimeout(() => loader.classList.add("done"), 320);
+        }
+      }
+    }, 35);
     setTimeout(finishBootLoader, 8500);
 
     let initialBootRouteDone = false;
@@ -3880,6 +3886,7 @@
               frame.contentWindow.postMessage(buildSessionSnapshotPayload(), "*");
             }
           } catch (e) {}
+          setBootProgress(88, "島嶼場景渲染中…");
           if (showFlightOverlay && !flightClosing) {
             if (progFill) progFill.style.width = "88%";
             if (subLabel) subLabel.textContent = "島嶼場景渲染中…";
