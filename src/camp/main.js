@@ -231,13 +231,15 @@ function openVisitorLogsModal() {
           const mm = String(dt.getMinutes()).padStart(2, "0");
           const isToday = `${dt.getFullYear()}-${dt.getMonth()}-${dt.getDate()}` === todayKey;
           const timeLabel = isToday ? `今天 ${hh}:${mm}` : `${dt.getMonth() + 1}/${dt.getDate()} ${hh}:${mm}`;
-          const desc = ev.action === "steal"
-            ? `🥷 <b>${escapeHtml(ev.fromNick || ev.fromId)}</b> 偷走了 #${Number(ev.plotIndex) + 1} 格的 ${ev.cropIcon || "🌱"} ${escapeHtml(ev.cropName || "作物")}`
-            : ev.action === "steal_prod"
-              ? `🥷 <b>${escapeHtml(ev.fromNick || ev.fromId)}</b> 偷收了 ${ev.animalIcon || "🐾"} ${escapeHtml(ev.animalName || "動物")} 的 ${ev.prodIcon || "🧺"} ${escapeHtml(ev.prodName || "副產物")}`
-              : ev.action === "feed_animal"
-                ? `🥕 <b>${escapeHtml(ev.fromNick || ev.fromId)}</b> 幫你的 ${ev.animalIcon || "🐾"} ${escapeHtml(ev.animalName || "動物")} 餵食 ${ev.cropIcon || "🌱"} ${escapeHtml(ev.cropName || "作物")}`
-                : `💧 <b>${escapeHtml(ev.fromNick || ev.fromId)}</b> 幫 #${Number(ev.plotIndex) + 1} 格的 ${ev.cropIcon || "🌱"} ${escapeHtml(ev.cropName || "作物")} 澆水`;
+          const desc = ev.action === "sponsor"
+            ? `💰 <b>${escapeHtml(ev.fromNick || ev.fromId)}</b> 在贊助箱贊助了 <b>${Number(ev.amount || 0).toLocaleString()} 金幣</b>${ev.note ? `（${escapeHtml(ev.note)}）` : ""}`
+            : ev.action === "steal"
+              ? `🥷 <b>${escapeHtml(ev.fromNick || ev.fromId)}</b> 偷走了 #${Number(ev.plotIndex) + 1} 格的 ${ev.cropIcon || "🌱"} ${escapeHtml(ev.cropName || "作物")}`
+              : ev.action === "steal_prod"
+                ? `🥷 <b>${escapeHtml(ev.fromNick || ev.fromId)}</b> 偷收了 ${ev.animalIcon || "🐾"} ${escapeHtml(ev.animalName || "動物")} 的 ${ev.prodIcon || "🧺"} ${escapeHtml(ev.prodName || "副產物")}`
+                : ev.action === "feed_animal"
+                  ? `🥕 <b>${escapeHtml(ev.fromNick || ev.fromId)}</b> 幫你的 ${ev.animalIcon || "🐾"} ${escapeHtml(ev.animalName || "動物")} 餵食 ${ev.cropIcon || "🌱"} ${escapeHtml(ev.cropName || "作物")}`
+                  : `💧 <b>${escapeHtml(ev.fromNick || ev.fromId)}</b> 幫 #${Number(ev.plotIndex) + 1} 格的 ${ev.cropIcon || "🌱"} ${escapeHtml(ev.cropName || "作物")} 澆水`;
           return `
             <div class="visitor-log-item">
               <div style="font-size:12.5px;line-height:1.4;">${desc}<div style="font-size:11px;color:#94a3b8;margin-top:2px;">${timeLabel}</div></div>
@@ -2041,12 +2043,94 @@ function openAirshipModal() {
 // ==========================================
 // 7. 區域互動與啟動
 // ==========================================
+function openSponsorBoxModal() {
+  const visiting = Boolean(store.isVisiting && store.isVisiting());
+  const hostNick = visiting ? (store.visitHost?.hostNick || store.visitHost?.hostId || "好友") : (store.nickname || "我");
+  const title = visiting ? `🪙 贊助「${hostNick}」的贊助箱` : "🪙 我的贊助箱・贊助排行榜";
+  openModal("sponsorBox", title, () => {
+    const body = $("modalBody");
+    const list = typeof store.getSponsorList === "function" ? store.getSponsorList() : [];
+    const totalSponsored = list.reduce((sum, x) => sum + (Number(x.amount) || 0), 0);
+    const rankColors = ["#fbbf24", "#cbd5e1", "#f59e0b"];
+
+    const listHtml = list.length === 0
+      ? `<div class="muted" style="padding:14px 8px;text-align:center;">目前還沒有人贊助過${visiting ? "，成為第一位贊助者吧！" : "！邀請好友來拜訪營地並點擊贊助箱吧！"}</div>`
+      : list.map((sp, idx) => {
+          const rankCol = rankColors[idx] || "#94a3b8";
+          const dt = new Date(Number(sp.at) || Date.now());
+          const dateStr = `${dt.getMonth() + 1}/${dt.getDate()} ${String(dt.getHours()).padStart(2, "0")}:${String(dt.getMinutes()).padStart(2, "0")}`;
+          return `
+            <div class="visitor-log-item" style="${idx === 0 ? "border-color:rgba(251,191,36,0.55);background:rgba(251,191,36,0.08);" : ""}">
+              <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+                <span style="font-size:13px;font-weight:900;color:${rankCol};min-width:26px;text-align:center;">#${idx + 1}</span>
+                <div style="min-width:0;">
+                  <div style="font-size:13px;font-weight:800;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(sp.fromNick || sp.fromId)}</div>
+                  <div style="font-size:11px;color:#94a3b8;">${sp.note ? `${escapeHtml(sp.note)} · ` : ""}${dateStr}</div>
+                </div>
+              </div>
+              <div style="font-size:13.5px;font-weight:900;color:#fbbf24;white-space:nowrap;">💰 ${Number(sp.amount || 0).toLocaleString()}</div>
+            </div>
+          `;
+        }).join("");
+
+    const sponsorFormHtml = visiting
+      ? `
+        <div style="background:rgba(15,23,42,0.75);border:1px solid rgba(251,191,36,0.38);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;font-size:12.5px;font-weight:800;color:#fde68a;">
+            <span>輸入要贊助給「${escapeHtml(hostNick)}」的金幣</span>
+            <span>持有：💰 ${fmtCoins(store.coins)}</span>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input type="number" id="sponsorAmountInput" min="1" max="${Math.max(1, store.coins)}" step="1" value="100" placeholder="自行輸入金額" style="flex:1;min-width:0;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.22);background:rgba(15,23,42,0.9);color:#fff;font-size:14px;font-weight:800;" />
+            <button type="button" id="btnDoSponsor" class="btn-gold" style="flex-shrink:0;">🪙 贊助金幣</button>
+          </div>
+          <div class="chip-row wrap">
+            <button type="button" class="chip" data-sp-amt="50">50</button>
+            <button type="button" class="chip" data-sp-amt="100">100</button>
+            <button type="button" class="chip" data-sp-amt="500">500</button>
+            <button type="button" class="chip" data-sp-amt="1000">1,000</button>
+          </div>
+          <input type="text" id="sponsorNoteInput" maxlength="40" placeholder="留下一句鼓勵的話（選填，最多 40 字）" style="width:100%;padding:7px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(15,23,42,0.85);color:#f1f5f9;font-size:12px;" />
+        </div>
+      `
+      : `<div class="panel-tip">好友來訪營地時，點擊你擺放的「贊助箱」即可自由輸入金額贊助金幣給你！</div>`;
+
+    body.innerHTML = `
+      ${sponsorFormHtml}
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 10px;border-radius:10px;background:rgba(251,191,36,0.1);border:1px solid rgba(251,191,36,0.25);font-size:12.5px;font-weight:800;color:#fde68a;">
+        <span>🏆 贊助人排行榜（依贊助金額排序）</span>
+        <span>累計 💰 ${totalSponsored.toLocaleString()}</span>
+      </div>
+      <div class="visitor-log-list">${listHtml}</div>
+    `;
+
+    if (visiting) {
+      const amtEl = $("sponsorAmountInput");
+      const noteEl = $("sponsorNoteInput");
+      body.querySelectorAll("[data-sp-amt]").forEach((b) => {
+        b.onclick = () => { if (amtEl) amtEl.value = b.dataset.spAmt; };
+      });
+      const doBtn = $("btnDoSponsor");
+      if (doBtn) {
+        doBtn.onclick = () => {
+          const val = Math.floor(Number(amtEl?.value || 0));
+          const note = noteEl?.value || "";
+          if (store.sponsorHost(val, note)) {
+            refreshActiveModal();
+          }
+        };
+      }
+    }
+  });
+}
+
 function handleZoneInteract(zoneId) {
   if (store.isVisiting()) {
     if (zoneId === "tent") openTentInfoModal();
     else if (zoneId === "farm") openFarmModal();
     else if (zoneId === "animals") openAnimalsModal();
-    else showToast("🏡 拜訪模式可參觀帳篷室內，並至農田澆水偷菜或牧場餵食偷收喔！");
+    else if (zoneId === "sponsor_box") openSponsorBoxModal();
+    else showToast("🏡 拜訪模式可參觀帳篷室內，並至農田澆水偷菜、牧場餵食偷收或點擊贊助箱喔！");
     return;
   }
   if (zoneId === "tent") openTentInfoModal();
@@ -2056,6 +2140,7 @@ function handleZoneInteract(zoneId) {
   else if (zoneId === "animals") openAnimalsModal();
   else if (zoneId === "merchant") openMerchantModal();
   else if (zoneId === "airship") openAirshipModal();
+  else if (zoneId === "sponsor_box") openSponsorBoxModal();
 }
 
 window.addEventListener("DOMContentLoaded", () => {

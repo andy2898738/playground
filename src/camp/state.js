@@ -118,10 +118,46 @@ function mergeCampState(raw) {
       : null,
     campLayout: raw.campLayout && typeof raw.campLayout === "object" ? raw.campLayout : null,
     visitorLogs: Array.isArray(raw.visitorLogs) ? raw.visitorLogs.slice(0, 25) : [],
+    sponsorList: Array.isArray(raw.sponsorList)
+      ? raw.sponsorList
+          .filter((s) => s && s.fromId && Number(s.amount) > 0)
+          .map((s) => ({
+            fromId: String(s.fromId),
+            fromNick: String(s.fromNick || s.fromId),
+            amount: Math.max(1, Math.round(Number(s.amount) || 0)),
+            note: s.note ? String(s.note).slice(0, 40) : "",
+            at: Number(s.at) || 0
+          }))
+          .sort((a, b) => (b.amount - a.amount) || (b.at - a.at))
+          .slice(0, 50)
+      : [],
     lastSeenVisitorAt: Number(raw.lastSeenVisitorAt) || 0,
     visitStats: raw.visitStats && typeof raw.visitStats === "object" ? raw.visitStats : null,
     updatedAt: Number(raw.updatedAt) || 0
   };
+}
+
+function mergeSponsorRecord(list, entry) {
+  const arr = Array.isArray(list) ? list.map((x) => ({ ...x })) : [];
+  const fid = String(entry?.fromId || "").trim();
+  const amt = Math.max(0, Math.round(Number(entry?.amount) || 0));
+  if (!fid || amt <= 0) return arr;
+  const idx = arr.findIndex((x) => x.fromId === fid);
+  if (idx >= 0) {
+    arr[idx].amount += amt;
+    if (entry.fromNick) arr[idx].fromNick = String(entry.fromNick);
+    if (entry.note) arr[idx].note = String(entry.note).slice(0, 40);
+    arr[idx].at = Math.max(Number(arr[idx].at) || 0, Number(entry.at) || Date.now());
+  } else {
+    arr.push({
+      fromId: fid,
+      fromNick: String(entry.fromNick || fid),
+      amount: amt,
+      note: entry.note ? String(entry.note).slice(0, 40) : "",
+      at: Number(entry.at) || Date.now()
+    });
+  }
+  return arr.sort((a, b) => (b.amount - a.amount) || (b.at - a.at)).slice(0, 50);
 }
 
 export class CampStore {
@@ -741,11 +777,73 @@ export class CampStore {
     this.toast(`🥷 偷收成功！獲得 ${byproduct.icon} ${byproduct.name} ×1！`);
   }
 
+  getSponsorList() {
+    const list = Array.isArray(this.camp?.sponsorList) ? this.camp.sponsorList : [];
+    return [...list].sort((a, b) => (Number(b.amount) - Number(a.amount)) || (Number(b.at) - Number(a.at)));
+  }
+
+  sponsorHost(rawAmount, note = "") {
+    if (!this.isVisiting() || !this.visitHost) {
+      this.toast("只能在拜訪好友營地時贊助喔！");
+      return false;
+    }
+    const amount = Math.floor(Number(rawAmount) || 0);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      this.toast("請輸入大於 0 的贊助金額");
+      return false;
+    }
+    if (this.coins < amount) {
+      this.toast(`金幣不足！目前持有 ${this.coins} 幣`);
+      return false;
+    }
+    const cleanNote = String(note || "").trim().slice(0, 40);
+    const hostId = this.visitHost.hostId;
+    const hostNick = this.visitHost.hostNick || hostId;
+
+    // 1. 扣除訪客金幣
+    this.mutateCoins(-amount, `贊助好友 ${hostNick}`);
+    this._persistOwnWhileVisiting(`贊助好友 ${hostNick} ${amount} 幣`);
+
+    // 2. 即時更新當前拜訪營地贊助榜（樂觀更新並依金額由高到低排序）
+    const entry = {
+      fromId: this.playerId || this.guestId || "guest",
+      fromNick: this.nickname || this.playerId || "訪客",
+      amount,
+      note: cleanNote,
+      at: Date.now()
+    };
+    this.camp.sponsorList = mergeSponsorRecord(this.camp.sponsorList, entry);
+    this.emit();
+
+    // 3. 透過 Hub 通知地主並將金幣實際匯入地主帳戶
+    if (this.isEmbedded) {
+      try {
+        window.parent.postMessage({
+          type: "TOWER_CAMP_SOCIAL_ACTION",
+          targetId: hostId,
+          action: "sponsor",
+          amount,
+          note: cleanNote
+        }, "*");
+      } catch (e) {}
+    }
+    this.toast(`已贊助「${hostNick}」${amount.toLocaleString()} 金幣！`);
+    return true;
+  }
+
   applyIncomingVisitAction(ev) {
     if (!ev) return;
     const targetCamp = this.isVisiting() && this._ownCampBackup ? this._ownCampBackup : this.camp;
     if (!targetCamp) return;
-    if (ev.action === "feed_animal" || ev.action === "steal_prod") {
+    if (ev.action === "sponsor") {
+      targetCamp.sponsorList = mergeSponsorRecord(targetCamp.sponsorList, {
+        fromId: ev.fromId,
+        fromNick: ev.fromNick,
+        amount: ev.amount,
+        note: ev.note,
+        at: ev.at
+      });
+    } else if (ev.action === "feed_animal" || ev.action === "steal_prod") {
       const ani = Array.isArray(targetCamp.animals) ? targetCamp.animals.find((x) => x.uid === ev.animalUid) : null;
       if (ani) {
         if (ev.action === "feed_animal" && (Number(ani.fedCount) || 0) === 0) {

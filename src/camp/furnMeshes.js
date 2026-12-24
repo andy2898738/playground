@@ -124,7 +124,8 @@ export const CRAFT_FURN_BOUNDS = {
   shop_bathtub: { halfW: 0.86, halfD: 0.48, radius: 1.02 },
   shop_piano: { halfW: 0.74, halfD: 0.52, radius: 0.92 },
   shop_fireplace: { halfW: 0.68, halfD: 0.38, radius: 0.85 },
-  shop_plant_fiddle: { halfW: 0.34, halfD: 0.34, radius: 0.55 }
+  shop_plant_fiddle: { halfW: 0.34, halfD: 0.34, radius: 0.55 },
+  shop_sponsor_box: { halfW: 0.44, halfD: 0.44, radius: 0.72 }
 };
 
 export function buildCraftFurnitureMesh(furnId) {
@@ -984,6 +985,105 @@ export function buildCraftFurnitureMesh(furnId) {
       g.add(leaf);
     });
     g.add(pot, soil, trunk);
+  } else if (furnId === "shop_sponsor_box") {
+    const walnut = woodMatTex(0x5c361e, "walnut");
+    walnut.roughness = 0.44;
+    const darkWalnut = woodMatTex(0x3b2010, "walnut");
+    darkWalnut.roughness = 0.52;
+    const brass = new THREE.MeshPhysicalMaterial({
+      color: 0xf59e0b,
+      metalness: 0.88,
+      roughness: 0.20,
+      clearcoat: 0.6,
+      clearcoatRoughness: 0.18
+    });
+    const velvet = std(0x991b1b, { roughness: 0.94, metalness: 0.02 });
+    const glassRimMat = new THREE.MeshPhysicalMaterial({
+      color: 0xe0f2fe,
+      transparent: true,
+      opacity: 0.36,
+      roughness: 0.06,
+      metalness: 0.05,
+      transmission: 0.55,
+      ior: 1.45
+    });
+
+    // 多層胡桃木展示台（底座、階梯線腳、主櫃體、上蓋）
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.08, 0.76), darkWalnut);
+    plinth.position.y = 0.04; plinth.castShadow = true; plinth.receiveShadow = true;
+    const midBase = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.06, 0.66), walnut);
+    midBase.position.y = 0.11; midBase.castShadow = true; midBase.receiveShadow = true;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.34, 0.56), walnut);
+    body.position.y = 0.31; body.castShadow = true; body.receiveShadow = true;
+    const topTrim = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.06, 0.64), darkWalnut);
+    topTrim.position.y = 0.50; topTrim.castShadow = true; topTrim.receiveShadow = true;
+
+    // 黃銅包邊、銘牌與投幣口飾條
+    const brassRing = new THREE.Mesh(new THREE.BoxGeometry(0.655, 0.018, 0.655), brass);
+    brassRing.position.y = 0.475;
+    const plaque = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.11, 0.02), brass);
+    plaque.position.set(0, 0.31, 0.286);
+    const slotRim = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.02, 0.05), brass);
+    slotRim.position.set(0, 0.538, 0.18);
+    const slotHole = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.022, 0.022), std(0x0f172a, { roughness: 0.9 }));
+    slotHole.position.set(0, 0.541, 0.18);
+
+    // 絨布展示墊與玻璃護環
+    const velvetPad = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.035, 24), velvet);
+    velvetPad.position.set(0, 0.545, -0.02); velvetPad.receiveShadow = true;
+    const glassCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.245, 0.245, 0.10, 24, 1, true), glassRimMat);
+    glassCollar.position.set(0, 0.58, -0.02);
+
+    // 展示台上方旋轉大金幣（高光澤金屬塗層＋立體外環＋雙面星芒浮雕）
+    const coinMat = new THREE.MeshPhysicalMaterial({
+      color: 0xfbbf24,
+      metalness: 0.92,
+      roughness: 0.15,
+      clearcoat: 0.88,
+      clearcoatRoughness: 0.12,
+      emissive: 0xd97706,
+      emissiveIntensity: 0.16
+    });
+    const coinReliefMat = new THREE.MeshPhysicalMaterial({
+      color: 0xfef08a,
+      metalness: 0.90,
+      roughness: 0.18,
+      clearcoat: 0.85,
+      emissive: 0xf59e0b,
+      emissiveIntensity: 0.22
+    });
+    const coinGroup = new THREE.Group();
+    coinGroup.position.set(0, 0.88, -0.02);
+
+    const coinDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.048, 32), coinMat);
+    coinDisc.rotation.x = Math.PI / 2;
+    coinDisc.castShadow = true;
+    const coinRim = new THREE.Mesh(new THREE.TorusGeometry(0.215, 0.022, 12, 32), coinReliefMat);
+    coinRim.castShadow = true;
+
+    // 雙面浮雕內圈與十字星徽
+    [-0.026, 0.026].forEach((fz) => {
+      const innerRing = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.011, 8, 28), coinReliefMat);
+      innerRing.position.z = fz;
+      const barV = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.16, 0.014), coinReliefMat);
+      barV.position.z = fz;
+      const barH = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.032, 0.014), coinReliefMat);
+      barH.position.z = fz;
+      const centerGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.034, 0), coinReliefMat);
+      centerGem.scale.set(1, 1, 0.55);
+      centerGem.position.z = fz + (fz > 0 ? 0.006 : -0.006);
+      coinGroup.add(innerRing, barV, barH, centerGem);
+    });
+    coinGroup.add(coinDisc, coinRim);
+
+    const coinGlow = new THREE.PointLight(0xfbbf24, 0.75, 2.2);
+    coinGlow.position.set(0, 0.92, 0.15);
+
+    g.add(plinth, midBase, body, topTrim, brassRing, plaque, slotRim, slotHole, velvetPad, glassCollar, coinGroup, coinGlow);
+    g.userData.animate = (tSec) => {
+      coinGroup.rotation.y = tSec * 1.45;
+      coinGroup.position.y = 0.88 + Math.sin(tSec * 2.2) * 0.032;
+    };
   }
 
   return g;

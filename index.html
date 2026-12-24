@@ -3190,10 +3190,40 @@
         }
 
         if (item.type === "camp_visit_action") {
-          const act = ["steal", "feed_animal", "steal_prod"].includes(item.action) ? item.action : "water";
+          const act = ["steal", "feed_animal", "steal_prod", "sponsor"].includes(item.action) ? item.action : "water";
           const fromNick = String(item.fromNick || fromId);
           let logEntry = null;
-          if (act === "feed_animal" || act === "steal_prod") {
+          if (act === "sponsor") {
+            const amt = Math.max(1, Math.round(Number(item.amount) || 0));
+            const note = item.note ? String(item.note).slice(0, 40) : "";
+            const atTs = Number(item.createdAt) || now;
+            await mutateCoins(amt, "1F", `營地贊助箱：${fromNick} 贊助`);
+            if (playerData.camp && typeof playerData.camp === "object") {
+              const sl = Array.isArray(playerData.camp.sponsorList) ? playerData.camp.sponsorList.map((x) => ({ ...x })) : [];
+              const sIdx = sl.findIndex((x) => x && x.fromId === fromId);
+              if (sIdx >= 0) {
+                sl[sIdx].amount = (Number(sl[sIdx].amount) || 0) + amt;
+                sl[sIdx].fromNick = fromNick;
+                if (note) sl[sIdx].note = note;
+                sl[sIdx].at = Math.max(Number(sl[sIdx].at) || 0, atTs);
+              } else {
+                sl.push({ fromId, fromNick, amount: amt, note, at: atTs });
+              }
+              sl.sort((a, b) => (Number(b.amount) - Number(a.amount)) || (Number(b.at) - Number(a.at)));
+              playerData.camp.sponsorList = sl.slice(0, 50);
+              logEntry = { fromId, fromNick, action: "sponsor", amount: amt, note, at: atTs };
+              const logs = Array.isArray(playerData.camp.visitorLogs) ? playerData.camp.visitorLogs : [];
+              logs.unshift(logEntry);
+              playerData.camp.visitorLogs = logs.slice(0, 25);
+              playerData.camp.updatedAt = Math.max(now, (Number(playerData.camp.updatedAt) || 0) + 1);
+              saveLocalFallback();
+              if (!isOfflineMode && db && fsApi) {
+                fsApi.updateDoc(fsApi.doc(db, "players", playerId), { camp: playerData.camp }).catch(() => {});
+                syncPublicPresence(true);
+              }
+            }
+            showTowerToast(`🪙 ${fromNick} 在你的贊助箱贊助了 ${amt.toLocaleString()} 金幣！`);
+          } else if (act === "feed_animal" || act === "steal_prod") {
             const animalUid = String(item.animalUid || "");
             const animalName = String(item.animalName || "動物");
             const animalIcon = String(item.animalIcon || "🐾");
@@ -5255,6 +5285,20 @@
         if (!isAuthenticated || !playerId || !data.targetId) return;
         const cleanTarget = normalizeAccountId(data.targetId);
         if (!cleanTarget || cleanTarget === playerId) return;
+        if (data.action === "sponsor") {
+          const amt = Math.max(1, Math.round(Number(data.amount) || 0));
+          const itemId = `camp_spn_${playerId}_${Date.now()}`;
+          pushInboxItemToTarget(cleanTarget, itemId, {
+            type: "camp_visit_action",
+            action: "sponsor",
+            amount: amt,
+            note: String(data.note || "").trim().slice(0, 40),
+            fromId: playerId,
+            fromNick: (playerData.nickname || "").trim() || playerId,
+            createdAt: Date.now()
+          });
+          return;
+        }
         if (data.action === "feed_animal") {
           const itemId = `camp_fa_${playerId}_${String(data.animalUid || "")}_${Date.now()}`;
           pushInboxItemToTarget(cleanTarget, itemId, {

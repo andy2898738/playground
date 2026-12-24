@@ -4560,9 +4560,9 @@ export class CampWorld {
         );
         hitMesh.position.y = hitH * 0.5;
         grp.add(hitMesh);
-        this._registerHit(hitMesh, null, { buildId: d.uid });
+        this._registerHit(hitMesh, d.furnId === "shop_sponsor_box" ? "sponsor_box" : null, { buildId: d.uid });
         this.islandGroup.add(grp);
-        entry = { group: grp, treeId: d.treeId || null, furnId: d.furnId || null, hitMesh, data: d };
+        entry = { group: grp, mesh, treeId: d.treeId || null, furnId: d.furnId || null, hitMesh, data: d };
         this.placedDecorGroups.set(d.uid, entry);
       } else {
         entry.data = d;
@@ -5313,6 +5313,11 @@ export class CampWorld {
         m.position.y += dt * m.userData.speed;
         m.position.x = m.userData.baseX + Math.sin(this.elapsed * 0.7 + m.userData.phase) * 0.45;
         if (m.position.y > 16) m.position.y = 0.5;
+      });
+    }
+    if (this.placedDecorGroups && this.placedDecorGroups.size > 0) {
+      this.placedDecorGroups.forEach((entry) => {
+        if (entry?.mesh?.userData?.animate) entry.mesh.userData.animate(this.elapsed);
       });
     }
     if (this.airshipMesh) {

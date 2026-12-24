@@ -127,7 +127,8 @@ export const SHOP_FURNITURE = [
   { id: "shop_bathtub", name: "貓腳琺瑯泡澡浴缸", icon: "🛁", price: 8400, desc: "復古歐風白色獨立浴缸，金色獅腳底座搭配天藍泡泡泉水。" },
   { id: "shop_piano", name: "典雅烏木直立式鋼琴", icon: "🎹", price: 11000, desc: "鋼琴烤漆烏木琴身配黃銅踏板、黑白琴鍵與琴凳。" },
   { id: "shop_fireplace", name: "北歐紅磚暖爐壁爐", icon: "🔥", price: 9200, desc: "紅磚壁爐搭配原木壁爐架與搖曳暖橘火光，冬夜最溫馨。" },
-  { id: "shop_plant_fiddle", name: "北歐琴葉榕陶瓷盆栽", icon: "🌿", price: 1800, desc: "網紅居家必備的大型琴葉榕，搭配羅紋米白陶瓷花盆。" }
+  { id: "shop_plant_fiddle", name: "北歐琴葉榕陶瓷盆栽", icon: "🌿", price: 1800, desc: "網紅居家必備的大型琴葉榕，搭配羅紋米白陶瓷花盆。" },
+  { id: "shop_sponsor_box", name: "贊助箱", icon: "🪙", price: 0, desc: "胡桃木展示台上旋轉的黃金紀念幣！擺放後來訪好友可點擊贊助金幣並登上贊助榜。" }
 ];
 
 export const ALL_PLACEABLE_FURNITURE = [...CRAFT_FURNITURE, ...SHOP_FURNITURE];
