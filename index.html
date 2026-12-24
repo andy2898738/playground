@@ -3504,13 +3504,13 @@
         if (pctEl) pctEl.textContent = bootPct + "%";
       }
     }, 55);
-    setTimeout(finishBootLoader, 6500);
+    setTimeout(finishBootLoader, 8500);
 
     let initialBootRouteDone = false;
     function runInitialBootRouteOnce() {
       if (initialBootRouteDone) return;
       initialBootRouteDone = true;
-      setBootProgress(72, "🏕️ 載入求生營地與飛艇碼頭…");
+      setBootProgress(72, "載入求生營地與飛艇碼頭…");
       try {
         const bootParams = new URLSearchParams(window.location.search);
         const bootFloor = (bootParams.get("floor") || "").toUpperCase();
@@ -3518,7 +3518,7 @@
         if (!bootFloor && !bootJoin) {
           window.enterFloor("1F");
         } else if (["1F", "2F", "3F", "4F", "5F", "6F", "7F", "8F"].includes(bootFloor)) {
-          if (bootFloor !== "1F") setBootProgress(72, `🎈 飛艇正前往${getIslandDisplayName(bootFloor)}…`);
+          if (bootFloor !== "1F") setBootProgress(72, `飛艇正前往${getIslandDisplayName(bootFloor)}…`);
           window.enterFloor(bootFloor, bootJoin);
         } else {
           finishBootLoader();
@@ -3548,7 +3548,8 @@
         runInitialBootRouteOnce();
         return;
       }
-      setTimeout(runInitialBootRouteOnce, 2500);
+      setBootProgress(45, "驗證帳號與同步雲端資料中…");
+      setTimeout(runInitialBootRouteOnce, 5500);
       try {
         const [appMod, authMod, fsMod] = await Promise.all([
           import("https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js"),
@@ -5938,6 +5939,13 @@
     }
     syncInstallAppButtonState();
 
+    if (!window.__disableTowerCloudSync) {
+      const cachedAuthId = normalizeAccountId(safeGetStorage("tower_active_auth_id"));
+      if (cachedAuthId && isValidAccountId(cachedAuthId)) {
+        isAuthenticated = true;
+        playerId = cachedAuthId;
+      }
+    }
     loadLocalFallback();
     initCloudConnection();
   </script>
