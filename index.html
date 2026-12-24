@@ -3489,9 +3489,9 @@
       const loader = document.getElementById("towerBootLoader");
       if (fill) fill.style.width = "100%";
       if (pctEl) pctEl.textContent = "100%";
-      if (statusEl) statusEl.textContent = "🎈 飛艇即將靠岸，準備登島！";
+      if (statusEl) statusEl.textContent = "飛艇已靠岸，準備登島！";
       if (loader) {
-        setTimeout(() => loader.classList.add("done"), 260);
+        setTimeout(() => loader.classList.add("done"), 380);
       }
     }
     const bootTickTimer = setInterval(() => {
@@ -3798,7 +3798,7 @@
       if (showFlightOverlay) {
         overlay.classList.add("active");
         requestAnimationFrame(() => {
-          if (window.__flightSeq === mySeq && progFill) progFill.style.width = "76%";
+          if (window.__flightSeq === mySeq && progFill) progFill.style.width = "58%";
         });
       }
 
@@ -3813,9 +3813,15 @@
 
       if (typeof window.__onPreviewEnterFloor === "function") {
         setTimeout(() => {
-          if (overlay) overlay.classList.remove("active");
-          window.__onPreviewEnterFloor(floor, targetUrl.toString(), cleanJoin);
-        }, 850);
+          if (window.__flightSeq !== mySeq) return;
+          if (progFill) progFill.style.width = "100%";
+          if (subLabel) subLabel.textContent = "已抵達，準備降落！";
+          setTimeout(() => {
+            if (window.__flightSeq !== mySeq) return;
+            if (overlay) overlay.classList.remove("active");
+            window.__onPreviewEnterFloor(floor, targetUrl.toString(), cleanJoin);
+          }, 420);
+        }, 550);
         return;
       }
 
@@ -3841,15 +3847,18 @@
 
         let minElapsed = !showFlightOverlay;
         let frameLoaded = false;
+        let flightClosing = false;
         const tryFinishFlight = () => {
-          if (window.__flightSeq !== mySeq) return;
+          if (window.__flightSeq !== mySeq || flightClosing) return;
           if (!minElapsed || !frameLoaded) return;
+          flightClosing = true;
           if (progFill) progFill.style.width = "100%";
+          if (subLabel) subLabel.textContent = "已抵達，準備降落！";
           setTimeout(() => {
             if (window.__flightSeq !== mySeq) return;
             if (overlay) overlay.classList.remove("active");
             try { frame.focus(); } catch (e) {}
-          }, showFlightOverlay ? 180 : 0);
+          }, showFlightOverlay ? 420 : 0);
         };
 
         if (showFlightOverlay) {
@@ -3861,18 +3870,41 @@
             frameLoaded = true;
             minElapsed = true;
             tryFinishFlight();
-          }, 5500);
+          }, 6500);
         }
 
         frame.onload = () => {
-          frameLoaded = true;
+          if (window.__flightSeq !== mySeq) return;
           try {
             if (isEmbeddedGameOpen && frame.contentWindow) {
               frame.contentWindow.postMessage(buildSessionSnapshotPayload(), "*");
             }
           } catch (e) {}
-          finishBootLoader();
-          tryFinishFlight();
+          if (showFlightOverlay && !flightClosing) {
+            if (progFill) progFill.style.width = "88%";
+            if (subLabel) subLabel.textContent = "島嶼場景渲染中…";
+          }
+          const markReady = () => {
+            if (window.__flightSeq !== mySeq) return;
+            frameLoaded = true;
+            finishBootLoader();
+            tryFinishFlight();
+          };
+          try {
+            const cw = frame.contentWindow;
+            if (cw && typeof cw.requestAnimationFrame === "function") {
+              cw.requestAnimationFrame(() => {
+                cw.requestAnimationFrame(() => {
+                  setTimeout(markReady, 120);
+                });
+              });
+              setTimeout(markReady, 1200);
+            } else {
+              setTimeout(markReady, 200);
+            }
+          } catch (e) {
+            setTimeout(markReady, 200);
+          }
         };
         frame.src = targetUrl.toString();
         shell.classList.add("active");
