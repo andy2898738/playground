@@ -3493,8 +3493,9 @@
       const dtMs = Math.max(16, Math.min(250, now - bootLastTickAt));
       bootLastTickAt = now;
       if (bootPct < bootTargetPct) {
-        const ratePerSec = bootFinishing ? 140 : (bootTargetPct - bootPct > 15 ? 75 : 35);
-        const step = Math.max(1, Math.round((ratePerSec * dtMs) / 1000));
+        const ratePerSec = bootFinishing ? 150 : (bootTargetPct - bootPct > 15 ? 75 : 35);
+        const rawStep = Math.max(1, Math.round((ratePerSec * dtMs) / 1000));
+        const step = bootFinishing ? Math.min(8, rawStep) : rawStep;
         bootPct = Math.min(bootTargetPct, bootPct + step);
         const fill = document.getElementById("bootProgressFill");
         const pctEl = document.getElementById("bootPctTxt");
@@ -3567,6 +3568,9 @@
         try {
           await authMod.setPersistence(authInst, authMod.browserLocalPersistence);
         } catch (e) {}
+        if (typeof authInst.authStateReady === "function") {
+          try { await authInst.authStateReady(); } catch (e) {}
+        }
         authApi = authMod;
         db = fsMod.getFirestore(app);
         fsApi = fsMod;
