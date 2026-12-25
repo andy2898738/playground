@@ -505,8 +505,57 @@
       }
     }
 
+    const BALL_PHI = (1 + Math.sqrt(5)) / 2;
+    const BALL_ICOS_BASIS = [
+      [-1, BALL_PHI, 0], [1, BALL_PHI, 0], [-1, -BALL_PHI, 0], [1, -BALL_PHI, 0],
+      [0, -1, BALL_PHI], [0, 1, BALL_PHI], [0, -1, -BALL_PHI], [0, 1, -BALL_PHI],
+      [BALL_PHI, 0, -1], [BALL_PHI, 0, 1], [-BALL_PHI, 0, -1], [-BALL_PHI, 0, 1]
+    ].map(([vx, vy, vz]) => {
+      const vl = Math.hypot(vx, vy, vz);
+      const v = [vx / vl, vy / vl, vz / vl];
+      const ref = Math.abs(v[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
+      let ux = ref[1] * v[2] - ref[2] * v[1];
+      let uy = ref[2] * v[0] - ref[0] * v[2];
+      let uz = ref[0] * v[1] - ref[1] * v[0];
+      const ul = Math.hypot(ux, uy, uz) || 1;
+      ux /= ul; uy /= ul; uz /= ul;
+      const wx = v[1] * uz - v[2] * uy;
+      const wy = v[2] * ux - v[0] * uz;
+      const wz = v[0] * uy - v[1] * ux;
+      return { v, u: [ux, uy, uz], w: [wx, wy, wz] };
+    });
+
+    function rotateBallMat(b, vx, vy, dt, fallSpin = 0) {
+      if (!b) return;
+      if (!b.rotMat) b.rotMat = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+      const spd = Math.hypot(vx, vy);
+      let kx = 0, ky = 0, kz = 0, ang = 0;
+      if (spd > 2) {
+        kx = -vy / spd;
+        ky = vx / spd;
+        ang = (spd * dt) / 11;
+      } else if (fallSpin > 0) {
+        kx = 0.42; ky = 0.85; kz = 0.31;
+        ang = fallSpin * dt;
+      } else {
+        return;
+      }
+      const c = Math.cos(ang), s = Math.sin(ang), t = 1 - c;
+      const m = b.rotMat;
+      for (let col = 0; col < 3; col++) {
+        const x = m[col], y = m[3 + col], z = m[6 + col];
+        const dot = kx * x + ky * y + kz * z;
+        const cx = ky * z - kz * y;
+        const cy = kz * x - kx * z;
+        const cz = kx * y - ky * x;
+        m[col]     = x * c + cx * s + kx * dot * t;
+        m[3 + col] = y * c + cy * s + ky * dot * t;
+        m[6 + col] = z * c + cz * s + kz * dot * t;
+      }
+    }
+
     function resetPositions(kickoffTeam = (Math.random() < 0.5 ? "blue" : "red")) {
-      ball = { x: FW / 2, y: FH / 2, z: 380, vx: 0, vy: 0, vz: 0, spin: 0, fire: 0, meteor: 0, meteorTeam: null, ownerId: null };
+      ball = { x: FW / 2, y: FH / 2, z: 380, vx: 0, vy: 0, vz: 0, spin: 0, rotMat: [1, 0, 0, 0, 1, 0, 0, 0, 1], fire: 0, meteor: 0, meteorTeam: null, ownerId: null };
       ballTrail = []; particles = []; skillVfx = [];
       window._remoteBallTarget = null;
       camX = FW / 2;
@@ -862,6 +911,7 @@
           ball.y = FH / 2 + (ty - FH / 2) * fallT;
         }
         ball.spin += dt * 4;
+        rotateBallMat(ball, 0, 0, dt, 5.5);
         const meKick = players.find(p => p.isHuman);
         const kTargetX = meKick ? meKick.x : FW / 2;
         const kTargetY = meKick ? meKick.y : FH / 2;
@@ -1230,6 +1280,7 @@
         ball.y = owner.y + owner.fy * 18;
         ball.z = 0; ball.vx = owner.vx; ball.vy = owner.vy; ball.vz = 0;
         ball.spin += Math.hypot(owner.vx, owner.vy) * dt * 0.025;
+        rotateBallMat(ball, owner.vx, owner.vy, dt);
 
         const stealer = players.find(o => o.team !== owner.team && o.frozen <= 0 && o.kickCd <= 0 && Math.hypot(o.x - ball.x, o.y - ball.y) < (o.tackleT > 0 ? 42 : (o.dashT > 0 ? 34 : 26)));
         if (stealer) {
@@ -1291,6 +1342,7 @@
         }
         ball.x += ball.vx * dt; ball.y += ball.vy * dt; ball.z += ball.vz * dt; ball.vz -= 780 * dt;
         ball.spin += Math.hypot(ball.vx, ball.vy) * dt * 0.025;
+        rotateBallMat(ball, ball.vx, ball.vy, dt);
         if (ball.z <= 0) { ball.z = 0; ball.vz = Math.abs(ball.vz) > 40 ? -ball.vz * 0.55 : 0; }
         const drag = ball.meteor > 0 ? 0.58 : 0.28;
         ball.vx *= Math.pow(drag, dt); ball.vy *= Math.pow(drag, dt);
@@ -1708,11 +1760,80 @@
           } else if (ball.fire > 0) {
             ctx.fillStyle = "rgba(249,115,22,0.58)"; ctx.beginPath(); ctx.arc(air.sx, air.sy - 6 * air.s, 19 * air.s, 0, Math.PI * 2); ctx.fill();
           }
-          ctx.save(); ctx.translate(air.sx, air.sy - 6 * air.s); ctx.rotate(ball.spin);
-          ctx.fillStyle = ball.meteor > 0 ? "#fef08a" : "#ffffff"; ctx.beginPath(); ctx.arc(0, 0, 10 * air.s, 0, Math.PI * 2); ctx.fill();
-          ctx.strokeStyle = ball.meteor > 0 ? "#dc2626" : "#0f172a"; ctx.lineWidth = 2 * air.s; ctx.stroke();
-          ctx.fillStyle = ball.meteor > 0 ? "#ef4444" : "#0f172a"; ctx.beginPath(); ctx.arc(0, 0, 3.6 * air.s, 0, Math.PI * 2); ctx.fill();
-          ctx.restore();
+          {
+            const br = 10.5 * air.s;
+            const m = ball.rotMat || [1, 0, 0, 0, 1, 0, 0, 0, 1];
+            const isMet = ball.meteor > 0;
+            ctx.save();
+            ctx.translate(air.sx, air.sy - 6 * air.s);
+            ctx.beginPath(); ctx.arc(0, 0, br, 0, Math.PI * 2); ctx.clip();
+
+            // 3D spherical lighting base
+            const bGrad = ctx.createRadialGradient(-br * 0.34, -br * 0.36, br * 0.12, 0, 0, br * 1.05);
+            if (isMet) {
+              bGrad.addColorStop(0, "#fef9c3");
+              bGrad.addColorStop(0.65, "#fde047");
+              bGrad.addColorStop(1, "#ea580c");
+            } else {
+              bGrad.addColorStop(0, "#ffffff");
+              bGrad.addColorStop(0.62, "#e2e8f0");
+              bGrad.addColorStop(1, "#94a3b8");
+            }
+            ctx.fillStyle = bGrad;
+            ctx.fillRect(-br - 1, -br - 1, br * 2 + 2, br * 2 + 2);
+
+            const xf = (p) => [
+              m[0] * p[0] + m[1] * p[1] + m[2] * p[2],
+              m[3] * p[0] + m[4] * p[1] + m[5] * p[2],
+              m[6] * p[0] + m[7] * p[1] + m[8] * p[2]
+            ];
+
+            ctx.strokeStyle = isMet ? "rgba(185,28,28,0.55)" : "rgba(30,41,59,0.42)";
+            ctx.lineWidth = Math.max(0.8, 1.1 * air.s);
+            ctx.fillStyle = isMet ? "#b91c1c" : "#0f172a";
+
+            for (let i = 0; i < BALL_ICOS_BASIS.length; i++) {
+              const b = BALL_ICOS_BASIS[i];
+              const v = xf(b.v);
+              if (v[2] < -0.22) continue;
+              const u = xf(b.u);
+              const w = xf(b.w);
+              const pts = [];
+              for (let k = 0; k < 5; k++) {
+                const a = (k * Math.PI * 2) / 5;
+                const ca = Math.cos(a), sa = Math.sin(a);
+                let px = v[0] + 0.36 * (ca * u[0] + sa * w[0]);
+                let py = v[1] + 0.36 * (ca * u[1] + sa * w[1]);
+                let pz = v[2] + 0.36 * (ca * u[2] + sa * w[2]);
+                const pl = Math.hypot(px, py, pz) || 1;
+                px /= pl; py /= pl; pz /= pl;
+                pts.push([px * br, py * br]);
+                // Seam line radiating from pentagon corner
+                let sx = v[0] + 0.64 * (ca * u[0] + sa * w[0]);
+                let sy = v[1] + 0.64 * (ca * u[1] + sa * w[1]);
+                let sz = v[2] + 0.64 * (ca * u[2] + sa * w[2]);
+                const sl = Math.hypot(sx, sy, sz) || 1;
+                sx /= sl; sy /= sl;
+                ctx.beginPath();
+                ctx.moveTo(px * br, py * br);
+                ctx.lineTo(sx * br, sy * br);
+                ctx.stroke();
+              }
+              ctx.beginPath();
+              ctx.moveTo(pts[0][0], pts[0][1]);
+              for (let k = 1; k < 5; k++) ctx.lineTo(pts[k][0], pts[k][1]);
+              ctx.closePath();
+              ctx.fill();
+            }
+
+            ctx.restore();
+            ctx.save();
+            ctx.translate(air.sx, air.sy - 6 * air.s);
+            ctx.strokeStyle = isMet ? "#dc2626" : "#0f172a";
+            ctx.lineWidth = 1.6 * air.s;
+            ctx.beginPath(); ctx.arc(0, 0, br, 0, Math.PI * 2); ctx.stroke();
+            ctx.restore();
+          }
         }
       });
       ctx.restore();
