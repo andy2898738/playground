@@ -901,17 +901,42 @@
         else kickoffCd = Math.max(0, kickoffCd - dt * 0.85);
         players.forEach(p => { p.vx = 0; p.vy = 0; p.walk = 0; });
         const taker = players.find(p => p.id === kickoffTakerId) || players.find(p => p.team === stickyOwner && p.slot === 4);
-        const prog = 1 - Math.max(0, kickoffCd) / 3.0;
-        const fallT = Math.min(1, prog / 0.88);
-        const bounce = prog > 0.88 ? Math.sin(((prog - 0.88) / 0.12) * Math.PI) * 28 : 0;
-        ball.z = Math.max(0, 380 * (1 - fallT * fallT) + bounce);
+        const elapsedDrop = (1 - Math.max(0, kickoffCd) / 3.0) * 3.0;
+        const moveT = Math.min(1, elapsedDrop / 0.72);
+        let bz = 0;
+        let curBounce = 0;
+        if (elapsedDrop < 0.72) {
+          const u = elapsedDrop / 0.72;
+          bz = 380 * (1 - u * u);
+        } else if (elapsedDrop < 1.24) {
+          curBounce = 1;
+          const u = (elapsedDrop - 0.72) / 0.52;
+          bz = 92 * 4 * u * (1 - u);
+        } else if (elapsedDrop < 1.60) {
+          curBounce = 2;
+          const u = (elapsedDrop - 1.24) / 0.36;
+          bz = 38 * 4 * u * (1 - u);
+        } else if (elapsedDrop < 1.84) {
+          curBounce = 3;
+          const u = (elapsedDrop - 1.60) / 0.24;
+          bz = 14 * 4 * u * (1 - u);
+        } else {
+          curBounce = 4;
+          bz = 0;
+        }
+        ball.z = Math.max(0, bz);
         if (taker) {
           const tx = taker.x + taker.fx * 18, ty = taker.y;
-          ball.x = FW / 2 + (tx - FW / 2) * fallT;
-          ball.y = FH / 2 + (ty - FH / 2) * fallT;
+          ball.x = FW / 2 + (tx - FW / 2) * moveT;
+          ball.y = FH / 2 + (ty - FH / 2) * moveT;
         }
-        ball.spin += dt * 4;
-        rotateBallMat(ball, 0, 0, dt, 5.5);
+        if (curBounce > (ball._dropBounce || 0) && curBounce <= 3) {
+          ball._dropBounce = curBounce;
+          fx.push({ x: ball.x, y: ball.y, r: 4, maxR: curBounce === 1 ? 30 : curBounce === 2 ? 20 : 12, col: "rgba(255,255,255,0.65)", life: 0.28 });
+        }
+        const spinRate = elapsedDrop < 1.84 ? Math.max(1.2, 6.0 - elapsedDrop * 2.4) : 0;
+        ball.spin += dt * spinRate;
+        rotateBallMat(ball, 0, 0, dt, spinRate);
         const meKick = players.find(p => p.isHuman);
         const kTargetX = meKick ? meKick.x : FW / 2;
         const kTargetY = meKick ? meKick.y : FH / 2;
