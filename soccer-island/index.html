@@ -488,7 +488,7 @@
     const joyVec = { x: 0, y: 0, active: false, pid: null };
     let scoreBlue = 0, scoreRed = 0, timeLeft = 90, matchRunning = false, matchEnded = false;
     let players = [], ball = null, fx = [], particles = [], skillVfx = [], bannerTimer = 0, skillCalloutTimer = 0;
-    let camX = FW / 2, camShake = 0, shootCharge = 0, isCharging = false, goalNetShake = 0;
+    let camX = FW / 2, camY = FH / 2, camShake = 0, shootCharge = 0, isCharging = false, goalNetShake = 0;
     let ballTrail = [];
     let stickyOwner = null;
     const stickyPresser = { blue: null, red: null };
@@ -561,6 +561,9 @@
       };
       pushTeam(blueForm, "blue", 1);
       pushTeam(redForm, "red", -1);
+      const meReset = players.find(p => p.isHuman);
+      if (meReset) { camX = meReset.x; camY = meReset.y; }
+      else { camX = FW / 2; camY = FH / 2; }
       const ct = document.getElementById("countdownTeam");
       if (ct) ct.textContent = kickoffTeam === "blue" ? "⚽ 鬼島藍隊開球" : "🔴 烈焰紅隊開球";
       updatePosUI();
@@ -621,7 +624,7 @@
       const ny = wy / FH;
       const persp = 0.68 + ny * 0.40;
       const sx = VW * 0.5 + (wx - camX) * persp * 0.78;
-      const sy = 148 + ny * 344 - wz * persp;
+      const sy = 305 + (wy - camY) * 0.374 - wz * persp;
       return { sx, sy, s: persp };
     }
 
@@ -859,7 +862,11 @@
           ball.y = FH / 2 + (ty - FH / 2) * fallT;
         }
         ball.spin += dt * 4;
-        camX += (FW / 2 - camX) * Math.min(1, dt * 6);
+        const meKick = players.find(p => p.isHuman);
+        const kTargetX = meKick ? meKick.x : FW / 2;
+        const kTargetY = meKick ? meKick.y : FH / 2;
+        camX += (kTargetX - camX) * Math.min(1, dt * 8.5);
+        camY += (kTargetY - camY) * Math.min(1, dt * 8.5);
         if (cdOv && cdNum) {
           cdOv.classList.remove("hidden");
           cdNum.textContent = String(Math.max(1, Math.ceil(kickoffCd)));
@@ -969,9 +976,10 @@
           } else if (ballTrail.length) ballTrail.shift();
           ball.spin += Math.hypot(ball.vx, ball.vy) * dt * 0.025;
         }
-        const focusX = (me && me.slot === 0) ? (ball.x * 0.65 + me.x * 0.35) : ball.x;
-        const halfSpan = Math.min(FW * 0.45, VW * 0.56);
-        camX += (Math.max(halfSpan, Math.min(FW - halfSpan, focusX)) - camX) * Math.min(1, dt * 6.5);
+        const targetCamX = me ? me.x : ball.x;
+        const targetCamY = me ? me.y : ball.y;
+        camX += (targetCamX - camX) * Math.min(1, dt * 8.5);
+        camY += (targetCamY - camY) * Math.min(1, dt * 8.5);
         for (let i = fx.length - 1; i >= 0; i--) { fx[i].life -= dt; if (fx[i].life <= 0) fx.splice(i, 1); }
         for (let i = skillVfx.length - 1; i >= 0; i--) { skillVfx[i].life -= dt; if (skillVfx[i].life <= 0) skillVfx.splice(i, 1); }
         for (let i = particles.length - 1; i >= 0; i--) {
@@ -1325,10 +1333,10 @@
         ball.vx *= -0.82; ball.x = Math.max(28, Math.min(FW - 28, ball.x));
       }
 
-      const focusX = (me && me.slot === 0) ? (ball.x * 0.65 + me.x * 0.35) : ball.x;
-      const halfSpan = Math.min(FW * 0.45, VW * 0.56);
-      const targetCam = Math.max(halfSpan, Math.min(FW - halfSpan, focusX));
-      camX += (targetCam - camX) * Math.min(1, dt * 5.8);
+      const targetCamX = me ? me.x : ball.x;
+      const targetCamY = me ? me.y : ball.y;
+      camX += (targetCamX - camX) * Math.min(1, dt * 8.5);
+      camY += (targetCamY - camY) * Math.min(1, dt * 8.5);
 
       for (let i = fx.length - 1; i >= 0; i--) { fx[i].life -= dt; if (fx[i].life <= 0) fx.splice(i, 1); }
       for (let i = skillVfx.length - 1; i >= 0; i--) { skillVfx[i].life -= dt; if (skillVfx[i].life <= 0) skillVfx.splice(i, 1); }
@@ -1581,12 +1589,16 @@
         ctx.fillText("★ 鬼島 5v5 技能足球聯賽 ★ FIFA HEROES 2.5D", ax, 144);
       }
 
+      ctx.save();
+      ctx.beginPath(); ctx.rect(0, 152, VW, VH - 152); ctx.clip();
+      ctx.fillStyle = "#0b2e1b"; ctx.fillRect(0, 152, VW, VH - 152);
       for (let i = 0; i < 18; i++) {
         const x0 = (i / 18) * FW, x1 = ((i + 1) / 18) * FW;
         const tl = project(x0, 0), tr = project(x1, 0), br = project(x1, FH), bl = project(x0, FH);
         ctx.fillStyle = i % 2 === 0 ? "#16a34a" : "#15803d";
         ctx.beginPath(); ctx.moveTo(tl.sx, tl.sy); ctx.lineTo(tr.sx, tr.sy); ctx.lineTo(br.sx, br.sy); ctx.lineTo(bl.sx, bl.sy); ctx.closePath(); ctx.fill();
       }
+      ctx.restore();
 
       const drawPolyLine = pts => {
         ctx.beginPath();
