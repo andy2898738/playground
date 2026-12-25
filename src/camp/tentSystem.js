@@ -979,13 +979,26 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
     const d = aspect < 1 ? lv.camD : lv.camD * 0.76;
     controls.target.set(0, lv.targetY, 0);
     camera.position.set(d * 0.58, lv.targetY + d * 0.58, d * 0.58);
-    controls.minDistance = 8;
-    controls.maxDistance = 30;
-    controls.minPolarAngle = Math.PI * 0.16;
-    controls.maxPolarAngle = Math.PI * 0.44;
-    controls.minAzimuthAngle = Math.PI * 0.06;
-    controls.maxAzimuthAngle = Math.PI * 0.44;
-    controls.enablePan = false;
+    controls.minDistance = 4;
+    controls.maxDistance = 32;
+    controls.minPolarAngle = 0.05;
+    controls.maxPolarAngle = Math.PI * 0.62;
+    controls.minAzimuthAngle = -Infinity;
+    controls.maxAzimuthAngle = Infinity;
+    controls.enableRotate = true;
+    controls.enablePan = true;
+    controls.screenSpacePanning = true;
+    controls.panSpeed = 0.85;
+    controls.rotateSpeed = 0.78;
+    controls.mouseButtons = {
+      LEFT: THREE.MOUSE.ROTATE,
+      MIDDLE: THREE.MOUSE.DOLLY,
+      RIGHT: THREE.MOUSE.PAN
+    };
+    controls.touches = {
+      ONE: THREE.TOUCH.ROTATE,
+      TWO: THREE.TOUCH.DOLLY_PAN
+    };
     controls.update();
   }
 
@@ -1283,6 +1296,24 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
     },
     update(dt, elapsed) {
       if (!active) return;
+      const lv = ROOM_LEVELS[currentLvIdx];
+      const maxPan = HALF + 2.5;
+      controls.target.x = THREE.MathUtils.clamp(controls.target.x, -maxPan, maxPan);
+      controls.target.z = THREE.MathUtils.clamp(controls.target.z, -maxPan, maxPan);
+      controls.target.y = THREE.MathUtils.clamp(controls.target.y, 0.2, WALL_H + 0.5);
+
+      const showBack = camera.position.z >= -HALF - 0.05;
+      const showLeft = camera.position.x >= -HALF - 0.05;
+      wallBack.visible = showBack;
+      topBeamZ.visible = showBack;
+      baseboardZ.visible = showBack && lv.showBaseboard;
+      winBackGroup.visible = showBack && lv.showBackWin;
+      wallLeft.visible = showLeft;
+      topBeamX.visible = showLeft;
+      baseboardX.visible = showLeft && lv.showBaseboard;
+      winLeftGroup.visible = showLeft && lv.showSideWin;
+      cornerPillar.visible = showBack || showLeft;
+
       animatedProps.forEach((p) => {
         if (p.type === "spin") p.mesh.rotation.y += dt * 1.4;
         if (p.type === "flame") p.mesh.scale.set(1, 0.85 + Math.sin(elapsed * 10) * 0.2, 1);

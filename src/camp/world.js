@@ -1176,13 +1176,14 @@ export class CampWorld {
     if (!this.controls) return;
     if (inTent) {
       this.controls.enableRotate = true;
+      this.controls.enablePan = true;
       this.controls.minAzimuthAngle = -Infinity;
       this.controls.maxAzimuthAngle = Infinity;
-      this.controls.minPolarAngle = Math.PI * 0.14;
-      this.controls.maxPolarAngle = Math.PI * 0.65;
+      this.controls.minPolarAngle = 0.05;
+      this.controls.maxPolarAngle = Math.PI * 0.62;
       this.controls.screenSpacePanning = true;
-      this.controls.panSpeed = 0.7;
-      this.controls.rotateSpeed = 0.75;
+      this.controls.panSpeed = 0.85;
+      this.controls.rotateSpeed = 0.78;
       this.controls.mouseButtons = {
         LEFT: THREE.MOUSE.ROTATE,
         MIDDLE: THREE.MOUSE.DOLLY,
