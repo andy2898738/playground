@@ -4268,6 +4268,9 @@ export class CampWorld {
     if (this.stars) this.stars.visible = !inTent && this.store.skyMode === "night";
     this.labelsContainer.style.display = inTent ? "none" : "block";
     this._shadowDirty = true;
+    if (this.renderer && this.renderer.shadowMap) {
+      this.renderer.shadowMap.needsUpdate = true;
+    }
     if (this.tentCtrl) this.tentCtrl.setActive(inTent);
     if (!inTent) {
       this._applyControlsMode(false);
@@ -4283,6 +4286,7 @@ export class CampWorld {
     if (!this.tentCtrl) return;
     if (isCustom) this.tentCtrl.placeCraftFurnitureInTent(id);
     else this.tentCtrl.togglePlaceFurniture(id);
+    this._shadowDirty = true;
   }
 
   beginTentStorageDragPlace(id, clientX, clientY) {
@@ -4291,10 +4295,13 @@ export class CampWorld {
 
   moveTentStorageDragPlace(clientX, clientY) {
     if (this.tentCtrl?.moveStorageDragPlace) this.tentCtrl.moveStorageDragPlace(clientX, clientY);
+    this._shadowDirty = true;
   }
 
   finishTentStorageDragPlace(cancel = false) {
-    return this.tentCtrl?.finishStorageDragPlace ? this.tentCtrl.finishStorageDragPlace(cancel) : { ok: false };
+    const res = this.tentCtrl?.finishStorageDragPlace ? this.tentCtrl.finishStorageDragPlace(cancel) : { ok: false };
+    this._shadowDirty = true;
+    return res;
   }
 
   syncFromState() {
@@ -5766,11 +5773,13 @@ export class CampWorld {
       this.controls.update();
     }
 
-    // 僅於場景變更或待機時才更新陰影貼圖，避免滑動／縮放時卡頓掉幀
-    if (!modalOpen && !activeCam) {
+    // 場景變更（含進出帳篷／擺放家具）立即更新陰影貼圖；動物移動則於待機時週期性更新以兼顧流暢度
+    if (this._shadowDirty) {
+      this._shadowDirty = false;
+      this.renderer.shadowMap.needsUpdate = true;
+    } else if (!modalOpen && !activeCam) {
       this._shadowFrameCounter = (this._shadowFrameCounter || 0) + 1;
-      if (this._shadowDirty || (this.animalActors && this.animalActors.length > 0 && this._shadowFrameCounter % 120 === 0)) {
-        this._shadowDirty = false;
+      if (this.animalActors && this.animalActors.length > 0 && this._shadowFrameCounter % 120 === 0) {
         this.renderer.shadowMap.needsUpdate = true;
       }
     }
