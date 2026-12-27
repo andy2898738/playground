@@ -2293,6 +2293,14 @@
           <div style="font-size: 0.78rem; color: #94a3b8; margin-top: 3px;">已受 Firebase Auth 密碼保護，跨空島小遊戲自動維持登入與好友連線。</div>
         </div>
 
+        <div id="modalStealthRow" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;margin-bottom:12px;background:rgba(30,41,59,0.72);border:1px solid rgba(148,163,184,0.22);">
+          <div style="min-width:0;">
+            <div id="modalStealthTitle" style="font-size:0.86rem;font-weight:800;color:#f8fafc;">🟢 公開上線中</div>
+            <div id="modalStealthSub" style="font-size:0.74rem;color:#94a3b8;margin-top:2px;">好友與在線雷達看得到你</div>
+          </div>
+          <button type="button" id="modalStealthToggleBtn" class="btn-secondary" style="flex-shrink:0;padding:7px 12px;font-size:0.8rem;font-weight:800;" onclick="toggleInGameStealthMode()">🥷 切換隱身</button>
+        </div>
+
         <label class="auth-label" for="profileNickInput">顯示暱稱（中英文皆可，對戰與好友名單顯示）</label>
         <input id="profileNickInput" type="text" maxlength="12" placeholder="輸入顯示暱稱"
           onkeydown="if(event.key === 'Enter') saveDisplayNickname()" />
@@ -4854,8 +4862,41 @@
       setAuthError("");
     };
 
+    function renderModalStealthBtn() {
+      const row = document.getElementById("modalStealthRow");
+      const title = document.getElementById("modalStealthTitle");
+      const sub = document.getElementById("modalStealthSub");
+      const btn = document.getElementById("modalStealthToggleBtn");
+      if (!row || !title || !sub || !btn) return;
+      if (isStealthMode) {
+        row.style.background = "rgba(88, 28, 135, 0.34)";
+        row.style.borderColor = "rgba(192, 132, 252, 0.55)";
+        title.textContent = "🥷 上班偷玩（隱身中）";
+        sub.textContent = "全島隱身：其他人完全看不到你的上線狀態";
+        btn.textContent = "🟢 恢復上線";
+      } else {
+        row.style.background = "rgba(30, 41, 59, 0.72)";
+        row.style.borderColor = "rgba(148, 163, 184, 0.22)";
+        title.textContent = "🟢 公開上線中";
+        sub.textContent = "好友與在線雷達看得到你";
+        btn.textContent = "🥷 切換隱身";
+      }
+    }
+
+    window.toggleInGameStealthMode = async function () {
+      isStealthMode = !isStealthMode;
+      safeSetStorage(STEALTH_MODE_KEY, isStealthMode ? "1" : "0");
+      renderModalStealthBtn();
+      updateCloudStatus();
+      pushSessionSnapshotToEmbeddedFrame();
+      await syncPublicPresence(true);
+      window.refreshOnlineRadarCount(false);
+      showTowerToast(isStealthMode ? "🥷 已切換為「上班偷玩」全島隱身模式" : "🟢 已恢復公開上線狀態");
+    };
+
     window.openPlayerModal = function () {
       syncPlayerModalSections();
+      renderModalStealthBtn();
       document.getElementById("playerModal").classList.add("open");
     };
 
