@@ -4224,7 +4224,8 @@ export class CampWorld {
       canvas: this.canvas,
       store: this.store,
       onOpenChest: () => this.callbacks.onTentObjectClick && this.callbacks.onTentObjectClick("chest"),
-      onExit: () => this.setMode("island")
+      onExit: () => this.setMode("island"),
+      onShadowDirty: () => { this._shadowDirty = true; }
     });
     this.tentGroup = this.tentCtrl.tentGroup;
     this.tentFurnMeshes = {};

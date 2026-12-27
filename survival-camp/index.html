@@ -55,6 +55,7 @@
       <button type="button" id="btnExitTent" class="tent-pill-btn"><span data-ti="arrowL" data-ti-size="14"></span> 返回營地</button>
       <div id="tentLevelBadge" class="tent-level-badge"><span data-ti="tent" data-ti-size="14"></span> Lv.1 冒險帆布帳篷</div>
       <div class="tent-top-actions">
+        <button type="button" id="btnTentPartition" class="tent-pill-btn">🧱 隔間</button>
         <button type="button" id="btnTentChest" class="tent-pill-btn"><span data-ti="bag" data-ti-size="14"></span> 儲藏室</button>
         <button type="button" id="btnTentTheme" class="tent-pill-btn"><span data-ti="star" data-ti-size="14"></span> 主題</button>
         <button type="button" id="btnTentResetCam" class="tent-pill-btn"><span data-ti="refresh" data-ti-size="14"></span> 重置</button>
@@ -67,6 +68,13 @@
       </svg>
     </button>
     <div class="tent-bottom">
+      <div id="tentPartitionDrawer" class="tent-partition-drawer">
+        <div class="tent-partition-head">
+          <span>🧱 室內隔間（1 單位 · 點選即擺放）</span>
+          <button type="button" id="btnClosePartitionDrawer" class="tent-sel-btn close" aria-label="關閉隔間面板">✕</button>
+        </div>
+        <div id="tentPartitionCatalog" class="tent-partition-list"></div>
+      </div>
       <div id="tentSelBar" class="tent-sel-bar">
         <span id="tentSelTitle"></span>
         <div class="rot-slider-wrap">
@@ -150,6 +158,6 @@
 
   <div id="toast" class="toast"></div>
 
-  <script src="camp.bundle.js?v=170" defer></script>
+  <script src="camp.bundle.js?v=171" defer></script>
 </body>
 </html>

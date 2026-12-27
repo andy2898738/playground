@@ -285,7 +285,15 @@ const FURNITURE_CATALOG = [
   { id: "chest", name: "鐵箍儲物箱", icon: "📦", defaultX: -3.0, defaultZ: 0.2, halfW: 0.52, halfD: 0.36 }
 ];
 
-export function createTentInteriorController({ scene, camera, controls, canvas, store, onOpenChest, onExit }) {
+const PARTITION_CATALOG = [
+  { id: "part_wall", name: "一單位實牆", icon: "🧱", halfW: 0.5, halfD: 0.12 },
+  { id: "part_doorframe", name: "室內門框", icon: "🚪", halfW: 0.5, halfD: 0.12 },
+  { id: "part_arch", name: "拱門造型", icon: "🏛️", halfW: 0.5, halfD: 0.12 },
+  { id: "part_half_frosted", name: "半牆毛玻璃", icon: "🪟", halfW: 0.5, halfD: 0.12 },
+  { id: "part_full_glass", name: "落地玻璃", icon: "✨", halfW: 0.5, halfD: 0.12 }
+];
+
+export function createTentInteriorController({ scene, camera, controls, canvas, store, onOpenChest, onExit, onShadowDirty }) {
   const TEX = {
     woodFloor: makeProcCanvasTex((ctx, s) => {
       ctx.fillStyle = "#b78352"; ctx.fillRect(0, 0, s, s);
@@ -666,8 +674,108 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
   let themeOverride = null;
   const placedMap = new Map();
 
+  const frostedGlassMat = new THREE.MeshStandardMaterial({
+    color: 0xdbeafe,
+    transparent: true,
+    opacity: 0.62,
+    roughness: 0.68,
+    metalness: 0.08,
+    side: THREE.DoubleSide
+  });
+  const clearGlassMat = new THREE.MeshStandardMaterial({
+    color: 0xbae6fd,
+    transparent: true,
+    opacity: 0.3,
+    roughness: 0.12,
+    metalness: 0.22,
+    side: THREE.DoubleSide
+  });
+  const darkMetalMat = std(0x334155, { roughness: 0.45, metalness: 0.45 });
+
+  function buildPartitionMesh(partId) {
+    const g = new THREE.Group();
+    const W = 1.0;
+    const H = 2.65;
+    const T = 0.18;
+
+    const addBox = (w, h, d, mat, x = 0, y = 0, z = 0, cast = true, recv = true) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      m.position.set(x, y, z);
+      m.castShadow = cast;
+      m.receiveShadow = recv;
+      g.add(m);
+      return m;
+    };
+
+    if (partId === "part_wall") {
+      addBox(W, H - 0.26, T, wallMat, 0, (H + 0.18) / 2, 0);
+      addBox(W, 0.22, T + 0.04, trimMat, 0, 0.11, 0);
+      addBox(W, 0.08, T + 0.04, trimMat, 0, H - 0.04, 0);
+    } else if (partId === "part_doorframe") {
+      const jambW = 0.14;
+      const lintelH = 0.48;
+      addBox(jambW, H, T, wallMat, -W / 2 + jambW / 2, H / 2, 0);
+      addBox(jambW, H, T, wallMat, W / 2 - jambW / 2, H / 2, 0);
+      addBox(W - jambW * 2, lintelH, T, wallMat, 0, H - lintelH / 2, 0);
+      // 門框木條修飾
+      addBox(0.06, H - 0.04, T + 0.04, trimMat, -W / 2 + jambW, (H - 0.04) / 2, 0);
+      addBox(0.06, H - 0.04, T + 0.04, trimMat, W / 2 - jambW, (H - 0.04) / 2, 0);
+      addBox(W, 0.08, T + 0.04, trimMat, 0, H - 0.04, 0);
+      addBox(W - jambW * 2 + 0.08, 0.07, T + 0.04, trimMat, 0, H - lintelH, 0);
+      addBox(W - jambW * 2, 0.025, T + 0.02, trimMat, 0, 0.0125, 0, false, true);
+    } else if (partId === "part_arch") {
+      const archR = 0.35;
+      const springY = 1.82;
+      const shape = new THREE.Shape();
+      shape.moveTo(-W / 2, 0);
+      shape.lineTo(-W / 2, H);
+      shape.lineTo(W / 2, H);
+      shape.lineTo(W / 2, 0);
+      shape.lineTo(archR, 0);
+      shape.lineTo(archR, springY);
+      shape.absarc(0, springY, archR, 0, Math.PI, false);
+      shape.lineTo(-archR, 0);
+      shape.closePath();
+
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: T, bevelEnabled: false, curveSegments: 16 });
+      geo.translate(0, 0, -T / 2);
+      const archMesh = new THREE.Mesh(geo, wallMat);
+      archMesh.castShadow = true;
+      archMesh.receiveShadow = true;
+      g.add(archMesh);
+
+      addBox(0.16, 0.22, T + 0.04, trimMat, -W / 2 + 0.08, 0.11, 0);
+      addBox(0.16, 0.22, T + 0.04, trimMat, W / 2 - 0.08, 0.11, 0);
+      addBox(W, 0.08, T + 0.04, trimMat, 0, H - 0.04, 0);
+    } else if (partId === "part_half_frosted") {
+      const lowH = 1.15;
+      addBox(W, lowH - 0.22, T, wallMat, 0, (lowH + 0.22) / 2, 0);
+      addBox(W, 0.22, T + 0.04, trimMat, 0, 0.11, 0);
+      addBox(W, 0.08, T + 0.05, trimMat, 0, lowH + 0.04, 0);
+      // 上半部毛玻璃與細邊框
+      const glassH = H - lowH - 0.14;
+      const glassY = lowH + 0.08 + glassH / 2;
+      addBox(W - 0.1, glassH, 0.04, frostedGlassMat, 0, glassY, 0, false, true);
+      addBox(0.06, glassH + 0.06, 0.1, darkMetalMat, -W / 2 + 0.03, glassY, 0);
+      addBox(0.06, glassH + 0.06, 0.1, darkMetalMat, W / 2 - 0.03, glassY, 0);
+      addBox(W, 0.07, 0.12, darkMetalMat, 0, H - 0.035, 0);
+    } else if (partId === "part_full_glass") {
+      const glassH = H - 0.1;
+      addBox(W - 0.08, glassH, 0.035, clearGlassMat, 0, H / 2, 0, false, true);
+      addBox(0.06, H, 0.1, darkMetalMat, -W / 2 + 0.03, H / 2, 0);
+      addBox(0.06, H, 0.1, darkMetalMat, W / 2 - 0.03, H / 2, 0);
+      addBox(W, 0.07, 0.12, darkMetalMat, 0, H - 0.035, 0);
+      addBox(W, 0.05, 0.12, darkMetalMat, 0, 0.025, 0);
+      addBox(W - 0.08, 0.045, 0.08, darkMetalMat, 0, 2.02, 0);
+    }
+    return g;
+  }
+
   function getFurnMetaById(id) {
     const placedItem = placedMap.get(id);
+    if (placedItem && placedItem.partitionId) {
+      return PARTITION_CATALOG.find((x) => x.id === placedItem.partitionId) || null;
+    }
     if (placedItem && placedItem.customFurnId) {
       const f = ALL_PLACEABLE_FURNITURE.find((x) => x.id === placedItem.customFurnId);
       const b = CRAFT_FURN_BOUNDS[placedItem.customFurnId] || { halfW: 0.6, halfD: 0.6 };
@@ -708,21 +816,25 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
   function persistLayout() {
     const placed = {};
     const customPlaced = [];
+    const partitions = [];
     placedMap.forEach((v, id) => {
       const entry = {
         x: Math.round(v.group.position.x * 1000) / 1000,
         z: Math.round(v.group.position.z * 1000) / 1000,
         rotRad: Math.round((Number(v.rotRad) || 0) * 10000) / 10000
       };
-      if (v.customFurnId) {
+      if (v.partitionId) {
+        partitions.push({ uid: id, partId: v.partitionId, ...entry });
+      } else if (v.customFurnId) {
         customPlaced.push({ uid: id, furnId: v.customFurnId, ...entry });
       } else {
         placed[id] = entry;
       }
     });
-    const nextLayout = { placed, customPlaced, themeIdx: themeOverride };
+    const nextLayout = { placed, customPlaced, partitions, themeIdx: themeOverride };
     lastLoadedLayoutSig = JSON.stringify(nextLayout);
     store.saveTentLayout(nextLayout);
+    if (onShadowDirty) onShadowDirty();
   }
 
   function updateSelectBox() {
@@ -780,15 +892,35 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
     if (selBarEl) {
       if (selectedId && placedMap.has(selectedId)) {
         const meta = getFurnMetaById(selectedId);
+        const selItem = placedMap.get(selectedId);
         selBarEl.classList.add("show");
         if (selTitleEl) {
           selTitleEl.textContent = meta ? `${meta.icon} ${meta.name}` : "家具";
           if (window.TowerIcons && window.TowerIcons.emojifyElement) window.TowerIcons.emojifyElement(selTitleEl, 14);
         }
+        const storeBtnEl = document.getElementById("btnTentStore");
+        if (storeBtnEl) {
+          storeBtnEl.innerHTML = selItem?.partitionId
+            ? "🗑️ 移除隔間"
+            : `<span data-ti="bag" data-ti-size="13"></span> 收回儲藏室`;
+          if (!selItem?.partitionId && window.TowerIcons && window.TowerIcons.emojifyElement) {
+            window.TowerIcons.emojifyElement(storeBtnEl, 13);
+          }
+        }
         syncRotSliderUI();
       } else {
         selBarEl.classList.remove("show");
       }
+    }
+    const partCatEl = document.getElementById("tentPartitionCatalog");
+    if (partCatEl && !partCatEl.dataset.ready) {
+      partCatEl.dataset.ready = "1";
+      partCatEl.innerHTML = PARTITION_CATALOG.map((p) => (
+        `<button type="button" class="tent-part-chip" data-partid="${p.id}"><span>${p.icon}</span><span>${p.name}</span></button>`
+      )).join("");
+      partCatEl.querySelectorAll("[data-partid]").forEach((b) => {
+        b.onclick = () => placePartitionInTent(b.dataset.partid);
+      });
     }
   }
 
@@ -920,6 +1052,22 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
     }
   }
 
+  function placePartitionInTent(partId) {
+    const meta = PARTITION_CATALOG.find((x) => x.id === partId);
+    if (!meta) return;
+    const uid = `part_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const group = buildPartitionMesh(partId);
+    group.traverse((m) => { if (m.isMesh) m.userData.furnId = uid; });
+    tentGroup.add(group);
+    placedMap.set(uid, { group, rotRad: 0, partitionId: partId });
+    const pos = findClearTentSpot(uid, 0, 0);
+    const snapped = clampToRoomBounds(uid, 0, pos.x, pos.z, true);
+    group.position.set(snapped.x, 0, snapped.z);
+    setSelected(uid);
+    persistLayout();
+    store.toast(`已擺放「${meta.name}」，可拖移對齊格線或旋轉`);
+  }
+
   // 載入已儲存擺設或預設擺設
   function loadInitialFurniture() {
     placedMap.forEach((v) => tentGroup.remove(v.group));
@@ -955,6 +1103,23 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
             group.rotation.y = rotRad;
           } catch (e) {
             console.warn("Failed to restore custom tent furniture:", c, e);
+          }
+        });
+      }
+      if (Array.isArray(saved.partitions)) {
+        saved.partitions.forEach((p) => {
+          if (!p || !p.uid || !PARTITION_CATALOG.some((x) => x.id === p.partId)) return;
+          try {
+            const group = buildPartitionMesh(p.partId);
+            const rotRad = Number(p.rotRad) || 0;
+            group.traverse((m) => { if (m.isMesh) m.userData.furnId = p.uid; });
+            tentGroup.add(group);
+            placedMap.set(p.uid, { group, rotRad, partitionId: p.partId });
+            const pos = clampToRoomBounds(p.uid, rotRad, Number(p.x) || 0, Number(p.z) || 0, false);
+            group.position.set(pos.x, 0, pos.z);
+            group.rotation.y = rotRad;
+          } catch (e) {
+            console.warn("Failed to restore tent partition:", p, e);
           }
         });
       }
@@ -1186,7 +1351,8 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
     if (!selectedId || !placedMap.has(selectedId)) return;
     const item = placedMap.get(selectedId);
     const curDeg = Math.round((Number(item.rotRad) || 0) * 180 / Math.PI);
-    applySelectedDeg(curDeg + 15, true);
+    const stepDeg = item.partitionId ? 90 : 15;
+    applySelectedDeg(curDeg + stepDeg, true);
   };
   if (rotSliderEl) {
     rotSliderEl.addEventListener("pointerdown", (e) => e.stopPropagation());
@@ -1212,7 +1378,7 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
     if (item.customFurnId) {
       store.addItem("bag", item.customFurnId, 1);
     }
-    store.toast("📦 已將傢俱收回儲藏室");
+    store.toast(item.partitionId ? "🗑️ 已移除隔間" : "📦 已將傢俱收回儲藏室");
     setSelected(null);
     persistLayout();
   };
@@ -1227,8 +1393,22 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
     persistLayout();
     store.toast(["主題：溫馨原木小屋", "主題：經典米白帆布帳篷", "主題：冒險石磚地板"][themeOverride]);
   };
+  const partDrawerEl = document.getElementById("tentPartitionDrawer");
+  const btnPartition = document.getElementById("btnTentPartition");
+  const btnClosePart = document.getElementById("btnClosePartitionDrawer");
+  const setPartitionDrawerOpen = (open) => {
+    if (partDrawerEl) partDrawerEl.classList.toggle("show", open);
+    if (btnPartition) btnPartition.classList.toggle("active", open);
+    if (open) renderUI();
+  };
+  if (btnPartition) {
+    btnPartition.onclick = () => setPartitionDrawerOpen(!partDrawerEl?.classList.contains("show"));
+  }
+  if (btnClosePart) {
+    btnClosePart.onclick = () => setPartitionDrawerOpen(false);
+  }
   const btnExit = document.getElementById("btnExitTent");
-  if (btnExit) btnExit.onclick = () => { setSelected(null); onExit && onExit(); };
+  if (btnExit) btnExit.onclick = () => { setPartitionDrawerOpen(false); setSelected(null); onExit && onExit(); };
   const btnChest = document.getElementById("btnTentChest");
   if (btnChest) btnChest.onclick = () => onOpenChest && onOpenChest();
 

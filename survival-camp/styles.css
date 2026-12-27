@@ -892,6 +892,61 @@ body.is-visiting #btnExitVisitBottom { display: inline-flex !important; }
   pointer-events: auto;
 }
 .tent-sel-bar.show { display: flex; }
+.tent-pill-btn.active {
+  background: rgba(251, 191, 36, 0.24);
+  border-color: rgba(251, 191, 36, 0.72);
+  color: #fde68a;
+}
+.tent-partition-drawer {
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+  width: min(560px, 100%);
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(94, 234, 212, 0.35);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  pointer-events: auto;
+}
+.tent-partition-drawer.show { display: flex; }
+.tent-partition-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 800;
+  color: #a7f3d0;
+}
+.tent-partition-list {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+.tent-part-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: rgba(30, 41, 59, 0.85);
+  color: #f1f5f9;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.tent-part-chip:hover {
+  border-color: rgba(94, 234, 212, 0.65);
+  background: rgba(45, 212, 191, 0.16);
+}
+.tent-part-chip:active { transform: scale(0.95); }
 #tentSelTitle { font-size: 12px; font-weight: 600; color: #e0f2fe; margin-right: 4px; white-space: nowrap; }
 .tent-sel-btn {
   appearance: none;

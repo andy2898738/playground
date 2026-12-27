@@ -113,6 +113,7 @@ function mergeCampState(raw) {
       ? {
           placed: raw.tentLayout.placed && typeof raw.tentLayout.placed === "object" ? { ...raw.tentLayout.placed } : {},
           customPlaced: Array.isArray(raw.tentLayout.customPlaced) ? raw.tentLayout.customPlaced.map((c) => ({ ...c })) : [],
+          partitions: Array.isArray(raw.tentLayout.partitions) ? raw.tentLayout.partitions.map((p) => ({ ...p })) : [],
           themeIdx: typeof raw.tentLayout.themeIdx === "number" ? raw.tentLayout.themeIdx : null
         }
       : null,
