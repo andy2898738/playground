@@ -881,14 +881,12 @@ function buildCropMesh(cropId, prog) {
         tuber.scale.set(1.42, 0.76, 0.78);
         tuber.position.set(tx, ty, tz);
         tuber.rotation.set(0.18, ry, 0.12);
-        tuber.castShadow = true;
         plant.add(tuber);
       }
     }
   } else if (cropId === "corn") {
     const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.048, 0.68, 8), leafDarkM);
     stalk.position.y = 0.34;
-    stalk.castShadow = true;
     plant.add(stalk);
 
     for (let k = 0; k < 7; k++) {
@@ -899,7 +897,6 @@ function buildCropMesh(cropId, prog) {
       blade.position.set(Math.cos(a) * 0.14, h, Math.sin(a) * 0.14);
       blade.rotation.y = -a + Math.PI / 2;
       blade.rotation.x = 1.05;
-      blade.castShadow = true;
       plant.add(blade);
     }
 
@@ -921,7 +918,6 @@ function buildCropMesh(cropId, prog) {
         cobGroup.rotation.set(0, ry, rz);
         const cob = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.05, 0.18, 10), fruitM);
         cob.position.y = 0.06;
-        cob.castShadow = true;
         cobGroup.add(cob);
         const tip = new THREE.Mesh(new THREE.SphereGeometry(0.044, 8, 6), fruitM);
         tip.position.y = 0.15;
@@ -940,7 +936,6 @@ function buildCropMesh(cropId, prog) {
     const stakeM = stdMat(0x92400e, 0.85);
     const stake = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.028, 0.74, 6), stakeM);
     stake.position.set(-0.04, 0.37, -0.03);
-    stake.castShadow = true;
     plant.add(stake);
 
     const vine = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.034, 0.62, 6), leafDarkM);
@@ -968,7 +963,6 @@ function buildCropMesh(cropId, prog) {
         const tom = new THREE.Mesh(new THREE.SphereGeometry(0.072, 10, 8), fruitM);
         tom.scale.set(1.05, 0.88, 1.05);
         tom.position.set(tx, ty, tz);
-        tom.castShadow = true;
         plant.add(tom);
         const calyx = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.03, 5), leafDarkM);
         calyx.position.set(tx, ty + 0.068, tz);
@@ -999,7 +993,6 @@ function buildCropMesh(cropId, prog) {
         const berry = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.11, 8), fruitM);
         berry.rotation.x = Math.PI;
         berry.position.set(sx, sy, sz);
-        berry.castShadow = true;
         plant.add(berry);
         const cap = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.03, 5), leafDarkM);
         cap.position.set(sx, sy + 0.052, sz);
@@ -1027,7 +1020,6 @@ function buildCropMesh(cropId, prog) {
         rib.scale.set(0.76, 0.88, 1.15);
         rib.position.set(Math.cos(ra) * 0.048, 0, Math.sin(ra) * 0.048);
         rib.rotation.y = -ra;
-        rib.castShadow = true;
         pumpGroup.add(rib);
       }
       const pStem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.034, 0.11, 6), leafDarkM);
@@ -4275,6 +4267,7 @@ export class CampWorld {
     if (this.festivalPoints) this.festivalPoints.visible = !inTent;
     if (this.stars) this.stars.visible = !inTent && this.store.skyMode === "night";
     this.labelsContainer.style.display = inTent ? "none" : "block";
+    this._shadowDirty = true;
     if (this.tentCtrl) this.tentCtrl.setActive(inTent);
     if (!inTent) {
       this._applyControlsMode(false);
@@ -4334,26 +4327,40 @@ export class CampWorld {
       if (mesh) mesh.visible = camp.placedFurniture.includes(id);
     });
 
-    this.plotMeshes.forEach((pm) => {
-      if (pm.index >= 12 && !this.store.hasSecondFarm()) return;
-      const isUnlocked = this.store.isPlotUnlocked(pm.index);
-      const plot = camp.plots[pm.index];
-      pm.soil.material.color.setHex(!isUnlocked ? 0x4b5563 : plot.watered ? 0x4b2f1c : 0x6b4428);
+    const plotsSig = `${this.store.hasSecondFarm() ? 1 : 0}|` + this.plotMeshes.map((pm) => {
+      if (pm.index >= 12 && !this.store.hasSecondFarm()) return "-";
+      const u = this.store.isPlotUnlocked(pm.index) ? 1 : 0;
+      const pl = camp.plots[pm.index];
+      if (!u) return "L";
+      if (!pl || !pl.cropId) return `${pl && pl.watered ? "W" : "E"}`;
+      const pr = this.store.getPlotProgress(pl, now);
+      return `${pl.cropId}:${pl.watered ? 1 : 0}:${Math.floor(pr.pct * 5)}:${pr.state}`;
+    }).join(",");
 
-      clearGroupWithDispose(pm.cropHolder);
+    if (plotsSig !== this._lastPlotsSig) {
+      this._lastPlotsSig = plotsSig;
+      this._shadowDirty = true;
+      this.plotMeshes.forEach((pm) => {
+        if (pm.index >= 12 && !this.store.hasSecondFarm()) return;
+        const isUnlocked = this.store.isPlotUnlocked(pm.index);
+        const plot = camp.plots[pm.index];
+        pm.soil.material.color.setHex(!isUnlocked ? 0x4b5563 : plot.watered ? 0x4b2f1c : 0x6b4428);
 
-      if (!isUnlocked) {
-        const stake = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.34, 0.1), stdMat(0x64748b));
-        stake.position.y = 0.17;
-        pm.cropHolder.add(stake);
-        return;
-      }
-      if (!plot || !plot.cropId) return;
+        clearGroupWithDispose(pm.cropHolder);
 
-      const prog = this.store.getPlotProgress(plot, now);
-      const plant = buildCropMesh(plot.cropId, prog);
-      pm.cropHolder.add(plant);
-    });
+        if (!isUnlocked) {
+          const stake = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.34, 0.1), stdMat(0x64748b));
+          stake.position.y = 0.17;
+          pm.cropHolder.add(stake);
+          return;
+        }
+        if (!plot || !plot.cropId) return;
+
+        const prog = this.store.getPlotProgress(plot, now);
+        const plant = buildCropMesh(plot.cropId, prog);
+        pm.cropHolder.add(plant);
+      });
+    }
 
     const pastureTier = this.store.hasUpgrade("pen_9") ? 2 : this.store.hasUpgrade("pen_6") ? 1 : 0;
     this._applyPastureTier(pastureTier);
@@ -4527,18 +4534,30 @@ export class CampWorld {
     // 同步林場 3D 樹木與標籤
     const forestPlots = camp.forestPlots || [];
     let readyTrees = 0;
-    for (const fm of this.forestMeshes) {
+    const forestSig = this.forestMeshes.map((fm) => {
       const p = forestPlots[fm.index];
       const unlocked = this.store.isForestPlotUnlocked(fm.index);
-      fm.soil.material.color.setHex(unlocked ? 0x5b3b24 : 0x3b332d);
-      clearGroupWithDispose(fm.treeHolder);
-      if (unlocked && p && p.treeId) {
-        const prog = this.store.getForestProgress(p, now);
-        if (prog.state === "ready") readyTrees++;
-        const mesh = this._makeTreeById(p.treeId);
-        const s = prog.state === "ready" ? 0.62 : (0.24 + (prog.pct || 0) * 0.36);
-        mesh.scale.setScalar(s);
-        fm.treeHolder.add(mesh);
+      if (!unlocked) return "L";
+      if (!p || !p.treeId) return "E";
+      const prog = this.store.getForestProgress(p, now);
+      if (prog.state === "ready") readyTrees++;
+      return `${p.treeId}:${Math.floor((prog.pct || 0) * 5)}:${prog.state}`;
+    }).join(",");
+    if (forestSig !== this._lastForestSig) {
+      this._lastForestSig = forestSig;
+      this._shadowDirty = true;
+      for (const fm of this.forestMeshes) {
+        const p = forestPlots[fm.index];
+        const unlocked = this.store.isForestPlotUnlocked(fm.index);
+        fm.soil.material.color.setHex(unlocked ? 0x5b3b24 : 0x3b332d);
+        clearGroupWithDispose(fm.treeHolder);
+        if (unlocked && p && p.treeId) {
+          const prog = this.store.getForestProgress(p, now);
+          const mesh = this._makeTreeById(p.treeId);
+          const s = prog.state === "ready" ? 0.62 : (0.24 + (prog.pct || 0) * 0.36);
+          mesh.scale.setScalar(s);
+          fm.treeHolder.add(mesh);
+        }
       }
     }
     if (this.zoneLabels.forest) {
@@ -5715,11 +5734,8 @@ export class CampWorld {
       this._accumDt = 0;
       return;
     }
-    let minFrameMs = 0;
-    if (this._isTouch) {
-      const activeCam = (nowMs - (this._lastCamInteractAt || 0) < 400) || this.buildDragging;
-      minFrameMs = activeCam ? 22 : 33;
-    }
+    const activeCam = (nowMs - (this._lastCamInteractAt || 0) < 550) || this.buildDragging || this.mode === "tent";
+    const minFrameMs = (this._isTouch && !activeCam) ? 33 : 0;
     if (minFrameMs > 0 && (nowMs - (this._lastRenderAt || 0)) < minFrameMs) {
       return;
     }
@@ -5750,10 +5766,11 @@ export class CampWorld {
       this.controls.update();
     }
 
-    // 陰影貼圖每 30 幀更新一次（非彈窗狀態），大幅降低手機 GPU 負載
-    if (!modalOpen) {
+    // 僅於場景變更或待機時才更新陰影貼圖，避免滑動／縮放時卡頓掉幀
+    if (!modalOpen && !activeCam) {
       this._shadowFrameCounter = (this._shadowFrameCounter || 0) + 1;
-      if (this._shadowFrameCounter % 30 === 0) {
+      if (this._shadowDirty || (this.animalActors && this.animalActors.length > 0 && this._shadowFrameCounter % 120 === 0)) {
+        this._shadowDirty = false;
         this.renderer.shadowMap.needsUpdate = true;
       }
     }
