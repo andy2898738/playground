@@ -1,4 +1,4 @@
-const CACHE_NAME = "game-world-tower-v174";
+const CACHE_NAME = "game-world-tower-v175";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
@@ -6,6 +6,7 @@ const PRECACHE_URLS = [
   "./icons/icon-192.png?v=2",
   "./icons/icon-512.png?v=2",
   "./icons/favicon-64.png?v=2",
+  "./icons/login-hero-hd.jpg?v=1",
   "./shared/tower-ui.css",
   "./shared/tower-icons.js",
   "./shared/tower-airship.js",

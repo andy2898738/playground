@@ -1639,9 +1639,314 @@
     .boot-progress-fill { height: 100%; width: 12%; background: linear-gradient(90deg, #0284c7, #38bdf8, #fbbf24); background-size: 200% 100%; clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); animation: bootShimmer 1.3s linear infinite; transition: width 0.2s ease-out; }
     @keyframes bootShimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
     .boot-tip { margin-top: 16px; font-size: 11.5px; color: #64748b; font-weight: 600; }
+
+    /* 手遊級啟動登入閘門（出現在過場動畫之前） */
+    .login-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 100005;
+      background:
+        radial-gradient(ellipse 90% 45% at 55% 22%, rgba(20, 184, 166, 0.16) 0%, transparent 70%),
+        linear-gradient(180deg, #040b1d 0%, #071430 45%, #040b1e 78%, #030712 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      overflow: hidden;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+    .login-gate.hidden-gate {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .login-gate-stars {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image:
+        radial-gradient(1.5px 1.5px at 8% 14%, rgba(255, 255, 255, 0.75), transparent),
+        radial-gradient(1px 1px at 92% 16%, rgba(186, 230, 253, 0.7), transparent),
+        radial-gradient(1.5px 1.5px at 12% 38%, rgba(167, 243, 208, 0.65), transparent),
+        radial-gradient(1.5px 1.5px at 90% 44%, rgba(253, 230, 138, 0.6), transparent),
+        radial-gradient(1px 1px at 6% 62%, rgba(255, 255, 255, 0.5), transparent),
+        radial-gradient(1.5px 1.5px at 94% 66%, rgba(94, 234, 212, 0.5), transparent),
+        radial-gradient(1px 1px at 25% 8%, rgba(255, 255, 255, 0.6), transparent),
+        radial-gradient(1.5px 1.5px at 74% 9%, rgba(186, 230, 253, 0.65), transparent);
+    }
+    .login-gate-hero-wrap {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .login-gate-hero {
+      width: 100%;
+      height: 100%;
+      max-width: 520px;
+      object-fit: contain;
+      object-position: center 12%;
+      transform-origin: center 34%;
+      animation: gateHeroBreathe 10s ease-in-out infinite alternate;
+      transition: filter 0.45s ease;
+      -webkit-mask-image: radial-gradient(ellipse 84% 76% at 50% 42%, #000 54%, transparent 98%);
+      mask-image: radial-gradient(ellipse 84% 76% at 50% 42%, #000 54%, transparent 98%);
+    }
+    .login-gate.stealth-mode .login-gate-hero {
+      filter: saturate(0.68) hue-rotate(42deg) brightness(0.82);
+    }
+    @keyframes gateHeroBreathe {
+      0% { transform: scale(0.91) translateY(0px); }
+      100% { transform: scale(0.94) translateY(-5px); }
+    }
+    .login-gate-vignette {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background: linear-gradient(
+        180deg,
+        rgba(3, 8, 22, 0.08) 0%,
+        rgba(3, 8, 22, 0) 24%,
+        rgba(3, 8, 22, 0.06) 56%,
+        rgba(3, 8, 22, 0.82) 76%,
+        rgba(3, 8, 22, 0.98) 90%
+      );
+    }
+    .login-gate-mote {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 3;
+      animation: gateMoteRise linear infinite;
+    }
+    @keyframes gateMoteRise {
+      0% { transform: translateY(0) scale(0.7); opacity: 0; }
+      25% { opacity: 0.9; }
+      80% { opacity: 0.55; }
+      100% { transform: translateY(-130px) scale(1.1); opacity: 0; }
+    }
+    .login-gate-stage {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 420px;
+      margin: 0 auto;
+      padding: 0 26px calc(32px + env(safe-area-inset-bottom, 0px));
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .gate-account-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 4px 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .gate-avatar-orb {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #2dd4bf, #0284c7);
+      border: 1.5px solid rgba(255, 255, 255, 0.38);
+      box-shadow: 0 0 16px rgba(45, 212, 191, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 16px;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .gate-minimal-input {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #f8fafc;
+      font-size: 14px;
+      outline: none;
+      transition: all 0.2s ease;
+    }
+    .gate-minimal-input:focus {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(251, 191, 36, 0.65);
+      box-shadow: 0 0 16px rgba(251, 191, 36, 0.16);
+    }
+    .gate-minimal-input::placeholder { color: #94a3b8; }
+    .gate-cta-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .gate-btn-start {
+      position: relative;
+      flex: 1;
+      height: 52px;
+      border: none;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: #271602;
+      background: linear-gradient(180deg, #fef08a 0%, #fbbf24 45%, #d97706 100%);
+      box-shadow:
+        0 10px 26px rgba(245, 158, 11, 0.4),
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.65),
+        inset 0 -2px 2px rgba(146, 64, 14, 0.45);
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .gate-btn-start::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -60%;
+      width: 45%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.44), transparent);
+      transform: skewX(-22deg);
+      animation: gateBtnShimmer 3.6s ease-in-out infinite;
+    }
+    @keyframes gateBtnShimmer {
+      0%, 62% { left: -60%; }
+      100% { left: 135%; }
+    }
+    .gate-btn-start:active { transform: scale(0.97); }
+    .gate-btn-start:disabled { opacity: 0.65; cursor: wait; }
+    .login-gate.stealth-mode .gate-btn-start {
+      color: #faf5ff;
+      background: linear-gradient(180deg, #a855f7 0%, #7e22ce 50%, #4c1d95 100%);
+      box-shadow:
+        0 10px 28px rgba(126, 34, 206, 0.5),
+        inset 0 1.5px 1px rgba(233, 213, 255, 0.45),
+        inset 0 -2px 2px rgba(46, 16, 101, 0.55);
+    }
+    .gate-stealth-switch {
+      height: 52px;
+      padding: 0 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.22s ease;
+      flex-shrink: 0;
+    }
+    .login-gate.stealth-mode .gate-stealth-switch {
+      background: rgba(126, 34, 206, 0.36);
+      border-color: rgba(192, 132, 252, 0.65);
+      box-shadow: 0 0 18px rgba(168, 85, 247, 0.3);
+    }
+    .gate-switch-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 8px rgba(74, 222, 128, 0.85);
+      transition: all 0.22s ease;
+    }
+    .login-gate.stealth-mode .gate-switch-dot {
+      background: #c084fc;
+      box-shadow: 0 0 10px rgba(192, 132, 252, 0.95);
+    }
+    .gate-error-msg {
+      color: #fca5a5;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      min-height: 16px;
+      text-align: center;
+    }
   </style>
 </head>
 <body>
+  <!-- 手遊級啟動登入閘門（出現在過場動畫之前） -->
+  <div id="towerLoginGate" class="login-gate">
+    <div class="login-gate-stars"></div>
+    <div class="login-gate-hero-wrap">
+      <img src="./icons/login-hero-hd.jpg?v=1" alt="鬼島求生" class="login-gate-hero" />
+    </div>
+    <div class="login-gate-vignette"></div>
+
+    <div class="login-gate-mote" style="width:4px;height:4px;left:20%;top:50%;background:#5eead4;animation-duration:4.6s;animation-delay:0s;"></div>
+    <div class="login-gate-mote" style="width:3px;height:3px;left:78%;top:46%;background:#fde68a;animation-duration:5.4s;animation-delay:-1.5s;"></div>
+    <div class="login-gate-mote" style="width:4px;height:4px;left:60%;top:56%;background:#7dd3fc;animation-duration:4.2s;animation-delay:-2.8s;"></div>
+    <div class="login-gate-mote" style="width:3px;height:3px;left:34%;top:58%;background:#fde68a;animation-duration:5.8s;animation-delay:-0.9s;"></div>
+
+    <div class="login-gate-stage">
+      <!-- 已記住帳號（同裝置一鍵登入） -->
+      <div id="gateSavedSection" style="display: none;">
+        <div class="gate-account-row">
+          <div style="display:flex;align-items:center;gap:12px;min-width:0;">
+            <div id="gateSavedAvatar" class="gate-avatar-orb">A</div>
+            <div style="min-width:0;">
+              <div id="gateSavedNick" style="font-size:14px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">玩家</div>
+              <div id="gateSavedIdHint" style="font-size:12px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">@id · 已記憶密碼</div>
+            </div>
+          </div>
+          <button type="button" onclick="switchGateToManual()" style="font-size:12px;color:rgba(253,230,138,0.9);font-weight:700;background:transparent;border:0;cursor:pointer;flex-shrink:0;">
+            切換帳號 ›
+          </button>
+        </div>
+      </div>
+
+      <!-- 首次登入 / 切換帳號 / 註冊 -->
+      <div id="gateManualSection">
+        <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px;">
+          <input id="gateAuthIdInput" type="text" maxlength="20" autocomplete="username" class="gate-minimal-input" placeholder="帳號代號（2～20 碼英數）"
+            onkeydown="if(event.key==='Enter') submitLoginGate()" />
+          <input id="gateAuthPwdInput" type="password" autocomplete="current-password" class="gate-minimal-input" placeholder="登入密碼（至少 6 碼）"
+            onkeydown="if(event.key==='Enter') submitLoginGate()" />
+          <input id="gateAuthNickInput" type="text" maxlength="12" class="gate-minimal-input" style="display:none;" placeholder="遊戲顯示暱稱（選填，可中文）"
+            onkeydown="if(event.key==='Enter') submitLoginGate()" />
+          <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#94a3b8;padding:2px 4px 0;">
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none;">
+              <input id="gateRememberChk" type="checkbox" checked style="accent-color:#fbbf24;width:14px;height:14px;" />
+              <span>記住帳密</span>
+            </label>
+            <div style="display:flex;align-items:center;gap:12px;">
+              <button type="button" id="gateModeToggleBtn" onclick="toggleGateRegisterMode()" style="color:#7dd3fc;background:transparent;border:0;cursor:pointer;font-size:12px;font-weight:700;">
+                註冊新帳號
+              </button>
+              <button type="button" id="gateBackSavedBtn" onclick="switchGateToSaved()" style="display:none;color:rgba(253,230,138,0.9);background:transparent;border:0;cursor:pointer;font-size:12px;font-weight:700;">
+                返回記憶帳號
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="gateErrorMsg" class="gate-error-msg"></div>
+
+      <div class="gate-cta-row">
+        <button id="gateSubmitBtn" type="button" class="gate-btn-start" onclick="submitLoginGate()">
+          <span id="gateSubmitBtnText">登入遊戲</span>
+        </button>
+
+        <button id="gateStealthBtn" type="button" class="gate-stealth-switch" onclick="toggleGateStealth()" title="開啟後其他人完全看不到你的上線狀態">
+          <span class="gate-switch-dot"></span>
+          <span id="gateStealthLabel" style="font-size:12px;font-weight:800;color:#f1f5f9;white-space:nowrap;">上班偷玩</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Low-Poly 開局飛艇讀取畫面 -->
   <div id="towerBootLoader" class="boot-loader">
     <svg class="boot-poly-sky" viewBox="0 0 400 800" preserveAspectRatio="none" shape-rendering="geometricPrecision">
@@ -2455,6 +2760,16 @@
       if (!el) return;
 
       if (isAuthenticated) {
+        if (isStealthMode) {
+          el.classList.remove("offline", "guest-mode");
+          el.title = "🥷 上班偷玩中：全島隱身（其他人完全看不到你的在線狀態）";
+          if (labelEl) {
+            labelEl.innerHTML = `🥷 偷玩<span class="online-suffix-txt">隱身</span>`;
+          } else {
+            el.textContent = "🥷 偷玩中";
+          }
+          return;
+        }
         const count = Math.max(1, onlinePlayersCache.length || 1);
         el.classList.remove("offline", "guest-mode");
         el.title = `目前鬼島共 ${count} 位登入玩家在線（點擊查看各空島分佈與名單）`;
@@ -2643,7 +2958,7 @@
     }
 
     async function syncPublicPresence(forceProfileFieldsOnly = false) {
-      if (!isAuthenticated || !playerId) return;
+      if (!isAuthenticated || !playerId || !loginGatePassed) return;
       const pubCamp = buildPublicCampSnapshot(playerData.camp);
       const baseFields = {
         accountId: playerId,
@@ -2651,6 +2966,29 @@
         equippedFrame: playerData.equippedFrame || "frame_default",
         ...(pubCamp ? { publicCamp: pubCamp } : {})
       };
+      if (isStealthMode) {
+        const stealthPayload = {
+          ...baseFields,
+          presence: {
+            floor: "",
+            gameName: "",
+            status: "offline",
+            roomCode: "",
+            entryFee: 0,
+            updatedAt: 0
+          }
+        };
+        if (isOfflineMode || !db || !fsApi) {
+          const map = getMockProfiles();
+          map[playerId] = { ...(map[playerId] || {}), ...stealthPayload };
+          saveMockProfiles(map);
+          return;
+        }
+        try {
+          await fsApi.setDoc(fsApi.doc(db, "publicProfiles", playerId), stealthPayload, { merge: true });
+        } catch (e) {}
+        return;
+      }
       const hubManaged = isHubManagedPresenceFloor();
       let presencePayload = null;
       if (hubManaged) {
@@ -2775,7 +3113,9 @@
         });
 
         const myId = normalizeAccountId(playerId);
-        if (myId && !dedup.has(myId)) {
+        if (isStealthMode && myId) {
+          dedup.delete(myId);
+        } else if (myId && !dedup.has(myId)) {
           dedup.set(myId, buildSelfFallbackProfile(now));
         } else if (myId && dedup.has(myId)) {
           const mine = dedup.get(myId);
@@ -3501,6 +3841,249 @@
       updateSocialBadgesAndBanner();
     };
 
+    const SAVED_CRED_KEY = "tower_saved_credentials_v1";
+    const STEALTH_MODE_KEY = "tower_stealth_mode_v1";
+    let loginGatePassed = false;
+    let isStealthMode = false;
+    let gateStealthSelected = false;
+    let gateMode = "manual"; // "saved" | "manual"
+    let gateRegisterMode = false;
+    let gateSafetyBootTimer = null;
+
+    function encodeCredPwd(raw) {
+      try { return btoa(unescape(encodeURIComponent(String(raw || "")))); } catch (e) { return ""; }
+    }
+    function decodeCredPwd(enc) {
+      try { return decodeURIComponent(escape(atob(String(enc || "")))); } catch (e) { return ""; }
+    }
+    function getSavedCredentials() {
+      try {
+        const raw = safeGetStorage(SAVED_CRED_KEY);
+        if (!raw) return null;
+        const obj = JSON.parse(raw);
+        if (!obj || !isValidAccountId(obj.id)) return null;
+        const pwd = decodeCredPwd(obj.pwdEnc);
+        if (!pwd || pwd.length < 6) return null;
+        return { id: normalizeAccountId(obj.id), pwd, nickname: String(obj.nickname || obj.id) };
+      } catch (e) { return null; }
+    }
+    function saveDeviceCredentials(id, pwd, nickname) {
+      const cleanId = normalizeAccountId(id);
+      if (!isValidAccountId(cleanId) || !pwd || pwd.length < 6) return;
+      safeSetStorage(SAVED_CRED_KEY, JSON.stringify({
+        id: cleanId,
+        pwdEnc: encodeCredPwd(pwd),
+        nickname: (nickname || cleanId).trim().slice(0, 12)
+      }));
+    }
+    function clearDeviceCredentials() {
+      safeSetStorage(SAVED_CRED_KEY, "");
+    }
+
+    function setGateError(msg) {
+      const el = document.getElementById("gateErrorMsg");
+      if (el) el.textContent = msg || "";
+    }
+
+    function renderLoginGate() {
+      const saved = getSavedCredentials();
+      const savedSec = document.getElementById("gateSavedSection");
+      const manualSec = document.getElementById("gateManualSection");
+      const backBtn = document.getElementById("gateBackSavedBtn");
+      if (!savedSec || !manualSec) return;
+
+      if (saved && gateMode === "saved") {
+        savedSec.style.display = "block";
+        manualSec.style.display = "none";
+        const nick = saved.nickname || saved.id;
+        const avEl = document.getElementById("gateSavedAvatar");
+        const nickEl = document.getElementById("gateSavedNick");
+        const hintEl = document.getElementById("gateSavedIdHint");
+        if (avEl) avEl.textContent = (nick.charAt(0) || "A").toUpperCase();
+        if (nickEl) nickEl.textContent = nick;
+        if (hintEl) hintEl.textContent = `@${saved.id} · 已記憶密碼`;
+      } else {
+        savedSec.style.display = "none";
+        manualSec.style.display = "block";
+        if (backBtn) backBtn.style.display = saved ? "inline-block" : "none";
+      }
+      setGateError("");
+    }
+
+    function initLoginGate() {
+      safeSetStorage(STEALTH_MODE_KEY, "0");
+      const saved = getSavedCredentials();
+      gateMode = saved ? "saved" : "manual";
+      gateRegisterMode = false;
+      renderLoginGate();
+    }
+
+    window.switchGateToManual = function () {
+      gateMode = "manual";
+      gateRegisterMode = false;
+      const nickInput = document.getElementById("gateAuthNickInput");
+      const modeBtn = document.getElementById("gateModeToggleBtn");
+      if (nickInput) nickInput.style.display = "none";
+      if (modeBtn) modeBtn.textContent = "註冊新帳號";
+      renderLoginGate();
+    };
+
+    window.switchGateToSaved = function () {
+      if (!getSavedCredentials()) return;
+      gateMode = "saved";
+      gateRegisterMode = false;
+      renderLoginGate();
+    };
+
+    window.toggleGateRegisterMode = function () {
+      gateRegisterMode = !gateRegisterMode;
+      const nickInput = document.getElementById("gateAuthNickInput");
+      const modeBtn = document.getElementById("gateModeToggleBtn");
+      const btnText = document.getElementById("gateSubmitBtnText");
+      if (nickInput) nickInput.style.display = gateRegisterMode ? "block" : "none";
+      if (modeBtn) modeBtn.textContent = gateRegisterMode ? "已有帳號？登入" : "註冊新帳號";
+      if (btnText && !gateStealthSelected) {
+        btnText.textContent = gateRegisterMode ? "註冊並登島" : "登入遊戲";
+      }
+      setGateError("");
+    };
+
+    window.toggleGateStealth = function () {
+      gateStealthSelected = !gateStealthSelected;
+      const gate = document.getElementById("towerLoginGate");
+      const btnText = document.getElementById("gateSubmitBtnText");
+      const label = document.getElementById("gateStealthLabel");
+      if (gate) gate.classList.toggle("stealth-mode", gateStealthSelected);
+      if (label) label.textContent = gateStealthSelected ? "偷玩中" : "上班偷玩";
+      if (btnText) {
+        btnText.textContent = gateStealthSelected
+          ? "🥷 潛行登島"
+          : (gateRegisterMode && gateMode === "manual" ? "註冊並登島" : "登入遊戲");
+      }
+    };
+
+    function enterAppAfterLoginGate() {
+      if (loginGatePassed) return;
+      loginGatePassed = true;
+      isStealthMode = Boolean(gateStealthSelected);
+      safeSetStorage(STEALTH_MODE_KEY, isStealthMode ? "1" : "0");
+
+      const gate = document.getElementById("towerLoginGate");
+      if (gate) gate.classList.add("hidden-gate");
+
+      bootLastTickAt = Date.now();
+      setBootProgress(48, isStealthMode ? "🥷 正在啟動潛行飛艇…" : "載入求生營地與飛艇碼頭…");
+      if (gateSafetyBootTimer) clearTimeout(gateSafetyBootTimer);
+      gateSafetyBootTimer = setTimeout(finishBootLoader, 8500);
+
+      syncPublicPresence(true);
+      pushSessionSnapshotToEmbeddedFrame();
+      updateCloudStatus();
+      runInitialBootRouteOnce();
+    }
+
+    window.submitLoginGate = async function () {
+      setGateError("");
+      const saved = getSavedCredentials();
+      let idVal = "";
+      let pwdVal = "";
+      let nickVal = "";
+      const rememberChecked = document.getElementById("gateRememberChk")?.checked !== false;
+
+      if (gateMode === "saved" && saved) {
+        idVal = saved.id;
+        pwdVal = saved.pwd;
+        nickVal = saved.nickname || idVal;
+      } else {
+        idVal = normalizeAccountId(document.getElementById("gateAuthIdInput")?.value);
+        pwdVal = (document.getElementById("gateAuthPwdInput")?.value || "").trim();
+        nickVal = (document.getElementById("gateAuthNickInput")?.value || "").trim().slice(0, 12);
+        if (!isValidAccountId(idVal)) {
+          setGateError("⚠️ 帳號代號請使用 2～20 碼小寫英數、底線或減號");
+          return;
+        }
+        if (pwdVal.length < 6) {
+          setGateError("⚠️ 密碼長度至少需要 6 個字元");
+          return;
+        }
+      }
+
+      const btn = document.getElementById("gateSubmitBtn");
+      if (btn) btn.disabled = true;
+
+      try {
+        if (window.__disableTowerCloudSync) {
+          const accounts = getMockAccounts();
+          if (gateMode === "manual" && gateRegisterMode) {
+            if (accounts[idVal]) {
+              setGateError("⚠️ 此帳號代號已被註冊！請改用登入現有帳號");
+              return;
+            }
+            accounts[idVal] = { pwd: pwdVal, nickname: nickVal || idVal };
+            safeSetStorage(MOCK_ACCOUNTS_KEY, JSON.stringify(accounts));
+            pendingRegisterNickname = nickVal || idVal;
+          } else {
+            if (gateMode === "saved" && !accounts[idVal]) {
+              accounts[idVal] = { pwd: pwdVal, nickname: nickVal || idVal };
+              safeSetStorage(MOCK_ACCOUNTS_KEY, JSON.stringify(accounts));
+            } else if (!accounts[idVal] || accounts[idVal].pwd !== pwdVal) {
+              setGateError("❌ 帳號代號或密碼錯誤（預設示範：andy / 123456）");
+              return;
+            }
+          }
+          safeSetStorage(MOCK_SESSION_KEY, idVal);
+          isAuthenticated = true;
+          playerId = idVal;
+          loadLocalFallback();
+          if (nickVal && gateRegisterMode) {
+            playerData.nickname = nickVal;
+            saveLocalFallback();
+            renderAll();
+          }
+          if (rememberChecked || gateMode === "saved") {
+            saveDeviceCredentials(idVal, pwdVal, playerData.nickname || nickVal || idVal);
+          } else {
+            clearDeviceCredentials();
+          }
+          subscribeSocialInbox();
+          enterAppAfterLoginGate();
+          return;
+        }
+
+        if (!authInst || !authApi) {
+          setGateError("⚠️ 雲端驗證連線準備中，請稍候再試");
+          return;
+        }
+
+        const email = accountIdToEmail(idVal);
+        if (gateMode === "manual" && gateRegisterMode) {
+          pendingRegisterNickname = nickVal || idVal;
+          await authApi.createUserWithEmailAndPassword(authInst, email, pwdVal);
+        } else {
+          const curUser = authInst.currentUser;
+          const curAccId = curUser ? emailToAccountId(curUser.email) : "";
+          if (gateMode === "saved" && curUser && curAccId === idVal) {
+            // 同裝置已持有效 Firebase Session，驗證對應後直接放行
+          } else {
+            await authApi.signInWithEmailAndPassword(authInst, email, pwdVal);
+          }
+        }
+        if (rememberChecked || gateMode === "saved") {
+          saveDeviceCredentials(idVal, pwdVal, nickVal || playerData?.nickname || idVal);
+        } else {
+          clearDeviceCredentials();
+        }
+        enterAppAfterLoginGate();
+      } catch (err) {
+        pendingRegisterNickname = "";
+        setGateError(translateAuthError(err));
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    };
+
+    initLoginGate();
+
     let bootPct = 12;
     let bootTargetPct = 38;
     let bootLoaderFinished = false;
@@ -3512,6 +4095,7 @@
       if (statusEl && statusText) statusEl.textContent = statusText;
     }
     function finishBootLoader() {
+      if (!loginGatePassed) return;
       if (bootLoaderFinished || bootFinishing) return;
       bootFinishing = true;
       bootTargetPct = 100;
@@ -3521,6 +4105,7 @@
     let bootLastTickAt = Date.now();
     const bootTickTimer = setInterval(() => {
       if (bootLoaderFinished) { clearInterval(bootTickTimer); return; }
+      if (!loginGatePassed) { bootLastTickAt = Date.now(); return; }
       const now = Date.now();
       const dtMs = Math.max(16, Math.min(250, now - bootLastTickAt));
       bootLastTickAt = now;
@@ -3543,10 +4128,10 @@
         }
       }
     }, 35);
-    setTimeout(finishBootLoader, 8500);
 
     let initialBootRouteDone = false;
     function runInitialBootRouteOnce() {
+      if (!loginGatePassed) return;
       if (initialBootRouteDone) return;
       initialBootRouteDone = true;
       setBootProgress(72, "載入求生營地與飛艇碼頭…");
@@ -3652,6 +4237,7 @@
         playerId,
         guestId,
         isOfflineMode,
+        stealthMode: Boolean(isStealthMode),
         rtdbUrl: firebaseConfig.databaseURL || window.TOWER_RTDB_URL || "",
         skyMode: document.body.classList.contains("day-mode") ? "day" : "night",
         incomingDmSenderIds: unreadDmIds,
@@ -4314,6 +4900,7 @@
             renderAll();
           }
           subscribeSocialInbox();
+          saveDeviceCredentials(idVal, pwdVal, playerData.nickname || nickVal || idVal);
           document.getElementById("authPwdInput").value = "";
           closeModal("playerModal");
           showTowerToast(`🔐 歡迎回來，${playerData.nickname || playerId}！`);
@@ -4334,6 +4921,7 @@
           await authApi.signInWithEmailAndPassword(authInst, email, pwdVal);
           showTowerToast(`🔐 登入成功！已同步「${idVal}」雲端金幣`);
         }
+        saveDeviceCredentials(idVal, pwdVal, nickVal || playerData?.nickname || idVal);
         document.getElementById("authPwdInput").value = "";
         closeModal("playerModal");
       } catch (err) {

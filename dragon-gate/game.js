@@ -467,20 +467,30 @@
       if (!profile.isAuthenticated || !profile.towerPlayerId) return;
       const pid = profile.towerPlayerId;
       const inOnlineRoom = Boolean(net.mode === 'online' && net.roomCode);
+      const isStealth = Boolean(profile.stealthMode || safeGet('tower_stealth_mode_v1') === '1');
       const isPlaying = Boolean(tableState.phase === 'playing');
-      const status = isPlaying ? 'playing' : (inOnlineRoom ? 'waiting' : 'lobby');
+      const status = isStealth ? 'offline' : (isPlaying ? 'playing' : (inOnlineRoom ? 'waiting' : 'lobby'));
       const payload = {
         accountId: pid,
         nickname: profile.nickname || pid,
         equippedFrame: profile.equippedFrame || 'frame_default',
-        presence: {
-          floor: '3F',
-          gameName: '射龍門',
-          status,
-          roomCode: inOnlineRoom && status === 'waiting' ? String(net.roomCode) : '',
-          entryFee: (inOnlineRoom || isPlaying) ? tableState.ante : 0,
-          updatedAt: Date.now()
-        }
+        presence: isStealth
+          ? {
+              floor: '',
+              gameName: '',
+              status: 'offline',
+              roomCode: '',
+              entryFee: 0,
+              updatedAt: 0
+            }
+          : {
+              floor: '3F',
+              gameName: '射龍門',
+              status,
+              roomCode: inOnlineRoom && status === 'waiting' ? String(net.roomCode) : '',
+              entryFee: (inOnlineRoom || isPlaying) ? tableState.ante : 0,
+              updatedAt: Date.now()
+            }
       };
 
       if (window.__disableTowerCloudSync || !this.db || !this.fsMod || this.cloudFailed) {
@@ -2493,6 +2503,7 @@
     const d = ev && ev.data;
     if (!d || typeof d !== 'object') return;
     if (d.type === 'TOWER_SESSION_SNAPSHOT') {
+      if (typeof d.stealthMode === 'boolean') profile.stealthMode = d.stealthMode;
       CloudBridge.applyHubSessionSnapshot(d);
     } else if (d.type === 'TOWER_JOIN_ROOM' && /^\d{6}$/.test(String(d.roomCode || '').trim())) {
       const nextCode = String(d.roomCode).trim();
