@@ -286,11 +286,11 @@ const FURNITURE_CATALOG = [
 ];
 
 const PARTITION_CATALOG = [
-  { id: "part_wall", name: "一單位實牆", icon: "🧱", halfW: 0.5, halfD: 0.12 },
-  { id: "part_doorframe", name: "室內門框", icon: "🚪", halfW: 0.5, halfD: 0.12 },
-  { id: "part_arch", name: "拱門造型", icon: "🏛️", halfW: 0.5, halfD: 0.12 },
-  { id: "part_half_frosted", name: "半牆毛玻璃", icon: "🪟", halfW: 0.5, halfD: 0.12 },
-  { id: "part_full_glass", name: "落地玻璃", icon: "✨", halfW: 0.5, halfD: 0.12 }
+  { id: "part_wall", name: "一單位實牆", icon: "🧱", halfW: 0.5, halfD: 0.09 },
+  { id: "part_doorframe", name: "室內門框", icon: "🚪", halfW: 0.5, halfD: 0.09 },
+  { id: "part_arch", name: "拱門造型", icon: "🏛️", halfW: 0.5, halfD: 0.09 },
+  { id: "part_half_frosted", name: "半牆毛玻璃", icon: "🪟", halfW: 0.5, halfD: 0.09 },
+  { id: "part_full_glass", name: "落地玻璃", icon: "✨", halfW: 0.5, halfD: 0.09 }
 ];
 
 export function createTentInteriorController({ scene, camera, controls, canvas, store, onOpenChest, onExit, onShadowDirty }) {
@@ -708,28 +708,33 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
     };
 
     if (partId === "part_wall") {
-      addBox(W, H - 0.26, T, wallMat, 0, (H + 0.18) / 2, 0);
+      // 主牆體 y: 0.22 ~ H-0.08，上下飾條不與主牆共面
+      const bodyH = H - 0.30;
+      addBox(W, bodyH, T, wallMat, 0, 0.22 + bodyH / 2, 0);
       addBox(W, 0.22, T + 0.04, trimMat, 0, 0.11, 0);
       addBox(W, 0.08, T + 0.04, trimMat, 0, H - 0.04, 0);
     } else if (partId === "part_doorframe") {
       const jambW = 0.14;
-      const lintelH = 0.48;
-      addBox(jambW, H, T, wallMat, -W / 2 + jambW / 2, H / 2, 0);
-      addBox(jambW, H, T, wallMat, W / 2 - jambW / 2, H / 2, 0);
-      addBox(W - jambW * 2, lintelH, T, wallMat, 0, H - lintelH / 2, 0);
-      // 門框木條修飾
-      addBox(0.06, H - 0.04, T + 0.04, trimMat, -W / 2 + jambW, (H - 0.04) / 2, 0);
-      addBox(0.06, H - 0.04, T + 0.04, trimMat, W / 2 - jambW, (H - 0.04) / 2, 0);
+      const lintelH = 0.40;
+      const colH = H - 0.08;
+      addBox(jambW, colH, T, wallMat, -W / 2 + jambW / 2, colH / 2, 0);
+      addBox(jambW, colH, T, wallMat, W / 2 - jambW / 2, colH / 2, 0);
+      addBox(W - jambW * 2, lintelH, T, wallMat, 0, colH - lintelH / 2, 0);
+      // 門框木條修飾（避開頂帽與門楣共面）
+      const casingH = colH - lintelH - 0.07;
+      addBox(0.05, casingH, T + 0.04, trimMat, -W / 2 + jambW + 0.005, 0.025 + casingH / 2, 0);
+      addBox(0.05, casingH, T + 0.04, trimMat, W / 2 - jambW - 0.005, 0.025 + casingH / 2, 0);
       addBox(W, 0.08, T + 0.04, trimMat, 0, H - 0.04, 0);
-      addBox(W - jambW * 2 + 0.08, 0.07, T + 0.04, trimMat, 0, H - lintelH, 0);
+      addBox(W - jambW * 2 + 0.06, 0.07, T + 0.04, trimMat, 0, colH - lintelH - 0.035, 0);
       addBox(W - jambW * 2, 0.025, T + 0.02, trimMat, 0, 0.0125, 0, false, true);
     } else if (partId === "part_arch") {
       const archR = 0.35;
       const springY = 1.82;
+      const bodyTop = H - 0.08;
       const shape = new THREE.Shape();
       shape.moveTo(-W / 2, 0);
-      shape.lineTo(-W / 2, H);
-      shape.lineTo(W / 2, H);
+      shape.lineTo(-W / 2, bodyTop);
+      shape.lineTo(W / 2, bodyTop);
       shape.lineTo(W / 2, 0);
       shape.lineTo(archR, 0);
       shape.lineTo(archR, springY);
@@ -744,29 +749,38 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
       archMesh.receiveShadow = true;
       g.add(archMesh);
 
-      addBox(0.16, 0.22, T + 0.04, trimMat, -W / 2 + 0.08, 0.11, 0);
-      addBox(0.16, 0.22, T + 0.04, trimMat, W / 2 - 0.08, 0.11, 0);
+      // 前後外貼式踢腳飾條（不與主體側邊共面）
+      addBox(0.15, 0.22, 0.022, trimMat, -W / 2 + 0.075, 0.11, T / 2 + 0.011);
+      addBox(0.15, 0.22, 0.022, trimMat, W / 2 - 0.075, 0.11, T / 2 + 0.011);
+      addBox(0.15, 0.22, 0.022, trimMat, -W / 2 + 0.075, 0.11, -T / 2 - 0.011);
+      addBox(0.15, 0.22, 0.022, trimMat, W / 2 - 0.075, 0.11, -T / 2 - 0.011);
       addBox(W, 0.08, T + 0.04, trimMat, 0, H - 0.04, 0);
     } else if (partId === "part_half_frosted") {
       const lowH = 1.15;
-      addBox(W, lowH - 0.22, T, wallMat, 0, (lowH + 0.22) / 2, 0);
+      const bodyH = lowH - 0.22;
+      addBox(W, bodyH, T, wallMat, 0, 0.22 + bodyH / 2, 0);
       addBox(W, 0.22, T + 0.04, trimMat, 0, 0.11, 0);
       addBox(W, 0.08, T + 0.05, trimMat, 0, lowH + 0.04, 0);
-      // 上半部毛玻璃與細邊框
-      const glassH = H - lowH - 0.14;
-      const glassY = lowH + 0.08 + glassH / 2;
-      addBox(W - 0.1, glassH, 0.04, frostedGlassMat, 0, glassY, 0, false, true);
-      addBox(0.06, glassH + 0.06, 0.1, darkMetalMat, -W / 2 + 0.03, glassY, 0);
-      addBox(0.06, glassH + 0.06, 0.1, darkMetalMat, W / 2 - 0.03, glassY, 0);
+      // 上半部毛玻璃與細邊框（不與頂條共面）
+      const sillTop = lowH + 0.08;
+      const topBarBot = H - 0.07;
+      const glassH = topBarBot - sillTop;
+      const glassY = sillTop + glassH / 2;
+      addBox(W - 0.12, glassH, 0.04, frostedGlassMat, 0, glassY, 0, false, true);
+      addBox(0.06, glassH, 0.1, darkMetalMat, -W / 2 + 0.03, glassY, 0);
+      addBox(0.06, glassH, 0.1, darkMetalMat, W / 2 - 0.03, glassY, 0);
       addBox(W, 0.07, 0.12, darkMetalMat, 0, H - 0.035, 0);
     } else if (partId === "part_full_glass") {
-      const glassH = H - 0.1;
-      addBox(W - 0.08, glassH, 0.035, clearGlassMat, 0, H / 2, 0, false, true);
-      addBox(0.06, H, 0.1, darkMetalMat, -W / 2 + 0.03, H / 2, 0);
-      addBox(0.06, H, 0.1, darkMetalMat, W / 2 - 0.03, H / 2, 0);
-      addBox(W, 0.07, 0.12, darkMetalMat, 0, H - 0.035, 0);
-      addBox(W, 0.05, 0.12, darkMetalMat, 0, 0.025, 0);
-      addBox(W - 0.08, 0.045, 0.08, darkMetalMat, 0, 2.02, 0);
+      const botH = 0.05;
+      const topH = 0.07;
+      const glassH = H - botH - topH;
+      const glassY = botH + glassH / 2;
+      addBox(W - 0.12, glassH, 0.035, clearGlassMat, 0, glassY, 0, false, true);
+      addBox(0.06, glassH, 0.1, darkMetalMat, -W / 2 + 0.03, glassY, 0);
+      addBox(0.06, glassH, 0.1, darkMetalMat, W / 2 - 0.03, glassY, 0);
+      addBox(W, topH, 0.12, darkMetalMat, 0, H - topH / 2, 0);
+      addBox(W, botH, 0.12, darkMetalMat, 0, botH / 2, 0);
+      addBox(W - 0.12, 0.045, 0.08, darkMetalMat, 0, 2.02, 0);
     }
     return g;
   }
@@ -797,14 +811,25 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
 
   function clampToRoomBounds(id, rotRad, x, z, snap = false) {
     const { hw, hd } = getEffectiveExtents(id, rotRad);
+    const isPartition = Boolean(placedMap.get(id)?.partitionId);
     const lv = ROOM_LEVELS[currentLvIdx];
-    const wallPad = lv.showBaseboard ? 0.08 : 0.04;
+    const wallPad = isPartition ? 0 : (lv.showBaseboard ? 0.08 : 0.04);
+    const edgePad = isPartition ? 0 : 0.04;
     const minX = -HALF + wallPad + hw;
-    const maxX = HALF - 0.04 - hw;
+    const maxX = HALF - edgePad - hw;
     const minZ = -HALF + wallPad + hd;
-    const maxZ = HALF - 0.04 - hd;
-    const tx = snap ? Math.round(x * 2) / 2 : x;
-    const tz = snap ? Math.round(z * 2) / 2 : z;
+    const maxZ = HALF - edgePad - hd;
+    let tx = x;
+    let tz = z;
+    if (snap) {
+      if (isPartition) {
+        tx = Math.abs(x - minX) < 0.32 ? minX : (Math.abs(x - maxX) < 0.32 ? maxX : Math.round(x * 4) / 4);
+        tz = Math.abs(z - minZ) < 0.32 ? minZ : (Math.abs(z - maxZ) < 0.32 ? maxZ : Math.round(z * 4) / 4);
+      } else {
+        tx = Math.round(x * 2) / 2;
+        tz = Math.round(z * 2) / 2;
+      }
+    }
     return {
       x: THREE.MathUtils.clamp(tx, minX, maxX),
       z: THREE.MathUtils.clamp(tz, minZ, maxZ)
