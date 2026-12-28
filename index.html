@@ -4379,6 +4379,17 @@
             bumpCoins();
           }
         } else {
+          if (snap.metadata && snap.metadata.fromCache) {
+            return;
+          }
+          const isExplicitRegister = Boolean(pendingRegisterNickname);
+          if (!isExplicitRegister) {
+            const okCreate = window.confirm(`找不到帳號「${playerId}」的雲端存檔，確定要建立全新帳號（初始 500 幣）嗎？\n\n若你原本已有帳號，請按「取消」並檢查帳號名稱或網路連線。`);
+            if (!okCreate) {
+              showTowerToast("已取消建立新帳號，請確認帳號名稱與網路連線");
+              return;
+            }
+          }
           const initNick = pendingRegisterNickname || playerId;
           pendingRegisterNickname = "";
           const initial = {
