@@ -1149,7 +1149,7 @@ function buildAnimalMesh(animalId, isAdult) {
   }
   mergeStaticGroup(g, { excludeSet: animExclude });
 
-  const blobR = isCow ? 0.56 : isSheep || isPig ? 0.44 : 0.34;
+  const blobR = animalId === "cow" ? 0.56 : (animalId === "sheep" || animalId === "pig") ? 0.44 : 0.34;
   const blobShadow = createBlobShadowMesh(blobR);
   g.add(blobShadow);
 
