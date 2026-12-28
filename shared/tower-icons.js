@@ -211,7 +211,16 @@
       const name = el.getAttribute("data-ti");
       const size = Number(el.getAttribute("data-ti-size")) || 16;
       if (ICONS[name]) {
+        el.classList.add("ti-icon");
         el.innerHTML = ICONS[name];
+        const svgEl = el.firstElementChild;
+        if (svgEl && svgEl.tagName && svgEl.tagName.toLowerCase() === "svg") {
+          svgEl.setAttribute("width", String(size));
+          svgEl.setAttribute("height", String(size));
+          svgEl.style.width = "100%";
+          svgEl.style.height = "100%";
+          svgEl.style.display = "block";
+        }
         el.style.display = "inline-flex";
         el.style.alignItems = "center";
         el.style.justifyContent = "center";

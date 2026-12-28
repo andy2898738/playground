@@ -1,5 +1,6 @@
 /* Standardized No-Wrap, No-Overlap UI & Icon System for 鬼島求生 */
-.ti-icon svg {
+.ti-icon svg,
+[data-ti] svg {
   width: 100%;
   height: 100%;
   display: block;
