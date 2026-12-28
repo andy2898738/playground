@@ -2890,7 +2890,7 @@ function openBagModal() {
           entries.length === 0
             ? `<div class="muted">背包目前空空的，去農地種免費地瓜吧！</div>`
             : entries
-                .map(([id, qty]) => `<div class="item-row"><span>${renderItemIcon(id, ITEMS[id].icon, "sm")} <b>${ITEMS[id].name}</b> x${qty}</span><span class="muted">${ITEMS[id].sellPrice > 0 ? `可賣 💰${ITEMS[id].sellPrice}/個` : "材料／消耗品"}</span></div>`)
+                .map(([id, qty]) => `<div class="item-row"><span>${renderItemIcon(id, ITEMS[id].icon, "sm")} <b>${ITEMS[id].name}</b> x${qty}</span><span class="muted">${ITEMS[id].sellPrice > 0 ? `可賣 💰${fmtCoins(store.getSellPriceWithBuff(ITEMS[id].sellPrice))}/個` : "材料／消耗品"}</span></div>`)
                 .join("")
         }
       </div>
