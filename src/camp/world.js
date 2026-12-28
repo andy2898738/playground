@@ -5415,6 +5415,7 @@ export class CampWorld {
         this._rebuildFestivalScenery();
       }
     }
+    this._shadowDirty = true;
   }
 
   setBuildMode(enabled) {
@@ -5591,6 +5592,7 @@ export class CampWorld {
       sp.group.rotation.y = snapped.snappedRot;
     }
     const valid = this.isBuildSpotValid(sp.id, nx, nz);
+    this._shadowDirty = true;
     this._updateBuildHighlight(valid);
   }
 
@@ -5620,6 +5622,7 @@ export class CampWorld {
     this.applyCampLayout();
     this.selectBuildItem(null);
     this._rebuildFestivalScenery();
+    this._shadowDirty = true;
     this.store.toast("↺ 已恢復預設營地配置");
   }
 
@@ -5717,6 +5720,7 @@ export class CampWorld {
       };
     });
     this.store.saveCampLayout(next);
+    this._shadowDirty = true;
   }
 
   _updateBuildHighlight(valid = true) {
@@ -5916,6 +5920,7 @@ export class CampWorld {
         this.fireLight.position.set(nx, baseY + 1.2, nz);
       }
       const valid = this.isBuildSpotValid(sp.id, nx, nz);
+      this._shadowDirty = true;
       this._updateBuildHighlight(valid);
     });
 
@@ -5941,6 +5946,7 @@ export class CampWorld {
                 this._updateBuildHighlight(false);
                 this.store.toast("⚠️ 此處與其他設施或邊界重疊，請移至空地再放開");
               }
+              this._shadowDirty = true;
               this.buildDragLastValid = null;
               return;
             }
@@ -5956,6 +5962,7 @@ export class CampWorld {
               if (sp.id === "campfire" && this.fireLight) {
                 this.fireLight.position.set(lx, ly + 1.2, lz);
               }
+              this._shadowDirty = true;
               this.store.toast("此處與其他設施或邊界重疊");
             } else {
               this.saveCurrentCampLayout();

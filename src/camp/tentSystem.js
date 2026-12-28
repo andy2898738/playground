@@ -1311,6 +1311,7 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
         item.group.position.set(pos.x, 0, pos.z);
         selectBoxGroup.position.set(pos.x, 0.065, pos.z);
         didDragMove = true;
+        if (onShadowDirty) onShadowDirty();
       }
     }
   });
@@ -1364,6 +1365,7 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
     updateSelectBox();
     if (rotSliderEl && document.activeElement !== rotSliderEl) rotSliderEl.value = String(normDeg);
     if (rotDegEl) rotDegEl.textContent = `${normDeg}°`;
+    if (onShadowDirty) onShadowDirty();
     if (shouldPersist) persistLayout();
   };
 
