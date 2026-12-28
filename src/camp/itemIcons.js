@@ -401,6 +401,196 @@ const SVG_ICONS = {
     <rect x="25" y="21" width="5" height="4" rx="1" fill="#78350f"/>
     <circle cx="22" cy="22" r="2.2" fill="#ef4444"/>
     <circle cx="29" cy="20.5" r="1.6" fill="#22c55e"/>
+  </svg>`,
+
+  // ===== 5. 生態魚池成魚（Q 版圓潤大眼腮紅手遊風） =====
+  fish_crucian: `<svg viewBox="0 0 48 48" fill="none">
+    <defs>
+      <radialGradient id="ic_fcru" cx="42%" cy="32%" r="68%">
+        <stop offset="0%" stop-color="#fed7aa"/>
+        <stop offset="55%" stop-color="#fb923c"/>
+        <stop offset="100%" stop-color="#ea580c"/>
+      </radialGradient>
+    </defs>
+    <ellipse cx="24" cy="41" rx="13" ry="2.6" fill="#000" opacity="0.22"/>
+    <path d="M18 14 Q23 7.5 29 13.5 Z" fill="#fdba74" stroke="#9a3412" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M12 24 L5 17 Q7.5 24 5 31 Z" fill="#fb923c" stroke="#9a3412" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M11 24 Q13 13 26 13.5 Q39 14 41.5 24 Q39 34 26 34.5 Q13 35 11 24 Z" fill="url(#ic_fcru)" stroke="#9a3412" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M19 31 Q24 35.5 29 31.5" fill="#fef3c7" opacity="0.65"/>
+    <path d="M22 25 Q26 23.5 27.5 28 Q23.5 30 20.5 27.5 Z" fill="#fde68a" stroke="#c2410c" stroke-width="1.4" stroke-linejoin="round"/>
+    <path d="M18 20 Q20 24 18 28 M23 19 Q25 23 23 27" stroke="#c2410c" stroke-width="1.4" stroke-linecap="round" opacity="0.55"/>
+    <circle cx="34.5" cy="21.5" r="2.2" fill="#1e293b"/>
+    <circle cx="35.2" cy="20.8" r="0.75" fill="#fff"/>
+    <ellipse cx="32.2" cy="25.5" rx="2.1" ry="1.2" fill="#fb7185" opacity="0.65"/>
+  </svg>`,
+
+  fish_trout: `<svg viewBox="0 0 48 48" fill="none">
+    <defs>
+      <linearGradient id="ic_ftrt" x1="25%" y1="15%" x2="75%" y2="85%">
+        <stop offset="0%" stop-color="#6ee7b7"/>
+        <stop offset="52%" stop-color="#10b981"/>
+        <stop offset="100%" stop-color="#047857"/>
+      </linearGradient>
+    </defs>
+    <ellipse cx="24" cy="41" rx="14" ry="2.6" fill="#000" opacity="0.22"/>
+    <path d="M17 15.5 Q22 9 28 14.5 Z" fill="#34d399" stroke="#065f46" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M11 24 L4.5 17.5 Q7 24 4.5 30.5 Z" fill="#10b981" stroke="#065f46" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M10 24 Q13 14.5 27 14.5 Q40 15 42.5 24 Q40 33 27 33.5 Q13 33.5 10 24 Z" fill="url(#ic_ftrt)" stroke="#065f46" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M14 24.5 Q25 23 36 24.5" stroke="#f472b6" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
+    <circle cx="19" cy="19.5" r="1.2" fill="#fef08a"/>
+    <circle cx="24" cy="18.5" r="1.2" fill="#fef08a"/>
+    <circle cx="28" cy="20" r="1.1" fill="#fef08a"/>
+    <path d="M22 26 Q26 25 27 29.5 Q23 31 20.5 28.5 Z" fill="#a7f3d0" stroke="#065f46" stroke-width="1.4" stroke-linejoin="round"/>
+    <circle cx="35.5" cy="21.5" r="2.1" fill="#1e293b"/>
+    <circle cx="36.2" cy="20.8" r="0.7" fill="#fff"/>
+    <ellipse cx="33.2" cy="25.8" rx="2" ry="1.1" fill="#fb7185" opacity="0.65"/>
+  </svg>`,
+
+  fish_grouper: `<svg viewBox="0 0 48 48" fill="none">
+    <defs>
+      <radialGradient id="ic_fgrp" cx="40%" cy="30%" r="70%">
+        <stop offset="0%" stop-color="#fda4af"/>
+        <stop offset="50%" stop-color="#f43f5e"/>
+        <stop offset="100%" stop-color="#be123c"/>
+      </radialGradient>
+    </defs>
+    <ellipse cx="24" cy="41" rx="13.5" ry="2.6" fill="#000" opacity="0.22"/>
+    <path d="M15 15 L19 9 L23 13 L27 9.5 L31 14 Z" fill="#fb7185" stroke="#881337" stroke-width="1.7" stroke-linejoin="round"/>
+    <path d="M12 25 L5.5 18.5 Q7.5 25 5.5 31.5 Z" fill="#e11d48" stroke="#881337" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M10.5 24.5 Q12 12.5 26 12.5 Q39.5 13 41.5 24.5 Q39.5 35.5 26 35.5 Q12 35.5 10.5 24.5 Z" fill="url(#ic_fgrp)" stroke="#881337" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M18 14.5 Q20 22 18 33.5 M25 13.5 Q27 22 25 34.5" stroke="#881337" stroke-width="2.4" stroke-linecap="round" opacity="0.32"/>
+    <circle cx="21.5" cy="19.5" r="1.4" fill="#fecdd3" opacity="0.8"/>
+    <circle cx="28" cy="18.5" r="1.3" fill="#fecdd3" opacity="0.8"/>
+    <path d="M21 26.5 Q25.5 25 27 30 Q23 32 20 29 Z" fill="#fda4af" stroke="#881337" stroke-width="1.4" stroke-linejoin="round"/>
+    <circle cx="34.5" cy="21.5" r="2.2" fill="#1e293b"/>
+    <circle cx="35.2" cy="20.8" r="0.75" fill="#fff"/>
+    <ellipse cx="32.2" cy="26" rx="2.2" ry="1.2" fill="#fde047" opacity="0.55"/>
+  </svg>`,
+
+  fish_tuna: `<svg viewBox="0 0 48 48" fill="none">
+    <defs>
+      <linearGradient id="ic_ftun" x1="20%" y1="15%" x2="80%" y2="85%">
+        <stop offset="0%" stop-color="#38bdf8"/>
+        <stop offset="48%" stop-color="#0284c7"/>
+        <stop offset="100%" stop-color="#1e3a8a"/>
+      </linearGradient>
+    </defs>
+    <ellipse cx="24" cy="41" rx="14.5" ry="2.6" fill="#000" opacity="0.22"/>
+    <path d="M18 14.5 L24 7 L27.5 14 Z" fill="#facc15" stroke="#854d0e" stroke-width="1.7" stroke-linejoin="round"/>
+    <path d="M11 24 L4 15.5 L8.5 24 L4 32.5 Z" fill="#0284c7" stroke="#0c4a6e" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M10 24 Q14 13.5 27.5 13.5 Q40 14 43 24 Q40 34 27.5 34.5 Q14 34.5 10 24 Z" fill="url(#ic_ftun)" stroke="#0c4a6e" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M14 27.5 Q26 32.5 39 27 Q35 33.5 26 34 Q17 34 14 27.5 Z" fill="#e0f2fe" opacity="0.88"/>
+    <path d="M14 23.5 Q26 21.5 37 23.5" stroke="#facc15" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M21 25.5 L28 24 L24.5 31.5 Z" fill="#facc15" stroke="#854d0e" stroke-width="1.4" stroke-linejoin="round"/>
+    <circle cx="35.8" cy="21" r="2.2" fill="#0f172a"/>
+    <circle cx="36.5" cy="20.3" r="0.75" fill="#fff"/>
+    <ellipse cx="33.5" cy="25.2" rx="2" ry="1.1" fill="#fb7185" opacity="0.6"/>
+  </svg>`,
+
+  // ===== 6. 魚類料理（餐盤／湯碗／鑄鐵鍋標準風格） =====
+  dish_grilled_crucian: `<svg viewBox="0 0 48 48" fill="none">
+    <ellipse cx="24" cy="40" rx="15" ry="3" fill="#000" opacity="0.22"/>
+    <ellipse cx="24" cy="34" rx="16" ry="6" fill="#e2e8f0" stroke="#475569" stroke-width="1.8"/>
+    <path d="M12 27 L7 22 Q8.5 27 7 32 Z" fill="#d97706" stroke="#78350f" stroke-width="1.6" stroke-linejoin="round"/>
+    <ellipse cx="25" cy="26.5" rx="12" ry="6.5" fill="#f59e0b" stroke="#78350f" stroke-width="1.8"/>
+    <path d="M18 23.5 L21 29.5 M23 22.5 L26 29.5 M28 23.5 L31 29" stroke="#78350f" stroke-width="1.8" stroke-linecap="round"/>
+    <circle cx="33.5" cy="25.5" r="1.4" fill="#451a03"/>
+    <circle cx="34" cy="30.5" r="2.2" fill="#22c55e" stroke="#14532d" stroke-width="1.2"/>
+    <path d="M18 14 Q16 10 19 7 M27 13 Q25 9 28 6" stroke="#fed7aa" stroke-width="2" stroke-linecap="round" opacity="0.85"/>
+  </svg>`,
+
+  dish_trout_corn_skewer: `<svg viewBox="0 0 48 48" fill="none">
+    <ellipse cx="24" cy="40" rx="15" ry="3" fill="#000" opacity="0.22"/>
+    <ellipse cx="24" cy="34" rx="16" ry="6" fill="#e2e8f0" stroke="#475569" stroke-width="1.8"/>
+    <path d="M9 32 L38 15" stroke="#b45309" stroke-width="2.6" stroke-linecap="round"/>
+    <rect x="13" y="24" width="7.5" height="7" rx="2.2" transform="rotate(-28 16.5 27.5)" fill="#facc15" stroke="#a16207" stroke-width="1.6"/>
+    <rect x="20.5" y="19.5" width="8.5" height="7.5" rx="2.5" transform="rotate(-28 24.5 23.5)" fill="#fb923c" stroke="#7c2d12" stroke-width="1.6"/>
+    <rect x="28.5" y="15.5" width="7" height="6.5" rx="2" transform="rotate(-28 32 18.5)" fill="#facc15" stroke="#a16207" stroke-width="1.6"/>
+    <path d="M17 13 Q15 9 18 6 M25 11 Q23 7 26 4" stroke="#fed7aa" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
+  </svg>`,
+
+  dish_egg_fish_fillet: `<svg viewBox="0 0 48 48" fill="none">
+    <ellipse cx="24" cy="40" rx="15" ry="3" fill="#000" opacity="0.22"/>
+    <ellipse cx="24" cy="34" rx="16" ry="6" fill="#e2e8f0" stroke="#475569" stroke-width="1.8"/>
+    <ellipse cx="24" cy="27" rx="12.5" ry="7" fill="#fbbf24" stroke="#92400e" stroke-width="1.8"/>
+    <ellipse cx="22" cy="25" rx="7.5" ry="4" fill="#fde047" stroke="#ca8a04" stroke-width="1.4"/>
+    <circle cx="22" cy="25" r="2.2" fill="#f97316"/>
+    <circle cx="32" cy="28" r="2.2" fill="#22c55e" stroke="#14532d" stroke-width="1.2"/>
+    <path d="M19 14 Q17 10 20 7 M27 13 Q25 9 28 6" stroke="#fef08a" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
+  </svg>`,
+
+  dish_strawberry_fish_salad: `<svg viewBox="0 0 48 48" fill="none">
+    <ellipse cx="24" cy="40" rx="15" ry="3" fill="#000" opacity="0.22"/>
+    <ellipse cx="24" cy="34" rx="16" ry="6" fill="#f8fafc" stroke="#475569" stroke-width="1.8"/>
+    <circle cx="17" cy="28" r="5.5" fill="#4ade80" stroke="#15803d" stroke-width="1.6"/>
+    <circle cx="30" cy="28" r="5.5" fill="#22c55e" stroke="#15803d" stroke-width="1.6"/>
+    <ellipse cx="24" cy="26" rx="8.5" ry="4.5" fill="#fdba74" stroke="#9a3412" stroke-width="1.6"/>
+    <circle cx="19" cy="23.5" r="3" fill="#f43f5e" stroke="#881337" stroke-width="1.4"/>
+    <circle cx="29" cy="23.5" r="3" fill="#f43f5e" stroke="#881337" stroke-width="1.4"/>
+    <circle cx="19" cy="23" r="0.8" fill="#fde047"/>
+    <circle cx="29" cy="23" r="0.8" fill="#fde047"/>
+  </svg>`,
+
+  dish_salted_egg_fish: `<svg viewBox="0 0 48 48" fill="none">
+    <ellipse cx="24" cy="40" rx="15" ry="3" fill="#000" opacity="0.22"/>
+    <ellipse cx="24" cy="34" rx="16" ry="6" fill="#e2e8f0" stroke="#475569" stroke-width="1.8"/>
+    <ellipse cx="18.5" cy="27.5" rx="6.8" ry="5" fill="#f59e0b" stroke="#92400e" stroke-width="1.6"/>
+    <ellipse cx="29.5" cy="27.5" rx="6.8" ry="5" fill="#fbbf24" stroke="#92400e" stroke-width="1.6"/>
+    <ellipse cx="24" cy="23" rx="7" ry="4.8" fill="#fde047" stroke="#a16207" stroke-width="1.6"/>
+    <circle cx="21" cy="22.5" r="1.2" fill="#f97316"/>
+    <circle cx="26" cy="23.5" r="1.2" fill="#f97316"/>
+    <circle cx="24" cy="21" r="1.3" fill="#22c55e"/>
+  </svg>`,
+
+  dish_tomato_grouper: `<svg viewBox="0 0 48 48" fill="none">
+    <ellipse cx="24" cy="40" rx="13" ry="3" fill="#000" opacity="0.22"/>
+    <path d="M10 24 H38 Q37 38 24 38 Q11 38 10 24 Z" fill="#f8fafc" stroke="#334155" stroke-width="2"/>
+    <ellipse cx="24" cy="24" rx="14" ry="5" fill="#ef4444" stroke="#7f1d1d" stroke-width="1.6"/>
+    <ellipse cx="23" cy="23.5" rx="7" ry="3.2" fill="#fda4af" stroke="#881337" stroke-width="1.4"/>
+    <circle cx="30" cy="23" r="1.8" fill="#22c55e"/>
+    <path d="M19 14 Q17 10 20 7 M27 13 Q25 9 28 6" stroke="#fca5a5" stroke-width="2" stroke-linecap="round"/>
+  </svg>`,
+
+  dish_corn_fish_chowder: `<svg viewBox="0 0 48 48" fill="none">
+    <ellipse cx="24" cy="40" rx="13" ry="3" fill="#000" opacity="0.22"/>
+    <path d="M10 24 H38 Q37 38 24 38 Q11 38 10 24 Z" fill="#e0f2fe" stroke="#0369a1" stroke-width="2"/>
+    <ellipse cx="24" cy="24" rx="14" ry="5" fill="#fef3c7" stroke="#ca8a04" stroke-width="1.6"/>
+    <circle cx="19" cy="24" r="1.8" fill="#facc15"/>
+    <circle cx="25" cy="22.5" r="1.8" fill="#facc15"/>
+    <ellipse cx="28" cy="25" rx="3.5" ry="1.8" fill="#fdba74"/>
+    <circle cx="22.5" cy="25.5" r="1.4" fill="#22c55e"/>
+    <path d="M20 14 Q18 10 21 7 M28 13 Q26 9 29 6" stroke="#bae6fd" stroke-width="2" stroke-linecap="round"/>
+  </svg>`,
+
+  dish_pumpkin_grouper: `<svg viewBox="0 0 48 48" fill="none">
+    <ellipse cx="24" cy="40" rx="15" ry="3" fill="#000" opacity="0.22"/>
+    <ellipse cx="24" cy="34" rx="16" ry="6" fill="#e2e8f0" stroke="#475569" stroke-width="1.8"/>
+    <ellipse cx="24" cy="28" rx="12.5" ry="5.5" fill="#f97316" stroke="#9a3412" stroke-width="1.6"/>
+    <ellipse cx="24" cy="24.5" rx="8.5" ry="4.2" fill="#fef3c7" stroke="#92400e" stroke-width="1.6"/>
+    <path d="M19 24.5 H29" stroke="#fb7185" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="24" cy="21" r="1.6" fill="#22c55e"/>
+  </svg>`,
+
+  dish_surf_and_turf: `<svg viewBox="0 0 48 48" fill="none">
+    <ellipse cx="24" cy="40" rx="15.5" ry="3" fill="#000" opacity="0.22"/>
+    <ellipse cx="24" cy="34" rx="16.5" ry="6.2" fill="#334155" stroke="#0f172a" stroke-width="1.8"/>
+    <ellipse cx="18" cy="26.5" rx="7.8" ry="6" fill="#7f1d1d" stroke="#450a0a" stroke-width="1.7"/>
+    <path d="M14 25 L19 29 M18 23.5 L22 27.5" stroke="#450a0a" stroke-width="1.6" stroke-linecap="round"/>
+    <ellipse cx="30" cy="26.5" rx="7.8" ry="5.6" fill="#38bdf8" stroke="#0c4a6e" stroke-width="1.7"/>
+    <path d="M26 25.5 Q30 23.5 34 25.5" stroke="#fde047" stroke-width="2" stroke-linecap="round"/>
+    <path d="M24 12 L25.5 15 L28.5 15.5 L26.2 17.5 L26.8 20.5 L24 19 L21.2 20.5 L21.8 17.5 L19.5 15.5 L22.5 15 Z" fill="#fde047" stroke="#a16207" stroke-width="1"/>
+  </svg>`,
+
+  dish_imperial_seafood_pot: `<svg viewBox="0 0 48 48" fill="none">
+    <ellipse cx="24" cy="40" rx="14" ry="3" fill="#000" opacity="0.22"/>
+    <path d="M9 22 H39 Q38 38 24 38 Q10 38 9 22 Z" fill="#334155" stroke="#0f172a" stroke-width="2"/>
+    <path d="M6 23 H10 M38 23 H42" stroke="#facc15" stroke-width="2.6" stroke-linecap="round"/>
+    <ellipse cx="24" cy="22" rx="14.5" ry="5.5" fill="#fb923c" stroke="#9a3412" stroke-width="1.6"/>
+    <path d="M16 22 Q24 18.5 32 22 Q24 25 16 22 Z" fill="#fef3c7" opacity="0.85"/>
+    <ellipse cx="21" cy="21.5" rx="4.2" ry="2.2" fill="#38bdf8" stroke="#0c4a6e" stroke-width="1.2"/>
+    <circle cx="28.5" cy="22" r="2" fill="#facc15"/>
+    <circle cx="24" cy="20" r="1.5" fill="#22c55e"/>
+    <path d="M19 13 Q17 9 20 6 M28 12 Q26 8 29 5" stroke="#fde68a" stroke-width="2" stroke-linecap="round"/>
   </svg>`
 };
 
@@ -421,6 +611,24 @@ function wrapSeed(cropSvg) {
   </svg>`;
 }
 
+// 魚苗透明裝水塑膠袋包裝（搭配右下角水滴標記）
+function wrapFry(fishSvg, keySuffix) {
+  const inner = fishSvg
+    .replace(/<svg[^>]*>|<\/svg>/g, "")
+    .replace(/id="ic_/g, `id="fry_${keySuffix}_`)
+    .replace(/url\(#ic_/g, `url(#fry_${keySuffix}_`);
+  return `<svg viewBox="0 0 48 48" fill="none">
+    <ellipse cx="24" cy="43" rx="11" ry="2.4" fill="#000" opacity="0.22"/>
+    <path d="M18 8 L21 13 H27 L30 8 Q24 10 18 8 Z" fill="#bae6fd" stroke="#0369a1" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M12 19 Q12 13 24 13 Q36 13 36 19 V34 Q36 41 24 41 Q12 41 12 34 Z" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+    <path d="M13 26 Q19 24 24 26 Q29 28 35 26 V34 Q35 40 24 40 Q13 40 13 34 Z" fill="#38bdf8" opacity="0.35"/>
+    <path d="M18 13 H30" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round"/>
+    <g transform="translate(11 16) scale(0.54)">${inner}</g>
+    <circle cx="36" cy="36.5" r="6.2" fill="#0ea5e9" stroke="#0c4a6e" stroke-width="1.6"/>
+    <path d="M36 33 Q39 36.5 36 39.2 Q33 36.5 36 33 Z" fill="#fff"/>
+  </svg>`;
+}
+
 export function renderItemIcon(itemId, fallbackEmoji = "📦", sizeClass = "") {
   const cls = sizeClass ? `rpg-svg-icon sz-${sizeClass}` : "rpg-svg-icon";
   if (SVG_ICONS[itemId]) {
@@ -430,6 +638,13 @@ export function renderItemIcon(itemId, fallbackEmoji = "📦", sizeClass = "") {
     const cropKey = "crop_" + itemId.slice(5);
     if (SVG_ICONS[cropKey]) {
       return `<span class="${cls}">${wrapSeed(SVG_ICONS[cropKey])}</span>`;
+    }
+  }
+  if (itemId.startsWith("fry_")) {
+    const fId = itemId.slice(4);
+    const fishKey = "fish_" + fId;
+    if (SVG_ICONS[fishKey]) {
+      return `<span class="${cls}">${wrapFry(SVG_ICONS[fishKey], fId)}</span>`;
     }
   }
   return `<span class="rpg-emoji-fallback">${fallbackEmoji}</span>`;

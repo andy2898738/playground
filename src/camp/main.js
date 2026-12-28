@@ -7,6 +7,7 @@ import {
   SHOP_FURNITURE,
   ALL_PLACEABLE_FURNITURE,
   ANIMALS,
+  FISH,
   RECIPES,
   ITEMS,
   UPGRADES,
@@ -37,6 +38,8 @@ let selectedShopItemId = null;
 let shopQty = 1;
 let activeCookStation = "campfire";
 let cookTimingState = null;
+let selectedFryFishId = "crucian";
+let fishingTimingState = null;
 
 function showToast(msg) {
   const el = $("toast");
@@ -111,8 +114,9 @@ function updateTopHud() {
 }
 
 function closeFeedPrompt() {
-  const wasCookTiming = Boolean(cookTimingState);
+  const wasTiming = Boolean(cookTimingState || fishingTimingState);
   stopCookTiming();
+  stopFishingTiming();
   const backdrop = $("feedPromptBackdrop");
   const body = $("feedPromptBody");
   if (backdrop && backdrop.classList.contains("active") && typeof window.__lockCampNewPage === "function") {
@@ -120,7 +124,10 @@ function closeFeedPrompt() {
   }
   if (backdrop) backdrop.classList.remove("active");
   if (body) body.innerHTML = "";
-  if (wasCookTiming) refreshActiveModal();
+  if (wasTiming) {
+    if (world) world.syncFromState();
+    refreshActiveModal();
+  }
 }
 
 function closeModal() {
@@ -130,6 +137,7 @@ function closeModal() {
   $("modalBackdrop").classList.remove("active");
   $("modalBody").innerHTML = "";
   stopCookTiming();
+  stopFishingTiming();
   if (wasActive && typeof window.__lockCampNewPage === "function") {
     window.__lockCampNewPage(320);
   }
@@ -536,6 +544,575 @@ function openForestModal() {
     };
     $("btnOpenCraftFromForest").onclick = () => openCraftModal();
   });
+}
+
+function stopFishingTiming() {
+  if (fishingTimingState?.raf) cancelAnimationFrame(fishingTimingState.raf);
+  if (fishingTimingState?.closeTimer) clearTimeout(fishingTimingState.closeTimer);
+  fishingTimingState = null;
+}
+
+function openPondModal() {
+  openModal("pond", () => `🌊 生態魚池（${(store.camp.pond || []).length}/${store.getPondCapacity()} 尾）`, () => {
+    const body = $("modalBody");
+    const now = Date.now();
+    const visiting = Boolean(store.isVisiting && store.isVisiting());
+    const pond = Array.isArray(store.camp.pond) ? store.camp.pond : [];
+    const cap = store.getPondCapacity();
+    if (!FISH[selectedFryFishId]) selectedFryFishId = "crucian";
+    const selFish = FISH[selectedFryFishId];
+
+    if (visiting) {
+      const hostCells = pond.length === 0
+        ? `<div class="muted" style="padding:18px 8px;text-align:center;">好友的魚池目前空空的，還沒放養魚苗喔！</div>`
+        : `<div class="plots-grid">${pond.map((slot) => {
+            const f = FISH[slot.fishId] || FISH.crucian;
+            const prog = store.getFishProgress(slot, now);
+            return `
+              <div class="plot-card ${prog.ready ? "ready" : "growing"}">
+                <div style="font-size:22px;">${renderItemIcon(`fish_${f.id}`, f.icon, "md")}</div>
+                <div class="plot-title">${f.name}</div>
+                ${prog.ready
+                  ? `<span class="watered-badge">✨ 已成魚</span>`
+                  : `<div class="mini-bar"><span data-pond-bar="${slot.uid}" style="width:${Math.round(prog.pct * 100)}%"></span></div><small data-pond-rem="${slot.uid}">${formatDuration(prog.remSec)}</small>`}
+              </div>
+            `;
+          }).join("")}</div>`;
+      body.innerHTML = `
+        <div class="panel-tip">🏡 正在參觀「${escapeHtml(store.visitHost?.hostNick || "好友")}」的生態魚池（${pond.length}/${cap} 尾），欣賞水裡悠游的魚兒吧！</div>
+        ${hostCells}
+      `;
+      return;
+    }
+
+    const fryPickerHtml = Object.values(FISH)
+      .map((f) => {
+        const active = selectedFryFishId === f.id ? "active" : "";
+        const ownQty = store.getTotalItemCount(`fry_${f.id}`);
+        const ownBadge = ownQty > 0 ? `🎒×${ownQty}` : `💰${fmtCoins(f.fryPrice)}`;
+        return `
+          <button type="button" class="seed-pill ${active}" data-pfry="${f.id}">
+            <div class="seed-pill-icon">${renderItemIcon(`fry_${f.id}`, f.icon, "lg")}</div>
+            <div class="seed-pill-name">${f.name}</div>
+            <div class="seed-pill-meta">${formatDuration(f.growSec)} · ${ownBadge}</div>
+          </button>
+        `;
+      })
+      .join("");
+
+    const readySlots = pond.filter((slot) => store.getFishProgress(slot, now).ready);
+    const selOwnQty = store.getTotalItemCount(`fry_${selFish.id}`);
+    const isFull = pond.length >= cap;
+    const nextPondUpId = !store.hasUpgrade("pond_6") ? "pond_6" : (!store.hasUpgrade("pond_8") ? "pond_8" : null);
+    const nextPondUp = nextPondUpId ? UPGRADES.find((u) => u.id === nextPondUpId) : null;
+
+    const cells = [];
+    for (let i = 0; i < cap; i++) {
+      const slot = pond[i];
+      if (!slot) {
+        cells.push(`
+          <button type="button" class="plot-card empty" data-pstock="1">
+            <div style="font-size:22px;">🌊</div>
+            <div class="plot-title">空水域</div>
+            <small>放養${selFish.name}</small>
+          </button>
+        `);
+        continue;
+      }
+      const f = FISH[slot.fishId] || FISH.crucian;
+      const prog = store.getFishProgress(slot, now);
+      const favCrop = f.favCrop ? CROPS[f.favCrop] : null;
+      if (prog.ready) {
+        cells.push(`
+          <div class="plot-card ready">
+            <div style="font-size:24px;">${renderItemIcon(`fish_${f.id}`, f.icon, "md")}</div>
+            <div class="plot-title">${f.name}</div>
+            <small>賣 💰${fmtCoins(store.getSellPriceWithBuff(f.sellPrice))}</small>
+            <button type="button" class="btn-xs btn-gold" data-pcatch="${slot.uid}" style="width:100%;margin-top:4px;">🎣 拉竿釣魚</button>
+          </div>
+        `);
+      } else {
+        cells.push(`
+          <div class="plot-card growing">
+            <div style="font-size:22px;">${renderItemIcon(`fish_${f.id}`, f.icon, "md")}</div>
+            <div class="plot-title">${f.name}</div>
+            <div class="mini-bar"><span data-pond-bar="${slot.uid}" style="width:${Math.round(prog.pct * 100)}%"></span></div>
+            <small data-pond-rem="${slot.uid}">${formatDuration(prog.remSec)}</small>
+            ${slot.fedCount > 0
+              ? `<span class="watered-badge">🌾已加速 ${Math.round((prog.boost || 0) * 100)}%</span>`
+              : `<button type="button" class="btn-tiny" data-pfeed="${slot.uid}">🌾撒餌加速</button>`}
+            ${favCrop && !slot.fedCount ? `<small style="opacity:0.82;font-size:10px;">最愛：${favCrop.name}</small>` : ""}
+          </div>
+        `);
+      }
+    }
+
+    body.innerHTML = `
+      <div class="seed-picker">${fryPickerHtml}</div>
+      <div class="action-bar ${readySlots.length > 0 ? "" : ""}">
+        <button type="button" class="btn-primary" id="btnPondStockOne" style="flex:1;" ${isFull ? "disabled" : ""}>
+          🐟 放養 ${selFish.name}（${selOwnQty > 0 ? `魚苗×${selOwnQty}` : `💰${fmtCoins(selFish.fryPrice)}`}）
+        </button>
+        ${readySlots.length > 0
+          ? `<button type="button" class="btn-gold" id="btnPondFishReady" style="flex:1;">🎣 開始釣魚（${readySlots.length}尾可釣）</button>`
+          : ""}
+      </div>
+      ${nextPondUp ? `
+        <div class="item-row" style="margin-bottom:10px;">
+          <div style="flex:1;min-width:0;">
+            <b>${nextPondUp.icon} ${nextPondUp.name}</b>
+            <small>${nextPondUp.desc}</small>
+          </div>
+          <button type="button" class="btn-gold btn-sm" id="btnPondUpgrade">💰 ${fmtCoins(nextPondUp.price)}</button>
+        </div>
+      ` : ""}
+      <div class="plots-grid">${cells.join("")}</div>
+      <div class="panel-tip" style="margin-top:10px;">
+        💡 放養魚苗後可撒農作物加速成長（餵食<b>最愛作物</b>可獲 <b>1.5 倍</b>加速）；成魚後點擊「拉竿釣魚」，停在<b>綠色區</b>釣起 ×1，正中<b>金色核心</b>雙倍豐收 ×2！
+      </div>
+    `;
+
+    body.querySelectorAll("[data-pfry]").forEach((b) => {
+      b.onclick = () => { selectedFryFishId = b.dataset.pfry; refreshActiveModal(); };
+    });
+    const stockBtn = $("btnPondStockOne");
+    if (stockBtn) stockBtn.onclick = () => store.stockFish(selectedFryFishId);
+    const fishAllBtn = $("btnPondFishReady");
+    if (fishAllBtn && readySlots[0]) fishAllBtn.onclick = () => startFishingTiming(readySlots[0].uid);
+    const upBtn = $("btnPondUpgrade");
+    if (upBtn && nextPondUp) upBtn.onclick = () => store.buyUpgrade(nextPondUp.id);
+    body.querySelectorAll("[data-pstock]").forEach((b) => {
+      b.onclick = () => store.stockFish(selectedFryFishId);
+    });
+    body.querySelectorAll("[data-pfeed]").forEach((b) => {
+      b.onclick = () => openFeedFishPrompt(b.dataset.pfeed);
+    });
+    body.querySelectorAll("[data-pcatch]").forEach((b) => {
+      b.onclick = () => startFishingTiming(b.dataset.pcatch);
+    });
+  });
+}
+
+function openFeedFishPrompt(uid) {
+  const pond = Array.isArray(store.camp.pond) ? store.camp.pond : [];
+  const slot = pond.find((x) => x.uid === uid);
+  if (!slot || slot.fedCount > 0) return;
+  const now = Date.now();
+  const prog = store.getFishProgress(slot, now);
+  if (prog.ready) return;
+
+  const availableCrops = Object.values(CROPS).filter((c) => store.getTotalItemCount(`crop_${c.id}`) > 0);
+  if (availableCrops.length === 0) {
+    store.toast("🌱 背包與儲物箱都沒有農作物可以撒餌，先收成一些作物吧！");
+    return;
+  }
+
+  const f = FISH[slot.fishId] || FISH.crucian;
+  const elapsedSec = Math.max(0, (now - slot.stockedAt) / 1000);
+  const favCrop = f.favCrop ? CROPS[f.favCrop] : null;
+  $("feedPromptTitle").textContent = `🌾 撒餌加速・${f.icon} ${f.name}`;
+  const body = $("feedPromptBody");
+  body.innerHTML = `
+    <div class="panel-tip">
+      選擇要投入魚池的農作物！${favCrop ? `<b>${renderItemIcon(`fish_${f.id}`, f.icon, "xs")} ${f.name} 最愛 ${renderItemIcon(`crop_${favCrop.id}`, favCrop.icon, "xs")} ${favCrop.name}</b>（加速效果 <b>1.5 倍</b>）` : "作物價值越高，魚兒成長越快"}（目前剩餘 <b>${formatDuration(prog.remSec)}</b>）。
+    </div>
+    <div class="card-list">
+      ${availableCrops
+        .map((c) => {
+          const qty = store.getTotalItemCount(`crop_${c.id}`);
+          const isFav = f.favCrop === c.id;
+          const effBoost = isFav ? Math.min(0.9, (c.feedBoost || 0.5) * 1.5) : (c.feedBoost || 0.5);
+          const boostPct = Math.round(effBoost * 100);
+          const newTotalSec = f.growSec * Math.max(0.1, 1 - effBoost);
+          const afterRemSec = Math.max(0, newTotalSec - elapsedSec);
+          const afterLabel = afterRemSec <= 0 ? "✨ 立即長成可釣！" : `剩餘 ${formatDuration(afterRemSec)}`;
+          return `
+            <div class="item-row">
+              <div>
+                <b>${renderItemIcon(`crop_${c.id}`, c.icon, "inline")} ${c.name}</b> ${isFav ? `<span class="tag-boost">💖 最愛 x1.5</span>` : ""} <span class="muted">庫存 x${qty}</span>
+                <div class="recipe-desc"><span class="tag-boost">⚡ 成長加速 ${boostPct}%</span> · 撒餌後 ${afterLabel}</div>
+              </div>
+              <button type="button" class="btn-gold btn-sm" data-ffeed-crop="${c.id}">撒餌 ${renderItemIcon(`crop_${c.id}`, c.icon, "xs")}</button>
+            </div>
+          `;
+        })
+        .join("")}
+    </div>
+    <div class="feed-prompt-actions">
+      <button type="button" id="feedPromptCancel" class="btn-secondary btn-sm">取消</button>
+    </div>
+  `;
+
+  body.querySelectorAll("[data-ffeed-crop]").forEach((btn) => {
+    btn.onclick = () => {
+      store.feedFish(uid, btn.dataset.ffeedCrop);
+      closeFeedPrompt();
+    };
+  });
+  const cancelBtn = $("feedPromptCancel");
+  if (cancelBtn) cancelBtn.onclick = closeFeedPrompt;
+  $("feedPromptBackdrop").classList.add("active");
+  if (window.TowerIcons && window.TowerIcons.emojifyElement) {
+    window.TowerIcons.emojifyElement($("feedPromptTitle"), 15);
+    window.TowerIcons.emojifyElement($("feedPromptBody"), 14);
+  }
+}
+
+function startFishingTiming(initialUid) {
+  stopCookTiming();
+  stopFishingTiming();
+  const findReadySlot = (preferUid) => {
+    const pond = Array.isArray(store.camp.pond) ? store.camp.pond : [];
+    const now = Date.now();
+    if (preferUid) {
+      const exact = pond.find((s) => s.uid === preferUid && store.getFishProgress(s, now).ready);
+      if (exact) return exact;
+    }
+    return pond.find((s) => store.getFishProgress(s, now).ready) || null;
+  };
+  const getReadyCount = () => {
+    const pond = Array.isArray(store.camp.pond) ? store.camp.pond : [];
+    const now = Date.now();
+    return pond.filter((s) => store.getFishProgress(s, now).ready).length;
+  };
+
+  let activeSlot = findReadySlot(initialUid);
+  if (!activeSlot) {
+    closeFeedPrompt();
+    return;
+  }
+
+  const backdrop = $("feedPromptBackdrop");
+  const body = $("feedPromptBody");
+  if (!backdrop || !body) {
+    store.catchFish(activeSlot.uid, false);
+    return;
+  }
+
+  const updateHeader = () => {
+    const f = FISH[activeSlot.fishId] || FISH.crucian;
+    const rem = getReadyCount();
+    $("feedPromptTitle").textContent = `🎣 拉竿釣魚・${f.name}${rem > 1 ? `（還有 ${rem} 尾）` : ""}`;
+    const sub = $("fishRemCount");
+    if (sub) sub.textContent = rem > 1 ? `連續垂釣中 · 尚有 ${rem} 尾成魚就緒` : `目標：${f.name}（賣價 💰${fmtCoins(store.getSellPriceWithBuff(f.sellPrice))}）`;
+    if (window.TowerIcons && window.TowerIcons.emojifyElement) {
+      window.TowerIcons.emojifyElement($("feedPromptTitle"), 15);
+    }
+  };
+
+  body.innerHTML = `
+    <div class="fire-game-box" style="margin-bottom:0;">
+      <div class="fire-game-title">瞄準<b style="color:#4ade80;">綠色區</b>釣起 ×1，正中<b style="color:#fde047;">金色核心</b>雙倍豐收 ×2！<div id="fishRemCount" style="color:#7dd3fc;margin-top:2px;"></div></div>
+      <canvas id="fishCanvas" style="width:100%;height:176px;border-radius:12px;display:block;touch-action:manipulation;cursor:pointer;"></canvas>
+      <div style="display:flex;gap:8px;margin-top:6px;">
+        <button type="button" class="btn-secondary btn-sm" id="btnCancelFish">收竿離開</button>
+        <button type="button" class="btn-gold full" id="btnHitFish" data-hold="1" style="flex:1;">🎣 拉竿收線！</button>
+      </div>
+    </div>
+  `;
+  updateHeader();
+  backdrop.classList.add("active");
+  if (typeof window.__lockCampNewPage === "function") window.__lockCampNewPage(320);
+  if (window.TowerIcons && window.TowerIcons.emojifyElement) {
+    window.TowerIcons.emojifyElement($("feedPromptBody"), 14);
+  }
+
+  const canvas = $("fishCanvas");
+  const ctx = canvas ? canvas.getContext("2d") : null;
+  const W = 380;
+  const H = 176;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (canvas) {
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+  }
+
+  const state = { pos: 0, start: performance.now(), raf: 0, done: false, closeTimer: 0 };
+  fishingTimingState = state;
+
+  const bursts = [];
+  let flashText = null;
+  let bobberDip = 0;
+
+  const drawRoundRect = (x, y, w, h, r) => {
+    const rad = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
+  };
+
+  const loop = (now) => {
+    const f = FISH[activeSlot?.fishId] || FISH.crucian;
+    const t = (now - state.start) / 1000;
+    if (!state.done) {
+      state.pos = (Math.sin(t * (f.speed || 1.35) * Math.PI - Math.PI / 2) + 1) / 2;
+    }
+    bobberDip = Math.max(0, bobberDip - 0.06);
+
+    if (ctx) {
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      // 1. Pond water backdrop gradient
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, "#0b3a5b");
+      bg.addColorStop(0.55, "#0e4f73");
+      bg.addColorStop(1, "#08253b");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Shimmering water light streaks
+      ctx.save();
+      ctx.globalAlpha = 0.16;
+      for (let i = 0; i < 4; i++) {
+        const rx = ((t * 22 + i * 110) % (W + 80)) - 40;
+        ctx.fillStyle = "#7dd3fc";
+        drawRoundRect(rx, 16 + (i % 2) * 20, 62, 5, 3);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      const cx = W * 0.5;
+      const waterCenterY = 68;
+
+      // 2. Concentric ripples around float
+      for (let r = 0; r < 3; r++) {
+        const phase = (t * 0.85 + r * 0.33) % 1;
+        ctx.save();
+        ctx.globalAlpha = (1 - phase) * 0.42;
+        ctx.strokeStyle = "#bae6fd";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(cx, waterCenterY + 6, 14 + phase * 62, 5 + phase * 18, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 3. Swimming fish silhouette under water
+      const fishX = cx + Math.sin(t * 2.1) * 58;
+      const fishY = waterCenterY + 24 + Math.cos(t * 2.6) * 6;
+      const fishDir = Math.cos(t * 2.1) >= 0 ? 1 : -1;
+      ctx.save();
+      ctx.translate(fishX, fishY);
+      ctx.scale(fishDir, 1);
+      ctx.globalAlpha = 0.78;
+      ctx.fillStyle = f.bodyColor || "#fb923c";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 18, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = f.accentColor || "#fde68a";
+      ctx.beginPath();
+      ctx.moveTo(-14, 0);
+      ctx.lineTo(-26, -8 + Math.sin(t * 11) * 3);
+      ctx.lineTo(-26, 8 + Math.sin(t * 11) * 3);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(9, -2, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.arc(10, -2, 1.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 4. Fishing line & bobbing float
+      const bobY = waterCenterY + Math.sin(t * 5.2) * 3.5 + bobberDip * 14;
+      ctx.strokeStyle = "rgba(224,242,254,0.85)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(W - 14, 4);
+      ctx.quadraticCurveTo(cx + 70, 26, cx, bobY - 12);
+      ctx.stroke();
+
+      // Bobber stem & red/white sphere
+      ctx.fillStyle = "#fef08a";
+      ctx.fillRect(cx - 1.5, bobY - 14, 3, 10);
+      ctx.beginPath();
+      ctx.arc(cx, bobY, 8.5, Math.PI, 0);
+      ctx.fillStyle = "#ef4444";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(cx, bobY, 8.5, 0, Math.PI);
+      ctx.fillStyle = "#f8fafc";
+      ctx.fill();
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(cx, bobY, 8.5, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 5. Burst particles & floating feedback
+      for (let i = bursts.length - 1; i >= 0; i--) {
+        const b = bursts[i];
+        const age = (now - b.t0) / 1000;
+        if (age > 0.6) { bursts.splice(i, 1); continue; }
+        const p = age / 0.6;
+        ctx.globalAlpha = 1 - p;
+        ctx.fillStyle = b.color;
+        ctx.beginPath();
+        ctx.arc(b.x + b.vx * age, b.y + b.vy * age + 40 * age * age, b.r * (1 - p * 0.4), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      if (flashText) {
+        const age = (now - flashText.t0) / 1000;
+        if (age > 0.85) {
+          flashText = null;
+        } else {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, 1 - age / 0.85);
+          ctx.font = "800 13px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillStyle = flashText.color;
+          ctx.fillText(flashText.text, cx, 22 - age * 14);
+          ctx.restore();
+        }
+      }
+
+      // 6. Fishing timing track + green catch zone + gold perfect core + cursor
+      const trackX = 24;
+      const trackW = W - 48;
+      const trackY = 136;
+      const trackH = 16;
+
+      ctx.fillStyle = "#0f172a";
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 1.5;
+      drawRoundRect(trackX, trackY, trackW, trackH, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      const zoneW = f.zoneW || 0.28;
+      const greenX = trackX + trackW * (0.5 - zoneW / 2);
+      const greenW = trackW * zoneW;
+      const gGrad = ctx.createLinearGradient(greenX, 0, greenX + greenW, 0);
+      gGrad.addColorStop(0, "#059669");
+      gGrad.addColorStop(0.5, "#34d399");
+      gGrad.addColorStop(1, "#059669");
+      ctx.fillStyle = gGrad;
+      drawRoundRect(greenX, trackY + 1.5, greenW, trackH - 3, 6);
+      ctx.fill();
+
+      const perfW = trackW * 0.09;
+      const perfX = trackX + trackW * 0.5 - perfW / 2;
+      ctx.fillStyle = "#fde047";
+      drawRoundRect(perfX, trackY + 1, perfW, trackH - 2, 4);
+      ctx.fill();
+
+      const curW = 13;
+      const curH = 26;
+      const curX = trackX + state.pos * (trackW - curW);
+      const curY = trackY + (trackH - curH) / 2;
+      ctx.fillStyle = "#ffffff";
+      ctx.strokeStyle = "#0284c7";
+      ctx.lineWidth = 2.4;
+      drawRoundRect(curX, curY, curW, curH, 6.5);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
+    }
+    state.raf = requestAnimationFrame(loop);
+  };
+  state.raf = requestAnimationFrame(loop);
+
+  let lastHitAt = 0;
+  const triggerReel = () => {
+    if (state.done || !activeSlot) return;
+    const now = performance.now();
+    if (now - lastHitAt < 90) return;
+    lastHitAt = now;
+    const f = FISH[activeSlot.fishId] || FISH.crucian;
+    const dist = Math.abs(state.pos - 0.5);
+    const isPerfect = dist <= 0.045;
+    const isGood = dist <= (f.zoneW || 0.28) / 2;
+    const hitX = 24 + state.pos * (W - 48);
+    bobberDip = 1;
+
+    if (isPerfect || isGood) {
+      const pCount = isPerfect ? 18 : 10;
+      for (let i = 0; i < pCount; i++) {
+        const ang = (i / pCount) * Math.PI * 2;
+        const spd = (isPerfect ? 72 : 48) + Math.random() * 42;
+        bursts.push({
+          x: hitX,
+          y: 144,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 24,
+          r: isPerfect ? 3.5 : 2.6,
+          color: isPerfect ? (i % 2 === 0 ? "#fde047" : "#4ade80") : "#38bdf8",
+          t0: now
+        });
+      }
+      flashText = {
+        text: isPerfect ? `✨ 完美拉竿！${f.name} ×2！` : `🎣 釣起 ${f.name} ×1！`,
+        color: isPerfect ? "#fde047" : "#4ade80",
+        t0: now
+      };
+      store.catchFish(activeSlot.uid, isPerfect);
+      const nextSlot = findReadySlot(null);
+      if (nextSlot) {
+        activeSlot = nextSlot;
+        state.start = performance.now();
+        updateHeader();
+      } else {
+        state.done = true;
+        state.closeTimer = setTimeout(() => {
+          closeFeedPrompt();
+        }, 460);
+      }
+    } else {
+      for (let i = 0; i < 8; i++) {
+        const ang = -Math.PI + (i / 7) * Math.PI;
+        const spd = 34 + Math.random() * 35;
+        bursts.push({
+          x: W * 0.5,
+          y: 72,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 16,
+          r: 2.4,
+          color: "#bae6fd",
+          t0: now
+        });
+      }
+      flashText = {
+        text: "💦 魚溜回池裡了，再拉一次！",
+        color: "#fca5a5",
+        t0: now
+      };
+    }
+  };
+
+  const cancelBtn = $("btnCancelFish");
+  if (cancelBtn) cancelBtn.onclick = closeFeedPrompt;
+  const bindReelTarget = (el) => {
+    if (!el) return;
+    el.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (typeof window.__suppressGhostClickAt === "function") {
+        window.__suppressGhostClickAt(e.clientX, e.clientY, 450);
+      }
+      triggerReel();
+    });
+  };
+  bindReelTarget(canvas);
+  const hitBtn = $("btnHitFish");
+  bindReelTarget(hitBtn);
+  if (hitBtn) {
+    hitBtn.onclick = (e) => {
+      e.preventDefault();
+      if (e.detail === 0) triggerReel();
+    };
+  }
 }
 
 let furnPrevState = null;
@@ -1446,6 +2023,14 @@ function openMerchantModal() {
       desc: `孵 ${formatDuration(a.hatchSec * (store.hasNursery() ? 0.65 : 1))} · 產 ${a.meatName}`
     }));
 
+    const fryEntries = Object.values(FISH).map((f) => ({
+      id: `fry_${f.id}`,
+      icon: f.icon,
+      name: f.fryName,
+      price: f.fryPrice,
+      desc: `熟成 ${formatDuration(f.growSec)} · 賣 💰${fmtCoins(store.getSellPriceWithBuff(f.sellPrice))}`
+    }));
+
     const furnEntries = SHOP_FURNITURE.map((f) => ({
       id: f.id,
       icon: f.icon,
@@ -1456,6 +2041,7 @@ function openMerchantModal() {
 
     const buyEntries =
       activeBuyCategory === "animals" ? animalEntries
+      : activeBuyCategory === "fry" ? fryEntries
       : activeBuyCategory === "furniture" ? furnEntries
       : seedEntries;
 
@@ -1474,6 +2060,7 @@ function openMerchantModal() {
         <div class="subtabs" style="margin-bottom:10px;">
           <button type="button" class="subtab ${activeBuyCategory === "seeds" ? "active" : ""}" data-bcat="seeds">🌱 種子</button>
           <button type="button" class="subtab ${activeBuyCategory === "animals" ? "active" : ""}" data-bcat="animals">🥚 動物</button>
+          <button type="button" class="subtab ${activeBuyCategory === "fry" ? "active" : ""}" data-bcat="fry">🐟 魚苗</button>
           <button type="button" class="subtab ${activeBuyCategory === "furniture" ? "active" : ""}" data-bcat="furniture">🛋️ 傢俱</button>
         </div>
         <div class="shop-card-grid">
@@ -2165,13 +2752,15 @@ function handleZoneInteract(zoneId) {
     if (zoneId === "tent") openTentInfoModal();
     else if (zoneId === "farm") openFarmModal();
     else if (zoneId === "animals") openAnimalsModal();
+    else if (zoneId === "pond") openPondModal();
     else if (zoneId === "sponsor_box") openSponsorBoxModal();
-    else showToast("🏡 拜訪模式可參觀帳篷室內，並至農田澆水偷菜、牧場餵食偷收或點擊贊助箱喔！");
+    else showToast("🏡 拜訪模式可參觀帳篷室內與魚池，並至農田澆水偷菜、牧場餵食偷收或點擊贊助箱喔！");
     return;
   }
   if (zoneId === "tent") openTentInfoModal();
   else if (zoneId === "farm") openFarmModal();
   else if (zoneId === "forest") openForestModal();
+  else if (zoneId === "pond") openPondModal();
   else if (zoneId === "campfire") openCampfireModal();
   else if (zoneId === "animals") openAnimalsModal();
   else if (zoneId === "merchant") openMerchantModal();
@@ -2469,7 +3058,7 @@ window.addEventListener("DOMContentLoaded", () => {
   store.onChange(() => {
     updateTopHud();
     maybeShowVisitorSummary();
-    if (cookTimingState) return;
+    if (cookTimingState || fishingTimingState) return;
     if (world) {
       world.applySkyMode(store.skyMode);
       if (!worldSyncRaf) {
@@ -2487,15 +3076,16 @@ window.addEventListener("DOMContentLoaded", () => {
     const now = Date.now();
     const readyPlots = store.camp.plots.filter((p) => store.isPlotUnlocked(p.index) && p.cropId && store.getPlotProgress(p, now).state === "ready").map((p) => p.index);
     const readyForest = (store.camp.forestPlots || []).filter((p) => store.isForestPlotUnlocked(p.index) && p.treeId && store.getForestProgress(p, now).state === "ready").map((p) => p.index);
+    const readyPond = (store.camp.pond || []).filter((s) => store.getFishProgress(s, now).ready).map((s) => s.uid);
     const readyEggs = store.camp.incubators.filter((e) => store.getEggProgress(e, now).ready).map((e) => e.uid);
     const readyAnis = store.camp.animals.filter((a) => store.getAnimalProgress(a, now).ready).map((a) => a.uid);
     const readyProds = store.camp.animals.filter((a) => store.getByproductProgress(a, now)?.ready).map((a) => a.uid);
-    const readySig = `${readyPlots.join(",")}|${readyForest.join(",")}|${readyEggs.join(",")}|${readyAnis.join(",")}|${readyProds.join(",")}`;
+    const readySig = `${readyPlots.join(",")}|${readyForest.join(",")}|${readyPond.join(",")}|${readyEggs.join(",")}|${readyAnis.join(",")}|${readyProds.join(",")}`;
 
     if (readySig !== lastReadySig) {
       lastReadySig = readySig;
       if (world) world.syncFromState();
-      if (activeModal && ["farm", "forest", "animals"].includes(activeModal.type)) { refreshActiveModal(); return; }
+      if (activeModal && ["farm", "forest", "animals", "pond"].includes(activeModal.type)) { refreshActiveModal(); return; }
     }
 
     if (activeModal && activeModal.type === "farm") {
@@ -2518,6 +3108,13 @@ window.addEventListener("DOMContentLoaded", () => {
         if (bar) bar.style.width = `${Math.round(prog.pct * 100)}%`;
         if (rem) rem.textContent = formatDuration(prog.remSec);
       }
+    } else if (activeModal && activeModal.type === "pond") {
+      (store.camp.pond || []).forEach((slot) => {
+        const prog = store.getFishProgress(slot, now);
+        const bar = document.querySelector(`[data-pond-bar="${slot.uid}"]`), rem = document.querySelector(`[data-pond-rem="${slot.uid}"]`);
+        if (bar) bar.style.width = `${Math.round(prog.pct * 100)}%`;
+        if (rem && !prog.ready) rem.textContent = formatDuration(prog.remSec);
+      });
     } else if (activeModal && activeModal.type === "animals") {
       store.camp.incubators.forEach((egg) => {
         const prog = store.getEggProgress(egg, now);

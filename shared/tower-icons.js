@@ -68,7 +68,8 @@
     cook: `<svg viewBox="0 0 24 24" fill="none"><circle cx="10" cy="12" r="6" fill="#94a3b8" fill-opacity=".22" stroke="#cbd5e1" stroke-width="2"/><circle cx="10" cy="12" r="2.2" fill="#fbbf24"/><path d="M15 16l5 4" stroke="#fb923c" stroke-width="2.4" stroke-linecap="round"/></svg>`,
     gift: `<svg viewBox="0 0 24 24" fill="none"><rect x="4" y="9" width="16" height="11" rx="2" fill="#f43f5e" fill-opacity=".22" stroke="#fb7185" stroke-width="2"/><path d="M3 9h18v3H3V9zM12 9v11M12 9c-2 0-3.5-1.2-3.5-2.6S10 4 12 6.5C14 4 15.5 5 15.5 6.4S14 9 12 9z" stroke="#fda4af" stroke-width="1.8" stroke-linejoin="round"/></svg>`,
     lock: `<svg viewBox="0 0 24 24" fill="none"><rect x="5" y="10" width="14" height="10" rx="2" fill="#94a3b8" fill-opacity=".2" stroke="#94a3b8" stroke-width="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/></svg>`,
-    chat: `<svg viewBox="0 0 24 24" fill="none"><path d="M4 5h16v11H8l-4 4V5z" fill="#38bdf8" fill-opacity=".2" stroke="#38bdf8" stroke-width="2" stroke-linejoin="round"/></svg>`
+    chat: `<svg viewBox="0 0 24 24" fill="none"><path d="M4 5h16v11H8l-4 4V5z" fill="#38bdf8" fill-opacity=".2" stroke="#38bdf8" stroke-width="2" stroke-linejoin="round"/></svg>`,
+    fish: `<svg viewBox="0 0 24 24" fill="none"><path d="M6.5 12c2.5-4.5 8-5 12-1.2l3-3v8.4l-3-3c-4 3.8-9.5 3.3-12-1.2z" fill="#38bdf8" fill-opacity=".28" stroke="#38bdf8" stroke-width="2" stroke-linejoin="round"/><circle cx="10.2" cy="11.2" r="1.1" fill="#fef08a"/></svg>`
   };
 
   const FLOOR_ICON_MAP = {
@@ -119,7 +120,8 @@
     "👌": "check", "😅": "chat", "🧱": "shield", "👏": "trophy", "🤔": "chat", "😎": "star",
     "🗑️": "close", "🗑": "close", "➕": "cardHit", "📩": "bell", "📨": "send", "🎨": "star", "🏝️": "airship", "🏝": "airship",
     "👉": "arrowR", "🚙": "kart", "🍌": "star", "🛁": "kart", "🙏": "star", "🫣": "warn", "💸": "coin",
-    "😂": "chat", "🥶": "shield", "🤡": "star", "☁️": "airship", "☁": "airship", "😈": "flame"
+    "😂": "chat", "🥶": "shield", "🤡": "star", "☁️": "airship", "☁": "airship", "😈": "flame",
+    "🐟": "fish", "🐠": "fish", "🐡": "fish", "🎣": "fish", "🌊": "fish"
   };
 
   const EMOJI_KEYS_RE = new RegExp(

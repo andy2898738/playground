@@ -5,6 +5,7 @@ import {
   CRAFT_FURNITURE,
   ALL_PLACEABLE_FURNITURE,
   ANIMALS,
+  FISH,
   RECIPES,
   ITEMS,
   UPGRADES
@@ -30,6 +31,7 @@ export function createDefaultCampState() {
       plantedAt: 0,
       watered: false
     })),
+    pond: [],
     placedDecors: [],
     incubators: [],
     animals: [],
@@ -42,7 +44,8 @@ export function createDefaultCampState() {
       totalEarned: 0,
       harvestedCrops: 0,
       cookedDishes: 0,
-      raisedAnimals: 0
+      raisedAnimals: 0,
+      caughtFish: 0
     },
     updatedAt: 0
   };
@@ -75,6 +78,19 @@ function mergeCampState(raw) {
       watered: Boolean(p && p.watered)
     };
   });
+  const pond = Array.isArray(raw.pond)
+    ? raw.pond
+        .filter((f) => f && typeof f === "object" && f.uid && FISH[f.fishId])
+        .map((f) => ({
+          uid: String(f.uid),
+          fishId: String(f.fishId),
+          stockedAt: Number(f.stockedAt) || Date.now(),
+          fedCount: Number(f.fedCount) || 0,
+          fedCropId: f.fedCropId || null,
+          fedBoost: typeof f.fedBoost === "number" ? f.fedBoost : 0,
+          fedFav: Boolean(f.fedFav)
+        }))
+    : [];
   const placedDecors = Array.isArray(raw.placedDecors)
     ? raw.placedDecors
         .filter((d) => d && typeof d === "object" && d.uid && (TREES[d.treeId] || ALL_PLACEABLE_FURNITURE.some((f) => f.id === d.furnId)))
@@ -102,6 +118,7 @@ function mergeCampState(raw) {
     upgrades: Array.isArray(raw.upgrades) ? [...new Set(raw.upgrades)] : [],
     plots,
     forestPlots,
+    pond,
     placedDecors,
     incubators: Array.isArray(raw.incubators) ? raw.incubators.filter((e) => e && ANIMALS[e.animalId]) : [],
     animals: Array.isArray(raw.animals) ? raw.animals.filter((a) => a && ANIMALS[a.animalId]) : [],
@@ -1577,6 +1594,121 @@ export class CampStore {
   resetCampLayout() {
     this.camp.campLayout = null;
     this.persist("恢復預設營地配置");
+  }
+
+  // === 生態魚池與釣魚系統 ===
+  getPondCapacity() {
+    if (this.hasUpgrade("pond_8")) return 8;
+    if (this.hasUpgrade("pond_6")) return 6;
+    return 4;
+  }
+
+  getFishProgress(slot, now = Date.now()) {
+    const f = slot && FISH[slot.fishId];
+    if (!f) return { ready: false, pct: 0, remSec: 0, boost: 0, effectiveGrowSec: 0 };
+    const boost = typeof slot.fedBoost === "number" ? slot.fedBoost : (slot.fedCount > 0 ? 0.5 : 0);
+    const feedFactor = boost > 0 ? Math.max(0.1, 1 - boost) : 1;
+    const effectiveGrowSec = f.growSec * feedFactor;
+    const elapsed = Math.max(0, (now - slot.stockedAt) / 1000);
+    const pct = Math.min(1, elapsed / effectiveGrowSec);
+    return {
+      ready: pct >= 1,
+      pct,
+      remSec: Math.max(0, effectiveGrowSec - elapsed),
+      boost,
+      effectiveGrowSec
+    };
+  }
+
+  stockFish(fishId) {
+    const f = FISH[fishId];
+    if (!f) return false;
+    if (!Array.isArray(this.camp.pond)) this.camp.pond = [];
+    const cap = this.getPondCapacity();
+    if (this.camp.pond.length >= cap) {
+      this.toast(`🌊 魚池已滿（${cap}/${cap} 尾），請先釣起成魚或擴建魚池！`);
+      return false;
+    }
+    const fryItemId = `fry_${f.id}`;
+    if (this.getTotalItemCount(fryItemId) > 0) {
+      this.consumeItem(fryItemId, 1);
+    } else if (f.fryPrice > 0) {
+      if (this.coins < f.fryPrice) {
+        this.toast(`💰 金幣不足！需要 ${f.fryPrice.toLocaleString()} 幣購買${f.fryName}`);
+        return false;
+      }
+      this.mutateCoins(-f.fryPrice, `購買${f.fryName}`);
+    }
+    const uid = `fish_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    this.camp.pond.push({
+      uid,
+      fishId: f.id,
+      stockedAt: Date.now(),
+      fedCount: 0,
+      fedCropId: null,
+      fedBoost: 0,
+      fedFav: false
+    });
+    this.persist(`放養魚苗：${f.name}`);
+    this.toast(`🐟 已將「${f.fryName}」放入生態魚池！`);
+    return true;
+  }
+
+  feedFish(uid, cropId = null) {
+    if (!Array.isArray(this.camp.pond)) return false;
+    const slot = this.camp.pond.find((x) => x.uid === uid);
+    if (!slot || slot.fedCount > 0 || this.getFishProgress(slot).ready) return false;
+    let cropItemId = null;
+    if (cropId) {
+      const candidate = cropId.startsWith("crop_") ? cropId : `crop_${cropId}`;
+      if (this.getTotalItemCount(candidate) > 0 && ITEMS[candidate]?.category === "crop") {
+        cropItemId = candidate;
+      }
+    } else {
+      cropItemId = Object.keys(ITEMS).find((k) => k.startsWith("crop_") && ITEMS[k]?.category === "crop" && this.getTotalItemCount(k) > 0);
+    }
+    if (!cropItemId) {
+      this.toast("🌱 背包與儲物箱都沒有農作物可以撒餌，先收成一些作物吧！");
+      return false;
+    }
+    const f = FISH[slot.fishId];
+    const crop = CROPS[ITEMS[cropItemId].cropId];
+    const baseBoost = crop?.feedBoost ?? 0.5;
+    const isFav = Boolean(crop && f?.favCrop === crop.id);
+    const boost = isFav ? Math.min(0.9, baseBoost * 1.5) : baseBoost;
+    const boostPct = Math.round(boost * 100);
+    this.consumeItem(cropItemId, 1);
+    slot.fedCount = 1;
+    slot.fedCropId = crop?.id || null;
+    slot.fedBoost = boost;
+    slot.fedFav = isFav;
+    this.persist(`魚池撒餌：${crop ? crop.name : ITEMS[cropItemId].name}`);
+    this.toast(
+      isFav
+        ? `💖 最愛魚餌！撒入 ${crop.icon}${crop.name} 成長加速 ${boostPct}%！`
+        : `${crop ? crop.icon : "🥕"} 撒入 ${ITEMS[cropItemId].name} 成功！魚隻成長加速 ${boostPct}%！`
+    );
+    return true;
+  }
+
+  catchFish(uid, isPerfect = false) {
+    if (!Array.isArray(this.camp.pond)) return null;
+    const idx = this.camp.pond.findIndex((x) => x.uid === uid);
+    if (idx < 0) return null;
+    const slot = this.camp.pond[idx];
+    const f = FISH[slot.fishId];
+    if (!f || !this.getFishProgress(slot).ready) return null;
+    const qty = isPerfect ? 2 : 1;
+    this.camp.pond.splice(idx, 1);
+    this.addItem("bag", `fish_${f.id}`, qty);
+    this.camp.stats.caughtFish = (this.camp.stats.caughtFish || 0) + qty;
+    this.persist(`釣起${f.name} x${qty}`);
+    this.toast(
+      isPerfect
+        ? `✨ 完美拉竿！獲得「${f.name}」×2（雙倍豐收！）`
+        : `🎣 成功釣起「${f.name}」×1，已放入背包！`
+    );
+    return { fish: f, qty, isPerfect };
   }
 
   // === 林場與裝飾樹木系統 ===

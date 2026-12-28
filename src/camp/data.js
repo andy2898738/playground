@@ -60,11 +60,40 @@ export const ANIMALS = {
   }
 };
 
+export const FISH = {
+  crucian: {
+    id: "crucian", name: "海島鯽魚", fryName: "鯽魚苗", icon: "🐟",
+    fryPrice: 15, growSec: 15 * 60, sellPrice: 40,
+    favCrop: "sweet_potato", speed: 0.72, zoneW: 0.34,
+    bodyColor: "#fb923c", accentColor: "#fde68a", scale: 0.95
+  },
+  trout: {
+    id: "trout", name: "溪流鱒魚", fryName: "鱒魚苗", icon: "🐠",
+    fryPrice: 35, growSec: 40 * 60, sellPrice: 85,
+    favCrop: "corn", speed: 0.95, zoneW: 0.28,
+    bodyColor: "#10b981", accentColor: "#f472b6", scale: 1.05
+  },
+  grouper: {
+    id: "grouper", name: "珊瑚石斑", fryName: "石斑苗", icon: "🐡",
+    fryPrice: 65, growSec: 90 * 60, sellPrice: 155,
+    favCrop: "tomato", speed: 1.18, zoneW: 0.24,
+    bodyColor: "#f43f5e", accentColor: "#fecdd3", scale: 1.12
+  },
+  tuna: {
+    id: "tuna", name: "深海金槍魚", fryName: "金槍魚苗", icon: "🐟✨",
+    fryPrice: 110, growSec: 180 * 60, sellPrice: 260,
+    favCrop: "pumpkin", speed: 1.42, zoneW: 0.20,
+    bodyColor: "#0284c7", accentColor: "#facc15", scale: 1.28
+  }
+};
+
 export const RECIPES = [
   { id: "dish_roasted_sweet_potato", name: "炭烤地瓜", icon: "🍠🔥", station: "campfire", ingredients: { crop_sweet_potato: 1 }, sellPrice: 20, desc: "營火慢烤出的蜜香地瓜，破產翻身神物。" },
   { id: "dish_butter_corn", name: "奶油烤玉米", icon: "🌽🔥", station: "campfire", ingredients: { crop_corn: 1 }, sellPrice: 40, desc: "焦香甜脆的營火烤玉米。" },
   { id: "dish_grilled_chicken", name: "炭烤雞腿排", icon: "🍗🔥", station: "campfire", ingredients: { meat_chicken: 1 }, sellPrice: 95, desc: "外皮酥脆、肉汁飽滿的直火烤雞腿。" },
   { id: "dish_omelet", name: "海島嫩煎蛋捲", icon: "🍳🍅", station: "campfire", ingredients: { prod_egg_chicken: 1, crop_tomato: 1 }, sellPrice: 85, desc: "新鮮雞蛋搭配多汁番茄煎出的金黃蛋捲。" },
+  { id: "dish_grilled_crucian", name: "鹽烤海島鯽魚", icon: "🐟🔥", station: "campfire", ingredients: { fish_crucian: 1 }, sellPrice: 65, desc: "營火直烤、外酥內嫩的入門海島烤魚。" },
+  { id: "dish_trout_corn_skewer", name: "奶油烤鱒魚串", icon: "🐠🌽", station: "campfire", ingredients: { fish_trout: 1, crop_corn: 1 }, sellPrice: 155, desc: "鮮嫩鱒魚塊搭上香甜玉米，露營經典必烤串燒。" },
   { id: "dish_tomato_soup", name: "義式番茄濃湯", icon: "🍅🍲", station: "kitchen", ingredients: { crop_tomato: 1 }, sellPrice: 75, desc: "酸甜濃郁的鑄鐵鍋燉湯。" },
   { id: "dish_salted_duck_egg", name: "黃金鹹鴨蛋", icon: "🥚🔥", station: "kitchen", ingredients: { prod_egg_duck: 1 }, sellPrice: 65, desc: "油香起沙的秘製海島鹹鴨蛋。" },
   { id: "dish_strawberry_jam", name: "海島草莓果醬", icon: "🍓🫙", station: "kitchen", ingredients: { crop_strawberry: 1 }, sellPrice: 125, desc: "手工慢熬的香甜果醬，碼頭商店熱銷中。" },
@@ -77,7 +106,15 @@ export const RECIPES = [
   { id: "dish_charcoal_steak", name: "厚切炭烤牛排", icon: "🥩🔥", station: "kitchen", ingredients: { meat_cow: 1 }, sellPrice: 450, desc: "五星級主廚火候煎烤的頂級牛排。" },
   { id: "dish_chicken_corn_soup", name: "鄉村雞肉濃湯", icon: "🍲🍗", station: "kitchen", ingredients: { crop_corn: 1, meat_chicken: 1 }, sellPrice: 150, desc: "玉米與雞肉交織的暖胃招牌湯。" },
   { id: "dish_pumpkin_pork", name: "黃金南瓜炙燒豚排", icon: "🎃🥓", station: "kitchen", ingredients: { crop_pumpkin: 1, meat_pig: 1 }, sellPrice: 560, desc: "南瓜泥搭配焦香豚排，高價宴客佳餚。" },
-  { id: "dish_beef_tomato_stew", name: "紅酒番茄燉牛肉", icon: "🍅🥩", station: "kitchen", ingredients: { crop_tomato: 1, meat_cow: 1 }, sellPrice: 580, desc: "營地最高階料理！入口即化的極品燉肉。" }
+  { id: "dish_beef_tomato_stew", name: "紅酒番茄燉牛肉", icon: "🍅🥩", station: "kitchen", ingredients: { crop_tomato: 1, meat_cow: 1 }, sellPrice: 580, desc: "入口即化的極品燉肉。" },
+  { id: "dish_egg_fish_fillet", name: "香煎玉子魚排", icon: "🐟🍳", station: "kitchen", ingredients: { fish_crucian: 1, prod_egg_chicken: 1 }, sellPrice: 110, desc: "金黃蛋香包裹細嫩魚肉，滑嫩可口。" },
+  { id: "dish_strawberry_fish_salad", name: "海島草莓鮮魚沙拉", icon: "🍓🐟", station: "kitchen", ingredients: { fish_crucian: 1, crop_strawberry: 1 }, sellPrice: 185, desc: "清爽酸甜草莓果香搭上鮮甜魚片開胃菜。" },
+  { id: "dish_salted_egg_fish", name: "鹹鴨蛋金沙魚片", icon: "🥚🐠", station: "kitchen", ingredients: { fish_trout: 1, prod_egg_duck: 1 }, sellPrice: 210, desc: "鹹蛋黃起沙裹滿酥脆鱒魚片的下飯招牌菜。" },
+  { id: "dish_tomato_grouper", name: "番茄義式燉石斑", icon: "🍅🐡", station: "kitchen", ingredients: { fish_grouper: 1, crop_tomato: 1 }, sellPrice: 280, desc: "酸甜番茄湯底慢燉肥美珊瑚石斑。" },
+  { id: "dish_corn_fish_chowder", name: "奶油玉米海鮮濃湯", icon: "🥛🐠", station: "kitchen", ingredients: { fish_trout: 1, prod_milk: 1, crop_corn: 1 }, sellPrice: 290, desc: "香醇鮮奶與魚鮮玉米交織的濃郁海島湯品。" },
+  { id: "dish_pumpkin_grouper", name: "黃金南瓜燴魚片", icon: "🎃🐡", station: "kitchen", ingredients: { fish_grouper: 1, crop_pumpkin: 1 }, sellPrice: 380, desc: "金黃南瓜泥襯托鮮甜厚切石斑魚片。" },
+  { id: "dish_surf_and_turf", name: "海陸雙拼炙燒盤", icon: "🐟🥩", station: "kitchen", ingredients: { fish_tuna: 1, meat_cow: 1 }, sellPrice: 680, desc: "頂級深海金槍魚與厚切牛肉的奢華海陸饗宴！" },
+  { id: "dish_imperial_seafood_pot", name: "黃金南瓜燉海皇鍋", icon: "🍲✨", station: "kitchen", ingredients: { fish_tuna: 1, crop_pumpkin: 1, prod_milk: 1 }, sellPrice: 720, desc: "營地最高價終極宴客鍋物！深海金槍魚與金黃奶香濃湯的絕品融合。" }
 ];
 
 export const TREES = {
@@ -162,6 +199,11 @@ Object.values(ANIMALS).forEach((a) => {
   }
 });
 
+Object.values(FISH).forEach((f) => {
+  ITEMS[`fry_${f.id}`] = { id: `fry_${f.id}`, name: f.fryName, icon: f.icon, category: "fry", fishId: f.id, buyPrice: f.fryPrice, sellPrice: Math.floor(f.fryPrice * 0.5) };
+  ITEMS[`fish_${f.id}`] = { id: `fish_${f.id}`, name: f.name, icon: f.icon, category: "fish", fishId: f.id, sellPrice: f.sellPrice };
+});
+
 RECIPES.forEach((r) => {
   ITEMS[r.id] = { id: r.id, name: r.name, icon: r.icon, category: "dish", sellPrice: r.sellPrice };
 });
@@ -177,6 +219,8 @@ export const UPGRADES = [
   { id: "farm2_greenhouse", name: "晉級第二溫室農田（第二農田加速 35%）", icon: "🌿✨", price: 4500, requires: "farm2_12", desc: "為第二農田搭設恆溫玻璃溫室，第二農田作物成長加速 35%（可與澆水疊加）！" },
   { id: "forest_6", name: "擴建林場（4 → 6 格）", icon: "🌲", price: 600, desc: "擴大島嶼林場面積，同時栽種最多 6 棵樹木。" },
   { id: "forest_9", name: "晉級大型林場（6 → 9 格）", icon: "🌳", price: 1500, requires: "forest_6", desc: "將林場擴建至 9 格滿編，穩定產出大量高級木材與裝飾樹！" },
+  { id: "pond_6", name: "擴建生態魚池（4 → 6 尾）", icon: "🐟", price: 300, desc: "拓寬石砌魚池水域，可同時放養最多 6 尾魚。" },
+  { id: "pond_8", name: "晉級大型生態魚池（6 → 8 尾）", icon: "🐠", price: 650, requires: "pond_6", desc: "將生態魚池擴建至 8 尾滿編，打造豐收垂釣天堂！" },
   { id: "pen_6", name: "擴充動物圍欄（3 → 6 隻）", icon: "🏡", price: 750, desc: "擴大第一牧場圍欄與設施，同時孵化與飼養最多 6 隻動物。" },
   { id: "pen_9", name: "晉級大型牧場（6 → 9 隻）", icon: "🌾🏡", price: 1800, requires: "pen_6", desc: "大幅擴建第一牧場草地與圍欄空間，最多同時飼養 9 隻動物！" },
   { id: "pen_nursery", name: "晉級恆溫生態牧場（第一牧場加速 35%）", icon: "🌟", price: 3500, requires: "pen_9", desc: "為第一牧場搭設恆溫育幼棚，第一牧場動物孵化與成長速度提升 35%！" },
@@ -199,6 +243,7 @@ export const UPGRADE_GROUPS = [
   { id: "farm_group", name: "第一農田擴充與溫室", icon: "🌾", steps: ["farm_9", "farm_12", "farm_greenhouse"] },
   { id: "farm2_group", name: "第二農田開發與溫室", icon: "🌾✨", steps: ["farm2_unlock", "farm2_9", "farm2_12", "farm2_greenhouse"] },
   { id: "forest_group", name: "島嶼林場擴建", icon: "🌲", steps: ["forest_6", "forest_9"] },
+  { id: "pond_group", name: "生態魚池擴建", icon: "🐟", steps: ["pond_6", "pond_8"] },
   { id: "pen_group", name: "第一牧場擴建與恆溫", icon: "🏡", steps: ["pen_6", "pen_9", "pen_nursery"] },
   { id: "pen2_group", name: "第二牧場開發與恆溫", icon: "🏡✨", steps: ["pen2_unlock", "pen2_6", "pen2_9", "pen2_nursery"] },
   { id: "chest_group", name: "帳篷儲物箱擴容", icon: "📦", steps: ["chest_40", "chest_60", "chest_80", "chest_100"] }
