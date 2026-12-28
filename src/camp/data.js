@@ -64,28 +64,42 @@ export const FISH = {
   crucian: {
     id: "crucian", name: "海島鯽魚", fryName: "鯽魚苗", icon: "🐟",
     fryPrice: 15, growSec: 15 * 60, sellPrice: 40,
-    favCrop: "sweet_potato", speed: 0.72, zoneW: 0.34,
+    favCrop: "sweet_potato", speed: 0.72, zoneW: 0.34, stages: 1,
+    minCm: 18, maxCm: 35,
     bodyColor: "#fb923c", accentColor: "#fde68a", scale: 0.95
   },
   trout: {
     id: "trout", name: "溪流鱒魚", fryName: "鱒魚苗", icon: "🐠",
     fryPrice: 35, growSec: 40 * 60, sellPrice: 85,
-    favCrop: "corn", speed: 0.95, zoneW: 0.28,
+    favCrop: "corn", speed: 0.95, zoneW: 0.28, stages: 1,
+    minCm: 30, maxCm: 55,
     bodyColor: "#10b981", accentColor: "#f472b6", scale: 1.05
   },
   grouper: {
     id: "grouper", name: "珊瑚石斑", fryName: "石斑苗", icon: "🐡",
     fryPrice: 65, growSec: 90 * 60, sellPrice: 155,
-    favCrop: "tomato", speed: 1.18, zoneW: 0.24,
+    favCrop: "tomato", speed: 1.18, zoneW: 0.24, stages: 2,
+    minCm: 45, maxCm: 85,
     bodyColor: "#f43f5e", accentColor: "#fecdd3", scale: 1.12
   },
   tuna: {
     id: "tuna", name: "深海金槍魚", fryName: "金槍魚苗", icon: "🐟✨",
     fryPrice: 110, growSec: 180 * 60, sellPrice: 260,
-    favCrop: "pumpkin", speed: 1.42, zoneW: 0.20,
+    favCrop: "pumpkin", speed: 1.42, zoneW: 0.20, stages: 3,
+    minCm: 110, maxCm: 210,
     bodyColor: "#0284c7", accentColor: "#facc15", scale: 1.28
   }
 };
+
+export const FISH_DRIFT_LOOT = [
+  { kind: "item", itemId: "wood_pine", minQty: 1, maxQty: 2, label: "🪵 海島浮木（松木原木）", weight: 28 },
+  { kind: "item", itemId: "wood_oak", minQty: 1, maxQty: 2, label: "🪵 海島浮木（橡木厚板）", weight: 18 },
+  { kind: "item", itemId: "wood_sakura", minQty: 1, maxQty: 1, label: "🪵 珍稀漂流櫻木", weight: 9 },
+  { kind: "item", itemId: "seed_tomato", minQty: 1, maxQty: 1, label: "🍾 神秘漂流瓶（番茄種子）", weight: 15 },
+  { kind: "item", itemId: "seed_strawberry", minQty: 1, maxQty: 1, label: "🍾 神秘漂流瓶（草莓種子）", weight: 12 },
+  { kind: "item", itemId: "seed_pumpkin", minQty: 1, maxQty: 1, label: "🍾 神秘漂流瓶（南瓜種子）", weight: 6 },
+  { kind: "coins", minCoins: 30, maxCoins: 80, label: "🍾 神秘漂流瓶（沉船金幣）", weight: 12 }
+];
 
 export const RECIPES = [
   { id: "dish_roasted_sweet_potato", name: "炭烤地瓜", icon: "🍠🔥", station: "campfire", ingredients: { crop_sweet_potato: 1 }, sellPrice: 20, desc: "營火慢烤出的蜜香地瓜，破產翻身神物。" },

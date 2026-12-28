@@ -3387,12 +3387,16 @@ export class CampWorld {
     this.islandGroup.add(g);
   }
 
-  _makeFishActor(fishDef, isReady) {
+  _makeFishActor(fishDef, isReady, isGolden = false) {
     const g = new THREE.Group();
-    const bodyCol = new THREE.Color(fishDef.bodyColor || "#fb923c");
-    const accCol = new THREE.Color(fishDef.accentColor || "#fde68a");
-    const bodyMat = stdMat(bodyCol, 0.45, 0.12);
-    const finMat = stdMat(accCol, 0.55, 0.08);
+    const bodyCol = isGolden ? new THREE.Color("#facc15") : new THREE.Color(fishDef.bodyColor || "#fb923c");
+    const accCol = isGolden ? new THREE.Color("#fef08a") : new THREE.Color(fishDef.accentColor || "#fde68a");
+    const bodyMat = isGolden
+      ? stdMat(bodyCol, 0.22, 0.55, { emissive: 0xd97706, emissiveIntensity: 0.45 })
+      : stdMat(bodyCol, 0.45, 0.12);
+    const finMat = isGolden
+      ? stdMat(accCol, 0.25, 0.4, { emissive: 0xf59e0b, emissiveIntensity: 0.35 })
+      : stdMat(accCol, 0.55, 0.08);
     const eyeW = stdMat(0xffffff, 0.3, 0.05);
     const eyeB = stdMat(0x0f172a, 0.2, 0.1);
 
@@ -3424,6 +3428,24 @@ export class CampWorld {
       g.add(ew, eb);
     });
 
+    let goldenHalo = null;
+    if (isGolden) {
+      goldenHalo = new THREE.Group();
+      const haloRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.24, 0.31, 18),
+        new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.78, side: THREE.DoubleSide })
+      );
+      haloRing.rotation.x = -Math.PI / 2;
+      haloRing.position.y = -0.02;
+      const crown = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.065, 0),
+        stdMat(0xfef08a, 0.2, 0.5, { emissive: 0xf59e0b, emissiveIntensity: 0.85 })
+      );
+      crown.position.set(0.04, 0.24, 0);
+      goldenHalo.add(haloRing, crown);
+      g.add(goldenHalo);
+    }
+
     let readyMarker = null;
     if (isReady) {
       readyMarker = new THREE.Group();
@@ -3443,9 +3465,9 @@ export class CampWorld {
       g.add(readyMarker);
     }
 
-    const baseScale = (fishDef.scale || 1) * (isReady ? 1.0 : 0.66);
+    const baseScale = (fishDef.scale || 1) * (isReady ? 1.0 : 0.66) * (isGolden ? 1.1 : 1);
     g.scale.setScalar(baseScale);
-    return { group: g, tailPivot, readyMarker };
+    return { group: g, tailPivot, readyMarker, goldenHalo };
   }
 
   _buildPondZone() {
@@ -4804,7 +4826,7 @@ export class CampWorld {
     const pondSig = pondList.map((slot) => {
       const prog = this.store.getFishProgress(slot, now);
       if (prog.ready) readyFish++;
-      return `${slot.uid}:${slot.fishId}:${prog.ready ? 1 : 0}`;
+      return `${slot.uid}:${slot.fishId}:${prog.ready ? 1 : 0}:${slot.isGolden ? 1 : 0}`;
     }).join(",");
     if (pondSig !== this._lastPondSig && this.pondFishGroup) {
       this._lastPondSig = pondSig;
@@ -4815,7 +4837,7 @@ export class CampWorld {
         const fDef = FISH[slot.fishId];
         if (!fDef) return;
         const prog = this.store.getFishProgress(slot, now);
-        const actor = this._makeFishActor(fDef, prog.ready);
+        const actor = this._makeFishActor(fDef, prog.ready, Boolean(slot.isGolden));
         const ring = idx % 3;
         const rx = 0.52 + ring * 0.28 + (idx % 2) * 0.08;
         const rz = 0.48 + ring * 0.26 + ((idx + 1) % 2) * 0.07;
@@ -5949,6 +5971,11 @@ export class CampWorld {
         if (fa.readyMarker) {
           fa.readyMarker.position.y = 0.48 + Math.sin(this.elapsed * 4.5 + fa.wagPhase) * 0.08;
           fa.readyMarker.rotation.y = this.elapsed * 2.2 + fa.wagPhase;
+        }
+        if (fa.goldenHalo) {
+          fa.goldenHalo.rotation.y = -this.elapsed * 2.4 + fa.wagPhase;
+          const hs = 1 + Math.sin(this.elapsed * 5.2 + fa.wagPhase) * 0.08;
+          fa.goldenHalo.scale.set(hs, 1, hs);
         }
       }
     }

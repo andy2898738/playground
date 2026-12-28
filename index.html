@@ -2961,6 +2961,7 @@
         plots: Array.isArray(camp.plots) ? camp.plots : [],
         forestPlots: Array.isArray(camp.forestPlots) ? camp.forestPlots : [],
         pond: Array.isArray(camp.pond) ? camp.pond : [],
+        fishRecords: camp.fishRecords && typeof camp.fishRecords === "object" ? camp.fishRecords : {},
         animals: Array.isArray(camp.animals) ? camp.animals : [],
         incubators: Array.isArray(camp.incubators) ? camp.incubators : [],
         sponsorList: Array.isArray(camp.sponsorList) ? camp.sponsorList.slice(0, 50) : [],
@@ -3544,7 +3545,7 @@
         }
 
         if (item.type === "camp_visit_action") {
-          const act = ["steal", "feed_animal", "steal_prod", "sponsor"].includes(item.action) ? item.action : "water";
+          const act = ["steal", "feed_animal", "steal_prod", "feed_fish", "steal_fish", "sponsor"].includes(item.action) ? item.action : "water";
           const fromNick = String(item.fromNick || fromId);
           let logEntry = null;
           if (act === "sponsor") {
@@ -3577,6 +3578,58 @@
               }
             }
             showTowerToast(`🪙 ${fromNick} 在你的贊助箱贊助了 ${amt.toLocaleString()} 金幣！`);
+          } else if (act === "feed_fish" || act === "steal_fish") {
+            const fishUid = String(item.fishUid || "");
+            const fishName = String(item.fishName || "魚兒");
+            const fishIcon = String(item.fishIcon || "🐟");
+            const cropName = String(item.cropName || "作物");
+            const cropIcon = String(item.cropIcon || "🌾");
+            if (playerData.camp && Array.isArray(playerData.camp.pond) && fishUid) {
+              const slot = playerData.camp.pond.find((x) => x && x.uid === fishUid);
+              if (slot) {
+                if (act === "feed_fish" && (Number(slot.fedCount) || 0) === 0) {
+                  slot.fedCount = 1;
+                  slot.fedCropId = String(item.cropId || "") || null;
+                  slot.fedBoost = Number(item.fedBoost) || 0.5;
+                  slot.fedFav = Boolean(item.fedFav);
+                } else if (act === "steal_fish" && !slot.stolenBy) {
+                  slot.stolenBy = fromId;
+                  slot.stolenByNick = fromNick;
+                  slot.stolenAt = Number(item.createdAt) || now;
+                }
+              }
+            }
+            logEntry = {
+              fromId,
+              fromNick,
+              action: act,
+              fishUid,
+              fishId: String(item.fishId || ""),
+              fishName,
+              fishIcon,
+              cropId: String(item.cropId || ""),
+              cropName,
+              cropIcon,
+              fedBoost: Number(item.fedBoost) || 0.5,
+              fedFav: Boolean(item.fedFav),
+              at: Number(item.createdAt) || now
+            };
+            if (playerData.camp && typeof playerData.camp === "object") {
+              const logs = Array.isArray(playerData.camp.visitorLogs) ? playerData.camp.visitorLogs : [];
+              logs.unshift(logEntry);
+              playerData.camp.visitorLogs = logs.slice(0, 25);
+              playerData.camp.updatedAt = Math.max(now, (Number(playerData.camp.updatedAt) || 0) + 1);
+              saveLocalFallback();
+              if (!isOfflineMode && db && fsApi) {
+                fsApi.updateDoc(fsApi.doc(db, "players", playerId), { camp: playerData.camp }).catch(() => {});
+                syncPublicPresence(true);
+              }
+            }
+            showTowerToast(
+              act === "steal_fish"
+                ? `🥷 ${fromNick} 偷偷來你魚池拉走了一尾 ${fishIcon} ${fishName}（你的魚還在池裡，但失去雙倍紅利）！`
+                : `🌾 ${fromNick} 幫你家魚池的 ${fishIcon} ${fishName} 撒了 ${cropIcon} ${cropName} 加速！`
+            );
           } else if (act === "feed_animal" || act === "steal_prod") {
             const animalUid = String(item.animalUid || "");
             const animalName = String(item.animalName || "動物");
@@ -5473,6 +5526,20 @@
           }));
         } catch (e) {}
       }
+      if (!isOfflineMode && db && fsApi && Array.isArray(visitCamp.pond)) {
+        try {
+          await Promise.all(visitCamp.pond.map(async (slot) => {
+            if (!slot || !slot.uid || !slot.stockedAt || slot.stolenBy) return;
+            const claimId = `fish_${cleanTarget}_${slot.uid}_${Math.round(Number(slot.stockedAt))}`;
+            const cSnap = await fsApi.getDoc(fsApi.doc(db, "campStealClaims", claimId));
+            if (cSnap.exists()) {
+              slot.stolenBy = String(cSnap.data()?.thiefId || "someone");
+              slot.stolenByNick = String(cSnap.data()?.thiefNick || "其他訪客");
+              slot.stolenAt = Number(cSnap.data()?.createdAt) || Date.now();
+            }
+          }));
+        } catch (e) {}
+      }
       closeModal("friendsModal");
       closeModal("onlineRadarModal");
       const payload = {
@@ -5955,6 +6022,26 @@
           });
           return;
         }
+        if (data.action === "feed_fish") {
+          const itemId = `camp_ff_${playerId}_${String(data.fishUid || "")}_${Date.now()}`;
+          pushInboxItemToTarget(cleanTarget, itemId, {
+            type: "camp_visit_action",
+            action: "feed_fish",
+            fishUid: String(data.fishUid || ""),
+            fishId: String(data.fishId || ""),
+            fishName: String(data.fishName || "魚兒"),
+            fishIcon: String(data.fishIcon || "🐟"),
+            cropId: String(data.cropId || ""),
+            cropName: String(data.cropName || "作物"),
+            cropIcon: String(data.cropIcon || "🌾"),
+            fedBoost: Number(data.fedBoost) || 0.5,
+            fedFav: Boolean(data.fedFav),
+            fromId: playerId,
+            fromNick: (playerData.nickname || "").trim() || playerId,
+            createdAt: Date.now()
+          });
+          return;
+        }
         const itemId = `camp_${data.action === "steal" ? "s" : "w"}_${playerId}_${Number(data.plotIndex)}_${Date.now()}`;
         pushInboxItemToTarget(cleanTarget, itemId, {
           type: "camp_visit_action",
@@ -5971,17 +6058,22 @@
         (async () => {
           const cleanTarget = normalizeAccountId(data.targetId);
           const isAniProd = data.kind === "animal_prod";
+          const isPondFish = data.kind === "pond_fish";
           const plotIdx = Number(data.plotIndex) || 0;
           const plantedAt = Number(data.plantedAt) || 0;
           const animalUid = String(data.animalUid || "");
           const prodBaseAt = Number(data.prodBaseAt) || 0;
+          const fishUid = String(data.fishUid || "");
+          const stockedAt = Math.round(Number(data.stockedAt) || 0);
           const reqId = data.reqId;
           let ok = true;
-          const canLock = isAniProd ? (animalUid && prodBaseAt > 0) : (plantedAt > 0);
+          const canLock = isPondFish ? (fishUid && stockedAt > 0) : isAniProd ? (animalUid && prodBaseAt > 0) : (plantedAt > 0);
           if (isAuthenticated && playerId && cleanTarget && !isOfflineMode && db && fsApi && canLock) {
-            const claimId = isAniProd
-              ? `animal_${cleanTarget}_${animalUid}_${prodBaseAt}`
-              : `${cleanTarget}_${plotIdx}_${plantedAt}`;
+            const claimId = isPondFish
+              ? `fish_${cleanTarget}_${fishUid}_${stockedAt}`
+              : isAniProd
+                ? `animal_${cleanTarget}_${animalUid}_${prodBaseAt}`
+                : `${cleanTarget}_${plotIdx}_${plantedAt}`;
             const claimRef = fsApi.doc(db, "campStealClaims", claimId);
             let rulesReady = true;
             try {
@@ -5994,9 +6086,10 @@
               try {
                 await fsApi.setDoc(claimRef, {
                   hostId: cleanTarget,
-                  kind: isAniProd ? "animal_prod" : "plot",
-                  ...(isAniProd ? { animalUid, prodBaseAt } : { plotIndex: plotIdx, plantedAt }),
+                  kind: isPondFish ? "pond_fish" : isAniProd ? "animal_prod" : "plot",
+                  ...(isPondFish ? { fishUid, stockedAt } : isAniProd ? { animalUid, prodBaseAt } : { plotIndex: plotIdx, plantedAt }),
                   thiefId: playerId,
+                  thiefNick: (playerData.nickname || "").trim() || playerId,
                   createdAt: Date.now()
                 });
               } catch (e) {
@@ -6005,7 +6098,21 @@
             }
           }
           if (ok && isAuthenticated && playerId && cleanTarget) {
-            if (isAniProd) {
+            if (isPondFish) {
+              const itemId = `camp_sf_${playerId}_${fishUid}_${Date.now()}`;
+              pushInboxItemToTarget(cleanTarget, itemId, {
+                type: "camp_visit_action",
+                action: "steal_fish",
+                fishUid,
+                stockedAt,
+                fishId: String(data.fishId || ""),
+                fishName: String(data.fishName || "魚兒"),
+                fishIcon: String(data.fishIcon || "🐟"),
+                fromId: playerId,
+                fromNick: (playerData.nickname || "").trim() || playerId,
+                createdAt: Date.now()
+              });
+            } else if (isAniProd) {
               const itemId = `camp_sp_${playerId}_${animalUid}_${Date.now()}`;
               pushInboxItemToTarget(cleanTarget, itemId, {
                 type: "camp_visit_action",
@@ -6041,12 +6148,13 @@
             if (ev.source && typeof ev.source.postMessage === "function") {
               ev.source.postMessage({
                 type: "TOWER_STEAL_CLAIM_RES",
-                kind: isAniProd ? "animal_prod" : "plot",
+                kind: isPondFish ? "pond_fish" : isAniProd ? "animal_prod" : "plot",
                 reqId,
                 ok,
                 targetId: cleanTarget,
                 plotIndex: plotIdx,
-                animalUid
+                animalUid,
+                fishUid
               }, "*");
             }
           } catch (e) {}

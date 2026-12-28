@@ -39,6 +39,7 @@ let shopQty = 1;
 let activeCookStation = "campfire";
 let cookTimingState = null;
 let selectedFryFishId = "crucian";
+let activePondTab = "pond";
 let fishingTimingState = null;
 
 function showToast(msg) {
@@ -245,9 +246,13 @@ function openVisitorLogsModal() {
               ? `🥷 <b>${escapeHtml(ev.fromNick || ev.fromId)}</b> 偷走了 #${Number(ev.plotIndex) + 1} 格的 ${ev.cropIcon || "🌱"} ${escapeHtml(ev.cropName || "作物")}`
               : ev.action === "steal_prod"
                 ? `🥷 <b>${escapeHtml(ev.fromNick || ev.fromId)}</b> 偷收了 ${ev.animalIcon || "🐾"} ${escapeHtml(ev.animalName || "動物")} 的 ${ev.prodIcon || "🧺"} ${escapeHtml(ev.prodName || "副產物")}`
-                : ev.action === "feed_animal"
-                  ? `🥕 <b>${escapeHtml(ev.fromNick || ev.fromId)}</b> 幫你的 ${ev.animalIcon || "🐾"} ${escapeHtml(ev.animalName || "動物")} 餵食 ${ev.cropIcon || "🌱"} ${escapeHtml(ev.cropName || "作物")}`
-                  : `💧 <b>${escapeHtml(ev.fromNick || ev.fromId)}</b> 幫 #${Number(ev.plotIndex) + 1} 格的 ${ev.cropIcon || "🌱"} ${escapeHtml(ev.cropName || "作物")} 澆水`;
+                : ev.action === "steal_fish"
+                  ? `🥷 <b>${escapeHtml(ev.fromNick || ev.fromId)}</b> 偷釣了你魚池的 ${ev.fishIcon || "🐟"} ${escapeHtml(ev.fishName || "魚兒")}（魚仍留池中，失去雙倍紅利）`
+                  : ev.action === "feed_fish"
+                    ? `🌾 <b>${escapeHtml(ev.fromNick || ev.fromId)}</b> 幫你魚池的 ${ev.fishIcon || "🐟"} ${escapeHtml(ev.fishName || "魚兒")} 撒入 ${ev.cropIcon || "🌾"} ${escapeHtml(ev.cropName || "作物")} 加速`
+                    : ev.action === "feed_animal"
+                      ? `🥕 <b>${escapeHtml(ev.fromNick || ev.fromId)}</b> 幫你的 ${ev.animalIcon || "🐾"} ${escapeHtml(ev.animalName || "動物")} 餵食 ${ev.cropIcon || "🌱"} ${escapeHtml(ev.cropName || "作物")}`
+                      : `💧 <b>${escapeHtml(ev.fromNick || ev.fromId)}</b> 幫 #${Number(ev.plotIndex) + 1} 格的 ${ev.cropIcon || "🌱"} ${escapeHtml(ev.cropName || "作物")} 澆水`;
           return `
             <div class="visitor-log-item">
               <div style="font-size:12.5px;line-height:1.4;">${desc}<div style="font-size:11px;color:#94a3b8;margin-top:2px;">${timeLabel}</div></div>
@@ -553,38 +558,152 @@ function stopFishingTiming() {
 }
 
 function openPondModal() {
-  openModal("pond", () => `🌊 生態魚池（${(store.camp.pond || []).length}/${store.getPondCapacity()} 尾）`, () => {
+  const visiting = Boolean(store.isVisiting && store.isVisiting());
+  const titleFn = () => {
+    const len = (store.camp.pond || []).length;
+    const cap = store.getPondCapacity();
+    if (visiting) return `🌊 ${store.visitHost?.hostNick || "好友"} 的生態魚池（${len}/${cap} 尾）`;
+    return `🌊 生態魚池（${len}/${cap} 尾）`;
+  };
+  openModal("pond", titleFn, () => {
     const body = $("modalBody");
     const now = Date.now();
-    const visiting = Boolean(store.isVisiting && store.isVisiting());
+    const isVisit = Boolean(store.isVisiting && store.isVisiting());
     const pond = Array.isArray(store.camp.pond) ? store.camp.pond : [];
     const cap = store.getPondCapacity();
     if (!FISH[selectedFryFishId]) selectedFryFishId = "crucian";
     const selFish = FISH[selectedFryFishId];
 
-    if (visiting) {
-      const hostCells = pond.length === 0
-        ? `<div class="muted" style="padding:18px 8px;text-align:center;">好友的魚池目前空空的，還沒放養魚苗喔！</div>`
-        : `<div class="plots-grid">${pond.map((slot) => {
-            const f = FISH[slot.fishId] || FISH.crucian;
-            const prog = store.getFishProgress(slot, now);
-            return `
-              <div class="plot-card ${prog.ready ? "ready" : "growing"}">
-                <div style="font-size:22px;">${renderItemIcon(`fish_${f.id}`, f.icon, "md")}</div>
-                <div class="plot-title">${f.name}</div>
-                ${prog.ready
-                  ? `<span class="watered-badge">✨ 已成魚</span>`
-                  : `<div class="mini-bar"><span data-pond-bar="${slot.uid}" style="width:${Math.round(prog.pct * 100)}%"></span></div><small data-pond-rem="${slot.uid}">${formatDuration(prog.remSec)}</small>`}
+    const subtabsHtml = `
+      <div class="subtabs" style="margin-bottom:10px;">
+        <button type="button" class="subtab ${activePondTab === "pond" ? "active" : ""}" data-ptab="pond">🌊 ${isVisit ? "魚池互動" : "魚池管理"}</button>
+        <button type="button" class="subtab ${activePondTab === "dex" ? "active" : ""}" data-ptab="dex">🏆 ${isVisit ? "池主圖鑑" : "魚類圖鑑"}</button>
+      </div>
+    `;
+
+    // === 分頁 2：🏆 魚類圖鑑與大魚體長紀錄 ===
+    if (activePondTab === "dex") {
+      const records = store.camp.fishRecords && typeof store.camp.fishRecords === "object" ? store.camp.fishRecords : {};
+      const fishList = Object.values(FISH);
+      const unlockedSpecies = fishList.filter((f) => (Number(records[f.id]?.caughtCount) || 0) > 0).length;
+      const totalCaught = fishList.reduce((s, f) => s + (Number(records[f.id]?.caughtCount) || 0), 0);
+      const totalGolden = fishList.reduce((s, f) => s + (Number(records[f.id]?.goldenCount) || 0), 0);
+      const gradeLabel = (g) => (g === "SS" ? "👑 SS 魚王" : g === "S" ? "⭐ S 級大魚" : g === "A" ? "✨ A 級良魚" : g === "B" ? "B 級" : "尚未釣獲");
+
+      const dexCardsHtml = fishList.map((f) => {
+        const rec = records[f.id] || {};
+        const caught = Number(rec.caughtCount) || 0;
+        const maxCm = Number(rec.maxCm) || 0;
+        const golden = Number(rec.goldenCount) || 0;
+        const fav = f.favCrop ? CROPS[f.favCrop] : null;
+        return `
+          <div class="fish-dex-card ${caught > 0 ? "unlocked" : ""}">
+            <div class="fish-dex-head">
+              <div style="flex-shrink:0;">${renderItemIcon(`fish_${f.id}`, f.icon, "md")}</div>
+              <div class="fish-dex-head-info">
+                <div class="fish-dex-name">${f.name}</div>
+                <div class="fish-dex-grade">${gradeLabel(rec.bestGrade)}</div>
               </div>
-            `;
-          }).join("")}</div>`;
+            </div>
+            <div class="fish-dex-stats">
+              <div class="fish-dex-row"><span>🏆 最大體長</span><b>${maxCm > 0 ? `${maxCm.toFixed(1)} cm` : "—"}</b></div>
+              <div class="fish-dex-row"><span>🎣 累積釣獲</span><b>${caught} 尾</b></div>
+              <div class="fish-dex-row"><span>👑 黃金魚王</span><b>${golden} 尾</b></div>
+              <div class="fish-dex-row"><span>💖 最愛魚餌</span><b>${fav ? fav.name : "—"}</b></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
       body.innerHTML = `
-        <div class="panel-tip">🏡 正在參觀「${escapeHtml(store.visitHost?.hostNick || "好友")}」的生態魚池（${pond.length}/${cap} 尾），欣賞水裡悠游的魚兒吧！</div>
-        ${hostCells}
+        ${subtabsHtml}
+        <div class="stats-strip" style="margin-bottom:10px;justify-content:space-between;">
+          <span>📖 品種 <b>${unlockedSpecies}/${fishList.length}</b></span>
+          <span>🎣 總釣獲 <b>${totalCaught}</b> 尾</span>
+          <span>👑 黃金魚王 <b>${totalGolden}</b> 尾</span>
+        </div>
+        <div class="fish-dex-grid">${dexCardsHtml}</div>
+        <div class="panel-tip" style="margin-top:10px;">
+          💡 放養魚苗有 <b>10%</b> 機率孕育 <b>👑 黃金魚王</b>（釣起額外送 1.5 倍賞金）；完美拉竿還有 <b>25%</b> 機率撈起海島浮木或神秘漂流瓶！
+        </div>
       `;
+      body.querySelectorAll("[data-ptab]").forEach((b) => {
+        b.onclick = () => { activePondTab = b.dataset.ptab; refreshActiveModal(); };
+      });
       return;
     }
 
+    // === 分頁 1：拜訪好友模式（幫撒餌 ＋ 偷釣方案 A） ===
+    if (isVisit) {
+      const lim = store.getVisitLimits(store.visitHost.hostId);
+      const hostCells = pond.length === 0
+        ? `<div class="muted" style="padding:18px 8px;text-align:center;">好友的魚池目前空空的，還沒放養魚苗喔！</div>`
+        : `<div class="plots-grid pond-grid">${pond.map((slot) => {
+            const f = FISH[slot.fishId] || FISH.crucian;
+            const prog = store.getFishProgress(slot, now);
+            const isGolden = Boolean(slot.isGolden);
+            const isStolen = Boolean(slot.stolenBy) || lim.stolenFish.includes(slot.uid);
+            const favCrop = f.favCrop ? CROPS[f.favCrop] : null;
+            const badgeHtml = `
+              <div class="pond-badge-row">
+                ${isGolden ? `<span class="pond-tag-gold">👑 黃金魚王</span>` : ""}
+                ${isStolen ? `<span class="pond-tag-stolen">🥷 已被偷咬</span>` : ""}
+              </div>
+            `;
+            if (prog.ready) {
+              return `
+                <div class="plot-card pond-card ready ${isGolden ? "golden" : ""}">
+                  ${badgeHtml}
+                  <div class="plot-icon">${renderItemIcon(`fish_${f.id}`, f.icon, "md")}</div>
+                  <div class="plot-title">${f.name}</div>
+                  ${isStolen
+                    ? `<small>本尾已被偷釣過</small><button type="button" class="btn-xs btn-secondary" style="width:100%;" disabled>🥷 留給主人</button>`
+                    : `<small>賣 💰${fmtCoins(f.sellPrice)} · 單次挑戰</small><button type="button" class="btn-xs btn-gold" data-psteal="${slot.uid}" style="width:100%;">🥷 偷釣成魚</button>`}
+                </div>
+              `;
+            }
+            const alreadyFed = slot.fedCount > 0 || lim.fedFish.includes(slot.uid);
+            return `
+              <div class="plot-card pond-card growing ${isGolden ? "golden" : ""}">
+                ${badgeHtml}
+                <div class="plot-icon">${renderItemIcon(`fish_${f.id}`, f.icon, "md")}</div>
+                <div class="plot-title">${f.name}</div>
+                <div class="mini-bar"><span data-pond-bar="${slot.uid}" style="width:${Math.round(prog.pct * 100)}%"></span></div>
+                <small data-pond-rem="${slot.uid}">${formatDuration(prog.remSec)}${favCrop && !alreadyFed ? ` · 愛${favCrop.name}` : ""}</small>
+                ${alreadyFed
+                  ? `<span class="watered-badge">🌾 已加速 ${Math.round((prog.boost || 0.5) * 100)}%</span>`
+                  : `<button type="button" class="btn-tiny" data-pfeed="${slot.uid}">🌾 幫撒餌 +10💰</button>`}
+              </div>
+            `;
+          }).join("")}</div>`;
+
+      body.innerHTML = `
+        ${subtabsHtml}
+        <div class="panel-tip" style="margin-bottom:10px;">
+          🏡 幫好友魚池撒餌可獲愛心小費 <b>+10 💰</b>（今日幫忙剩 <b>${lim.waterLeft}/15</b>）；對成魚發起 <b>🥷 偷釣</b>（今日偷收剩 <b>${lim.stealLeft}/10</b> · 本島剩 <b>${lim.hostStealLeft}/3</b>），成功拉走 ×1，原主人的魚仍留池中！
+        </div>
+        ${hostCells}
+      `;
+      body.querySelectorAll("[data-ptab]").forEach((b) => {
+        b.onclick = () => { activePondTab = b.dataset.ptab; refreshActiveModal(); };
+      });
+      body.querySelectorAll("[data-pfeed]").forEach((b) => {
+        b.onclick = () => openFeedFishPrompt(b.dataset.pfeed);
+      });
+      body.querySelectorAll("[data-psteal]").forEach((b) => {
+        b.onclick = () => {
+          const check = store.canStealFriendFish(b.dataset.psteal);
+          if (!check.ok) {
+            if (check.reason) showToast(check.reason);
+            return;
+          }
+          startFishingTiming(b.dataset.psteal, { mode: "steal" });
+        };
+      });
+      return;
+    }
+
+    // === 分頁 1：自家魚池管理 ===
     const fryPickerHtml = Object.values(FISH)
       .map((f) => {
         const active = selectedFryFishId === f.id ? "active" : "";
@@ -611,8 +730,8 @@ function openPondModal() {
       const slot = pond[i];
       if (!slot) {
         cells.push(`
-          <button type="button" class="plot-card empty" data-pstock="1">
-            <div style="font-size:22px;">🌊</div>
+          <button type="button" class="plot-card pond-card empty" data-pstock="1">
+            <div class="plot-icon">🌊</div>
             <div class="plot-title">空水域</div>
             <small>放養${selFish.name}</small>
           </button>
@@ -622,56 +741,70 @@ function openPondModal() {
       const f = FISH[slot.fishId] || FISH.crucian;
       const prog = store.getFishProgress(slot, now);
       const favCrop = f.favCrop ? CROPS[f.favCrop] : null;
+      const isGolden = Boolean(slot.isGolden);
+      const isStolen = Boolean(slot.stolenBy);
+      const badgeHtml = `
+        <div class="pond-badge-row">
+          ${isGolden ? `<span class="pond-tag-gold">👑 黃金魚王</span>` : ""}
+          ${isStolen ? `<span class="pond-tag-stolen">🥷 曾被偷咬</span>` : ""}
+        </div>
+      `;
       if (prog.ready) {
+        const stageHint = (f.stages || 1) > 1 ? ` · ${f.stages}段搏魚` : "";
         cells.push(`
-          <div class="plot-card ready">
-            <div style="font-size:24px;">${renderItemIcon(`fish_${f.id}`, f.icon, "md")}</div>
+          <div class="plot-card pond-card ready ${isGolden ? "golden" : ""}">
+            ${badgeHtml}
+            <div class="plot-icon">${renderItemIcon(`fish_${f.id}`, f.icon, "md")}</div>
             <div class="plot-title">${f.name}</div>
-            <small>賣 💰${fmtCoins(store.getSellPriceWithBuff(f.sellPrice))}</small>
-            <button type="button" class="btn-xs btn-gold" data-pcatch="${slot.uid}" style="width:100%;margin-top:4px;">🎣 拉竿釣魚</button>
+            <small>賣 💰${fmtCoins(store.getSellPriceWithBuff(f.sellPrice))}${stageHint}</small>
+            <button type="button" class="btn-xs btn-gold" data-pcatch="${slot.uid}" style="width:100%;">🎣 拉竿釣魚</button>
           </div>
         `);
       } else {
         cells.push(`
-          <div class="plot-card growing">
-            <div style="font-size:22px;">${renderItemIcon(`fish_${f.id}`, f.icon, "md")}</div>
+          <div class="plot-card pond-card growing ${isGolden ? "golden" : ""}">
+            ${badgeHtml}
+            <div class="plot-icon">${renderItemIcon(`fish_${f.id}`, f.icon, "md")}</div>
             <div class="plot-title">${f.name}</div>
             <div class="mini-bar"><span data-pond-bar="${slot.uid}" style="width:${Math.round(prog.pct * 100)}%"></span></div>
-            <small data-pond-rem="${slot.uid}">${formatDuration(prog.remSec)}</small>
+            <small data-pond-rem="${slot.uid}">${formatDuration(prog.remSec)}${favCrop && !slot.fedCount ? ` · 愛${favCrop.name}` : ""}</small>
             ${slot.fedCount > 0
-              ? `<span class="watered-badge">🌾已加速 ${Math.round((prog.boost || 0) * 100)}%</span>`
-              : `<button type="button" class="btn-tiny" data-pfeed="${slot.uid}">🌾撒餌加速</button>`}
-            ${favCrop && !slot.fedCount ? `<small style="opacity:0.82;font-size:10px;">最愛：${favCrop.name}</small>` : ""}
+              ? `<span class="watered-badge">🌾 已加速 ${Math.round((prog.boost || 0) * 100)}%</span>`
+              : `<button type="button" class="btn-tiny" data-pfeed="${slot.uid}">🌾 撒餌加速</button>`}
           </div>
         `);
       }
     }
 
     body.innerHTML = `
-      <div class="seed-picker">${fryPickerHtml}</div>
-      <div class="action-bar ${readySlots.length > 0 ? "" : ""}">
+      ${subtabsHtml}
+      <div class="seed-picker cols-2">${fryPickerHtml}</div>
+      <div class="action-bar" style="margin-top:8px;">
         <button type="button" class="btn-primary" id="btnPondStockOne" style="flex:1;" ${isFull ? "disabled" : ""}>
           🐟 放養 ${selFish.name}（${selOwnQty > 0 ? `魚苗×${selOwnQty}` : `💰${fmtCoins(selFish.fryPrice)}`}）
         </button>
         ${readySlots.length > 0
-          ? `<button type="button" class="btn-gold" id="btnPondFishReady" style="flex:1;">🎣 開始釣魚（${readySlots.length}尾可釣）</button>`
+          ? `<button type="button" class="btn-gold" id="btnPondFishReady" style="flex:1;">🎣 開始釣魚（${readySlots.length}尾）</button>`
           : ""}
       </div>
       ${nextPondUp ? `
-        <div class="item-row" style="margin-bottom:10px;">
+        <div class="item-row" style="margin-top:8px;margin-bottom:8px;">
           <div style="flex:1;min-width:0;">
             <b>${nextPondUp.icon} ${nextPondUp.name}</b>
             <small>${nextPondUp.desc}</small>
           </div>
           <button type="button" class="btn-gold btn-sm" id="btnPondUpgrade">💰 ${fmtCoins(nextPondUp.price)}</button>
         </div>
-      ` : ""}
-      <div class="plots-grid">${cells.join("")}</div>
+      ` : `<div style="height:8px;"></div>`}
+      <div class="plots-grid pond-grid">${cells.join("")}</div>
       <div class="panel-tip" style="margin-top:10px;">
-        💡 放養魚苗後可撒農作物加速成長（餵食<b>最愛作物</b>可獲 <b>1.5 倍</b>加速）；成魚後點擊「拉竿釣魚」，停在<b>綠色區</b>釣起 ×1，正中<b>金色核心</b>雙倍豐收 ×2！
+        💡 下竿後等浮標猛沉搶先揚竿可讓<b>綠區 +15%</b>！石斑（2段）與金槍魚（3段）需連擊搏魚，命中金色核心享雙倍收穫與漂流彩蛋！
       </div>
     `;
 
+    body.querySelectorAll("[data-ptab]").forEach((b) => {
+      b.onclick = () => { activePondTab = b.dataset.ptab; refreshActiveModal(); };
+    });
     body.querySelectorAll("[data-pfry]").forEach((b) => {
       b.onclick = () => { selectedFryFishId = b.dataset.pfry; refreshActiveModal(); };
     });
@@ -694,6 +827,7 @@ function openPondModal() {
 }
 
 function openFeedFishPrompt(uid) {
+  const visiting = Boolean(store.isVisiting && store.isVisiting());
   const pond = Array.isArray(store.camp.pond) ? store.camp.pond : [];
   const slot = pond.find((x) => x.uid === uid);
   if (!slot || slot.fedCount > 0) return;
@@ -701,7 +835,8 @@ function openFeedFishPrompt(uid) {
   const prog = store.getFishProgress(slot, now);
   if (prog.ready) return;
 
-  const availableCrops = Object.values(CROPS).filter((c) => store.getTotalItemCount(`crop_${c.id}`) > 0);
+  const getQty = (id) => (visiting ? store.getOwnItemCount(id) : store.getTotalItemCount(id));
+  const availableCrops = Object.values(CROPS).filter((c) => getQty(`crop_${c.id}`) > 0);
   if (availableCrops.length === 0) {
     store.toast("🌱 背包與儲物箱都沒有農作物可以撒餌，先收成一些作物吧！");
     return;
@@ -710,16 +845,18 @@ function openFeedFishPrompt(uid) {
   const f = FISH[slot.fishId] || FISH.crucian;
   const elapsedSec = Math.max(0, (now - slot.stockedAt) / 1000);
   const favCrop = f.favCrop ? CROPS[f.favCrop] : null;
-  $("feedPromptTitle").textContent = `🌾 撒餌加速・${f.icon} ${f.name}`;
+  $("feedPromptTitle").textContent = visiting
+    ? `🌾 幫「${store.visitHost?.hostNick || "好友"}」撒餌・${f.name}`
+    : `🌾 撒餌加速・${f.name}`;
   const body = $("feedPromptBody");
   body.innerHTML = `
     <div class="panel-tip">
-      選擇要投入魚池的農作物！${favCrop ? `<b>${renderItemIcon(`fish_${f.id}`, f.icon, "xs")} ${f.name} 最愛 ${renderItemIcon(`crop_${favCrop.id}`, favCrop.icon, "xs")} ${favCrop.name}</b>（加速效果 <b>1.5 倍</b>）` : "作物價值越高，魚兒成長越快"}（目前剩餘 <b>${formatDuration(prog.remSec)}</b>）。
+      選擇要投入魚池的農作物${visiting ? "（消耗自己背包作物，可得愛心小費 +10 💰）" : ""}！${favCrop ? `<b>${renderItemIcon(`fish_${f.id}`, f.icon, "xs")} ${f.name} 最愛 ${renderItemIcon(`crop_${favCrop.id}`, favCrop.icon, "xs")} ${favCrop.name}</b>（加速 <b>1.5 倍</b>）` : "作物價值越高，魚兒成長越快"}（剩餘 <b>${formatDuration(prog.remSec)}</b>）。
     </div>
     <div class="card-list">
       ${availableCrops
         .map((c) => {
-          const qty = store.getTotalItemCount(`crop_${c.id}`);
+          const qty = getQty(`crop_${c.id}`);
           const isFav = f.favCrop === c.id;
           const effBoost = isFav ? Math.min(0.9, (c.feedBoost || 0.5) * 1.5) : (c.feedBoost || 0.5);
           const boostPct = Math.round(effBoost * 100);
@@ -745,7 +882,8 @@ function openFeedFishPrompt(uid) {
 
   body.querySelectorAll("[data-ffeed-crop]").forEach((btn) => {
     btn.onclick = () => {
-      store.feedFish(uid, btn.dataset.ffeedCrop);
+      if (visiting) store.helpFeedFriendFish(uid, btn.dataset.ffeedCrop);
+      else store.feedFish(uid, btn.dataset.ffeedCrop);
       closeFeedPrompt();
     };
   });
@@ -758,9 +896,11 @@ function openFeedFishPrompt(uid) {
   }
 }
 
-function startFishingTiming(initialUid) {
+function startFishingTiming(initialUid, opts = {}) {
   stopCookTiming();
   stopFishingTiming();
+  const isSteal = opts.mode === "steal";
+
   const findReadySlot = (preferUid) => {
     const pond = Array.isArray(store.camp.pond) ? store.camp.pond : [];
     const now = Date.now();
@@ -768,6 +908,7 @@ function startFishingTiming(initialUid) {
       const exact = pond.find((s) => s.uid === preferUid && store.getFishProgress(s, now).ready);
       if (exact) return exact;
     }
+    if (isSteal) return null;
     return pond.find((s) => store.getFishProgress(s, now).ready) || null;
   };
   const getReadyCount = () => {
@@ -785,24 +926,73 @@ function startFishingTiming(initialUid) {
   const backdrop = $("feedPromptBackdrop");
   const body = $("feedPromptBody");
   if (!backdrop || !body) {
-    store.catchFish(activeSlot.uid, false);
+    if (isSteal) store.stealFriendFish(activeSlot.uid);
+    else store.catchFish(activeSlot.uid, false);
     return;
   }
 
-  const updateHeader = () => {
-    const f = FISH[activeSlot.fishId] || FISH.crucian;
+  const state = {
+    pos: 0,
+    start: performance.now(),
+    phase: isSteal ? "fight" : "wait_bite",
+    biteAt: performance.now() + 950 + Math.random() * 1100,
+    biteEndAt: 0,
+    earlyBonus: false,
+    stageIdx: 0,
+    hadPerfect: false,
+    raf: 0,
+    done: false,
+    closeTimer: 0
+  };
+  fishingTimingState = state;
+
+  const syncControls = () => {
+    const f = FISH[activeSlot?.fishId] || FISH.crucian;
+    const totalStages = isSteal ? 1 : (f.stages || 1);
     const rem = getReadyCount();
-    $("feedPromptTitle").textContent = `🎣 拉竿釣魚・${f.name}${rem > 1 ? `（還有 ${rem} 尾）` : ""}`;
+    const isGolden = Boolean(activeSlot?.isGolden);
+    const titleEl = $("feedPromptTitle");
+    if (titleEl) {
+      if (isSteal) {
+        titleEl.textContent = `🥷 偷釣成魚・${f.name}`;
+      } else {
+        titleEl.textContent = `🎣 拉竿釣魚・${isGolden ? "👑黃金" : ""}${f.name}${rem > 1 ? `（還有 ${rem} 尾）` : ""}`;
+      }
+    }
     const sub = $("fishRemCount");
-    if (sub) sub.textContent = rem > 1 ? `連續垂釣中 · 尚有 ${rem} 尾成魚就緒` : `目標：${f.name}（賣價 💰${fmtCoins(store.getSellPriceWithBuff(f.sellPrice))}）`;
+    if (sub) {
+      if (isSteal) {
+        sub.textContent = `單次挑戰 · 游標加速！命中綠區拉走 ×1（原主人魚仍留池中）`;
+      } else if (state.phase === "wait_bite") {
+        sub.textContent = `專心盯著浮標…等猛沉「❗咬鉤」時揚竿可獲綠區 +15%！`;
+      } else if (state.phase === "bite_window") {
+        sub.textContent = `⚡ 咬鉤了！快按「立即揚竿」搶佔先機！`;
+      } else {
+        const buffTxt = state.earlyBonus ? "⚡先機+15% · " : "";
+        const stageTxt = totalStages > 1 ? `搏魚 ${state.stageIdx + 1}/${totalStages} 段 · ` : "";
+        sub.textContent = `${buffTxt}${stageTxt}${isGolden ? "👑黃金魚王賞金+150%" : `賣價 💰${fmtCoins(store.getSellPriceWithBuff(f.sellPrice))}`}`;
+      }
+    }
+    const btn = $("btnHitFish");
+    if (btn) {
+      if (isSteal) btn.textContent = "🥷 偷釣拉竿！";
+      else if (state.phase === "wait_bite") btn.textContent = "🌊 等待咬鉤中…";
+      else if (state.phase === "bite_window") btn.textContent = "⚡ 咬鉤了・立即揚竿！";
+      else btn.textContent = totalStages > 1 ? `🎣 拉竿收線（${state.stageIdx + 1}/${totalStages}）` : "🎣 拉竿收線！";
+    }
     if (window.TowerIcons && window.TowerIcons.emojifyElement) {
-      window.TowerIcons.emojifyElement($("feedPromptTitle"), 15);
+      if (titleEl) window.TowerIcons.emojifyElement(titleEl, 15);
     }
   };
 
   body.innerHTML = `
-    <div class="fire-game-box" style="margin-bottom:0;">
-      <div class="fire-game-title">瞄準<b style="color:#4ade80;">綠色區</b>釣起 ×1，正中<b style="color:#fde047;">金色核心</b>雙倍豐收 ×2！<div id="fishRemCount" style="color:#7dd3fc;margin-top:2px;"></div></div>
+    <div class="fire-game-box" style="margin-bottom:0;${isSteal ? "background:rgba(153,27,27,0.22);border-color:rgba(248,113,113,0.55);" : ""}">
+      <div class="fire-game-title">
+        ${isSteal
+          ? `瞄準<b style="color:#4ade80;">綠色區</b>偷釣 ×1，拉偏會驚動魚群失敗！`
+          : `瞄準<b style="color:#4ade80;">綠色區</b>收線，正中<b style="color:#fde047;">金色核心</b>雙倍 ×2＋漂流驚喜！`}
+        <div id="fishRemCount" style="color:${isSteal ? "#fca5a5" : "#7dd3fc"};margin-top:2px;font-size:11.5px;"></div>
+      </div>
       <canvas id="fishCanvas" style="width:100%;height:176px;border-radius:12px;display:block;touch-action:manipulation;cursor:pointer;"></canvas>
       <div style="display:flex;gap:8px;margin-top:6px;">
         <button type="button" class="btn-secondary btn-sm" id="btnCancelFish">收竿離開</button>
@@ -810,7 +1000,7 @@ function startFishingTiming(initialUid) {
       </div>
     </div>
   `;
-  updateHeader();
+  syncControls();
   backdrop.classList.add("active");
   if (typeof window.__lockCampNewPage === "function") window.__lockCampNewPage(320);
   if (window.TowerIcons && window.TowerIcons.emojifyElement) {
@@ -827,12 +1017,25 @@ function startFishingTiming(initialUid) {
     canvas.height = Math.round(H * dpr);
   }
 
-  const state = { pos: 0, start: performance.now(), raf: 0, done: false, closeTimer: 0 };
-  fishingTimingState = state;
-
   const bursts = [];
   let flashText = null;
   let bobberDip = 0;
+
+  const spawnBurst = (x, y, count, colors, spdBase = 48) => {
+    const now = performance.now();
+    for (let i = 0; i < count; i++) {
+      const ang = (i / Math.max(1, count)) * Math.PI * 2;
+      const spd = spdBase + Math.random() * 40;
+      bursts.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 22,
+        r: 2.5 + Math.random() * 1.4,
+        color: colors[i % colors.length],
+        t0: now
+      });
+    }
+  };
 
   const drawRoundRect = (x, y, w, h, r) => {
     const rad = Math.min(r, w / 2, h / 2);
@@ -845,13 +1048,37 @@ function startFishingTiming(initialUid) {
     ctx.closePath();
   };
 
+  const enterFightPhase = (now, gotEarlyBonus) => {
+    state.phase = "fight";
+    state.earlyBonus = Boolean(gotEarlyBonus);
+    state.start = now;
+    state.pos = 0;
+    syncControls();
+  };
+
   const loop = (now) => {
     const f = FISH[activeSlot?.fishId] || FISH.crucian;
+    const isGolden = Boolean(activeSlot?.isGolden);
+    const totalStages = isSteal ? 1 : (f.stages || 1);
     const t = (now - state.start) / 1000;
-    if (!state.done) {
-      state.pos = (Math.sin(t * (f.speed || 1.35) * Math.PI - Math.PI / 2) + 1) / 2;
+
+    // 咬鉤狀態自動切換
+    if (!state.done && state.phase === "wait_bite" && now >= state.biteAt) {
+      state.phase = "bite_window";
+      state.biteEndAt = now + 1150;
+      bobberDip = 1.25;
+      spawnBurst(W * 0.5, 72, 12, ["#bae6fd", "#fde047", "#ffffff"], 46);
+      flashText = { text: "❗ 咬鉤了！快揚竿！", color: "#fde047", t0: now };
+      syncControls();
+    } else if (!state.done && state.phase === "bite_window" && now >= state.biteEndAt) {
+      enterFightPhase(now, false);
     }
-    bobberDip = Math.max(0, bobberDip - 0.06);
+
+    if (!state.done && state.phase === "fight") {
+      const spdMult = isSteal ? 1.25 : (1 + state.stageIdx * 0.12);
+      state.pos = (Math.sin(t * (f.speed || 1.1) * spdMult * Math.PI - Math.PI / 2) + 1) / 2;
+    }
+    bobberDip = Math.max(0, bobberDip - 0.055);
 
     if (ctx) {
       ctx.save();
@@ -859,58 +1086,71 @@ function startFishingTiming(initialUid) {
 
       // 1. Pond water backdrop gradient
       const bg = ctx.createLinearGradient(0, 0, 0, H);
-      bg.addColorStop(0, "#0b3a5b");
-      bg.addColorStop(0.55, "#0e4f73");
-      bg.addColorStop(1, "#08253b");
+      if (isSteal) {
+        bg.addColorStop(0, "#1e1b4b");
+        bg.addColorStop(0.55, "#1e293b");
+        bg.addColorStop(1, "#0f172a");
+      } else {
+        bg.addColorStop(0, "#0b3a5b");
+        bg.addColorStop(0.55, "#0e4f73");
+        bg.addColorStop(1, "#08253b");
+      }
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, W, H);
 
       // Shimmering water light streaks
       ctx.save();
-      ctx.globalAlpha = 0.16;
+      ctx.globalAlpha = 0.15;
       for (let i = 0; i < 4; i++) {
-        const rx = ((t * 22 + i * 110) % (W + 80)) - 40;
-        ctx.fillStyle = "#7dd3fc";
+        const rx = ((now * 0.022 + i * 110) % (W + 80)) - 40;
+        ctx.fillStyle = isGolden ? "#fde047" : "#7dd3fc";
         drawRoundRect(rx, 16 + (i % 2) * 20, 62, 5, 3);
         ctx.fill();
       }
       ctx.restore();
 
       const cx = W * 0.5;
-      const waterCenterY = 68;
+      const waterCenterY = 66;
+      const animT = now / 1000;
 
       // 2. Concentric ripples around float
       for (let r = 0; r < 3; r++) {
-        const phase = (t * 0.85 + r * 0.33) % 1;
+        const phase = (animT * (state.phase === "bite_window" ? 1.7 : 0.85) + r * 0.33) % 1;
         ctx.save();
-        ctx.globalAlpha = (1 - phase) * 0.42;
-        ctx.strokeStyle = "#bae6fd";
-        ctx.lineWidth = 1.6;
+        ctx.globalAlpha = (1 - phase) * (state.phase === "bite_window" ? 0.72 : 0.42);
+        ctx.strokeStyle = state.phase === "bite_window" ? "#fde047" : "#bae6fd";
+        ctx.lineWidth = state.phase === "bite_window" ? 2.2 : 1.6;
         ctx.beginPath();
-        ctx.ellipse(cx, waterCenterY + 6, 14 + phase * 62, 5 + phase * 18, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx, waterCenterY + 6, 14 + phase * 64, 5 + phase * 18, 0, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
       }
 
       // 3. Swimming fish silhouette under water
-      const fishX = cx + Math.sin(t * 2.1) * 58;
-      const fishY = waterCenterY + 24 + Math.cos(t * 2.6) * 6;
-      const fishDir = Math.cos(t * 2.1) >= 0 ? 1 : -1;
+      const swimAmp = state.phase === "wait_bite" ? 72 : 56;
+      const fishX = cx + Math.sin(animT * (state.phase === "fight" ? 2.8 : 1.8)) * swimAmp;
+      const fishY = waterCenterY + 24 + Math.cos(animT * 2.6) * 6;
+      const fishDir = Math.cos(animT * (state.phase === "fight" ? 2.8 : 1.8)) >= 0 ? 1 : -1;
       ctx.save();
       ctx.translate(fishX, fishY);
       ctx.scale(fishDir, 1);
-      ctx.globalAlpha = 0.78;
-      ctx.fillStyle = f.bodyColor || "#fb923c";
+      ctx.globalAlpha = isGolden ? 0.92 : 0.78;
+      if (isGolden) {
+        ctx.shadowColor = "#fde047";
+        ctx.shadowBlur = 14;
+      }
+      ctx.fillStyle = isGolden ? "#facc15" : (f.bodyColor || "#fb923c");
       ctx.beginPath();
-      ctx.ellipse(0, 0, 18, 9, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, 19, 9.5, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = f.accentColor || "#fde68a";
+      ctx.fillStyle = isGolden ? "#fef08a" : (f.accentColor || "#fde68a");
       ctx.beginPath();
       ctx.moveTo(-14, 0);
-      ctx.lineTo(-26, -8 + Math.sin(t * 11) * 3);
-      ctx.lineTo(-26, 8 + Math.sin(t * 11) * 3);
+      ctx.lineTo(-27, -8 + Math.sin(animT * 12) * 3.5);
+      ctx.lineTo(-27, 8 + Math.sin(animT * 12) * 3.5);
       ctx.closePath();
       ctx.fill();
+      ctx.shadowBlur = 0;
       ctx.fillStyle = "#ffffff";
       ctx.beginPath();
       ctx.arc(9, -2, 2.5, 0, Math.PI * 2);
@@ -922,7 +1162,8 @@ function startFishingTiming(initialUid) {
       ctx.restore();
 
       // 4. Fishing line & bobbing float
-      const bobY = waterCenterY + Math.sin(t * 5.2) * 3.5 + bobberDip * 14;
+      const nibble = state.phase === "wait_bite" && Math.sin(animT * 7.5) > 0.85 ? 4 : 0;
+      const bobY = waterCenterY + Math.sin(animT * 5.2) * 3.2 + nibble + bobberDip * 15;
       ctx.strokeStyle = "rgba(224,242,254,0.85)";
       ctx.lineWidth = 1.5;
       ctx.beginPath();
@@ -930,12 +1171,11 @@ function startFishingTiming(initialUid) {
       ctx.quadraticCurveTo(cx + 70, 26, cx, bobY - 12);
       ctx.stroke();
 
-      // Bobber stem & red/white sphere
       ctx.fillStyle = "#fef08a";
       ctx.fillRect(cx - 1.5, bobY - 14, 3, 10);
       ctx.beginPath();
       ctx.arc(cx, bobY, 8.5, Math.PI, 0);
-      ctx.fillStyle = "#ef4444";
+      ctx.fillStyle = isSteal ? "#f43f5e" : "#ef4444";
       ctx.fill();
       ctx.beginPath();
       ctx.arc(cx, bobY, 8.5, 0, Math.PI);
@@ -947,75 +1187,118 @@ function startFishingTiming(initialUid) {
       ctx.arc(cx, bobY, 8.5, 0, Math.PI * 2);
       ctx.stroke();
 
+      // Multi-stage progress dots (top-left) for big fish
+      if (!isSteal && totalStages > 1) {
+        ctx.save();
+        ctx.font = "800 11px system-ui, sans-serif";
+        ctx.fillStyle = "#e2e8f0";
+        ctx.textAlign = "left";
+        ctx.fillText("搏魚進度", 14, 21);
+        for (let i = 0; i < totalStages; i++) {
+          const dx = 72 + i * 16;
+          ctx.beginPath();
+          ctx.arc(dx, 17, 5, 0, Math.PI * 2);
+          ctx.fillStyle = i < state.stageIdx ? "#4ade80" : (i === state.stageIdx && state.phase === "fight" ? "#fde047" : "rgba(255,255,255,0.2)");
+          ctx.fill();
+          ctx.strokeStyle = "#0f172a";
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
       // 5. Burst particles & floating feedback
       for (let i = bursts.length - 1; i >= 0; i--) {
         const b = bursts[i];
         const age = (now - b.t0) / 1000;
-        if (age > 0.6) { bursts.splice(i, 1); continue; }
-        const p = age / 0.6;
+        if (age > 0.65) { bursts.splice(i, 1); continue; }
+        const p = age / 0.65;
         ctx.globalAlpha = 1 - p;
         ctx.fillStyle = b.color;
         ctx.beginPath();
-        ctx.arc(b.x + b.vx * age, b.y + b.vy * age + 40 * age * age, b.r * (1 - p * 0.4), 0, Math.PI * 2);
+        ctx.arc(b.x + b.vx * age, b.y + b.vy * age + 42 * age * age, b.r * (1 - p * 0.4), 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.globalAlpha = 1;
 
       if (flashText) {
         const age = (now - flashText.t0) / 1000;
-        if (age > 0.85) {
+        if (age > 0.95) {
           flashText = null;
         } else {
           ctx.save();
-          ctx.globalAlpha = Math.max(0, 1 - age / 0.85);
+          ctx.globalAlpha = Math.max(0, 1 - age / 0.95);
           ctx.font = "800 13px system-ui, sans-serif";
           ctx.textAlign = "center";
           ctx.fillStyle = flashText.color;
-          ctx.fillText(flashText.text, cx, 22 - age * 14);
+          ctx.fillText(flashText.text, cx, 26 - age * 14);
           ctx.restore();
         }
       }
 
-      // 6. Fishing timing track + green catch zone + gold perfect core + cursor
+      // 6. Bottom bar: Wait-bite banner OR Fight timing track
       const trackX = 24;
       const trackW = W - 48;
       const trackY = 136;
       const trackH = 16;
 
-      ctx.fillStyle = "#0f172a";
-      ctx.strokeStyle = "#38bdf8";
-      ctx.lineWidth = 1.5;
-      drawRoundRect(trackX, trackY, trackW, trackH, 8);
-      ctx.fill();
-      ctx.stroke();
+      if (state.phase === "wait_bite" || state.phase === "bite_window") {
+        ctx.fillStyle = state.phase === "bite_window" ? "rgba(250, 204, 21, 0.28)" : "rgba(15, 23, 42, 0.78)";
+        ctx.strokeStyle = state.phase === "bite_window" ? "#fde047" : "#38bdf8";
+        ctx.lineWidth = 1.8;
+        drawRoundRect(trackX, trackY - 6, trackW, 28, 14);
+        ctx.fill();
+        ctx.stroke();
 
-      const zoneW = f.zoneW || 0.28;
-      const greenX = trackX + trackW * (0.5 - zoneW / 2);
-      const greenW = trackW * zoneW;
-      const gGrad = ctx.createLinearGradient(greenX, 0, greenX + greenW, 0);
-      gGrad.addColorStop(0, "#059669");
-      gGrad.addColorStop(0.5, "#34d399");
-      gGrad.addColorStop(1, "#059669");
-      ctx.fillStyle = gGrad;
-      drawRoundRect(greenX, trackY + 1.5, greenW, trackH - 3, 6);
-      ctx.fill();
+        ctx.font = "800 12.5px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = state.phase === "bite_window" ? "#fef08a" : "#bae6fd";
+        ctx.fillText(
+          state.phase === "bite_window" ? "❗ 魚咬鉤了！點擊畫面立刻揚竿（綠區+15%）" : "🌊 靜候魚兒上鉤… 浮標下沉時點擊揚竿",
+          cx,
+          trackY + 12
+        );
+      } else {
+        ctx.fillStyle = "#0f172a";
+        ctx.strokeStyle = isSteal ? "#f87171" : "#38bdf8";
+        ctx.lineWidth = 1.5;
+        drawRoundRect(trackX, trackY, trackW, trackH, 8);
+        ctx.fill();
+        ctx.stroke();
 
-      const perfW = trackW * 0.09;
-      const perfX = trackX + trackW * 0.5 - perfW / 2;
-      ctx.fillStyle = "#fde047";
-      drawRoundRect(perfX, trackY + 1, perfW, trackH - 2, 4);
-      ctx.fill();
+        const baseW = f.zoneW || 0.28;
+        const effZoneW = isSteal
+          ? Math.max(0.14, baseW * 0.82)
+          : Math.min(0.56, baseW * (state.earlyBonus ? 1.15 : 1));
+        const greenX = trackX + trackW * (0.5 - effZoneW / 2);
+        const greenW = trackW * effZoneW;
+        const gGrad = ctx.createLinearGradient(greenX, 0, greenX + greenW, 0);
+        gGrad.addColorStop(0, "#059669");
+        gGrad.addColorStop(0.5, "#34d399");
+        gGrad.addColorStop(1, "#059669");
+        ctx.fillStyle = gGrad;
+        drawRoundRect(greenX, trackY + 1.5, greenW, trackH - 3, 6);
+        ctx.fill();
 
-      const curW = 13;
-      const curH = 26;
-      const curX = trackX + state.pos * (trackW - curW);
-      const curY = trackY + (trackH - curH) / 2;
-      ctx.fillStyle = "#ffffff";
-      ctx.strokeStyle = "#0284c7";
-      ctx.lineWidth = 2.4;
-      drawRoundRect(curX, curY, curW, curH, 6.5);
-      ctx.fill();
-      ctx.stroke();
+        if (!isSteal && !activeSlot?.stolenBy) {
+          const perfW = trackW * 0.09;
+          const perfX = trackX + trackW * 0.5 - perfW / 2;
+          ctx.fillStyle = "#fde047";
+          drawRoundRect(perfX, trackY + 1, perfW, trackH - 2, 4);
+          ctx.fill();
+        }
+
+        const curW = 13;
+        const curH = 26;
+        const curX = trackX + state.pos * (trackW - curW);
+        const curY = trackY + (trackH - curH) / 2;
+        ctx.fillStyle = "#ffffff";
+        ctx.strokeStyle = isSteal ? "#dc2626" : "#0284c7";
+        ctx.lineWidth = 2.4;
+        drawRoundRect(curX, curY, curW, curH, 6.5);
+        ctx.fill();
+        ctx.stroke();
+      }
 
       ctx.restore();
     }
@@ -1029,64 +1312,102 @@ function startFishingTiming(initialUid) {
     const now = performance.now();
     if (now - lastHitAt < 90) return;
     lastHitAt = now;
+
+    // 階段 1：等待咬鉤 / 咬鉤反應視窗
+    if (state.phase === "wait_bite") {
+      bobberDip = 0.6;
+      state.biteAt = now + 750 + Math.random() * 850;
+      flashText = { text: "🌊 太早拉了！魚還沒咬鉤…", color: "#93c5fd", t0: now };
+      return;
+    }
+    if (state.phase === "bite_window") {
+      bobberDip = 1;
+      spawnBurst(W * 0.5, 72, 14, ["#fde047", "#4ade80", "#ffffff"], 62);
+      flashText = { text: "⚡ 搶佔先機！綠區 +15%！", color: "#fde047", t0: now };
+      enterFightPhase(now, true);
+      return;
+    }
+
+    // 階段 2：拉竿搏魚判定
     const f = FISH[activeSlot.fishId] || FISH.crucian;
+    const totalStages = isSteal ? 1 : (f.stages || 1);
+    const baseW = f.zoneW || 0.28;
+    const effZoneW = isSteal
+      ? Math.max(0.14, baseW * 0.82)
+      : Math.min(0.56, baseW * (state.earlyBonus ? 1.15 : 1));
     const dist = Math.abs(state.pos - 0.5);
-    const isPerfect = dist <= 0.045;
-    const isGood = dist <= (f.zoneW || 0.28) / 2;
+    const isPerfect = !isSteal && !activeSlot.stolenBy && dist <= 0.045;
+    const isGood = dist <= effZoneW / 2;
     const hitX = 24 + state.pos * (W - 48);
     bobberDip = 1;
 
-    if (isPerfect || isGood) {
-      const pCount = isPerfect ? 18 : 10;
-      for (let i = 0; i < pCount; i++) {
-        const ang = (i / pCount) * Math.PI * 2;
-        const spd = (isPerfect ? 72 : 48) + Math.random() * 42;
-        bursts.push({
-          x: hitX,
-          y: 144,
-          vx: Math.cos(ang) * spd,
-          vy: Math.sin(ang) * spd - 24,
-          r: isPerfect ? 3.5 : 2.6,
-          color: isPerfect ? (i % 2 === 0 ? "#fde047" : "#4ade80") : "#38bdf8",
-          t0: now
-        });
+    if (isSteal) {
+      state.done = true;
+      if (isGood) {
+        spawnBurst(hitX, 144, 18, ["#4ade80", "#fde047", "#38bdf8"], 65);
+        flashText = { text: `🥷 偷釣得手！拉走 ${f.name} ×1！`, color: "#4ade80", t0: now };
+        store.stealFriendFish(activeSlot.uid);
+        state.closeTimer = setTimeout(() => closeFeedPrompt(), 560);
+      } else {
+        spawnBurst(W * 0.5, 72, 12, ["#bae6fd", "#f87171"], 48);
+        flashText = { text: "💦 驚動魚群了！偷釣失敗！", color: "#fca5a5", t0: now };
+        showToast("💦 拉偏驚動了好友的魚群，偷釣失敗！");
+        state.closeTimer = setTimeout(() => closeFeedPrompt(), 620);
       }
-      flashText = {
-        text: isPerfect ? `✨ 完美拉竿！${f.name} ×2！` : `🎣 釣起 ${f.name} ×1！`,
-        color: isPerfect ? "#fde047" : "#4ade80",
-        t0: now
-      };
-      store.catchFish(activeSlot.uid, isPerfect);
+      return;
+    }
+
+    if (isPerfect || isGood) {
+      if (isPerfect) state.hadPerfect = true;
+      state.stageIdx += 1;
+
+      if (state.stageIdx < totalStages) {
+        spawnBurst(hitX, 144, isPerfect ? 14 : 9, isPerfect ? ["#fde047", "#4ade80"] : ["#38bdf8", "#4ade80"], 55);
+        flashText = {
+          text: isPerfect ? `✨ 金心連擊！（${state.stageIdx}/${totalStages}）` : `🔥 拉近一段！（${state.stageIdx}/${totalStages}）`,
+          color: isPerfect ? "#fde047" : "#4ade80",
+          t0: now
+        };
+        state.start = now;
+        syncControls();
+        return;
+      }
+
+      // 全部段數完成 -> 起魚！
+      const res = store.catchFish(activeSlot.uid, state.hadPerfect);
+      spawnBurst(hitX, 144, res?.isGolden || state.hadPerfect ? 22 : 12, res?.isGolden ? ["#fde047", "#f59e0b", "#ffffff"] : ["#4ade80", "#fde047", "#38bdf8"], 72);
+      if (res) {
+        flashText = {
+          text: res.isGolden
+            ? `👑 黃金魚王！${res.cm}cm [${res.grade}]`
+            : res.driftReward
+              ? `🍾 完美×${res.qty} ＋ 撈到漂流奇遇！`
+              : `${res.isNewRecord ? "🏆新紀錄！" : "🎣"} ${res.cm}cm [${res.grade}] ×${res.qty}`,
+          color: res.isGolden || state.hadPerfect ? "#fde047" : "#4ade80",
+          t0: now
+        };
+      }
+
       const nextSlot = findReadySlot(null);
       if (nextSlot) {
         activeSlot = nextSlot;
-        state.start = performance.now();
-        updateHeader();
+        state.phase = "wait_bite";
+        state.biteAt = now + 950 + Math.random() * 1050;
+        state.earlyBonus = false;
+        state.stageIdx = 0;
+        state.hadPerfect = false;
+        state.start = now;
+        syncControls();
       } else {
         state.done = true;
-        state.closeTimer = setTimeout(() => {
-          closeFeedPrompt();
-        }, 460);
+        state.closeTimer = setTimeout(() => closeFeedPrompt(), 680);
       }
     } else {
-      for (let i = 0; i < 8; i++) {
-        const ang = -Math.PI + (i / 7) * Math.PI;
-        const spd = 34 + Math.random() * 35;
-        bursts.push({
-          x: W * 0.5,
-          y: 72,
-          vx: Math.cos(ang) * spd,
-          vy: Math.sin(ang) * spd - 16,
-          r: 2.4,
-          color: "#bae6fd",
-          t0: now
-        });
-      }
-      flashText = {
-        text: "💦 魚溜回池裡了，再拉一次！",
-        color: "#fca5a5",
-        t0: now
-      };
+      state.stageIdx = 0;
+      state.hadPerfect = false;
+      spawnBurst(W * 0.5, 72, 10, ["#bae6fd", "#fca5a5"], 42);
+      flashText = { text: "💦 魚溜回池裡了，再拉一次！", color: "#fca5a5", t0: now };
+      syncControls();
     }
   };
 
@@ -3111,9 +3432,13 @@ window.addEventListener("DOMContentLoaded", () => {
     } else if (activeModal && activeModal.type === "pond") {
       (store.camp.pond || []).forEach((slot) => {
         const prog = store.getFishProgress(slot, now);
+        const f = FISH[slot.fishId];
+        const favCrop = f?.favCrop ? CROPS[f.favCrop] : null;
         const bar = document.querySelector(`[data-pond-bar="${slot.uid}"]`), rem = document.querySelector(`[data-pond-rem="${slot.uid}"]`);
         if (bar) bar.style.width = `${Math.round(prog.pct * 100)}%`;
-        if (rem && !prog.ready) rem.textContent = formatDuration(prog.remSec);
+        if (rem && !prog.ready) {
+          rem.textContent = `${formatDuration(prog.remSec)}${favCrop && !slot.fedCount ? ` · 愛${favCrop.name}` : ""}`;
+        }
       });
     } else if (activeModal && activeModal.type === "animals") {
       store.camp.incubators.forEach((egg) => {
