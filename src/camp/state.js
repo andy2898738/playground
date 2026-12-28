@@ -289,7 +289,10 @@ export class CampStore {
 
         if (data.skyMode === "day" || data.skyMode === "night") this.skyMode = data.skyMode;
         const pd = data.playerData || {};
-        if (Number.isFinite(Number(pd.coins))) this.coins = Math.max(0, Math.round(Number(pd.coins)));
+        const isOfflineFallbackOverwrite = !identityChanged && this._hasAuthSnapshot && Boolean(data.isOfflineMode);
+        if (!isOfflineFallbackOverwrite && Number.isFinite(Number(pd.coins))) {
+          this.coins = Math.max(0, Math.round(Number(pd.coins)));
+        }
         if (pd.nickname) this.nickname = String(pd.nickname);
         if (typeof pd.lastClaimDate === "string") this.lastClaimDate = pd.lastClaimDate;
         if (Array.isArray(pd.logs)) this.logs = pd.logs.slice(0, 30);

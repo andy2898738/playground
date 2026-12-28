@@ -2844,17 +2844,26 @@
           };
         } catch (e) {}
       } else {
-        const defaultFriends = (window.__disableTowerCloudSync && isAuthenticated && playerId === "andy") ? ["kevin"] : [];
-        playerData = {
-          nickname: isAuthenticated ? (pendingRegisterNickname || playerId) : "訪客玩家",
-          coins: 500,
-          equippedFrame: "frame_default",
-          ownedItems: ["frame_default"],
-          friends: defaultFriends,
-          lastClaimDate: "",
-          logs: [{ floor: "1F", reason: isAuthenticated ? "新帳號初始金幣" : "訪客試玩初始金幣", delta: 500, time: nowTime() }]
-        };
-        saveLocalFallback();
+        const keepExistingAuth = Boolean(
+          isAuthenticated &&
+          playerId &&
+          playerData &&
+          playerData._loadedForPlayerId === playerId &&
+          Number.isFinite(Number(playerData.coins))
+        );
+        if (!keepExistingAuth) {
+          const defaultFriends = (window.__disableTowerCloudSync && isAuthenticated && playerId === "andy") ? ["kevin"] : [];
+          playerData = {
+            nickname: isAuthenticated ? (pendingRegisterNickname || playerId) : "訪客玩家",
+            coins: 500,
+            equippedFrame: "frame_default",
+            ownedItems: ["frame_default"],
+            friends: defaultFriends,
+            lastClaimDate: "",
+            logs: [{ floor: "1F", reason: isAuthenticated ? "新帳號初始金幣" : "訪客試玩初始金幣", delta: 500, time: nowTime() }]
+          };
+          saveLocalFallback();
+        }
       }
       if (!Array.isArray(playerData.friends)) playerData.friends = [];
       safeSetStorage("tower_active_auth_id", isAuthenticated && playerId ? playerId : "");
@@ -4347,7 +4356,8 @@
             lastClaimDate: "",
             logs: [],
             ...cloudData,
-            coins: safeCoins
+            coins: safeCoins,
+            _loadedForPlayerId: playerId
           };
           if (Number.isFinite(rawCloudCoins) && rawCloudCoins < 0) {
             fsApi.updateDoc(ref, { coins: 0 }).catch(() => {});
