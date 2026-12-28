@@ -4412,14 +4412,20 @@
       });
     }
 
-    async function mutateCoins(delta, floorId, reason) {
+    let hubCoinSyncQueue = Promise.resolve();
+
+    async function mutateCoins(delta, floorId, reason, opts = {}) {
+      const cleanDelta = Math.round(Number(delta) || 0);
+      if (!cleanDelta) return true;
       const baseCoins = Math.max(0, Math.round(Number(playerData.coins) || 0));
-      if (baseCoins + delta < 0) {
+      if (!opts.allowClampToZero && baseCoins + cleanDelta < 0) {
         showTowerToast("🪙 金幣不足！請先至求生營地領取每日簽到或破產救濟金。");
         return false;
       }
-      const nextCoins = Math.max(0, Math.round(baseCoins + delta));
-      const newLog = { floor: floorId, reason, delta, time: nowTime() };
+      const nextCoins = Math.max(0, Math.round(baseCoins + cleanDelta));
+      const appliedDelta = nextCoins - baseCoins;
+      if (appliedDelta === 0) return true;
+      const newLog = { floor: floorId, reason, delta: appliedDelta, time: nowTime() };
       const updatedLogs = [newLog, ...(playerData.logs || [])].slice(0, 30);
 
       playerData.coins = nextCoins;
@@ -4428,13 +4434,13 @@
       renderAll();
       bumpCoins();
 
-      if (!isAuthenticated || !db || !fsApi || isOfflineMode) {
+      if (opts.skipCloudWrite || !isAuthenticated || !db || !fsApi || isOfflineMode || !playerId) {
         return true;
       }
 
       const ref = fsApi.doc(db, "players", playerId);
       await fsApi.updateDoc(ref, {
-        coins: nextCoins === 0 ? 0 : fsApi.increment(delta),
+        coins: nextCoins === 0 ? 0 : fsApi.increment(appliedDelta),
         logs: updatedLogs
       });
       return true;
@@ -5972,12 +5978,26 @@
             }
           }
         } catch (e) {}
+      } else if (data.type === "TOWER_SYNC_COINS") {
+        if (isAuthenticated && (data.fromAuth === false || (data.expectedPlayerId && data.expectedPlayerId !== playerId))) {
+          return;
+        }
+        const rawDelta = Math.round(Number(data.delta) || 0);
+        if (!rawDelta) return;
+        const floorTag = String(data.floor || embeddedFloorId || "1F").toUpperCase();
+        const reasonText = String(data.reason || "遊戲金幣結算").trim().slice(0, 40) || "遊戲金幣結算";
+        const skipCloudWrite = Boolean(data.skipCloudWrite);
+        hubCoinSyncQueue = hubCoinSyncQueue.then(async () => {
+          try {
+            await mutateCoins(rawDelta, floorTag, reasonText, { allowClampToZero: true, skipCloudWrite });
+          } catch (e) {}
+        });
       } else if (data.type === "TOWER_CHILD_PROFILE_SYNC") {
         if (isAuthenticated && (data.fromAuth === false || (data.expectedPlayerId && data.expectedPlayerId !== playerId))) {
           return;
         }
         const cloudPatch = {};
-        if (Number.isFinite(Number(data.coins))) {
+        if (data.coins !== undefined && data.coins !== null && Number.isFinite(Number(data.coins))) {
           playerData.coins = Math.max(0, Math.round(Number(data.coins)));
           cloudPatch.coins = playerData.coins;
         }

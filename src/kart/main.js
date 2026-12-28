@@ -126,16 +126,29 @@ import { kartAudio } from "./audio.js";
   }
 
   function addCoinDelta(delta, reason) {
-    const amt = Math.round(Number(delta) || 0);
-    profile.coins = Math.max(0, profile.coins + amt);
+    const prev = Math.max(0, Math.round(Number(profile.coins) || 0));
+    const next = Math.max(0, Math.round(prev + (Number(delta) || 0)));
+    const appliedDelta = next - prev;
+    if (!appliedDelta) return;
+    profile.coins = next;
     profile.logs.unshift({
       floor: "5F",
       reason,
-      delta: amt,
+      delta: appliedDelta,
       time: nowHHMM()
     });
     profile.logs = profile.logs.slice(0, 30);
-    syncToHub(true);
+    saveLocalMirror();
+    renderLobbyProfile();
+    postToHub({
+      type: "TOWER_SYNC_COINS",
+      delta: appliedDelta,
+      coins: profile.coins,
+      floor: "5F",
+      reason: reason || "鬼島卡丁車結算",
+      fromAuth: Boolean(profile.isAuthenticated),
+      expectedPlayerId: profile.towerPlayerId || ""
+    });
   }
 
   function postToHub(payload) {

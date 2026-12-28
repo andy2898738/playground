@@ -340,11 +340,25 @@
     }
 
     function syncCoins(delta, reason) {
-      session.coins = Math.max(0, Math.round(session.coins + delta));
-      localStorage.setItem("soccer_coins", String(session.coins));
+      const prev = Math.max(0, Math.round(Number(session.coins) || 0));
+      const next = Math.max(0, Math.round(prev + (Number(delta) || 0)));
+      const appliedDelta = next - prev;
+      session.coins = next;
+      try {
+        localStorage.setItem(`soccer_coins_${session.playerId}`, String(session.coins));
+        localStorage.setItem("soccer_coins", String(session.coins));
+      } catch {}
       document.getElementById("myCoinsTxt").textContent = `$${session.coins.toLocaleString()}`;
-      if (delta !== 0) {
-        postParent({ type: "TOWER_SYNC_COINS", delta, coins: session.coins, floor: "6F", reason });
+      if (appliedDelta !== 0) {
+        postParent({
+          type: "TOWER_SYNC_COINS",
+          delta: appliedDelta,
+          coins: session.coins,
+          floor: "6F",
+          reason: reason || "鬼島5v5足球結算",
+          fromAuth: Boolean(session.isAuthenticated),
+          expectedPlayerId: session.isAuthenticated ? session.playerId : ""
+        });
       }
     }
 

@@ -11,11 +11,18 @@ import { BlackjackRoomClient } from "./rtdb.js";
 
 (() => {
   const client = new BlackjackRoomClient();
+  const hubAuthId = (() => { try { return (localStorage.getItem("tower_active_auth_id") || "").trim(); } catch { return ""; } })();
+  const hubCached = (() => {
+    try {
+      const raw = hubAuthId ? localStorage.getItem(`tower_player_${hubAuthId}`) : null;
+      return raw ? JSON.parse(raw) : null;
+    } catch { return null; }
+  })();
   const state = {
-    isAuthenticated: false,
-    playerId: localStorage.getItem("bj_pid") || `bj_${Math.random().toString(36).slice(2, 8)}`,
-    nickname: localStorage.getItem("bj_nick") || "鬼島牌手",
-    coins: Number(localStorage.getItem("bj_coins") || 500),
+    isAuthenticated: Boolean(hubAuthId),
+    playerId: hubAuthId || localStorage.getItem("bj_pid") || `bj_${Math.random().toString(36).slice(2, 8)}`,
+    nickname: (hubCached && hubCached.nickname) || localStorage.getItem("bj_nick") || (hubAuthId || "鬼島牌手"),
+    coins: Math.max(0, Math.round(Number((hubCached && Number.isFinite(Number(hubCached.coins)) ? hubCached.coins : localStorage.getItem("bj_coins")) || 500))),
     friends: [],
     selectedAnte: 10,
     shoe: createShoe(6),
@@ -29,7 +36,7 @@ import { BlackjackRoomClient } from "./rtdb.js";
     lastPendingAt: 0,
     sessionStartCoins: null
   };
-  localStorage.setItem("bj_pid", state.playerId);
+  if (!hubAuthId) localStorage.setItem("bj_pid", state.playerId);
 
   const $ = (id) => document.getElementById(id);
 
@@ -49,17 +56,24 @@ import { BlackjackRoomClient } from "./rtdb.js";
   }
 
   function mutateCoins(delta, reason) {
-    if (!delta) return;
-    state.coins = Math.max(0, Math.round(state.coins + delta));
-    localStorage.setItem("bj_coins", String(state.coins));
+    const prev = Math.max(0, Math.round(Number(state.coins) || 0));
+    const next = Math.max(0, Math.round(prev + (Number(delta) || 0)));
+    const appliedDelta = next - prev;
+    if (!appliedDelta) return;
+    state.coins = next;
+    try {
+      localStorage.setItem(`bj_coins_${state.playerId}`, String(state.coins));
+      localStorage.setItem("bj_coins", String(state.coins));
+    } catch (e) {}
     updateCoinsUI();
     postParent({
-      type: "TOWER_CHILD_PROFILE_SYNC",
+      type: "TOWER_SYNC_COINS",
+      delta: appliedDelta,
       coins: state.coins,
-      expectedPlayerId: state.playerId,
-      fromAuth: state.isAuthenticated,
-      persistCloud: true,
-      reason
+      floor: "7F",
+      expectedPlayerId: state.isAuthenticated ? state.playerId : "",
+      fromAuth: Boolean(state.isAuthenticated),
+      reason: reason || "鬼島21點結算"
     });
   }
 

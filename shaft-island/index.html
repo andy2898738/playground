@@ -517,10 +517,26 @@
       try { if (window.parent && window.parent !== window) window.parent.postMessage(payload, "*"); } catch {}
     }
     function syncCoins(delta, reason) {
-      session.coins = Math.max(0, Math.round(session.coins + delta));
-      localStorage.setItem("shaft_coins", String(session.coins));
+      const prev = Math.max(0, Math.round(Number(session.coins) || 0));
+      const next = Math.max(0, Math.round(prev + (Number(delta) || 0)));
+      const appliedDelta = next - prev;
+      session.coins = next;
+      try {
+        localStorage.setItem(`shaft_coins_${session.playerId}`, String(session.coins));
+        localStorage.setItem("shaft_coins", String(session.coins));
+      } catch {}
       document.getElementById("coinTxt").textContent = session.coins.toLocaleString();
-      if (delta !== 0) postParent({ type: "TOWER_SYNC_COINS", delta, coins: session.coins, floor: "8F", reason });
+      if (appliedDelta !== 0) {
+        postParent({
+          type: "TOWER_SYNC_COINS",
+          delta: appliedDelta,
+          coins: session.coins,
+          floor: "8F",
+          reason: reason || "鬼島下樓梯結算",
+          fromAuth: Boolean(session.isAuthenticated),
+          expectedPlayerId: session.isAuthenticated ? session.playerId : ""
+        });
+      }
     }
     function setHtmlIfChanged(id, html) {
       const el = document.getElementById(id);

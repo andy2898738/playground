@@ -239,22 +239,29 @@ export class CampStore {
     return `${LOCAL_KEY_PREFIX}${this.playerId || this.guestId || "local"}`;
   }
 
-  _loadLocalFallback() {
+  _loadLocalFallback(opts = {}) {
+    const skipCoins = Boolean(opts && opts.skipCoins);
+    let loadedPlayerCoins = false;
     try {
       if (this.isAuthenticated && this.playerId) {
         const pRaw = localStorage.getItem(`tower_player_${this.playerId}`);
         if (pRaw) {
           const pParsed = JSON.parse(pRaw);
           if (pParsed.nickname) this.nickname = String(pParsed.nickname);
-          if (Number.isFinite(Number(pParsed.coins))) this.coins = Math.max(0, Math.round(Number(pParsed.coins)));
+          if (!skipCoins && Number.isFinite(Number(pParsed.coins))) {
+            this.coins = Math.max(0, Math.round(Number(pParsed.coins)));
+            loadedPlayerCoins = true;
+          }
         }
       }
       const raw = localStorage.getItem(this._storageKey());
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed.camp) this.camp = mergeCampState(parsed.camp);
-        if (Number.isFinite(Number(parsed.coins))) this.coins = Math.max(0, Math.round(Number(parsed.coins)));
-        if (parsed.nickname) this.nickname = String(parsed.nickname);
+        if (!skipCoins && !loadedPlayerCoins && Number.isFinite(Number(parsed.coins))) {
+          this.coins = Math.max(0, Math.round(Number(parsed.coins)));
+        }
+        if (parsed.nickname && !this.nickname) this.nickname = String(parsed.nickname);
       }
     } catch (e) {}
   }
@@ -290,7 +297,8 @@ export class CampStore {
         if (data.skyMode === "day" || data.skyMode === "night") this.skyMode = data.skyMode;
         const pd = data.playerData || {};
         const isOfflineFallbackOverwrite = !identityChanged && this._hasAuthSnapshot && Boolean(data.isOfflineMode);
-        if (!isOfflineFallbackOverwrite && Number.isFinite(Number(pd.coins))) {
+        const hasAuthoritativeCoins = !isOfflineFallbackOverwrite && Number.isFinite(Number(pd.coins));
+        if (hasAuthoritativeCoins) {
           this.coins = Math.max(0, Math.round(Number(pd.coins)));
         }
         if (pd.nickname) this.nickname = String(pd.nickname);
@@ -303,7 +311,7 @@ export class CampStore {
         );
         if (!hasPendingLocalCamp && !this.isVisiting()) {
           if (identityChanged) {
-            this._loadLocalFallback();
+            this._loadLocalFallback({ skipCoins: hasAuthoritativeCoins });
           }
           if (pd.camp) {
             const incoming = mergeCampState(pd.camp);
@@ -403,6 +411,25 @@ export class CampStore {
     this.listeners.forEach((fn) => fn(this));
   }
 
+  _postCoinDelta(delta, reason = "營地收支") {
+    const amt = Math.round(Number(delta) || 0);
+    if (!amt || !this.isEmbedded) return;
+    try {
+      window.parent.postMessage(
+        {
+          type: "TOWER_SYNC_COINS",
+          delta: amt,
+          coins: this.coins,
+          floor: "1F",
+          reason: String(reason || "營地收支").slice(0, 40),
+          fromAuth: Boolean(this._hasAuthSnapshot),
+          expectedPlayerId: this.playerId || ""
+        },
+        "*"
+      );
+    } catch (e) {}
+  }
+
   _flushSync() {
     if (this._syncTimer) {
       clearTimeout(this._syncTimer);
@@ -414,9 +441,7 @@ export class CampStore {
       window.parent.postMessage(
         {
           type: "TOWER_CHILD_PROFILE_SYNC",
-          coins: this.coins,
           nickname: this.nickname,
-          logs: this.logs.slice(0, 30),
           camp: ownCamp,
           fromAuth: Boolean(this._hasAuthSnapshot),
           expectedPlayerId: this.playerId || "",
@@ -530,6 +555,7 @@ export class CampStore {
     stats.waterTotal = (Number(stats.waterTotal) || 0) + 1;
     plot.watered = true;
     this.coins = Math.round(this.coins + 10);
+    this._postCoinDelta(10, `幫好友 ${this.visitHost.hostNick} 澆水小費`);
     const crop = CROPS[plot.cropId] || { id: plot.cropId, name: "作物", icon: "🌱" };
     if (this.isEmbedded) {
       try {
@@ -595,6 +621,7 @@ export class CampStore {
     ani.fedBoost = boost;
     ani.fedFav = isFav;
     this.coins = Math.round(this.coins + 10);
+    this._postCoinDelta(10, `幫好友 ${this.visitHost.hostNick} 餵食動物小費`);
     if (this.isEmbedded) {
       try {
         window.parent.postMessage({
@@ -788,6 +815,7 @@ export class CampStore {
     slot.fedBoost = boost;
     slot.fedFav = isFav;
     this.coins = Math.round(this.coins + 10);
+    this._postCoinDelta(10, `幫好友 ${this.visitHost.hostNick} 餵魚小費`);
     if (this.isEmbedded) {
       try {
         window.parent.postMessage({
@@ -1212,17 +1240,21 @@ export class CampStore {
       time: new Date().toLocaleTimeString("zh-TW", { hour12: false, hour: "2-digit", minute: "2-digit" }),
       floor: "1F",
       delta,
+      reason: label,
       label
     };
     this.logs = [entry, ...(this.logs || [])].slice(0, 30);
   }
 
   mutateCoins(delta, label = "") {
-    const next = Math.round(this.coins + delta);
+    const prev = Math.max(0, Math.round(Number(this.coins) || 0));
+    const next = Math.round(prev + delta);
     if (next < 0) return false;
+    const appliedDelta = next - prev;
     this.coins = next;
-    if (delta > 0) this.camp.stats.totalEarned += delta;
-    if (label) this.addLog(delta, label);
+    if (appliedDelta > 0) this.camp.stats.totalEarned += appliedDelta;
+    if (label) this.addLog(appliedDelta, label);
+    this._postCoinDelta(appliedDelta, label || "營地收支");
     this.persist(label);
     return true;
   }

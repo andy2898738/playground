@@ -1,4 +1,4 @@
-const CACHE_NAME = "game-world-tower-v190";
+const CACHE_NAME = "game-world-tower-v191";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
@@ -13,11 +13,11 @@ const PRECACHE_URLS = [
   "./dragon-gate/",
   "./dragon-gate/index.html",
   "./dragon-gate/styles.css?v=7",
-  "./dragon-gate/game.js?v=7",
+  "./dragon-gate/game.js?v=12",
   "./survival-camp/",
   "./survival-camp/index.html",
   "./survival-camp/styles.css?v=40",
-  "./survival-camp/camp.bundle.js?v=178",
+  "./survival-camp/camp.bundle.js?v=179",
   "./survival-camp/assets/camp_1f.jpg",
   "./survival-camp/assets/rummikub_2f.jpg",
   "./survival-camp/assets/dragongate_3f.jpg",
@@ -25,11 +25,18 @@ const PRECACHE_URLS = [
   "./sudoku/",
   "./sudoku/index.html",
   "./sudoku/styles.css?v=9",
-  "./sudoku/game.js?v=9",
+  "./sudoku/game.js?v=14",
   "./kart-island/",
   "./kart-island/index.html",
   "./kart-island/styles.css?v=4",
-  "./kart-island/kart.bundle.js?v=4"
+  "./kart-island/kart.bundle.js?v=44",
+  "./blackjack-island/",
+  "./blackjack-island/index.html",
+  "./blackjack-island/bj.bundle.js?v=8",
+  "./soccer-island/",
+  "./soccer-island/index.html",
+  "./shaft-island/",
+  "./shaft-island/index.html"
 ];
 
 self.addEventListener("install", (event) => {

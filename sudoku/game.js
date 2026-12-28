@@ -205,26 +205,43 @@
       if (window.parent && window.parent !== window) {
         window.parent.postMessage({
           type: 'TOWER_CHILD_PROFILE_SYNC',
-          coins: profile.coins,
           nickname: profile.nickname,
-          logs: profile.logs,
-          persistCloud
+          persistCloud,
+          fromAuth: Boolean(profile.isAuthenticated),
+          expectedPlayerId: profile.towerPlayerId || ''
         }, '*');
       }
     } catch (e) {}
   }
 
   function addCoinDelta(delta, reason) {
-    const amt = Math.round(Number(delta) || 0);
-    profile.coins = Math.max(0, profile.coins + amt);
+    const prev = Math.max(0, Math.round(Number(profile.coins) || 0));
+    const next = Math.max(0, Math.round(prev + (Number(delta) || 0)));
+    const appliedDelta = next - prev;
+    if (!appliedDelta) return;
+    profile.coins = next;
     profile.logs.unshift({
       floor: '4F',
       reason,
-      delta: amt,
+      delta: appliedDelta,
       time: nowHHMM()
     });
     profile.logs = profile.logs.slice(0, 30);
-    syncToHub(true);
+    saveLocalMirror();
+    renderTopBar();
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({
+          type: 'TOWER_SYNC_COINS',
+          delta: appliedDelta,
+          coins: profile.coins,
+          floor: '4F',
+          reason: reason || '九宮數獨結算',
+          fromAuth: Boolean(profile.isAuthenticated),
+          expectedPlayerId: profile.towerPlayerId || ''
+        }, '*');
+      }
+    } catch (e) {}
   }
 
   /* ======================== Game & Room State ======================== */

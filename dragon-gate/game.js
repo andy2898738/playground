@@ -257,9 +257,9 @@
         if (window.parent && window.parent !== window) {
           window.parent.postMessage({
             type: 'TOWER_CHILD_PROFILE_SYNC',
-            coins: profile.coins,
             nickname: profile.nickname,
-            logs: profile.logs
+            fromAuth: Boolean(profile.isAuthenticated),
+            expectedPlayerId: profile.towerPlayerId || ''
           }, '*');
         }
       } catch (e) {}
@@ -309,10 +309,24 @@
       const entry = { floor: '3F', reason, delta: appliedDelta, time: nowHHMM() };
       profile.logs = [entry, ...(profile.logs || [])].slice(0, 30);
       this.saveLocalMirror();
-      this.notifyParentProfileSync();
+      const willWriteCloud = Boolean(profile.isAuthenticated && profile.towerPlayerId && this.db && this.fsMod && !this.cloudFailed && !window.__disableTowerCloudSync);
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({
+            type: 'TOWER_SYNC_COINS',
+            delta: appliedDelta,
+            coins: nextCoins,
+            floor: '3F',
+            reason: reason || '射龍門結算',
+            fromAuth: Boolean(profile.isAuthenticated),
+            expectedPlayerId: profile.towerPlayerId || '',
+            skipCloudWrite: willWriteCloud
+          }, '*');
+        }
+      } catch (e) {}
       renderTopBar(true);
 
-      if (profile.isAuthenticated && profile.towerPlayerId && this.db && this.fsMod && !this.cloudFailed && !window.__disableTowerCloudSync) {
+      if (willWriteCloud) {
         const ref = this.fsMod.doc(this.db, 'players', profile.towerPlayerId);
         this.pendingWrites++;
         this.fsMod.updateDoc(ref, {
