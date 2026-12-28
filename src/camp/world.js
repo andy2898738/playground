@@ -29,13 +29,13 @@ function setWorldLabelHtml(el, iconKey, text, badgeIconKey = "", badgeText = "")
 function disposeObjectSubtree(obj) {
   if (!obj) return;
   obj.traverse((node) => {
-    if (node.geometry && typeof node.geometry.dispose === "function") {
+    if (node.geometry && !node.geometry.userData?.shared && typeof node.geometry.dispose === "function") {
       node.geometry.dispose();
     }
     if (node.material) {
       const mats = Array.isArray(node.material) ? node.material : [node.material];
       mats.forEach((m) => {
-        if (!m) return;
+        if (!m || m.userData?.shared) return;
         if (node.isSprite && m.map && typeof m.map.dispose === "function") {
           m.map.dispose();
         }
@@ -384,14 +384,307 @@ const TOON_GRADIENT = (() => {
   return tex;
 })();
 
+const _STD_MAT_CACHE = new Map();
+const _TMP_COL = new THREE.Color();
+
 function stdMat(color, roughness = 0.82, metalness = 0.06, extra = {}) {
-  if (metalness >= 0.38 || extra.transparent) {
-    return new THREE.MeshStandardMaterial({ color, roughness, metalness, flatShading: false, ...extra });
+  const noCache = Boolean(extra && extra.noCache);
+  const cleanExtra = noCache ? { ...extra } : extra;
+  if (noCache) delete cleanExtra.noCache;
+
+  const isStd = metalness >= 0.38 || Boolean(cleanExtra.transparent);
+  if (!noCache) {
+    _TMP_COL.set(color);
+    const hex = _TMP_COL.getHex();
+    const emHex = cleanExtra.emissive !== undefined ? _TMP_COL.set(cleanExtra.emissive).getHex() : -1;
+    const key = [
+      isStd ? "S" : "T",
+      hex,
+      isStd ? Math.round(roughness * 20) : 0,
+      isStd ? Math.round(metalness * 20) : 0,
+      cleanExtra.map ? cleanExtra.map.uuid : "",
+      cleanExtra.transparent ? 1 : 0,
+      cleanExtra.opacity !== undefined ? Math.round(cleanExtra.opacity * 100) : 100,
+      cleanExtra.side ?? THREE.FrontSide,
+      emHex,
+      cleanExtra.emissiveIntensity !== undefined ? Math.round(cleanExtra.emissiveIntensity * 20) : 0,
+      cleanExtra.vertexColors ? 1 : 0,
+      cleanExtra.flatShading ? 1 : 0,
+      cleanExtra.depthWrite === false ? 0 : 1,
+      cleanExtra.alphaTest ? Math.round(cleanExtra.alphaTest * 100) : 0
+    ].join("|");
+    const hit = _STD_MAT_CACHE.get(key);
+    if (hit) return hit;
+
+    let mat;
+    if (isStd) {
+      mat = new THREE.MeshStandardMaterial({ color, roughness, metalness, flatShading: false, ...cleanExtra });
+    } else {
+      const toonExtra = { ...cleanExtra };
+      delete toonExtra.roughness;
+      delete toonExtra.metalness;
+      mat = new THREE.MeshToonMaterial({ color, gradientMap: TOON_GRADIENT, ...toonExtra });
+    }
+    mat.userData.shared = true;
+    _STD_MAT_CACHE.set(key, mat);
+    return mat;
   }
-  const toonExtra = { ...extra };
+
+  if (isStd) {
+    return new THREE.MeshStandardMaterial({ color, roughness, metalness, flatShading: false, ...cleanExtra });
+  }
+  const toonExtra = { ...cleanExtra };
   delete toonExtra.roughness;
   delete toonExtra.metalness;
   return new THREE.MeshToonMaterial({ color, gradientMap: TOON_GRADIENT, ...toonExtra });
+}
+
+const _MERGED_MAT_CACHE = new Map();
+
+function mergeStaticGroup(root, options = {}) {
+  if (!root) return root;
+  const excludeSet = options.excludeSet || null;
+  const skipPred = options.skipPred || null;
+
+  root.updateMatrixWorld(true);
+  const rootInv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+  const buckets = new Map();
+
+  const collect = (node, ancestorBlocked) => {
+    if (!node) return;
+    if (ancestorBlocked) return;
+    if (excludeSet && excludeSet.has(node)) return;
+    if (node !== root && (node.userData?.noMerge || node.userData?.animate)) return;
+    if (skipPred && skipPred(node)) return;
+
+    if (
+      node.isMesh &&
+      !node.isInstancedMesh &&
+      !node.isSkinnedMesh &&
+      node.visible &&
+      node.geometry &&
+      node.material &&
+      !Array.isArray(node.material) &&
+      node.material.visible !== false
+    ) {
+      const mat = node.material;
+      const isToon = Boolean(mat.isMeshToonMaterial);
+      const isStd = Boolean(mat.isMeshStandardMaterial);
+      const isBasic = Boolean(mat.isMeshBasicMaterial);
+      const isLambert = Boolean(mat.isMeshLambertMaterial);
+      if (isToon || isStd || isBasic || isLambert) {
+        const typeKey = isToon ? "T" : isStd ? "S" : isLambert ? "L" : "B";
+        const emHex = mat.emissive && (mat.emissiveIntensity ?? 1) > 0 && mat.emissive.getHex() !== 0 ? mat.emissive.getHex() : 0;
+        const emInt = emHex ? Math.round((mat.emissiveIntensity ?? 1) * 20) : 0;
+        const key = [
+          typeKey,
+          mat.map ? mat.map.uuid : "",
+          mat.transparent ? 1 : 0,
+          Math.round((mat.opacity ?? 1) * 100),
+          mat.side ?? THREE.FrontSide,
+          Math.round((mat.alphaTest ?? 0) * 100),
+          mat.depthWrite === false ? 0 : 1,
+          emHex,
+          emInt,
+          isStd ? Math.round((mat.roughness ?? 0.8) * 10) : 0,
+          isStd ? Math.round((mat.metalness ?? 0) * 10) : 0,
+          node.castShadow ? 1 : 0,
+          node.receiveShadow ? 1 : 0
+        ].join("|");
+        let list = buckets.get(key);
+        if (!list) {
+          list = { key, sampleMat: mat, typeKey, hasMap: Boolean(mat.map), castShadow: Boolean(node.castShadow), receiveShadow: Boolean(node.receiveShadow), meshes: [] };
+          buckets.set(key, list);
+        }
+        list.meshes.push(node);
+      }
+    }
+
+    const children = node.children;
+    for (let i = 0; i < children.length; i++) {
+      collect(children[i], false);
+    }
+  };
+
+  collect(root, false);
+
+  const localMat = new THREE.Matrix4();
+  const cTmp = new THREE.Color();
+
+  for (const bucket of buckets.values()) {
+    if (bucket.meshes.length < 2) continue;
+    const geos = [];
+    let totalVerts = 0;
+
+    for (const mesh of bucket.meshes) {
+      let g = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
+      localMat.multiplyMatrices(rootInv, mesh.matrixWorld);
+      g.applyMatrix4(localMat);
+
+      const posAttr = g.attributes.position;
+      if (!posAttr || posAttr.count === 0) { g.dispose(); continue; }
+
+      // 若有負縮放（鏡像）則反轉三角形繞序避免翻面破圖
+      if (localMat.determinant() < 0) {
+        const pArr = posAttr.array;
+        for (let i = 0; i < posAttr.count; i += 3) {
+          const b = (i + 1) * 3;
+          const c = (i + 2) * 3;
+          for (let k = 0; k < 3; k++) {
+            const tmp = pArr[b + k];
+            pArr[b + k] = pArr[c + k];
+            pArr[c + k] = tmp;
+          }
+        }
+        posAttr.needsUpdate = true;
+        if (g.attributes.uv) {
+          const uArr = g.attributes.uv.array;
+          for (let i = 0; i < posAttr.count; i += 3) {
+            const b = (i + 1) * 2;
+            const c = (i + 2) * 2;
+            for (let k = 0; k < 2; k++) {
+              const tmp = uArr[b + k];
+              uArr[b + k] = uArr[c + k];
+              uArr[c + k] = tmp;
+            }
+          }
+        }
+        g.computeVertexNormals();
+      } else if (!g.attributes.normal) {
+        g.computeVertexNormals();
+      }
+
+      const vCount = posAttr.count;
+      const colArr = new Float32Array(vCount * 3);
+      cTmp.copy(mesh.material.color || new THREE.Color(0xffffff));
+      const srcCol = g.attributes.color;
+      if (srcCol) {
+        for (let i = 0; i < vCount; i++) {
+          colArr[i * 3] = srcCol.getX(i) * cTmp.r;
+          colArr[i * 3 + 1] = srcCol.getY(i) * cTmp.g;
+          colArr[i * 3 + 2] = srcCol.getZ(i) * cTmp.b;
+        }
+      } else {
+        for (let i = 0; i < vCount; i++) {
+          colArr[i * 3] = cTmp.r;
+          colArr[i * 3 + 1] = cTmp.g;
+          colArr[i * 3 + 2] = cTmp.b;
+        }
+      }
+      geos.push({ geo: g, vCount, colArr });
+      totalVerts += vCount;
+    }
+
+    if (totalVerts === 0) continue;
+
+    const mergedPos = new Float32Array(totalVerts * 3);
+    const mergedNorm = new Float32Array(totalVerts * 3);
+    const mergedCol = new Float32Array(totalVerts * 3);
+    const mergedUv = bucket.hasMap ? new Float32Array(totalVerts * 2) : null;
+
+    let vOff = 0;
+    for (const item of geos) {
+      const pAttr = item.geo.attributes.position;
+      const nAttr = item.geo.attributes.normal;
+      mergedPos.set(pAttr.array.subarray(0, item.vCount * 3), vOff * 3);
+      if (nAttr) mergedNorm.set(nAttr.array.subarray(0, item.vCount * 3), vOff * 3);
+      mergedCol.set(item.colArr, vOff * 3);
+      if (mergedUv && item.geo.attributes.uv) {
+        mergedUv.set(item.geo.attributes.uv.array.subarray(0, item.vCount * 2), vOff * 2);
+      }
+      vOff += item.vCount;
+      item.geo.dispose();
+    }
+
+    const mergedGeo = new THREE.BufferGeometry();
+    mergedGeo.setAttribute("position", new THREE.BufferAttribute(mergedPos, 3));
+    mergedGeo.setAttribute("normal", new THREE.BufferAttribute(mergedNorm, 3));
+    mergedGeo.setAttribute("color", new THREE.BufferAttribute(mergedCol, 3));
+    if (mergedUv) mergedGeo.setAttribute("uv", new THREE.BufferAttribute(mergedUv, 2));
+
+    let mergedMat = _MERGED_MAT_CACHE.get(bucket.key);
+    if (!mergedMat) {
+      const sm = bucket.sampleMat;
+      const common = {
+        color: 0xffffff,
+        vertexColors: true,
+        map: sm.map || null,
+        transparent: Boolean(sm.transparent),
+        opacity: sm.opacity ?? 1,
+        side: sm.side ?? THREE.FrontSide,
+        alphaTest: sm.alphaTest ?? 0,
+        depthWrite: sm.depthWrite !== false
+      };
+      if (bucket.typeKey === "T") {
+        mergedMat = new THREE.MeshToonMaterial({
+          ...common,
+          gradientMap: TOON_GRADIENT,
+          emissive: sm.emissive ? sm.emissive.clone() : new THREE.Color(0x000000),
+          emissiveIntensity: sm.emissiveIntensity ?? 1
+        });
+      } else if (bucket.typeKey === "S") {
+        mergedMat = new THREE.MeshStandardMaterial({
+          ...common,
+          roughness: sm.roughness ?? 0.8,
+          metalness: sm.metalness ?? 0.06,
+          emissive: sm.emissive ? sm.emissive.clone() : new THREE.Color(0x000000),
+          emissiveIntensity: sm.emissiveIntensity ?? 1
+        });
+      } else if (bucket.typeKey === "L") {
+        mergedMat = new THREE.MeshLambertMaterial({
+          ...common,
+          emissive: sm.emissive ? sm.emissive.clone() : new THREE.Color(0x000000),
+          emissiveIntensity: sm.emissiveIntensity ?? 1
+        });
+      } else {
+        mergedMat = new THREE.MeshBasicMaterial(common);
+      }
+      mergedMat.userData.shared = true;
+      _MERGED_MAT_CACHE.set(bucket.key, mergedMat);
+    }
+
+    const mergedMesh = new THREE.Mesh(mergedGeo, mergedMat);
+    mergedMesh.castShadow = bucket.castShadow;
+    mergedMesh.receiveShadow = bucket.receiveShadow;
+    root.add(mergedMesh);
+
+    for (const mesh of bucket.meshes) {
+      if (mesh.parent) mesh.parent.remove(mesh);
+      if (mesh.geometry && !mesh.geometry.userData?.shared) mesh.geometry.dispose();
+    }
+  }
+  return root;
+}
+
+const _BLOB_SHADOW_ASSETS = (() => {
+  const tex = makeProcTex(64, (ctx, s) => {
+    const g = ctx.createRadialGradient(s / 2, s / 2, 2, s / 2, s / 2, s / 2);
+    g.addColorStop(0, "rgba(15, 23, 42, 0.55)");
+    g.addColorStop(0.58, "rgba(15, 23, 42, 0.28)");
+    g.addColorStop(1, "rgba(15, 23, 42, 0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, s, s);
+  });
+  const geo = new THREE.CircleGeometry(1, 14);
+  geo.rotateX(-Math.PI / 2);
+  geo.userData.shared = true;
+  const mat = new THREE.MeshBasicMaterial({
+    map: tex,
+    transparent: true,
+    opacity: 0.82,
+    depthWrite: false
+  });
+  mat.userData.shared = true;
+  return { geo, mat };
+})();
+
+function createBlobShadowMesh(radius = 0.42) {
+  const m = new THREE.Mesh(_BLOB_SHADOW_ASSETS.geo, _BLOB_SHADOW_ASSETS.mat);
+  m.scale.set(radius, 1, radius * 1.15);
+  m.position.y = 0.018;
+  m.renderOrder = 1;
+  m.userData.noMerge = true;
+  return m;
 }
 
 function addToonOutline(mesh, scale = 1.035, color = 0x262136) {
@@ -826,6 +1119,40 @@ function buildAnimalMesh(animalId, isAdult) {
     }
   }
 
+  // 關閉移動中動物的即時 ShadowMap 投影，改以極輕量貼地柔和圓影取代（消除週期陰影重繪卡頓）
+  g.traverse((node) => {
+    if (node.isMesh) node.castShadow = false;
+  });
+
+  // 合併靜態剛體子群組（頭部與軀幹各自壓縮為 1~2 Draw Calls），保留所有關節動畫參考
+  const animExclude = new Set();
+  if (headGroup) {
+    mergeStaticGroup(headGroup);
+    animExclude.add(headGroup);
+  }
+  if (tailRef) animExclude.add(tailRef);
+  if (legPivots) {
+    Object.values(legPivots).forEach((lp) => {
+      if (lp) {
+        mergeStaticGroup(lp);
+        animExclude.add(lp);
+      }
+    });
+  }
+  if (wingRefs && wingRefs.length) {
+    wingRefs.forEach((w) => {
+      if (w?.mesh) {
+        mergeStaticGroup(w.mesh);
+        animExclude.add(w.mesh);
+      }
+    });
+  }
+  mergeStaticGroup(g, { excludeSet: animExclude });
+
+  const blobR = isCow ? 0.56 : isSheep || isPig ? 0.44 : 0.34;
+  const blobShadow = createBlobShadowMesh(blobR);
+  g.add(blobShadow);
+
   g.userData = {
     animalId,
     headGroup,
@@ -1040,6 +1367,7 @@ function buildCropMesh(cropId, prog) {
     glow.position.y = glowY;
     plant.add(glow);
   }
+  mergeStaticGroup(plant);
   plant.scale.setScalar(0.38 + prog.pct * 0.62);
   return plant;
 }
@@ -1111,9 +1439,18 @@ export class CampWorld {
     this._lastCamInteractAt = 0;
     this._accumDt = 0;
     this._shadowFrameCounter = 0;
+    this._lodFar = false;
+    this._baseDpr = Math.min(window.devicePixelRatio || 1, isTouch ? 1.25 : 2);
+    this._dragDpr = isTouch ? Math.min(this._baseDpr, 0.9) : Math.min(this._baseDpr, 1.35);
+    this._curDpr = this._baseDpr;
+    this._modalBackdropEl = null;
+    this._perfFrames = 0;
+    this._perfLastSampleAt = performance.now();
+    this._perfFps = 60;
+    this._perfEl = null;
     this._labelTmpVec = new THREE.Vector3();
     this._labelCache = new Map();
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isTouch ? 1.25 : 2));
+    this.renderer.setPixelRatio(this._baseDpr);
     this.renderer.setSize(this._viewportW, this._viewportH);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = isTouch ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
@@ -1121,6 +1458,8 @@ export class CampWorld {
     this.renderer.shadowMap.needsUpdate = true;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.08;
+
+    this._initPerfMonitor();
 
     this._contextLost = false;
     this.canvas.addEventListener("webglcontextlost", (e) => {
@@ -1698,6 +2037,7 @@ export class CampWorld {
         puff.scale.set(1.45, 0.62, 1.15);
         cloud.add(puff);
       }
+      mergeStaticGroup(cloud);
       const angle = (i / 22) * Math.PI * 2;
       const dist = 15.2 + (i % 4) * 5.2;
       cloud.position.set(Math.cos(angle) * dist, -3.2 - (i % 3) * 1.35, Math.sin(angle) * dist);
@@ -1930,6 +2270,9 @@ export class CampWorld {
     island4F.userData = { baseY: 2.6, phase: 3.4 };
     this.islandGroup.add(island4F);
     this.distantIslands.push(island4F);
+
+    const spinnerSet = new Set((this.distantSpinners || []).map((s) => s.mesh));
+    this.distantIslands.forEach((isl) => mergeStaticGroup(isl, { excludeSet: spinnerSet }));
   }
 
   _makePineTree() {
@@ -1988,12 +2331,12 @@ export class CampWorld {
     };
 
     boughTips.forEach(({ pos, tier }) => {
-      const countHere = tier >= 4 ? 10 : 7;
+      const countHere = tier >= 4 ? 7 : 5;
       for (let k = 0; k < countHere; k++) {
         const a = rand() * Math.PI * 2;
         const rad = 0.04 + rand() * (0.24 - tier * 0.025);
         const dy = (rand() - 0.45) * 0.14;
-        const sc = 0.085 + rand() * 0.065;
+        const sc = 0.095 + rand() * 0.068;
         needles.push({
           x: pos.x + Math.cos(a) * rad,
           y: pos.y + dy,
@@ -2045,20 +2388,20 @@ export class CampWorld {
     g.add(inst);
 
     if (festId === "christmas") {
-      // 松樹枝葉局部積雪（上層與中上層枝梢覆蓋白雪）
+      // 松樹枝葉局部積雪（改用低面數 Octahedron，面數減少 88% 且維持低多邊形俐落積雪感）
       const snowPuffs = needles.filter((_, idx) => {
         const hNorm = THREE.MathUtils.clamp((needles[idx].y - 0.72) / 1.8, 0, 1);
         return hNorm > 0.36 && (idx % 3 === 0 || hNorm > 0.75);
       });
       if (snowPuffs.length) {
-        const snowCapGeo = new THREE.SphereGeometry(1, 7, 5);
+        const snowCapGeo = new THREE.OctahedronGeometry(1, 0);
         const snowCapMat = stdMat(0xf8fafc, 0.88, 0.02);
         const snowInst = new THREE.InstancedMesh(snowCapGeo, snowCapMat, snowPuffs.length);
         snowInst.receiveShadow = true;
         snowPuffs.forEach((nd, si) => {
           dummy.position.set(nd.x, nd.y + nd.sc * 0.28, nd.z);
           dummy.rotation.set(nd.rx * 0.35, nd.ry, nd.rz * 0.35);
-          dummy.scale.set(nd.sc * 1.18, nd.sc * 0.28, nd.sc * 1.18);
+          dummy.scale.set(nd.sc * 1.22, nd.sc * 0.32, nd.sc * 1.22);
           dummy.updateMatrix();
           snowInst.setMatrixAt(si, dummy.matrix);
         });
@@ -2066,19 +2409,15 @@ export class CampWorld {
         g.add(snowInst);
       }
 
-      const starMat = new THREE.MeshStandardMaterial({
-        color: 0xfde047,
-        emissive: 0xf59e0b,
-        emissiveIntensity: 0.9,
-        roughness: 0.25,
-        metalness: 0.5
-      });
-      const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), starMat);
+      const star = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.22, 0),
+        new THREE.MeshBasicMaterial({ color: 0xfef08a })
+      );
       star.position.y = 2.66;
       star.scale.set(1, 1.2, 0.5);
       g.add(star);
 
-      const orbColors = [0xef4444, 0xfbbf24, 0x38bdf8, 0xf472b6];
+      const orbColors = [0xff5c5c, 0xfde047, 0x38bdf8, 0xf472b6];
       for (let k = 0; k < 8; k++) {
         const hNorm = 0.22 + (k / 7) * 0.56;
         const ang = k * 2.35;
@@ -2086,14 +2425,8 @@ export class CampWorld {
         const y = 0.88 + hNorm * 1.35;
         const col = orbColors[k % orbColors.length];
         const orb = new THREE.Mesh(
-          new THREE.SphereGeometry(0.09, 8, 8),
-          new THREE.MeshStandardMaterial({
-            color: col,
-            emissive: col,
-            emissiveIntensity: 0.55,
-            roughness: 0.22,
-            metalness: 0.35
-          })
+          new THREE.OctahedronGeometry(0.09, 0),
+          new THREE.MeshBasicMaterial({ color: col })
         );
         orb.position.set(Math.cos(ang) * rad, y, Math.sin(ang) * rad);
         g.add(orb);
@@ -2117,7 +2450,7 @@ export class CampWorld {
       }
     }
 
-    return g;
+    return mergeStaticGroup(g);
   }
 
   _makeOakTree() {
@@ -2260,7 +2593,7 @@ export class CampWorld {
       g.add(snowInst);
     }
 
-    return g;
+    return mergeStaticGroup(g);
   }
 
   _makeSakuraTree() {
@@ -2434,7 +2767,7 @@ export class CampWorld {
       g.add(p);
     });
 
-    return g;
+    return mergeStaticGroup(g);
   }
 
   _makeTreeById(treeId) {
@@ -3148,6 +3481,10 @@ export class CampWorld {
       placeRelTo(specs.forest, -2.3, 2.0, makeOsmanthusPot(), 0);
       placeOnGround(-1.3, -1.6, makeJadeRabbit(), 0.2);
     }
+    if (this.festivalGroup) {
+      const lanternSet = new Set(this.festivalSkyLanterns || []);
+      mergeStaticGroup(this.festivalGroup, { excludeSet: lanternSet });
+    }
     if (this.festivalPoints) this.festivalPoints.visible = this.mode !== "tent";
   }
 
@@ -3184,7 +3521,8 @@ export class CampWorld {
       const slotGroup = new THREE.Group();
       slotGroup.position.set(px, 0.12, pz);
 
-      const soil = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.12, 0.95), stdMat(0x6b4428, 0.95, 0.02, { map: TEX.soil }));
+      const soil = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.12, 0.95), stdMat(0x6b4428, 0.95, 0.02, { map: TEX.soil, noCache: true }));
+      soil.userData.noMerge = true;
       soil.receiveShadow = true;
       slotGroup.add(soil);
 
@@ -3273,6 +3611,7 @@ export class CampWorld {
     backGlass.position.set(0, (eaveY + 0.12) * 0.5, -halfD);
     this.greenhouseGroup.add(backGlass);
 
+    mergeStaticGroup(this.greenhouseGroup);
     this.greenhouseGroup.visible = false;
     g.add(this.greenhouseGroup);
 
@@ -3297,7 +3636,8 @@ export class CampWorld {
       const slotGroup = new THREE.Group();
       slotGroup.position.set(px, 0.12, pz);
 
-      const soil = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.12, 0.95), stdMat(0x6b4428, 0.95, 0.02, { map: TEX.soil }));
+      const soil = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.12, 0.95), stdMat(0x6b4428, 0.95, 0.02, { map: TEX.soil, noCache: true }));
+      soil.userData.noMerge = true;
       soil.receiveShadow = true;
       slotGroup.add(soil);
 
@@ -3365,8 +3705,9 @@ export class CampWorld {
 
       const slotGroup = new THREE.Group();
       slotGroup.position.set(px, 0.11, pz);
+      slotGroup.userData.noMerge = true;
 
-      const soil = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.1, 10), stdMat(0x5b3b24, 0.95, 0.02, { map: TEX.soil }));
+      const soil = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.1, 10), stdMat(0x5b3b24, 0.95, 0.02, { map: TEX.soil, noCache: true }));
       soil.receiveShadow = true;
       slotGroup.add(soil);
 
@@ -3384,6 +3725,7 @@ export class CampWorld {
     g.add(forestHit);
     this._registerHit(forestHit, "forest", { buildId: "forest" });
 
+    mergeStaticGroup(g);
     this.islandGroup.add(g);
   }
 
@@ -3464,6 +3806,15 @@ export class CampWorld {
       readyMarker.add(bar, dot, ring);
       g.add(readyMarker);
     }
+
+    g.traverse((n) => { if (n.isMesh) n.castShadow = false; });
+    tailPivot.userData.noMerge = true;
+    if (readyMarker) {
+      mergeStaticGroup(readyMarker);
+      readyMarker.userData.noMerge = true;
+    }
+    if (goldenHalo) goldenHalo.userData.noMerge = true;
+    mergeStaticGroup(g);
 
     const baseScale = (fishDef.scale || 1) * (isReady ? 1.0 : 0.66) * (isGolden ? 1.1 : 1);
     g.scale.setScalar(baseScale);
@@ -3619,7 +3970,9 @@ export class CampWorld {
     g.add(pier);
 
     // 動態游魚容器
+    if (this.pondWaterMesh) this.pondWaterMesh.userData.noMerge = true;
     this.pondFishGroup = new THREE.Group();
+    this.pondFishGroup.userData.noMerge = true;
     this.pondFishActors = [];
     this._lastPondSig = "";
     g.add(this.pondFishGroup);
@@ -3630,6 +3983,7 @@ export class CampWorld {
     g.add(pondHit);
     this._registerHit(pondHit, "pond", { buildId: "pond" });
 
+    mergeStaticGroup(g);
     this.islandGroup.add(g);
   }
 
@@ -3862,6 +4216,8 @@ export class CampWorld {
     kitchenHit.position.set(0, 0.75, 0);
     this.kitchenGroup.add(kitchenHit);
 
+    mergeStaticGroup(this.kitchenGroup);
+    this.kitchenGroup.userData.noMerge = true;
     this.kitchenGroup.visible = false;
     g.add(this.kitchenGroup);
 
@@ -3871,6 +4227,8 @@ export class CampWorld {
     this._registerHit(hit, "campfire", { buildId: "campfire" });
     this._registerHit(kitchenHit, "campfire", { buildId: "campfire" });
 
+    const fireExclude = new Set([...(this.flameParts || []), ...(this.flameSparks || [])]);
+    mergeStaticGroup(g, { excludeSet: fireExclude });
     this.islandGroup.add(g);
   }
 
@@ -4088,9 +4446,7 @@ export class CampWorld {
     this.secondPastureMesh.scale.set(dims.w / 4.8, 1, dims.d / 4.2);
     this.secondPastureBounds = { minX: -(hw - 0.38), maxX: hw - 0.38, minZ: -(hd - 0.38), maxZ: hd - 0.38 };
 
-    while (this.secondPastureFenceGroup.children.length) {
-      this.secondPastureFenceGroup.remove(this.secondPastureFenceGroup.children[0]);
-    }
+    clearGroupWithDispose(this.secondPastureFenceGroup);
     const fenceM = stdMat(0xb88655, 0.88, 0.04, { map: TEX.wood });
     const addSpRail = (w, h, d, x, y, z) => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), fenceM);
@@ -4110,6 +4466,7 @@ export class CampWorld {
       addSpRail(0.14, 0.72, 0.14, px, 0.36, -hd);
       addSpRail(0.14, 0.72, 0.14, px, 0.36, hd);
     }
+    mergeStaticGroup(this.secondPastureFenceGroup);
 
     this.spHayStarter.position.set(hw - 0.52, 0.2, -(hd - 0.5));
     this.spShelter.position.set(hw - 0.95, 0, -(hd - 0.92));
@@ -4157,9 +4514,7 @@ export class CampWorld {
     this.pastureMesh.scale.set(dims.w / 4.0, 1, dims.d / 3.5);
     this.pastureBounds = { minX: -(hw - 0.38), maxX: hw - 0.38, minZ: -(hd - 0.38), maxZ: hd - 0.38 };
 
-    while (this.pastureFenceGroup.children.length) {
-      this.pastureFenceGroup.remove(this.pastureFenceGroup.children[0]);
-    }
+    clearGroupWithDispose(this.pastureFenceGroup);
     const fenceM = stdMat(0xb88655, 0.88, 0.04, { map: TEX.wood });
     const addRail = (w, h, d, x, y, z) => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), fenceM);
@@ -4180,6 +4535,7 @@ export class CampWorld {
       addRail(0.14, 0.72, 0.14, px, 0.36, -hd);
       addRail(0.14, 0.72, 0.14, px, 0.36, hd);
     }
+    mergeStaticGroup(this.pastureFenceGroup);
 
     this.hayStarter.position.set(hw - 0.52, 0.2, -(hd - 0.5));
     this.pastureShelterGroup.position.set(hw - 0.95, 0, -(hd - 0.92));
@@ -4275,10 +4631,10 @@ export class CampWorld {
     signBoard.rotation.y = 0.25;
     g.add(signBoard);
 
-    this._registerHit(counter, "merchant", { buildId: "merchant" });
-    this._registerHit(counterTop, "merchant", { buildId: "merchant" });
-    this._registerHit(awning, "merchant", { buildId: "merchant" });
-    this._registerHit(pier, "merchant", { buildId: "merchant" });
+    mergeStaticGroup(g);
+    g.traverse((obj) => {
+      if (obj.isMesh) this._registerHit(obj, "merchant", { buildId: "merchant" });
+    });
     this.islandGroup.add(g);
   }
 
@@ -4452,7 +4808,11 @@ export class CampWorld {
     );
     airship.add(propGroup);
 
+    propGroup.userData.noMerge = true;
+    mergeStaticGroup(airship);
+    airship.userData.noMerge = true;
     g.add(airship);
+    mergeStaticGroup(g);
     this.airshipMesh = airship;
     this.airshipBaseY = 5.1;
     this.airshipProp = propGroup;
@@ -4888,6 +5248,7 @@ export class CampWorld {
         }
         const grp = new THREE.Group();
         const mesh = d.furnId ? buildCraftFurnitureMesh(d.furnId) : this._makeTreeById(d.treeId);
+        if (d.furnId && mesh && !mesh.userData?.animate) mergeStaticGroup(mesh);
         mesh.position.set(0, 0, 0);
         grp.add(mesh);
         const hitR = d.furnId ? (CRAFT_FURN_BOUNDS[d.furnId]?.radius || 0.95) : 1.05;
@@ -5652,7 +6013,8 @@ export class CampWorld {
       f.scale.set(sxz, sy, sxz);
       f.rotation.x = Math.sin(this.elapsed * (4.5 + i) + i) * 0.09;
     });
-    if (this.flameSparks) {
+    const lodFar = Boolean(this._lodFar);
+    if (!lodFar && this.flameSparks) {
       this.flameSparks.forEach((sp) => {
         const t = (this.elapsed * 0.9 + sp.userData.phase) % 1.4;
         sp.position.y = 0.45 + t * 0.95;
@@ -5663,7 +6025,7 @@ export class CampWorld {
       });
     }
     if (TEX.water) TEX.water.offset.y += dt * 0.85;
-    if (this.swayingFlora) {
+    if (!lodFar && this.swayingFlora) {
       this.swayingFlora.forEach((f) => {
         f.group.rotation.z = Math.sin(this.elapsed * 2.1 + f.phase) * f.amp;
         f.group.rotation.x = Math.cos(this.elapsed * 1.6 + f.phase * 0.7) * (f.amp * 0.65);
@@ -5674,7 +6036,7 @@ export class CampWorld {
         isl.position.y = isl.userData.baseY + Math.sin(this.elapsed * 0.75 + isl.userData.phase) * 0.35;
       });
     }
-    if (this.distantSpinners) {
+    if (!lodFar && this.distantSpinners) {
       this.distantSpinners.forEach((sp) => {
         sp.mesh.rotation.y += dt * sp.speed;
       });
@@ -5965,7 +6327,7 @@ export class CampWorld {
         const vz = Math.cos(fa.angle) * fa.rz * fa.dir;
         fa.group.position.set(x, fa.baseY + Math.sin(this.elapsed * 2.6 + fa.wagPhase) * 0.025, z);
         fa.group.rotation.y = Math.atan2(-vz, vx);
-        if (fa.tailPivot) {
+        if (!lodFar && fa.tailPivot) {
           fa.tailPivot.rotation.y = Math.sin(this.elapsed * (fa.isReady ? 10.5 : 7.5) + fa.wagPhase) * 0.42;
         }
         if (fa.readyMarker) {
@@ -5977,6 +6339,84 @@ export class CampWorld {
           const hs = 1 + Math.sin(this.elapsed * 5.2 + fa.wagPhase) * 0.08;
           fa.goldenHalo.scale.set(hs, 1, hs);
         }
+      }
+    }
+  }
+
+  _initPerfMonitor() {
+    if (typeof window === "undefined") return;
+    const ensureEl = () => {
+      if (this._perfEl) return this._perfEl;
+      const el = document.createElement("div");
+      el.id = "campPerfHud";
+      el.style.cssText = "position:fixed;left:8px;bottom:68px;z-index:90;padding:4px 8px;border-radius:8px;background:rgba(15,23,42,0.82);border:1px solid rgba(56,189,248,0.45);color:#7dd3fc;font:700 10.5px/1.3 monospace;pointer-events:none;white-space:nowrap;backdrop-filter:blur(4px);";
+      document.body.appendChild(el);
+      this._perfEl = el;
+      return el;
+    };
+    window.__campPerfStats = () => ({
+      fps: Math.round(this._perfFps || 0),
+      calls: this.renderer?.info?.render?.calls ?? 0,
+      triangles: this.renderer?.info?.render?.triangles ?? 0,
+      geometries: this.renderer?.info?.memory?.geometries ?? 0,
+      textures: this.renderer?.info?.memory?.textures ?? 0,
+      lodFar: Boolean(this._lodFar),
+      dpr: Number((this._curDpr || 1).toFixed(2)),
+      camDist: this.camera && this.controls ? Number(this.camera.position.distanceTo(this.controls.target).toFixed(1)) : 0
+    });
+    window.__toggleCampPerf = (force) => {
+      const want = typeof force === "boolean" ? force : !this._perfEl || this._perfEl.style.display === "none";
+      if (want) {
+        const el = ensureEl();
+        el.style.display = "block";
+      } else if (this._perfEl) {
+        this._perfEl.style.display = "none";
+      }
+      return want;
+    };
+    try {
+      if (new URLSearchParams(window.location.search).get("perf") === "1") {
+        window.__toggleCampPerf(true);
+      }
+    } catch (_) {}
+  }
+
+  _updateDistanceLod() {
+    if (this.mode !== "island" || !this.camera || !this.controls) return;
+    const camDist = this.camera.position.distanceTo(this.controls.target);
+    const nextFar = this._lodFar ? camDist > 26 : camDist >= 29;
+    if (nextFar === this._lodFar) return;
+    this._lodFar = nextFar;
+    if (this.swayingFlora) {
+      for (let i = 0; i < this.swayingFlora.length; i++) {
+        this.swayingFlora[i].group.visible = !nextFar;
+      }
+    }
+    if (this.flameSparks) {
+      for (let i = 0; i < this.flameSparks.length; i++) {
+        this.flameSparks[i].visible = !nextFar;
+      }
+    }
+  }
+
+  _updateDynamicDpr(activeCam) {
+    const wantDpr = (activeCam && this.mode !== "tent") ? this._dragDpr : this._baseDpr;
+    if (Math.abs(wantDpr - (this._curDpr || 0)) > 0.01) {
+      this._curDpr = wantDpr;
+      this.renderer.setPixelRatio(wantDpr);
+    }
+  }
+
+  _updatePerfHud(nowMs) {
+    this._perfFrames = (this._perfFrames || 0) + 1;
+    const elapsed = nowMs - (this._perfLastSampleAt || nowMs);
+    if (elapsed >= 500) {
+      this._perfFps = (this._perfFrames * 1000) / Math.max(1, elapsed);
+      this._perfFrames = 0;
+      this._perfLastSampleAt = nowMs;
+      if (this._perfEl && this._perfEl.style.display !== "none") {
+        const st = window.__campPerfStats();
+        this._perfEl.textContent = `FPS:${st.fps} | DC:${st.calls} | Tri:${(st.triangles / 1000).toFixed(1)}k | ${st.lodFar ? "FAR" : "NEAR"} | DPR:${st.dpr}`;
       }
     }
   }
@@ -6054,14 +6494,16 @@ export class CampWorld {
     const nowMs = performance.now();
     this._accumDt = Math.min(0.1, (this._accumDt || 0) + rawDt);
 
-    // 彈窗開啟時暫停背景 3D 重繪（拖移擺放除外），讓出 100% GPU 給列表滑動並省電降溫；手機待機 30fps / 滑動縮放 45fps
-    const modalOpen = Boolean(document.querySelector(".modal-backdrop.active")) && !document.body.classList.contains("is-storage-dragging");
+    // 彈窗開啟時暫停背景 3D 重繪（拖移擺放除外），讓出 100% GPU 給列表滑動並省電降溫
+    if (!this._modalBackdropEl) this._modalBackdropEl = document.getElementById("modalBackdrop");
+    const modalOpen = Boolean(this._modalBackdropEl && this._modalBackdropEl.classList.contains("active")) && !document.body.classList.contains("is-storage-dragging");
     if (modalOpen) {
       this._accumDt = 0;
       return;
     }
-    const activeCam = (nowMs - (this._lastCamInteractAt || 0) < 550) || this.buildDragging || this.mode === "tent";
-    const minFrameMs = (this._isTouch && !activeCam) ? 33 : 0;
+    const camMoving = (nowMs - (this._lastCamInteractAt || 0) < 280) || this.buildDragging;
+    const activeCam = camMoving || this.mode === "tent";
+    const minFrameMs = this._isTouch ? (activeCam ? 20 : 33) : 0;
     if (minFrameMs > 0 && (nowMs - (this._lastRenderAt || 0)) < minFrameMs) {
       return;
     }
@@ -6069,7 +6511,9 @@ export class CampWorld {
     const dt = Math.min(0.06, this._accumDt);
     this._accumDt = 0;
 
+    this._updateDynamicDpr(camMoving);
     this.elapsed += dt;
+    this._updateDistanceLod();
     this._updateAnimations(dt);
     if (this.tentCtrl) this.tentCtrl.update(dt, this.elapsed);
     if (this.controls) {
@@ -6092,15 +6536,10 @@ export class CampWorld {
       this.controls.update();
     }
 
-    // 場景變更（含進出帳篷／擺放家具）立即更新陰影貼圖；動物移動則於待機時週期性更新以兼顧流暢度
+    // 僅在靜態場景實際異動（進出帳篷、種植、放養、建造、擺放家具）時重繪陰影貼圖；動物改由輕量貼地圓影呈現，消除週期掉幀毛刺
     if (this._shadowDirty) {
       this._shadowDirty = false;
       this.renderer.shadowMap.needsUpdate = true;
-    } else if (!modalOpen && !activeCam) {
-      this._shadowFrameCounter = (this._shadowFrameCounter || 0) + 1;
-      if (this.animalActors && this.animalActors.length > 0 && this._shadowFrameCounter % 120 === 0) {
-        this.renderer.shadowMap.needsUpdate = true;
-      }
     }
 
     const inTent = this.mode === "tent";
@@ -6116,5 +6555,6 @@ export class CampWorld {
 
     this.renderer.render(this.scene, this.camera);
     this._updateLabelPositions();
+    this._updatePerfHud(nowMs);
   }
 }
