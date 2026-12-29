@@ -27,7 +27,8 @@ service cloud.firestore {
         && request.resource.data.fromId != targetId
         && request.auth.token.email == (request.resource.data.fromId + "@tower.arcade")
         && (
-          request.resource.data.action != "sponsor"
+          !("action" in request.resource.data)
+          || request.resource.data.action != "sponsor"
           || (request.resource.data.amount is number
               && request.resource.data.amount >= 1
               && request.resource.data.amount <= 100000)
