@@ -613,7 +613,18 @@
       document.querySelectorAll("#betPills .opt-pill").forEach(b => b.classList.remove("active"));
       if (btn) btn.classList.add("active");
       if (client.isHost) client.patchRoom({ betAmt: a });
+      notifyHubPresence("waiting");
     };
+    function notifyHubPresence(status = "waiting") {
+      postParent({
+        type: "TOWER_CHILD_PRESENCE_UPDATE",
+        floor: "8F",
+        gameName: "鬼島下樓梯",
+        status,
+        roomCode: client.roomCode || "",
+        entryFee: betAmt
+      });
+    }
     window.openCustomBet = () => {
       document.getElementById("customBetInput").value = String(betAmt || 100);
       document.getElementById("customModal").classList.add("open");
@@ -623,6 +634,7 @@
       betAmt = v;
       document.getElementById("customModal").classList.remove("open");
       if (client.isHost) client.patchRoom({ betAmt: v });
+      notifyHubPresence("waiting");
       showToast(`🪙 已設定底注 $${v}`);
     };
     window.copyRoom = () => {
@@ -630,16 +642,18 @@
       showToast(`📋 已複製房號：${client.roomCode || ""}`);
     };
     window.createNewRoom = async () => {
-      await client.createRoom({ id: session.playerId, name: session.nickname }, { pvpRule, pvpDiff, betAmt });
+      await client.createRoom({ id: session.playerId, name: session.nickname, coins: session.coins }, { pvpRule, pvpDiff, betAmt });
       renderLobby();
+      notifyHubPresence("waiting");
       showToast(`🔄 已建立新房 ${client.roomCode}`);
     };
     window.joinByInput = async () => {
       const code = document.getElementById("joinInput").value.trim();
       if (!/^\d{6}$/.test(code)) { showToast("⚠️ 請輸入 6 碼數字房號"); return; }
       try {
-        await client.joinRoom(code, { id: session.playerId, name: session.nickname });
+        await client.joinRoom(code, { id: session.playerId, name: session.nickname, coins: session.coins });
         renderLobby();
+        notifyHubPresence("waiting");
         showToast(`✅ 已加入房間 ${code}`);
       } catch { showToast("❌ 找不到該房間"); }
     };
@@ -658,22 +672,25 @@
           onCopyCode: window.copyRoom,
           onOpenAuth: () => postParent({ type: "TOWER_OPEN_AUTH" }),
           onJoinRoom: async code => {
-            try { await client.joinRoom(code, { id: session.playerId, name: session.nickname }); renderLobby(); } catch {}
+            try { await client.joinRoom(code, { id: session.playerId, name: session.nickname, coins: session.coins }); renderLobby(); notifyHubPresence("waiting"); } catch {}
           }
         });
       } else showToast("🎈 房號：" + (client.roomCode || "建立中"));
     };
     window.openRules = () => document.getElementById("rulesModal").classList.add("open");
     window.exitToCamp = () => {
+      client.leaveRoomBeacon();
       if (window.parent && window.parent !== window) postParent({ type: "TOWER_EXIT_GAME", targetFloor: "8F" });
       else window.location.href = "../survival-camp/";
     };
     window.flyToFloor = floor => {
+      client.leaveRoomBeacon();
       document.getElementById("travelModal").classList.remove("open");
       const routes = { "1F": "../survival-camp/", "2F": "https://andy2898738.github.io/Rummikub/", "3F": "../dragon-gate/", "4F": "../sudoku/", "5F": "../kart-island/", "6F": "../soccer-island/", "7F": "../blackjack-island/" };
       if (window.parent && window.parent !== window) postParent({ type: "TOWER_SWITCH_FLOOR", targetFloor: floor });
       else if (routes[floor]) window.location.href = routes[floor];
     };
+    window.addEventListener("pagehide", () => client.leaveRoomBeacon());
 
     // ==================== GAME ENGINE ====================
     function mulberry32(seed) {
@@ -707,8 +724,8 @@
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
     }
     let rng, stairs = [], particles = [], player = null, aiShadows = [], remoteShadows = {};
-    let running = false, matchMode = "solo", scrollSpd = 62, worldY = 0, nextStairY = 120, stairIdx = 0;
-    let raceTime = 60, keys = { left: 0, right: 0 }, lastTs = 0, dmgFlash = 0, lastPushAt = 0, activeMatchId = 0;
+    let running = false, matchSettled = false, matchMode = "solo", scrollSpd = 62, worldY = 0, nextStairY = 120, stairIdx = 0;
+    let raceTime = 60, keys = { left: 0, right: 0 }, lastTs = 0, dmgFlash = 0, lastPushAt = 0, activeMatchId = 0, activeBetPaid = 0;
     const dustMotes = Array.from({ length: 28 }, () => ({
       x: Math.random() * W, y: Math.random() * H, r: 0.8 + Math.random() * 1.6, a: 0.15 + Math.random() * 0.35, sp: 0.3 + Math.random() * 0.7
     }));
@@ -730,6 +747,7 @@
 
     function initMatch(mode, seed) {
       matchMode = mode;
+      matchSettled = false;
       document.body.classList.add("in-game");
       document.getElementById("view-lobby").classList.remove("active");
       document.getElementById("view-game").classList.add("active");
@@ -752,20 +770,30 @@
       document.getElementById("timerPill").classList.toggle("hidden", !(mode === "pvp" && pvpRule === "race60"));
       document.getElementById("sideRank").classList.toggle("hidden", mode !== "pvp");
       updateHud();
+      notifyHubPresence("playing");
     }
 
     window.startSolo = () => {
+      activeBetPaid = 0;
       initMatch("solo", Math.floor(Math.random() * 999999) + 1);
     };
     window.startPvp = async () => {
       if (!client.isHost && client.getHumanCount() >= 2) { showToast("⏳ 等待房主開始對戰"); return; }
-      if (betAmt > session.coins) { showToast("⚠️ 金幣不足！"); return; }
-      if (betAmt > 0) syncCoins(-betAmt, "鬼島下樓梯底注");
+      const stake = Math.max(0, Math.min(5000, Math.round(Number(betAmt) || 0)));
+      if (stake > session.coins) { showToast("⚠️ 金幣不足！"); return; }
+      const roomPlayers = Object.values((client.roomData && client.roomData.players) || {});
+      const brokePlayer = roomPlayers.find(p => p && p.id !== session.playerId && Number.isFinite(Number(p.coins)) && Number(p.coins) < stake);
+      if (brokePlayer) {
+        showToast(`⚠️ 「${brokePlayer.name || "島友"}」金幣不足 $${stake}，請調降底注！`);
+        return;
+      }
+      activeBetPaid = stake;
+      if (stake > 0) syncCoins(-stake, "鬼島下樓梯底注");
       const seed = Math.floor(Math.random() * 999999) + 1;
       const nextId = Date.now();
       activeMatchId = nextId;
       if (client.isHost && client.roomCode) {
-        await client.patchRoom({ status: "playing", seed, matchId: nextId, pvpRule, pvpDiff, betAmt, startedAt: client.serverNowMs(), shadows: null });
+        await client.patchRoom({ status: "playing", seed, matchId: nextId, pvpRule, pvpDiff, betAmt: stake, startedAt: client.serverNowMs(), shadows: null });
       }
       initMatch("pvp", seed);
     };
@@ -777,6 +805,7 @@
       document.getElementById("view-game").classList.remove("active");
       document.getElementById("view-lobby").classList.add("active");
       renderLobby();
+      notifyHubPresence("waiting");
     };
     window.replayGame = () => {
       document.getElementById("resultModal").classList.remove("open");
@@ -821,6 +850,8 @@
     }
 
     function endMatch(reason) {
+      if (matchSettled) return;
+      matchSettled = true;
       running = false;
       let reward = 0;
       if (matchMode === "solo") {
@@ -836,15 +867,25 @@
         const expectedOthers = Math.max(0, client.getHumanCount() - 1);
         const allOthersDead = allOthers.length >= expectedOthers && allOthers.length > 0 && allOthers.every(s => s.alive === false);
         const lastToDie = !player.alive && allOthersDead && allOthers.every(s => !s.deadAt || s.deadAt < (player.deadAt || Infinity));
-        const won = (pvpRule === "survival" && ((player.alive && allOthersDead) || lastToDie)) ||
-                    (pvpRule === "race60" && player.depth >= maxOtherDepth);
         const totalPlayers = Math.max(1 + allOthers.length, client.getHumanCount());
-        if (won) reward = betAmt > 0 ? betAmt * Math.max(2, totalPlayers) : 150;
+        const pot = activeBetPaid > 0 ? activeBetPaid * Math.max(2, totalPlayers) : 150;
+        if (pvpRule === "survival") {
+          if ((player.alive && allOthersDead) || lastToDie) reward = pot;
+        } else if (pvpRule === "race60") {
+          if (player.depth > maxOtherDepth) {
+            reward = pot;
+          } else if (player.depth === maxOtherDepth && allOthers.length > 0) {
+            const tiedCount = 1 + allOthers.filter(s => (s.depth || 1) === player.depth).length;
+            reward = Math.floor(pot / Math.max(1, tiedCount));
+          }
+        }
       }
+      activeBetPaid = 0;
       if (reward > 0) syncCoins(reward, "鬼島下樓梯結算");
       document.getElementById("resTitle").textContent = reward > 0 ? "🏆 結算完成" : "💀 掉入深淵";
       document.getElementById("resDetail").innerHTML = `結束原因：<b>${reason}</b><br/>下潛深度：<b>B${player.depth} 層</b><br/>獲得獎勵：<b style="color:#fbbf24;">+${reward} 🪙</b>`;
       document.getElementById("resultModal").classList.add("open");
+      notifyHubPresence("waiting");
     }
 
     function stepActor(act, dt, isShadow) {
@@ -1251,11 +1292,18 @@
     client.onRoomUpdate = room => {
       renderLobby();
       if (!client.isHost && room.status === "playing" && room.matchId && room.matchId !== activeMatchId && !running) {
+        const stake = Math.max(0, Math.min(5000, Math.round(Number(room.betAmt) || 0)));
+        if (stake > session.coins) {
+          activeMatchId = room.matchId;
+          showToast(`⚠️ 金幣不足底注 $${stake}，無法參與本局對戰`);
+          return;
+        }
         activeMatchId = room.matchId;
         pvpRule = room.pvpRule || "survival";
         pvpDiff = room.pvpDiff || "normal";
-        betAmt = Number(room.betAmt) || 0;
-        if (betAmt > 0) syncCoins(-betAmt, "鬼島下樓梯底注");
+        betAmt = stake;
+        activeBetPaid = stake;
+        if (stake > 0) syncCoins(-stake, "鬼島下樓梯底注");
         window.setMode("pvp");
         initMatch("pvp", room.seed || 123456);
       }
@@ -1291,6 +1339,7 @@
       client.roomData.players[session.playerId] = {
         id: session.playerId,
         name: session.nickname,
+        coins: session.coins,
         joinedAt: (client.roomData.players[session.playerId] && client.roomData.players[session.playerId].joinedAt) || Date.now()
       };
       if (client.isRtdbReady) {
@@ -1316,11 +1365,12 @@
         if (Array.isArray(pd.friends)) session.friends = pd.friends;
         syncRoomSelfProfile(prevId);
         renderLobby();
+        notifyHubPresence(running ? "playing" : "waiting");
       } else if (d.type === "TOWER_FRIENDS_STATUS" && Array.isArray(d.friends)) {
         session.friends = d.friends;
       } else if (d.type === "TOWER_JOIN_ROOM" && /^\d{6}$/.test(String(d.roomCode || ""))) {
         window.setMode("pvp");
-        client.joinRoom(d.roomCode, { id: session.playerId, name: session.nickname }).then(() => renderLobby()).catch(() => {});
+        client.joinRoom(d.roomCode, { id: session.playerId, name: session.nickname, coins: session.coins }).then(() => { renderLobby(); notifyHubPresence("waiting"); }).catch(() => {});
       }
     });
 
@@ -1330,13 +1380,14 @@
       const joinCode = new URLSearchParams(window.location.search).get("join");
       if (joinCode && /^\d{6}$/.test(joinCode.trim())) {
         window.setMode("pvp");
-        try { await client.joinRoom(joinCode.trim(), { id: session.playerId, name: session.nickname }); }
-        catch { await client.createRoom({ id: session.playerId, name: session.nickname }, { pvpRule, pvpDiff, betAmt }); }
+        try { await client.joinRoom(joinCode.trim(), { id: session.playerId, name: session.nickname, coins: session.coins }); }
+        catch { await client.createRoom({ id: session.playerId, name: session.nickname, coins: session.coins }, { pvpRule, pvpDiff, betAmt }); }
       } else {
-        await client.createRoom({ id: session.playerId, name: session.nickname }, { pvpRule, pvpDiff, betAmt });
+        await client.createRoom({ id: session.playerId, name: session.nickname, coins: session.coins }, { pvpRule, pvpDiff, betAmt });
       }
       syncRoomSelfProfile(session.playerId);
       renderLobby();
+      notifyHubPresence("waiting");
     })();
   </script>
 </body>

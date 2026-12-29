@@ -149,6 +149,23 @@ export class BlackjackRoomClient {
     this._broadcast();
   }
 
+  async patchPlayer(patch) {
+    if (!this.roomData || !this.roomCode || !this.playerId) return;
+    this.roomData.players = this.roomData.players || {};
+    if (this.roomData.players[this.playerId]) {
+      Object.assign(this.roomData.players[this.playerId], patch);
+    }
+    if (this.isRtdbReady) {
+      try {
+        await this._fetchJson(`${this.rtdbUrl}/tower_bj_rooms/${encodeURIComponent(this.roomCode)}/players/${encodeURIComponent(this.playerId)}.json`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(patch)
+        });
+      } catch (e) {}
+    }
+  }
+
   async sendAction(action) {
     if (!this.isRtdbReady || !this.roomCode || !this.playerId) return;
     try {
@@ -189,5 +206,22 @@ export class BlackjackRoomClient {
       clearInterval(this.pollTimer);
       this.pollTimer = null;
     }
+  }
+
+  leaveRoomBeacon() {
+    const code = this.roomCode;
+    const pid = this.playerId;
+    this.stopPolling();
+    if (code && pid && this.isRtdbReady && this.rtdbUrl) {
+      try {
+        fetch(`${this.rtdbUrl}/tower_bj_rooms/${encodeURIComponent(code)}/players/${encodeURIComponent(pid)}.json`, {
+          method: "DELETE",
+          keepalive: true
+        }).catch(() => {});
+      } catch (e) {}
+    }
+    this.roomCode = "";
+    this.roomData = null;
+    this.isHost = false;
   }
 }

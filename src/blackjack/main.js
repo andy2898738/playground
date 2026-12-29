@@ -28,6 +28,8 @@ import { BlackjackRoomClient } from "./rtdb.js";
     shoe: createShoe(6),
     roundSeq: 0,
     settledRoundId: 0,
+    chargedRoundId: 0,
+    chargedRoundBet: 0,
     round: null,
     actionBusy: false,
     aiTimer: null,
@@ -55,6 +57,17 @@ import { BlackjackRoomClient } from "./rtdb.js";
     } catch (e) {}
   }
 
+  function notifyHubPresence(status = "lobby") {
+    postParent({
+      type: "TOWER_CHILD_PRESENCE_UPDATE",
+      floor: "7F",
+      gameName: "鬼島21點",
+      status,
+      roomCode: (client.roomData && client.roomData.code) || client.roomCode || "",
+      entryFee: Number((client.roomData && client.roomData.ante) || state.selectedAnte || 0)
+    });
+  }
+
   function mutateCoins(delta, reason) {
     const prev = Math.max(0, Math.round(Number(state.coins) || 0));
     const next = Math.max(0, Math.round(prev + (Number(delta) || 0)));
@@ -66,6 +79,7 @@ import { BlackjackRoomClient } from "./rtdb.js";
       localStorage.setItem("bj_coins", String(state.coins));
     } catch (e) {}
     updateCoinsUI();
+    if (client.roomCode) client.patchPlayer({ coins: state.coins }).catch(() => {});
     postParent({
       type: "TOWER_SYNC_COINS",
       delta: appliedDelta,
@@ -75,6 +89,23 @@ import { BlackjackRoomClient } from "./rtdb.js";
       fromAuth: Boolean(state.isAuthenticated),
       reason: reason || "鬼島21點結算"
     });
+  }
+
+  function syncRoundBetCharges(round) {
+    if (!round || !round.roundId || !Array.isArray(round.players)) return;
+    const me = round.players.find((p) => p.id === state.playerId);
+    if (!me || !Array.isArray(me.hands)) return;
+    const totalBet = me.hands.reduce((sum, h) => sum + Math.max(0, Math.round(Number(h.bet) || 0)), 0);
+    if (state.chargedRoundId !== round.roundId) {
+      state.chargedRoundId = round.roundId;
+      state.chargedRoundBet = 0;
+    }
+    const diff = totalBet - state.chargedRoundBet;
+    if (diff > 0) {
+      const isInitialAnte = state.chargedRoundBet === 0;
+      state.chargedRoundBet = totalBet;
+      mutateCoins(-diff, isInitialAnte ? "鬼島21點下注" : "鬼島21點加倍／分牌");
+    }
   }
 
   function updateCoinsUI() {
@@ -87,10 +118,13 @@ import { BlackjackRoomClient } from "./rtdb.js";
       const el = $(id);
       if (el) el.classList.toggle("active", id === viewId);
     });
+    if (viewId === "view-lobby") notifyHubPresence("lobby");
+    else if (viewId === "view-waiting") notifyHubPresence("waiting");
+    else if (viewId === "view-table") notifyHubPresence("playing");
   }
 
   function setSelectedAnte(amt) {
-    state.selectedAnte = Math.max(1, Math.floor(Number(amt) || 10));
+    state.selectedAnte = Math.max(1, Math.min(5000, Math.floor(Number(amt) || 10)));
     document.querySelectorAll("#roomAnteGroup .ante-opt").forEach((b) => b.classList.remove("active"));
     const map = { 10: "btnRoomAnte10", 20: "btnRoomAnte20", 50: "btnRoomAnte50" };
     const btn = $(map[state.selectedAnte] || "btnRoomAnteCustom");
@@ -108,8 +142,8 @@ import { BlackjackRoomClient } from "./rtdb.js";
 
   function confirmCustomAnte() {
     const val = Math.floor(Number($("bjCustomAnteInput")?.value || 0));
-    if (!Number.isFinite(val) || val < 1) {
-      showToast("請輸入至少 1 🪙 的底注");
+    if (!Number.isFinite(val) || val < 1 || val > 5000) {
+      showToast("請輸入 1 ～ 5,000 🪙 的底注");
       return;
     }
     setSelectedAnte(val);
@@ -231,12 +265,17 @@ import { BlackjackRoomClient } from "./rtdb.js";
   async function hostStartGame() {
     const rd = client.roomData;
     if (!rd || !client.isHost) return;
-    const ante = Number(rd.ante || 10);
+    const ante = Math.max(1, Math.min(5000, Number(rd.ante || 10)));
     if (state.coins < ante) {
       showToast(`鬼島幣不足 ${ante}，無法開局`);
       return;
     }
     const seats = buildSeatsFromRoom(rd);
+    const brokeHuman = seats.find((s) => !s.isAI && s.id !== state.playerId && Number(s.coins ?? 0) < ante);
+    if (brokeHuman) {
+      showToast(`⚠️ 「${brokeHuman.name}」鬼島幣不足 ${ante}，請調整底注`);
+      return;
+    }
     state.roundSeq += 1;
     const roundState = createRoundState({
       shoe: state.shoe,
@@ -247,7 +286,7 @@ import { BlackjackRoomClient } from "./rtdb.js";
     if (state.sessionStartCoins === null) state.sessionStartCoins = state.coins;
     state.shoe = roundState.shoe;
     state.round = roundState;
-    mutateCoins(-ante, "鬼島21點下注");
+    syncRoundBetCharges(roundState);
     const humans = rd.players ? Object.keys(rd.players).length : 1;
     if (humans > 1) {
       await client.patchRoom({ status: "playing", roundState });
@@ -280,6 +319,8 @@ import { BlackjackRoomClient } from "./rtdb.js";
   function renderTable() {
     const r = state.round;
     if (!r) return;
+    // Charge ante / double / split idempotently for both host and guest BEFORE payout settlement
+    syncRoundBetCharges(r);
     if ($("tableShoeCount")) $("tableShoeCount").textContent = `餘 ${r.shoe.length}張`;
     if ($("tableAntePill")) $("tableAntePill").textContent = `注 ${r.ante}`;
 
@@ -368,7 +409,6 @@ import { BlackjackRoomClient } from "./rtdb.js";
           showToast(res.reason);
           return;
         }
-        if (res.extraBet > 0) mutateCoins(-res.extraBet, `鬼島21點 ${act === "double" ? "加倍" : "分牌"}`);
         state.actionBusy = false;
         renderTable();
         scheduleTurnAndAi();
@@ -540,16 +580,20 @@ import { BlackjackRoomClient } from "./rtdb.js";
   }
 
   function handleBackAction() {
+    client.leaveRoomBeacon();
     if (window.parent && window.parent !== window) postParent({ type: "TOWER_EXIT_GAME", targetFloor: "7F" });
     else window.location.href = "../survival-camp/";
   }
 
   function flyToFloor(floorId) {
+    client.leaveRoomBeacon();
     closeModal("travelModal");
     const map = { "1F": "../survival-camp/", "2F": "https://andy2898738.github.io/Rummikub/", "3F": "../dragon-gate/", "4F": "../sudoku/", "5F": "../kart-island/", "6F": "../soccer-island/", "8F": "../shaft-island/" };
     if (window.parent && window.parent !== window) postParent({ type: "TOWER_SWITCH_FLOOR", targetFloor: floorId });
     else if (map[floorId]) window.location.href = map[floorId];
   }
+
+  window.addEventListener("pagehide", () => client.leaveRoomBeacon());
 
   client.onRoomUpdate = async (rd) => {
     if (rd.status === "waiting") {
@@ -588,10 +632,18 @@ import { BlackjackRoomClient } from "./rtdb.js";
       if (Number.isFinite(Number(pd.coins))) {
         state.coins = Math.max(0, Math.round(Number(pd.coins)));
         localStorage.setItem("bj_coins", String(state.coins));
+        if (client.roomCode) client.patchPlayer({ coins: state.coins }).catch(() => {});
       }
       if (Array.isArray(pd.friends)) state.friends = pd.friends;
       updateCoinsUI();
-      if ($("view-waiting")?.classList.contains("active")) renderWaitingRoom();
+      if ($("view-waiting")?.classList.contains("active")) {
+        renderWaitingRoom();
+        notifyHubPresence("waiting");
+      } else if ($("view-table")?.classList.contains("active")) {
+        notifyHubPresence("playing");
+      } else {
+        notifyHubPresence("lobby");
+      }
     } else if (d.type === "TOWER_FRIENDS_STATUS" && Array.isArray(d.friends)) {
       state.friends = d.friends;
       if ($("inviteModal")?.classList.contains("open")) openInviteModal();

@@ -341,4 +341,21 @@ export class SoccerRoomClient {
     this.roomData = null;
     this.isHost = false;
   }
+
+  leaveRoomBeacon() {
+    const code = this.roomCode;
+    const pid = this.playerId;
+    this.stopPolling();
+    if (code && pid && this.isRtdbReady && this.rtdbUrl) {
+      try {
+        fetch(`${this.rtdbUrl}/soccer_rooms/${encodeURIComponent(code)}/players/${encodeURIComponent(pid)}.json`, {
+          method: "DELETE",
+          keepalive: true
+        }).catch(() => {});
+      } catch {}
+    }
+    this.roomCode = "";
+    this.roomData = null;
+    this.isHost = false;
+  }
 }

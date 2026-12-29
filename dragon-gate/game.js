@@ -1979,8 +1979,17 @@
             }
           });
         });
-        peer.on('error', () => {
+        peer.on('disconnected', () => {
+          if (badge) badge.textContent = '🟡 連線中斷，重連中...';
+          showToast('⚠️ 連線伺服器短暫中斷，正在嘗試重連...');
+          try { if (peer && !peer.destroyed) peer.reconnect(); } catch (e) {}
+        });
+        peer.on('error', (err) => {
           if (badge) badge.textContent = '🟡 本機/備援連線';
+          const reason = err && err.type === 'unavailable-id'
+            ? '房號衝突，請重新開房'
+            : '⚠️ 跨網連線異常（行動網路或防火牆可能阻擋 P2P），可嘗試重開房間';
+          showToast(reason);
         });
       } catch (e) {
         if (badge) badge.textContent = '🟡 本機連線模式';
@@ -2032,10 +2041,12 @@
         try {
           const peer = new Peer();
           net.peer = peer;
+          let guestConnected = false;
           peer.on('open', () => {
             const conn = peer.connect(`tower-dg-room-${code}`, { reliable: true });
             net.hostConn = conn;
             conn.on('open', () => {
+              guestConnected = true;
               if (badge) badge.textContent = '🟢 已連上房主';
               sendToHost('JOIN_REQUEST', {
                 name: profile.nickname,
@@ -2056,6 +2067,16 @@
                 switchView('view-lobby');
               }
             });
+          });
+          peer.on('disconnected', () => {
+            if (badge) badge.textContent = '🟡 連線重連中...';
+            try { if (peer && !peer.destroyed) peer.reconnect(); } catch (e) {}
+          });
+          peer.on('error', () => {
+            if (!guestConnected) {
+              if (badge) badge.textContent = '🔴 無法連上房間';
+              showToast('⚠️ 找不到此房間或網路阻擋 P2P 連線，請確認房號後重試');
+            }
           });
         } catch (e) {}
       }

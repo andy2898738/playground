@@ -1061,8 +1061,8 @@ export class CampStore {
       return false;
     }
     const amount = Math.floor(Number(rawAmount) || 0);
-    if (!Number.isFinite(amount) || amount <= 0) {
-      this.toast("請輸入大於 0 的贊助金額");
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 100000) {
+      this.toast("單次贊助金額須為 1 ～ 100,000 幣");
       return false;
     }
     if (this.coins < amount) {
@@ -1160,12 +1160,19 @@ export class CampStore {
       }
     }
     const logs = Array.isArray(targetCamp.visitorLogs) ? targetCamp.visitorLogs : [];
-    logs.unshift(ev);
+    const alreadyExists = logs.some((x) => x && x.fromId === ev.fromId && x.action === ev.action && Number(x.at) === Number(ev.at));
+    if (!alreadyExists) {
+      logs.unshift(ev);
+    }
     logs.sort((a, b) => (Number(b?.at) || 0) - (Number(a?.at) || 0));
     targetCamp.visitorLogs = logs.slice(0, 25);
     targetCamp.updatedAt = Math.max(Date.now(), (Number(targetCamp.updatedAt) || 0) + 1);
     this._saveLocal();
     this.emit();
+    if (this.isEmbedded && this._syncTimer) {
+      clearTimeout(this._syncTimer);
+      this._syncTimer = setTimeout(() => this._flushSync(), 120);
+    }
   }
 
   getUnreadVisitorSummary() {

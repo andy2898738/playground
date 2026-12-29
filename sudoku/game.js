@@ -403,6 +403,14 @@
               }
             });
           });
+          peer.on('disconnected', () => {
+            showToast('⚠️ 連線伺服器短暫中斷，正在嘗試重連...');
+            try { if (peer && !peer.destroyed) peer.reconnect(); } catch (e) {}
+          });
+          peer.on('error', (err) => {
+            const msg = err && err.type === 'unavailable-id' ? '房號衝突，請重新建立房間' : '⚠️ 連線通道異常（行動網路或防火牆可能阻擋 P2P）';
+            showToast(msg);
+          });
         } catch (e) {}
       }
 
@@ -460,8 +468,12 @@
               }
             });
           });
+          peer.on('disconnected', () => {
+            if (!joined) showToast('⚠️ 連線伺服器短暫中斷，正在嘗試重連...');
+            try { if (peer && !peer.destroyed) peer.reconnect(); } catch (e) {}
+          });
           peer.on('error', () => {
-            if (!joined) showToast('找不到此房間，請確認房號');
+            if (!joined) showToast('⚠️ 找不到此房間或網路防火牆阻擋 P2P 連線，請確認房號後重試');
           });
         } catch (e) {}
       }
@@ -477,8 +489,8 @@
     handlePlayerLeave(pid) {
       if (!this.isHost || !this.room) return;
       this.room.players = this.room.players.filter((p) => p.id !== pid);
-      this.room.pot = this.room.bet * this.room.players.length;
       if (this.room.phase === 'waiting') {
+        this.room.pot = this.room.bet * this.room.players.length;
         this.broadcastFromHost({ type: 'ROOM_STATE', room: this.room });
         renderRoom();
       } else if (this.room.phase === 'playing') {

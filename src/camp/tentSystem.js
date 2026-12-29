@@ -338,16 +338,37 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
     }, 1, 1)
   };
 
+  const isVisitReadOnly = () => Boolean(store.isVisiting && store.isVisiting());
+  const sharedTextures = new Set(Object.values(TEX));
+  function disposeTentObject(obj) {
+    if (!obj) return;
+    obj.traverse((node) => {
+      if (node.geometry && !node.geometry.userData?.shared && typeof node.geometry.dispose === "function") {
+        node.geometry.dispose();
+      }
+      if (node.material) {
+        const mats = Array.isArray(node.material) ? node.material : [node.material];
+        mats.forEach((m) => {
+          if (!m || m.userData?.shared) return;
+          if (m.map && !sharedTextures.has(m.map) && typeof m.map.dispose === "function") {
+            m.map.dispose();
+          }
+          if (typeof m.dispose === "function") m.dispose();
+        });
+      }
+    });
+  }
+
   const tentGroup = new THREE.Group();
   tentGroup.visible = false;
   scene.add(tentGroup);
 
-  const floorBaseMat = std(0x5c3a21, { roughness: 0.9 });
+  const floorBaseMat = std(0x5c3a21, { roughness: 0.9 }); floorBaseMat.userData.shared = true;
   const floorBase = new THREE.Mesh(new THREE.BoxGeometry(1, 0.4, 1), floorBaseMat);
   floorBase.position.y = -0.2; floorBase.receiveShadow = true;
   tentGroup.add(floorBase);
 
-  const floorMat = std(0xffffff, { map: TEX.woodFloor, roughness: 0.78 });
+  const floorMat = std(0xffffff, { map: TEX.woodFloor, roughness: 0.78 }); floorMat.userData.shared = true;
   const floorTop = new THREE.Mesh(new THREE.BoxGeometry(1, 0.04, 1), floorMat);
   floorTop.position.y = 0.02; floorTop.receiveShadow = true;
   tentGroup.add(floorTop);
@@ -356,14 +377,14 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
   gridHelper.position.y = 0.045; gridHelper.material.transparent = true; gridHelper.material.opacity = 0.35; gridHelper.visible = false;
   tentGroup.add(gridHelper);
 
-  const wallMat = std(0xffffff, { map: TEX.wallWood, roughness: 0.85 });
+  const wallMat = std(0xffffff, { map: TEX.wallWood, roughness: 0.85 }); wallMat.userData.shared = true;
   const wallBack = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 0.2), wallMat);
   wallBack.receiveShadow = true; wallBack.castShadow = true;
   const wallLeft = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1, 1), wallMat);
   wallLeft.receiveShadow = true; wallLeft.castShadow = true;
   tentGroup.add(wallBack, wallLeft);
 
-  const trimMat = std(0x6b4226, { roughness: 0.85 });
+  const trimMat = std(0x6b4226, { roughness: 0.85 }); trimMat.userData.shared = true;
   const cornerPillar = new THREE.Mesh(new THREE.BoxGeometry(0.26, 1, 0.26), trimMat);
   const topBeamZ = new THREE.Mesh(new THREE.BoxGeometry(1, 0.16, 0.26), trimMat);
   const topBeamX = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.16, 1), trimMat);
@@ -682,6 +703,7 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
     metalness: 0.08,
     side: THREE.DoubleSide
   });
+  frostedGlassMat.userData.shared = true;
   const clearGlassMat = new THREE.MeshStandardMaterial({
     color: 0xbae6fd,
     transparent: true,
@@ -690,7 +712,9 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
     metalness: 0.22,
     side: THREE.DoubleSide
   });
+  clearGlassMat.userData.shared = true;
   const darkMetalMat = std(0x334155, { roughness: 0.45, metalness: 0.45 });
+  darkMetalMat.userData.shared = true;
 
   function buildPartitionMesh(partId) {
     const g = new THREE.Group();
@@ -839,6 +863,7 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
   let lastLoadedLayoutSig = "";
 
   function persistLayout() {
+    if (isVisitReadOnly()) return;
     const placed = {};
     const customPlaced = [];
     const partitions = [];
@@ -978,6 +1003,7 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
   }
 
   function placeCraftFurnitureInTent(furnId) {
+    if (isVisitReadOnly()) return;
     const meta = ALL_PLACEABLE_FURNITURE.find((x) => x.id === furnId);
     if (!meta) return;
     if (store.getTotalItemCount(furnId) <= 0) {
@@ -999,7 +1025,7 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
 
   let storageDragUid = null;
   function beginStorageDragPlace(furnId, clientX, clientY) {
-    if (!active) return null;
+    if (!active || isVisitReadOnly()) return null;
     const meta = ALL_PLACEABLE_FURNITURE.find((x) => x.id === furnId);
     if (!meta || store.getTotalItemCount(furnId) <= 0) return null;
     store.consumeItem(furnId, 1);
@@ -1033,6 +1059,7 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
       const pos = clampToRoomBounds(storageDragUid, item.rotRad, dragHitPt.x, dragHitPt.z, true);
       item.group.position.set(pos.x, 0, pos.z);
       selectBoxGroup.position.set(pos.x, 0.065, pos.z);
+      if (onShadowDirty) onShadowDirty();
     }
   }
 
@@ -1046,6 +1073,7 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
     if (cancel || !item) {
       if (item) {
         tentGroup.remove(item.group);
+        disposeTentObject(item.group);
         placedMap.delete(uid);
         if (item.customFurnId) store.addItem("bag", item.customFurnId, 1);
       }
@@ -1059,6 +1087,7 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
   }
 
   function togglePlaceFurniture(id) {
+    if (isVisitReadOnly()) return;
     const meta = FURNITURE_CATALOG.find((x) => x.id === id);
     if (!meta) return;
     if (placedMap.has(id)) {
@@ -1078,6 +1107,7 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
   }
 
   function placePartitionInTent(partId) {
+    if (isVisitReadOnly()) return;
     const meta = PARTITION_CATALOG.find((x) => x.id === partId);
     if (!meta) return;
     const uid = `part_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
@@ -1095,8 +1125,12 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
 
   // 載入已儲存擺設或預設擺設
   function loadInitialFurniture() {
-    placedMap.forEach((v) => tentGroup.remove(v.group));
+    placedMap.forEach((v) => {
+      tentGroup.remove(v.group);
+      disposeTentObject(v.group);
+    });
     placedMap.clear();
+    animatedProps.length = 0;
     const saved = store.camp.tentLayout || null;
     lastLoadedLayoutSig = JSON.stringify(saved);
     if (saved && saved.placed && typeof saved.placed === "object") {
@@ -1241,6 +1275,7 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
 
     const gridVis = gridHelper.visible;
     tentGroup.remove(gridHelper);
+    disposeTentObject(gridHelper);
     gridHelper = new THREE.GridHelper(ROOM_SIZE, Math.round(ROOM_SIZE), 0x5eead4, 0x94a3b8);
     gridHelper.position.y = 0.045; gridHelper.material.transparent = true; gridHelper.material.opacity = 0.35; gridHelper.visible = gridVis;
     tentGroup.add(gridHelper);
@@ -1280,7 +1315,7 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
   };
 
   canvas.addEventListener("pointerdown", (e) => {
-    if (!active) return;
+    if (!active || isVisitReadOnly()) return;
     downPt = { x: e.clientX, y: e.clientY };
     didDragMove = false;
     if (selectedId && placedMap.has(selectedId)) {
@@ -1302,7 +1337,7 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
   }, { capture: true });
 
   canvas.addEventListener("pointermove", (e) => {
-    if (!active || !draggingId || !placedMap.has(draggingId)) return;
+    if (!active || isVisitReadOnly() || !draggingId || !placedMap.has(draggingId)) return;
     updatePtr(e);
     if (raycaster.ray.intersectPlane(dragPlane, dragHitPt)) {
       const item = placedMap.get(draggingId);
@@ -1317,7 +1352,7 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
   });
 
   const finishPointer = (e) => {
-    if (!active) return;
+    if (!active || isVisitReadOnly()) return;
     if (draggingId) {
       draggingId = null;
       controls.enabled = true;
@@ -1355,6 +1390,7 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
 
   // UI 按鈕綁定
   const applySelectedDeg = (deg, shouldPersist = true) => {
+    if (isVisitReadOnly()) return;
     if (!selectedId || !placedMap.has(selectedId)) return;
     const item = placedMap.get(selectedId);
     const normDeg = ((Math.round(Number(deg) || 0) % 360) + 360) % 360;
@@ -1372,6 +1408,7 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
   let lastRotateAt = 0;
   const doRotateSelected = (e) => {
     if (e) { e.stopPropagation(); e.preventDefault(); }
+    if (isVisitReadOnly()) return;
     const now = Date.now();
     if (now - lastRotateAt < 140) return;
     lastRotateAt = now;
@@ -1398,9 +1435,14 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
   }
   const btnStore = document.getElementById("btnTentStore");
   if (btnStore) btnStore.onclick = () => {
+    if (isVisitReadOnly()) return;
     if (!selectedId || !placedMap.has(selectedId)) return;
     const item = placedMap.get(selectedId);
     tentGroup.remove(item.group);
+    disposeTentObject(item.group);
+    for (let i = animatedProps.length - 1; i >= 0; i--) {
+      if (!animatedProps[i]?.mesh?.parent) animatedProps.splice(i, 1);
+    }
     placedMap.delete(selectedId);
     if (item.customFurnId) {
       store.addItem("bag", item.customFurnId, 1);
@@ -1415,6 +1457,7 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
   if (btnReset) btnReset.onclick = () => resetCamera();
   const btnTheme = document.getElementById("btnTentTheme");
   if (btnTheme) btnTheme.onclick = () => {
+    if (isVisitReadOnly()) return;
     themeOverride = ((themeOverride ?? 0) + 1) % 3;
     applyTheme(themeOverride);
     persistLayout();
@@ -1424,6 +1467,7 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
   const btnPartition = document.getElementById("btnTentPartition");
   const btnClosePart = document.getElementById("btnClosePartitionDrawer");
   const setPartitionDrawerOpen = (open) => {
+    if (open && isVisitReadOnly()) return;
     if (partDrawerEl) partDrawerEl.classList.toggle("show", open);
     if (btnPartition) btnPartition.classList.toggle("active", open);
     if (open) renderUI();
@@ -1437,7 +1481,7 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
   const btnExit = document.getElementById("btnExitTent");
   if (btnExit) btnExit.onclick = () => { setPartitionDrawerOpen(false); setSelected(null); onExit && onExit(); };
   const btnChest = document.getElementById("btnTentChest");
-  if (btnChest) btnChest.onclick = () => onOpenChest && onOpenChest();
+  if (btnChest) btnChest.onclick = () => { if (!isVisitReadOnly()) onOpenChest && onOpenChest(); };
 
   applyLevel(store.getTentLevel());
   loadInitialFurniture();
@@ -1484,18 +1528,25 @@ export function createTentInteriorController({ scene, camera, controls, canvas, 
       const hint = document.querySelector(".control-hint");
       if (hint) hint.style.display = val ? "none" : "";
       if (val) {
-        const visiting = Boolean(store.isVisiting && store.isVisiting());
+        const visiting = isVisitReadOnly();
         const buildOverlay = document.getElementById("campBuildOverlay");
         if (buildOverlay) buildOverlay.classList.remove("show");
         document.body.classList.remove("in-build");
+        if (btnPartition) btnPartition.style.display = visiting ? "none" : "";
         if (btnChest) btnChest.style.display = visiting ? "none" : "";
         if (btnTheme) btnTheme.style.display = visiting ? "none" : "";
+        if (visiting) {
+          setPartitionDrawerOpen(false);
+          setSelected(null);
+        }
         applyLevel(store.getTentLevel());
         syncFromState();
         resetCamera();
       } else {
+        if (btnPartition) btnPartition.style.display = "";
         if (btnChest) btnChest.style.display = "";
         if (btnTheme) btnTheme.style.display = "";
+        setPartitionDrawerOpen(false);
         setSelected(null);
         controls.enablePan = true;
         if (btnRotateFloat) btnRotateFloat.classList.remove("show");

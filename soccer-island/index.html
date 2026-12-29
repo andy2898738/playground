@@ -632,7 +632,39 @@
       updatePosUI();
     }
 
-    function startMatchLocal() {
+    let activeMatchStake = 0;
+    let activeBetStake = 0;
+    let activeBetTeam = "blue";
+    let activeMatchId = 0;
+
+    function notifyHubPresence(status = "waiting") {
+      postParent({
+        type: "TOWER_CHILD_PRESENCE_UPDATE",
+        floor: "6F",
+        gameName: "鬼島5v5足球",
+        status,
+        roomCode: client.roomCode || "",
+        entryFee: prizeAmt
+      });
+    }
+
+    function startMatchLocal(forcedMatchId = 0) {
+      const mId = Number(forcedMatchId) || Date.now();
+      if (matchRunning && activeMatchId === mId) return;
+      const stake = Math.max(0, Math.min(5000, Math.round(Number(prizeAmt) || 0)));
+      const bet = betEnabled ? Math.max(0, Math.min(5000, Math.round(Number(betAmt) || 0))) : 0;
+      const totalNeed = stake + bet;
+      if (totalNeed > session.coins) {
+        showToast(`⚠️ 鬼島幣不足（需 $${totalNeed.toLocaleString()}，目前 $${session.coins.toLocaleString()}）`);
+        return false;
+      }
+      activeMatchId = mId;
+      activeMatchStake = stake;
+      activeBetStake = bet;
+      activeBetTeam = betTeam;
+      if (stake > 0) syncCoins(-stake, "6F 5v5足球本場底注");
+      if (bet > 0) syncCoins(-bet, "6F 5v5足球運彩下注");
+
       scoreBlue = 0; scoreRed = 0; timeLeft = matchTime;
       matchRunning = true; matchEnded = false;
       window._lastHostSeq = 0;
@@ -644,6 +676,8 @@
       resetPositions(firstKick);
       switchView("view-match");
       syncPitchSize();
+      notifyHubPresence("playing");
+      return true;
     }
 
     function finishMatch() {
@@ -651,36 +685,42 @@
       matchEnded = true; matchRunning = false;
       const winTeam = scoreBlue > scoreRed ? "blue" : scoreRed > scoreBlue ? "red" : "draw";
       const lines = [];
-      let totalDelta = 0;
+      let totalPayout = 0;
 
       if (winTeam === myTeam) {
-        totalDelta += prizeAmt;
-        lines.push(`<div class="flex justify-between text-emerald-300 font-bold"><span>🏆 勝隊獎金</span><span>+$${prizeAmt.toLocaleString()}</span></div>`);
+        const winReturn = activeMatchStake * 2;
+        totalPayout += winReturn;
+        lines.push(`<div class="flex justify-between text-emerald-300 font-bold"><span>🏆 勝隊彩金（含退還底注）</span><span>+$${winReturn.toLocaleString()}（淨 +$${activeMatchStake.toLocaleString()}）</span></div>`);
       } else if (winTeam === "draw") {
-        lines.push(`<div class="flex justify-between text-slate-300"><span>🤝 平手退還本場底注</span><span>$0</span></div>`);
+        totalPayout += activeMatchStake;
+        lines.push(`<div class="flex justify-between text-slate-300"><span>🤝 平手退還本場底注</span><span>+$${activeMatchStake.toLocaleString()}</span></div>`);
       } else {
-        lines.push(`<div class="flex justify-between text-slate-400"><span>⚽ 勝隊獎金（未獲勝）</span><span>$0</span></div>`);
+        lines.push(`<div class="flex justify-between text-rose-400 font-bold"><span>⚽ 本場落敗（已扣底注）</span><span>-$${activeMatchStake.toLocaleString()}</span></div>`);
       }
 
-      if (betEnabled && betAmt > 0) {
-        const odds = betTeam === "blue" ? 1.85 : 2.05;
-        if (winTeam === betTeam) {
-          const net = Math.round(betAmt * odds) - betAmt;
-          totalDelta += net;
-          lines.push(`<div class="flex justify-between text-amber-300 font-black"><span>🎟️ 運彩命中（${odds}x）</span><span>+$${net.toLocaleString()}</span></div>`);
+      if (activeBetStake > 0) {
+        const odds = activeBetTeam === "blue" ? 1.85 : 2.05;
+        if (winTeam === activeBetTeam) {
+          const ret = Math.round(activeBetStake * odds);
+          const net = ret - activeBetStake;
+          totalPayout += ret;
+          lines.push(`<div class="flex justify-between text-amber-300 font-black"><span>🎟️ 運彩命中（${odds}x）</span><span>+$${ret.toLocaleString()}（淨 +$${net.toLocaleString()}）</span></div>`);
         } else if (winTeam === "draw") {
-          lines.push(`<div class="flex justify-between text-slate-300"><span>🎟️ 運彩和局退注</span><span>$0</span></div>`);
+          totalPayout += activeBetStake;
+          lines.push(`<div class="flex justify-between text-slate-300"><span>🎟️ 運彩和局退注</span><span>+$${activeBetStake.toLocaleString()}</span></div>`);
         } else {
-          totalDelta -= betAmt;
-          lines.push(`<div class="flex justify-between text-rose-400 font-bold"><span>🎟️ 運彩未中</span><span>-$${betAmt.toLocaleString()}</span></div>`);
+          lines.push(`<div class="flex justify-between text-rose-400 font-bold"><span>🎟️ 運彩未中（已扣注金）</span><span>-$${activeBetStake.toLocaleString()}</span></div>`);
         }
       }
 
-      if (totalDelta !== 0) syncCoins(totalDelta, "6F 5v5足球結算");
+      if (totalPayout > 0) syncCoins(totalPayout, "6F 5v5足球結算");
+      activeMatchStake = 0;
+      activeBetStake = 0;
       document.getElementById("finishTitle").textContent = winTeam === "blue" ? "🏆 鬼島藍隊獲勝！" : winTeam === "red" ? "🔥 烈焰紅隊獲勝！" : "🤝 激戰平手！";
       document.getElementById("finishScore").textContent = `${scoreBlue} : ${scoreRed}`;
       document.getElementById("finishBreakdown").innerHTML = lines.join("");
       document.getElementById("finishModal").classList.add("open");
+      notifyHubPresence("waiting");
     }
 
     function project(wx, wy, wz = 0) {
@@ -1944,15 +1984,16 @@
         showToast(`已切換至${team === "blue" ? "🔵 鬼島藍隊" : "🔴 烈焰紅隊"}`);
       },
       setTime: t => { matchTime = t; if (client.isHost) client.patchRoom({ matchTime: t }); renderLobby(); },
-      setPrize: p => { prizeAmt = p; if (client.isHost) client.patchRoom({ prizeAmt: p }); renderLobby(); },
-      setBetAmt: a => { betAmt = a; client.patchPlayer({ betAmt: a }); renderLobby(); },
+      setPrize: p => { prizeAmt = Math.max(0, Math.min(5000, Math.round(Number(p) || 0))); if (client.isHost) client.patchRoom({ prizeAmt }); renderLobby(); notifyHubPresence("waiting"); },
+      setBetAmt: a => { betAmt = Math.max(0, Math.min(5000, Math.round(Number(a) || 0))); client.patchPlayer({ betAmt }); renderLobby(); },
       openCustom: target => {
         customTarget = target;
-        document.getElementById("customTitle").textContent = target === "prize" ? "自訂勝隊每人獎金" : "自訂運彩下注金額";
+        document.getElementById("customTitle").textContent = target === "prize" ? "自訂本場底注（最高 $5,000）" : "自訂運彩下注（最高 $5,000）";
         document.getElementById("customInput").value = target === "prize" ? prizeAmt : betAmt;
         document.getElementById("customModal").classList.add("open");
       },
       flyToFloor: floor => {
+        client.leaveRoomBeacon();
         document.getElementById("travelModal").classList.remove("open");
         const routes = { "1F": "../survival-camp/", "2F": "https://andy2898738.github.io/Rummikub/", "3F": "../dragon-gate/", "4F": "../sudoku/", "5F": "../kart-island/", "7F": "../blackjack-island/", "8F": "../shaft-island/" };
         if (window.parent && window.parent !== window) postParent({ type: "TOWER_SWITCH_FLOOR", targetFloor: floor });
@@ -1964,7 +2005,7 @@
     document.getElementById("btnOpenPrizeModal").onclick = () => document.getElementById("prizeModal").classList.add("open");
     document.getElementById("btnCancelCustom").onclick = () => document.getElementById("customModal").classList.remove("open");
     document.getElementById("btnConfirmCustom").onclick = () => {
-      const val = Math.max(10, Math.round(Number(document.getElementById("customInput").value) || 100));
+      const val = Math.max(10, Math.min(5000, Math.round(Number(document.getElementById("customInput").value) || 100)));
       if (customTarget === "prize") window.SoccerApp.setPrize(val); else window.SoccerApp.setBetAmt(val);
       document.getElementById("customModal").classList.remove("open");
     };
@@ -1994,25 +2035,37 @@
       updatePosUI();
     };
     document.getElementById("btnFillAI").onclick = () => showToast("🤖 已由 AI 補滿 5v5 空缺席位，隨時可開賽！");
-    document.getElementById("btnStartMatch").onclick = async () => {
-      if (betEnabled && betAmt > session.coins) { showToast("⚠️ 鬼島幣不足以支付運彩下注！"); return; }
-      const firstKick = Math.random() < 0.5 ? "blue" : "red";
-      if (client.isHost && client.roomCode) {
-        await client.patchRoom({ status: "playing", firstKick, startedAt: client.serverNowMs(), matchTime, prizeAmt, betEnabled });
+    const triggerStartMatch = async () => {
+      if (!client.isHost && client.getHumanCount() >= 2) { showToast("⏳ 等待房主開賽"); return; }
+      const totalNeed = Math.max(0, prizeAmt) + (betEnabled ? Math.max(0, betAmt) : 0);
+      if (totalNeed > session.coins) {
+        showToast(`⚠️ 鬼島幣不足（底注+運彩需 $${totalNeed.toLocaleString()}）！`);
+        return;
       }
-      startMatchLocal();
+      const firstKick = Math.random() < 0.5 ? "blue" : "red";
+      const nextMatchId = Date.now();
+      if (client.isHost && client.roomCode) {
+        await client.patchRoom({ status: "playing", matchId: nextMatchId, firstKick, startedAt: client.serverNowMs(), matchTime, prizeAmt, betEnabled });
+      }
+      startMatchLocal(nextMatchId);
     };
-    document.getElementById("btnLeaveMatch").onclick = () => { matchRunning = false; switchView("view-lobby"); renderLobby(); };
+    document.getElementById("btnStartMatch").onclick = triggerStartMatch;
+    document.getElementById("btnLeaveMatch").onclick = () => { matchRunning = false; switchView("view-lobby"); renderLobby(); notifyHubPresence("waiting"); };
     document.getElementById("btnBackToLobby").onclick = () => {
       document.getElementById("finishModal").classList.remove("open");
       if (client.isHost && client.roomCode) client.patchRoom({ status: "waiting" });
-      switchView("view-lobby"); renderLobby();
+      switchView("view-lobby"); renderLobby(); notifyHubPresence("waiting");
     };
-    document.getElementById("btnReplay").onclick = () => { startMatchLocal(); };
+    document.getElementById("btnReplay").onclick = () => {
+      document.getElementById("finishModal").classList.remove("open");
+      triggerStartMatch();
+    };
     document.getElementById("btnExitTower").onclick = () => {
+      client.leaveRoomBeacon();
       if (window.parent && window.parent !== window) postParent({ type: "TOWER_EXIT_GAME", targetFloor: "6F" });
       else window.location.href = "../survival-camp/";
     };
+    window.addEventListener("pagehide", () => client.leaveRoomBeacon());
     document.getElementById("btnOpenTravel").onclick = () => TowerAirship.open({ currentFloor: "6F", onSelect: SoccerApp.flyToFloor });
     document.getElementById("btnOpenInvite").onclick = () => {
       if (window.TowerInviteDm && window.TowerInviteDm.open) {
@@ -2035,6 +2088,7 @@
             try {
               await client.joinRoom(code, { id: session.playerId, name: session.nickname });
               renderLobby();
+              notifyHubPresence("waiting");
             } catch {}
           }
         });
@@ -2049,6 +2103,7 @@
         await client.joinRoom(code, { id: session.playerId, name: session.nickname });
         showToast(`✅ 已加入房間 ${code}！`);
         renderLobby();
+        notifyHubPresence("waiting");
       } catch {
         showToast("❌ 找不到該房間或連線失敗");
       }
@@ -2056,11 +2111,11 @@
 
     client.onRoomUpdate = room => {
       renderLobby();
-      if (!client.isHost && room.status === "playing" && !matchRunning && !matchEnded) {
+      if (!client.isHost && room.status === "playing" && !matchRunning && room.matchId && room.matchId !== activeMatchId) {
         matchTime = Number(room.matchTime) || 90;
-        prizeAmt = Number(room.prizeAmt) || 500;
+        prizeAmt = Math.max(0, Math.min(5000, Number(room.prizeAmt) || 500));
         betEnabled = Boolean(room.betEnabled);
-        startMatchLocal();
+        startMatchLocal(room.matchId);
       }
     };
     client.onRemoteMatchUpdate = msg => {
@@ -2139,10 +2194,11 @@
         if (Number.isFinite(Number(pd.coins))) { session.coins = Math.max(0, Math.round(Number(pd.coins))); localStorage.setItem("soccer_coins", String(session.coins)); }
         if (Array.isArray(pd.friends)) session.friends = pd.friends;
         renderLobby();
+        notifyHubPresence(matchRunning ? "playing" : "waiting");
       } else if (d.type === "TOWER_FRIENDS_STATUS" && Array.isArray(d.friends)) {
         session.friends = d.friends;
       } else if (d.type === "TOWER_JOIN_ROOM" && /^\d{6}$/.test(String(d.roomCode || ""))) {
-        client.joinRoom(d.roomCode, { id: session.playerId, name: session.nickname }).then(() => renderLobby()).catch(() => {});
+        client.joinRoom(d.roomCode, { id: session.playerId, name: session.nickname }).then(() => { renderLobby(); notifyHubPresence("waiting"); }).catch(() => {});
       }
     });
 
@@ -2156,6 +2212,7 @@
         await client.createRoom({ id: session.playerId, name: session.nickname }, { matchTime, prizeAmt, betEnabled, team: myTeam, heroId: myHero.id, pos: "fwd", betTeam, betAmt });
       }
       renderLobby();
+      notifyHubPresence("waiting");
     })();
 
     let last = performance.now();

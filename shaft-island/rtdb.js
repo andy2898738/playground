@@ -113,6 +113,7 @@ export class ShaftRoomClient {
         [hostProfile.id]: {
           id: hostProfile.id,
           name: hostProfile.name || "島友",
+          coins: Math.max(0, Math.round(Number(hostProfile.coins ?? 500))),
           joinedAt: Date.now()
         }
       }
@@ -148,6 +149,7 @@ export class ShaftRoomClient {
     const playerEntry = {
       id: profile.id,
       name: profile.name || "島友",
+      coins: Math.max(0, Math.round(Number(profile.coins ?? 500))),
       joinedAt: Date.now()
     };
 
@@ -295,6 +297,23 @@ export class ShaftRoomClient {
     if (code && pid && this.isRtdbReady) {
       try {
         await this._fetchJson(`shaft_rooms/${code}/players/${pid}`, { method: "DELETE" });
+      } catch {}
+    }
+    this.roomCode = "";
+    this.roomData = null;
+    this.isHost = false;
+  }
+
+  leaveRoomBeacon() {
+    const code = this.roomCode;
+    const pid = this.playerId;
+    this.stopPolling();
+    if (code && pid && this.isRtdbReady && this.rtdbUrl) {
+      try {
+        fetch(`${this.rtdbUrl}/shaft_rooms/${encodeURIComponent(code)}/players/${encodeURIComponent(pid)}.json`, {
+          method: "DELETE",
+          keepalive: true
+        }).catch(() => {});
       } catch {}
     }
     this.roomCode = "";

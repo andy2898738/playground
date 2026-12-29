@@ -452,6 +452,20 @@ export class KartRoomClient {
     this.cleanup();
   }
 
+  leaveRoomBeacon() {
+    const code = this.roomCode;
+    const pid = this.playerId;
+    if (this.isRtdbReady && this.rtdbUrl && code && pid) {
+      try {
+        fetch(`${this.rtdbUrl}/kartRooms/${encodeURIComponent(code)}/players/${encodeURIComponent(pid)}.json`, {
+          method: "DELETE",
+          keepalive: true
+        }).catch(() => {});
+      } catch (e) {}
+    }
+    this.cleanup();
+  }
+
   _broadcastLocal() {
     if (this.bc && this.roomData) {
       try {

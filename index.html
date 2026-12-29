@@ -3558,7 +3558,12 @@
           const fromNick = String(item.fromNick || fromId);
           let logEntry = null;
           if (act === "sponsor") {
-            const amt = Math.max(1, Math.round(Number(item.amount) || 0));
+            const rawAmt = Math.round(Number(item.amount) || 0);
+            if (rawAmt < 1 || rawAmt > 100000 || fromId === playerId) {
+              await deleteInboxItem(item.id);
+              continue;
+            }
+            const amt = rawAmt;
             const note = item.note ? String(item.note).slice(0, 40) : "";
             const atTs = Number(item.createdAt) || now;
             await mutateCoins(amt, "1F", `營地贊助箱：${fromNick} 贊助`);
@@ -6030,7 +6035,8 @@
         const cleanTarget = normalizeAccountId(data.targetId);
         if (!cleanTarget || cleanTarget === playerId) return;
         if (data.action === "sponsor") {
-          const amt = Math.max(1, Math.round(Number(data.amount) || 0));
+          const amt = Math.round(Number(data.amount) || 0);
+          if (amt < 1 || amt > 100000) return;
           const itemId = `camp_spn_${playerId}_${Date.now()}`;
           pushInboxItemToTarget(cleanTarget, itemId, {
             type: "camp_visit_action",

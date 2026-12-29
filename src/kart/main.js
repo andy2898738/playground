@@ -1665,7 +1665,7 @@ import { kartAudio } from "./audio.js";
   }
 
   function exitToTower() {
-    roomClient.leaveRoom();
+    roomClient.leaveRoomBeacon();
     try {
       if (window.parent && window.parent !== window) {
         window.parent.postMessage({ type: "TOWER_EXIT_GAME", targetFloor: "5F" }, "*");
@@ -1674,6 +1674,7 @@ import { kartAudio } from "./audio.js";
     } catch (e) {}
     window.location.href = "../index.html";
   }
+  window.addEventListener("pagehide", () => roomClient.leaveRoomBeacon());
 
   /* ======================== Controls Binding ======================== */
   function bindControls() {
