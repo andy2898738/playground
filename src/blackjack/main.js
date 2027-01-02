@@ -393,6 +393,13 @@ import { BlackjackRoomClient } from "./rtdb.js";
     if ($("btnDouble")) $("btnDouble").disabled = !myTurn || state.actionBusy || !canDoubleHand(myHand, state.coins);
     if ($("btnSplit")) $("btnSplit").disabled = !myTurn || state.actionBusy || !canSplitHand(myHand, curTurnP.hands.length, state.coins);
     if ($("btnNextRound")) $("btnNextRound").style.display = client.isHost ? "inline-flex" : "none";
+    if ($("bjQuickAnteRow")) {
+      $("bjQuickAnteRow").style.display = client.isHost ? "flex" : "none";
+      const curAnte = Number((client.roomData && client.roomData.ante) || r.ante || 10);
+      $("bjQuickAnteRow").querySelectorAll("button[data-ante]").forEach((b) => {
+        b.classList.toggle("active", Number(b.dataset.ante) === curAnte);
+      });
+    }
   }
 
   async function doAction(act) {
@@ -658,7 +665,63 @@ import { BlackjackRoomClient } from "./rtdb.js";
     }
   });
 
+  let bjMuted = localStorage.getItem("bj_muted") === "1";
+  let bjAudioCtx = null;
+
+  function playBjTone(freq = 520, dur = 0.08) {
+    if (bjMuted) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!bjAudioCtx) bjAudioCtx = new AC();
+      if (bjAudioCtx.state === "suspended") bjAudioCtx.resume().catch(() => {});
+      const osc = bjAudioCtx.createOscillator();
+      const gain = bjAudioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.08, bjAudioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, bjAudioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(bjAudioCtx.destination);
+      osc.start();
+      osc.stop(bjAudioCtx.currentTime + dur);
+    } catch {}
+  }
+
+  function syncSoundBtn() {
+    const btn = $("btnToggleSound");
+    if (!btn) return;
+    btn.style.opacity = bjMuted ? "0.62" : "1";
+    btn.title = bjMuted ? "音效已靜音（點擊開啟）" : "切換音效";
+    btn.textContent = bjMuted ? "🔇" : "🔊";
+  }
+
+  function toggleSound() {
+    bjMuted = !bjMuted;
+    localStorage.setItem("bj_muted", bjMuted ? "1" : "0");
+    syncSoundBtn();
+    if (!bjMuted) playBjTone(640, 0.07);
+    showToast(bjMuted ? "🔇 已靜音" : "🔊 音效已開啟");
+  }
+
+  async function setTableAnte(amount) {
+    if (!client.isHost) return;
+    const v = Math.max(1, Math.min(5000, Math.round(Number(amount) || 10)));
+    state.selectedAnte = v;
+    if (client.roomData) {
+      client.roomData.ante = v;
+      await client.patchRoom({ ante: v }).catch(() => {});
+    }
+    if ($("tableAntePill")) $("tableAntePill").textContent = `注 ${v}`;
+    document.querySelectorAll("#bjQuickAnteRow button[data-ante]").forEach((b) => {
+      b.classList.toggle("active", Number(b.dataset.ante) === v);
+    });
+    playBjTone(560, 0.06);
+    showToast(`🪙 下一局底注已改為 ${v}`);
+  }
+
   updateCoinsUI();
+  syncSoundBtn();
   postParent({ type: "TOWER_REQUEST_SESSION" });
 
   window.BJApp = {
@@ -681,6 +744,8 @@ import { BlackjackRoomClient } from "./rtdb.js";
     openInviteModal,
     inviteFriend,
     handleBackAction,
-    flyToFloor
+    flyToFloor,
+    toggleSound,
+    setTableAnte
   };
 })();

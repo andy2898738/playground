@@ -1397,6 +1397,14 @@ import { kartAudio } from "./audio.js";
 
     // Countdown
     const cdEl = $("countdownOverlay");
+    const humanCount = roomClient && roomClient.roomData && roomClient.roomData.players
+      ? Object.keys(roomClient.roomData.players).length
+      : 1;
+    if ((!rs.roomCode || humanCount <= 1) && $("settingsModal")?.classList.contains("open")) {
+      rs.lastTs = nowMs;
+      rafId = requestAnimationFrame(raceLoop);
+      return;
+    }
     if (!rs.started) {
       if (rs.goAt > 0) {
         const srvNow = Date.now() - (roomClient.clockOffsetMs || 0);

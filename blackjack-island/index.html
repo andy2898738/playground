@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="../shared/tower-ui.css" />
   <script src="../shared/tower-icons.js"></script>
   <script src="../shared/tower-airship.js"></script>
-  <link rel="stylesheet" href="./styles.css?v=8" />
+  <link rel="stylesheet" href="./styles.css?v=9" />
   <script>if (window.self !== window.top) document.documentElement.classList.add('dg-in-hub');</script>
 </head>
 <body>
@@ -24,6 +24,7 @@
         </button>
       </div>
       <div class="topbar-right">
+        <button id="btnToggleSound" type="button" class="icon-btn ti-btn" onclick="BJApp.toggleSound()" title="切換音效"><span data-ti="sound" data-ti-size="15"></span></button>
         <button type="button" class="icon-btn ti-btn" onclick="BJApp.openModal('rulesModal')" title="21點規則"><span data-ti="rules" data-ti-size="15"></span></button>
         <button type="button" class="btn-back-hub ti-btn" onclick="TowerAirship.open({ currentFloor: '7F', onSelect: BJApp.flyToFloor })"><span data-ti="airship" data-ti-size="14"></span> 他島</button>
         <button type="button" class="btn-back-hub ti-btn" onclick="BJApp.handleBackAction()"><span data-ti="camp" data-ti-size="14"></span> 營地</button>
@@ -229,6 +230,12 @@
       </div>
 
       <div id="bjSettledBar" class="bj-action-bar" style="display:none;">
+        <div id="bjQuickAnteRow" class="bj-quick-ante">
+          <span>下局底注：</span>
+          <button type="button" data-ante="10" onclick="BJApp.setTableAnte(10)">🪙 10</button>
+          <button type="button" data-ante="20" onclick="BJApp.setTableAnte(20)">🪙 20</button>
+          <button type="button" data-ante="50" onclick="BJApp.setTableAnte(50)">🪙 50</button>
+        </div>
         <button id="btnNextRound" type="button" class="btn-cta btn-gold ti-btn" onclick="BJApp.nextRound()"><span data-ti="refresh" data-ti-size="15"></span> 下一局</button>
         <button type="button" class="btn-cta btn-ghost ti-btn" onclick="BJApp.backToWaiting()"><span data-ti="exit" data-ti-size="15"></span> 回等候房</button>
       </div>
@@ -298,6 +305,6 @@
   </div>
 
   <script src="../shared/tower-invite-dm.js?v=1"></script>
-  <script src="./bj.bundle.js?v=9"></script>
+  <script src="./bj.bundle.js?v=11"></script>
 </body>
 </html>

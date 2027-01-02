@@ -387,16 +387,18 @@
           <div class="hp-bar"><div id="hpFill" class="hp-fill" style="width:100%"></div></div>
           <span id="hpNum" style="font-size:11px;font-weight:900;font-variant-numeric:tabular-nums;">12/12</span>
         </div>
-        <div style="display:flex;align-items:center;gap:8px;">
+        <div style="display:flex;align-items:center;gap:6px;">
           <span id="timerPill" class="stat-pill hidden" style="display:inline-flex;align-items:center;gap:4px;"><span data-ti="timer" data-ti-size="13"></span> 60s</span>
           <span id="depthTxt" class="stat-pill" style="color:#38bdf8;">B1 層</span>
-          <button class="nav-btn ti-btn" style="padding:4px 9px;font-size:11px;" onclick="backToLobby()"><span data-ti="exit" data-ti-size="12"></span> 離開</button>
+          <span id="liveCoinTxt" class="stat-pill" style="color:#fbbf24;">+0 🪙</span>
+          <button class="nav-btn ti-btn" style="min-height:40px;padding:8px 12px;font-size:12px;" onclick="backToLobby()"><span data-ti="exit" data-ti-size="13"></span> 離開</button>
         </div>
       </div>
 
       <div class="game-layout">
         <div class="stage-wrap">
           <canvas id="shaftCanvas" width="380" height="560"></canvas>
+          <div id="shaftTouchHint" style="display:none;position:absolute;left:50%;top:18%;transform:translateX(-50%);z-index:8;pointer-events:none;background:rgba(15,23,42,0.86);border:1px solid rgba(56,189,248,0.5);color:#e0f2fe;font-size:12px;font-weight:800;padding:6px 14px;border-radius:999px;white-space:nowrap;box-shadow:0 8px 20px rgba(0,0,0,0.45);transition:opacity 0.35s ease;">👈 點擊左／右半螢幕移動 👉</div>
           <div class="touch-controls">
             <button id="btnLeft" class="touch-btn" aria-label="左移">
               <span class="touch-hint"><svg viewBox="0 0 24 24" width="22" height="22" fill="none"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
@@ -769,6 +771,18 @@
       running = true;
       document.getElementById("timerPill").classList.toggle("hidden", !(mode === "pvp" && pvpRule === "race60"));
       document.getElementById("sideRank").classList.toggle("hidden", mode !== "pvp");
+      const liveCoinEl = document.getElementById("liveCoinTxt");
+      if (liveCoinEl) liveCoinEl.style.display = mode === "solo" ? "inline-flex" : "none";
+      const hintEl = document.getElementById("shaftTouchHint");
+      if (hintEl) {
+        clearTimeout(window.__shaftHintTimer);
+        hintEl.style.display = "block";
+        hintEl.style.opacity = "1";
+        window.__shaftHintTimer = setTimeout(() => {
+          hintEl.style.opacity = "0";
+          setTimeout(() => { hintEl.style.display = "none"; }, 360);
+        }, 2500);
+      }
       updateHud();
       notifyHubPresence("playing");
     }
@@ -831,6 +845,13 @@
       document.getElementById("hpFill").style.width = `${Math.max(0, (player.hp / player.maxHp) * 100)}%`;
       document.getElementById("hpNum").textContent = `${Math.max(0, player.hp)}/${player.maxHp}`;
       document.getElementById("depthTxt").textContent = `B${player.depth} 層`;
+      if (matchMode === "solo") {
+        const liveCoinEl = document.getElementById("liveCoinTxt");
+        if (liveCoinEl) {
+          const mult = diff === "easy" ? 3 : diff === "hard" ? 10 : 6;
+          liveCoinEl.textContent = `+${Math.floor(player.depth / 5) * mult} 🪙`;
+        }
+      }
       if (matchMode === "pvp" && pvpRule === "race60") {
         document.getElementById("timerPill").textContent = `⏱️ ${Math.ceil(raceTime)}s`;
       }

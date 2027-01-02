@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="../shared/tower-ui.css" />
   <script src="../shared/tower-icons.js"></script>
   <script src="../shared/tower-airship.js"></script>
-  <link rel="stylesheet" href="./styles.css?v=19" />
+  <link rel="stylesheet" href="./styles.css?v=20" />
   <script>if (window.self !== window.top) document.documentElement.classList.add('in-tower-hub');</script>
 </head>
 <body>
@@ -138,8 +138,8 @@
     <!-- Bottom-Right: Drift / Mini-Turbo / 2-Slot Nitro-Item / Brake & Reset -->
     <div class="right-controls">
       <div class="right-top-row">
-        <button id="btnBrake" type="button" class="ctrl-btn sm-btn" title="煞車">🛑</button>
-        <button id="btnResetKart" type="button" class="ctrl-btn sm-btn" title="復位">🔄</button>
+        <button id="btnBrake" type="button" class="ctrl-btn sm-btn" title="煞車"><span>🛑</span><small>煞車</small></button>
+        <button id="btnResetKart" type="button" class="ctrl-btn sm-btn" title="復位"><span>🔄</span><small>復位</small></button>
         <button id="actionSlot1" type="button" class="ctrl-btn slot-btn" title="道具/氮氣槽2">—</button>
         <button id="actionSlot0" type="button" class="ctrl-btn slot-btn" title="道具/氮氣槽1">—</button>
       </div>
@@ -219,7 +219,7 @@
         </div>
         <div class="guide-item">
           <strong>📱 手機觸控（建議橫向）</strong>
-          <p>左下區域：左右滑動控制轉向<br>右下大鍵：按住「🌀 漂移」過彎，出現⚡時點「小噴」<br>上方道具／氮氣雙槽：點擊即可施放加速或攻擊</p>
+          <p>左下方向鍵：按住「◀️」／「▶️」控制左右轉向<br>右下大鍵：按住「🌀 漂移」過彎，出現⚡時點「小噴」<br>上方道具／氮氣槽：取得後自動放大，點擊即可施放</p>
         </div>
       </div>
       <div class="modal-actions">
@@ -380,6 +380,6 @@
   </div>
 
   <script src="../shared/tower-invite-dm.js?v=1"></script>
-  <script src="./kart.bundle.js?v=45"></script>
+  <script src="./kart.bundle.js?v=47"></script>
 </body>
 </html>

@@ -1100,24 +1100,45 @@ html, body {
 }
 
 .sm-btn {
-  width: 44px;
-  height: 44px;
+  width: 46px;
+  height: 46px;
   border-radius: 12px;
-  font-size: 1.15rem;
+  font-size: 0.95rem;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  line-height: 1;
+}
+.sm-btn small {
+  font-size: 0.58rem;
+  font-weight: 800;
+  color: rgba(241, 245, 249, 0.92);
+  letter-spacing: 0.02em;
 }
 
 .slot-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  opacity: 0.32;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: width 0.16s ease, height 0.16s ease, opacity 0.16s ease;
+}
+.slot-btn.has-item,
+.slot-btn.has-nitro,
+.slot-btn.has-team-nitro {
   width: 54px;
   height: 54px;
   border-radius: 14px;
   font-size: 1.45rem;
-  opacity: 0.72;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  opacity: 1;
 }
 .slot-btn.has-item {
-  opacity: 1;
   border-color: #fbbf24;
   background: rgba(245, 158, 11, 0.35);
 }
@@ -1524,6 +1545,12 @@ html, body {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .picker-grid-2 {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
 }
 .track-modal-card {
   display: flex;
