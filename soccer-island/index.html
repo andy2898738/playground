@@ -512,6 +512,11 @@
     let VW = 960;
     const VH = 540, FW = 3080, FH = 1288;
     const FIELD_SCALE = FW / 2200; // 1.4x
+    const STAMINA_REGEN_SCALE = FIELD_SCALE;
+    const HUMAN_STAMINA_RUN_REGEN = 16 * STAMINA_REGEN_SCALE;   // ~22.4/s on 1.4x pitch
+    const HUMAN_STAMINA_IDLE_REGEN = 26 * STAMINA_REGEN_SCALE;  // ~36.4/s on 1.4x pitch
+    const AI_STAMINA_REGEN = 24 * (1 + (FIELD_SCALE - 1) * 0.65);       // ~30.2/s
+    const ENEMY_AI_STAMINA_REGEN = 16 * (1 + (FIELD_SCALE - 1) * 0.65); // ~20.2/s
     const GOAL_MIN_Y = Math.round(FH / 2 - 145);
     const GOAL_MAX_Y = Math.round(FH / 2 + 145);
     const BOX_W = Math.round(295 * FIELD_SCALE);
@@ -1287,7 +1292,7 @@
           if (pt.life <= 0) particles.splice(i, 1);
         }
         if (me) {
-          if (me.dashT <= 0) me.stamina = Math.min(100, me.stamina + (Math.hypot(me.vx, me.vy) > 15 ? 16 : 26) * dt);
+          if (me.dashT <= 0) me.stamina = Math.min(100, me.stamina + (Math.hypot(me.vx, me.vy) > 15 ? HUMAN_STAMINA_RUN_REGEN : HUMAN_STAMINA_IDLE_REGEN) * dt);
           const ratio = me.skillCd > 0 ? (1 - me.skillCd / me.role.cd) : 1;
           document.getElementById("skillRing").setAttribute("stroke-dashoffset", String(176 * (1 - ratio)));
           document.getElementById("skillLabel").textContent = me.skillCd > 0 ? `${me.skillCd.toFixed(1)}s` : me.role.skill.slice(0, 2);
@@ -1361,7 +1366,7 @@
         const myTeamAllAI = !hasAnyHuman(p.team);
         const otherTeamHasHuman = hasAnyHuman(p.team === "blue" ? "red" : "blue");
         const isSoloEnemyAI = !p.isHuman && myTeamAllAI && otherTeamHasHuman;
-        if (!p.isHuman && p.dashT <= 0) p.stamina = Math.min(100, p.stamina + (isSoloEnemyAI ? 16 : 24) * dt);
+        if (!p.isHuman && p.dashT <= 0) p.stamina = Math.min(100, p.stamina + (isSoloEnemyAI ? ENEMY_AI_STAMINA_REGEN : AI_STAMINA_REGEN) * dt);
         if (p.frozen > 0) { p.frozen = Math.max(0, p.frozen - dt); p.vx = 0; p.vy = 0; return; }
 
         let dirX = 0, dirY = 0, throttle = 0;
@@ -1702,7 +1707,7 @@
       }
 
       if (me) {
-        if (me.dashT <= 0) me.stamina = Math.min(100, me.stamina + (Math.hypot(me.vx, me.vy) > 15 ? 16 : 26) * dt);
+        if (me.dashT <= 0) me.stamina = Math.min(100, me.stamina + (Math.hypot(me.vx, me.vy) > 15 ? HUMAN_STAMINA_RUN_REGEN : HUMAN_STAMINA_IDLE_REGEN) * dt);
         const ratio = me.skillCd > 0 ? (1 - me.skillCd / me.role.cd) : 1;
         document.getElementById("skillRing").setAttribute("stroke-dashoffset", String(176 * (1 - ratio)));
         document.getElementById("skillLabel").textContent = me.skillCd > 0 ? `${me.skillCd.toFixed(1)}s` : me.role.skill.slice(0, 2);
