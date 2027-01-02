@@ -195,9 +195,13 @@
         <span id="dashLabel" class="text-[9px] font-black text-cyan-200 mt-0.5 relative z-10">衝刺</span>
       </button>
 
-      <button id="btnPass" class="hud-btn pointer-events-auto absolute bottom-16 right-28 sm:bottom-20 sm:right-32 w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-emerald-950/80 border-2 border-emerald-400/85 flex flex-col items-center justify-center shadow-lg cursor-pointer">
-        <span id="passIcon" data-ti="dm" data-ti-size="18"></span>
-        <span id="passLabel" class="text-[10px] font-black text-emerald-200 mt-0.5">要球</span>
+      <button id="btnPass" class="hud-btn pointer-events-auto absolute bottom-16 right-28 sm:bottom-20 sm:right-32 w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-emerald-950/80 border-2 border-emerald-400/85 flex flex-col items-center justify-center shadow-lg cursor-pointer overflow-hidden">
+        <svg class="absolute inset-0 w-full h-full -rotate-90 pointer-events-none" viewBox="0 0 64 64">
+          <circle cx="32" cy="32" r="28" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="4" />
+          <circle id="passRing" cx="32" cy="32" r="28" fill="none" stroke="#34d399" stroke-width="4" stroke-dasharray="176" stroke-dashoffset="176" stroke-linecap="round" />
+        </svg>
+        <span id="passIcon" class="relative z-10" data-ti="dm" data-ti-size="18"></span>
+        <span id="passLabel" class="relative z-10 text-[10px] font-black text-emerald-200 mt-0.5">要球</span>
       </button>
 
       <button id="btnSkill" class="hud-btn skill-ready pointer-events-auto absolute bottom-24 right-4 sm:bottom-28 sm:right-5 rounded-full bg-amber-950/85 border-2 border-amber-400 flex flex-col items-center justify-center shadow-xl cursor-pointer overflow-hidden" style="width:62px;height:62px;">
@@ -507,7 +511,7 @@
     const joyVec = { x: 0, y: 0, active: false, pid: null };
     let scoreBlue = 0, scoreRed = 0, timeLeft = 90, matchRunning = false, matchEnded = false;
     let players = [], ball = null, fx = [], particles = [], skillVfx = [], bannerTimer = 0, skillCalloutTimer = 0;
-    let camX = FW / 2, camY = FH / 2, camShake = 0, shootCharge = 0, isCharging = false, goalNetShake = 0;
+    let camX = FW / 2, camY = FH / 2, camShake = 0, shootCharge = 0, isCharging = false, passCharge = 0, isPassCharging = false, goalNetShake = 0;
     let ballTrail = [];
     let stickyOwner = null;
     const stickyPresser = { blue: null, red: null };
@@ -951,6 +955,9 @@
       if (goalNetShake > 0) goalNetShake = Math.max(0, goalNetShake - dt * 4);
       if (isCharging) shootCharge = Math.min(1, shootCharge + dt * 1.45);
       document.getElementById("shootRing").setAttribute("stroke-dashoffset", String(220 * (1 - shootCharge)));
+      if (isPassCharging) passCharge = Math.min(1, passCharge + dt * 1.65);
+      const passRingEl = document.getElementById("passRing");
+      if (passRingEl) passRingEl.setAttribute("stroke-dashoffset", String(176 * (1 - passCharge)));
 
       const isNetClient = !client.isHost && client.roomCode && client.getHumanCount() >= 2;
       const cdOv = document.getElementById("countdownOverlay");
@@ -1241,78 +1248,97 @@
           players.forEach(o => {
             if (o.team !== p.team) {
               const od = Math.hypot(o.x - p.x, o.y - p.y);
-              if (od < 110 && od > 1) avoidY += ((p.y - o.y) / od) * 140;
+              if (od < 165 && od > 1) avoidY += ((p.y - o.y) / od) * 190;
             }
           });
-          const ty = Math.max(85, Math.min(FH - 85, FH / 2 + avoidY));
+          const ty = Math.max(95, Math.min(FH - 95, FH / 2 + avoidY));
           const d = Math.hypot(goalX - p.x, ty - p.y);
-          if (d > 10) { dirX = (goalX - p.x) / d; dirY = (ty - p.y) / d; throttle = 0.96; }
+          if (d > 10) { dirX = (goalX - p.x) / d; dirY = (ty - p.y) / d; throttle = 1.0; }
         } else if (p.slot === 0) {
           const ownGoalX = p.team === "blue" ? 72 : FW - 72;
           const shotIncoming = !ballOwnerObj && (p.team === "blue" ? (ball.vx < -170 && ball.x < FW * 0.58) : (ball.vx > 170 && ball.x > FW * 0.42));
-          const inOwnBox = p.team === "blue" ? ball.x < 340 : ball.x > FW - 340;
+          const inOwnBox = p.team === "blue" ? ball.x < BOX_W + 45 : ball.x > FW - (BOX_W + 45);
 
           if (shotIncoming) {
             const tHit = Math.max(0, Math.min(1.2, (ownGoalX - ball.x) / ball.vx));
-            const predY = Math.max(335, Math.min(585, ball.y + ball.vy * tHit));
+            const predY = Math.max(GOAL_MIN_Y + 5, Math.min(GOAL_MAX_Y - 5, ball.y + ball.vy * tHit));
             const tx = ownGoalX + (p.team === "blue" ? 22 : -22);
             const d = Math.hypot(tx - p.x, predY - p.y);
             if (d > 6) { dirX = (tx - p.x) / d; dirY = (predY - p.y) / d; throttle = 1.0; }
-            if (dBall < 225 && p.tackleT <= 0 && p.dashT <= 0) {
+            if (dBall < 240 && p.tackleT <= 0 && p.dashT <= 0) {
               p.dashT = 0.60; p.tackleT = 0.60;
               const da = Math.atan2(predY - p.y, (ownGoalX - p.x) * 0.35);
-              p.vx = Math.cos(da) * 470; p.vy = Math.sin(da) * 470;
+              p.vx = Math.cos(da) * 485; p.vy = Math.sin(da) * 485;
               fx.push({ x: p.x, y: p.y, r: 12, maxR: 52, col: "#c084fc", life: 0.42 });
             }
           } else if (inOwnBox) {
             const d = Math.hypot(ball.x - p.x, ball.y - p.y);
             if (d > 8) { dirX = (ball.x - p.x) / d; dirY = (ball.y - p.y) / d; throttle = 1.0; }
-            if (ballOwnerObj && ballOwnerObj.team !== p.team && d < 110 && p.tackleT <= 0 && p.dashT <= 0 && p.kickCd <= 0) {
+            if (ballOwnerObj && ballOwnerObj.team !== p.team && d < 125 && p.tackleT <= 0 && p.dashT <= 0 && p.kickCd <= 0) {
               p.dashT = 0.60; p.tackleT = 0.60;
-              p.vx = dirX * 470; p.vy = dirY * 470;
+              p.vx = dirX * 485; p.vy = dirY * 485;
               fx.push({ x: p.x, y: p.y, r: 12, maxR: 52, col: "#c084fc", life: 0.42 });
             }
           } else {
             const tx = p.team === "blue" ? 96 : FW - 96;
-            const ty = Math.max(345, Math.min(575, FH / 2 + (ball.y - FH / 2) * 0.42));
+            const ty = Math.max(GOAL_MIN_Y + 15, Math.min(GOAL_MAX_Y - 15, FH / 2 + (ball.y - FH / 2) * 0.42));
             const d = Math.hypot(tx - p.x, ty - p.y);
             if (d > 10) { dirX = (tx - p.x) / d; dirY = (ty - p.y) / d; throttle = Math.min(1, d / 30); }
           }
         } else if (stickyPresser[p.team] === p.id && (!ballOwnerObj || ballOwnerObj.team !== p.team)) {
-          if (dBall > 10) { dirX = (ball.x - p.x) / dBall; dirY = (ball.y - p.y) / dBall; throttle = 1.0; }
-          if (ballOwnerObj && ballOwnerObj.team !== p.team) {
-            if (dBall > 80 && dBall < 320 && p.stamina >= 35 && p.dashT <= 0) {
-              p.dashT = 0.55; p.stamina -= 28;
-            } else if (dBall < 78 && p.tackleT <= 0 && p.dashT <= 0 && p.kickCd <= 0) {
-              p.dashT = 0.50; p.tackleT = 0.50;
-              p.vx = dirX * 435; p.vy = dirY * 435;
-              fx.push({ x: p.x, y: p.y, r: 10, maxR: 40, col: "#fbbf24", life: 0.36 });
-            }
+          // Intercept ahead of moving ball or opponent carrier
+          const leadX = ball.x + (ballOwnerObj ? ballOwnerObj.vx * 0.16 : ball.vx * 0.18);
+          const leadY = ball.y + (ballOwnerObj ? ballOwnerObj.vy * 0.16 : ball.vy * 0.18);
+          const dLead = Math.hypot(leadX - p.x, leadY - p.y);
+          if (dLead > 8) { dirX = (leadX - p.x) / dLead; dirY = (leadY - p.y) / dLead; throttle = 1.0; }
+          if (dBall > 70 && dBall < 430 && p.stamina >= 35 && p.dashT <= 0) {
+            p.dashT = 0.58; p.stamina -= 26;
+          } else if (ballOwnerObj && ballOwnerObj.team !== p.team && dBall < 92 && p.tackleT <= 0 && p.dashT <= 0 && p.kickCd <= 0) {
+            p.dashT = 0.52; p.tackleT = 0.52;
+            p.vx = dirX * 485; p.vy = dirY * 485;
+            fx.push({ x: p.x, y: p.y, r: 10, maxR: 42, col: "#fbbf24", life: 0.36 });
           }
         } else {
           const isAttacking = ballOwnerTeam === p.team;
-          const ballShift = (ball.x - FW / 2) * (isAttacking ? 0.58 : 0.44);
-          let tx = p.homeX + ballShift + (isAttacking ? atkDir * 240 : -atkDir * 130);
-          let ty = p.homeY + (ball.y - FH / 2) * 0.28;
-          if (p.slot === 1) ty = Math.min(ty, 270);
-          if (p.slot === 2) ty = Math.max(ty, FH - 270);
-          if (p.slot === 3) tx = Math.max(260, Math.min(FW - 260, ball.x - atkDir * 210));
-          if (p.slot === 4) tx = Math.max(280, Math.min(FW - 280, ball.x + atkDir * 280));
-          tx = Math.max(150, Math.min(FW - 150, tx));
-          ty = Math.max(85, Math.min(FH - 85, ty));
+          const ballShift = (ball.x - FW / 2) * (isAttacking ? 0.64 : 0.50);
+          let tx = p.homeX + ballShift + (isAttacking ? atkDir * Math.round(290 * FIELD_SCALE) : -atkDir * Math.round(160 * FIELD_SCALE));
+          let ty = p.homeY + (ball.y - FH / 2) * (isAttacking ? 0.32 : 0.42);
+          if (p.slot === 1) {
+            ty = isAttacking ? Math.min(ty, Math.round(FH * 0.28)) : Math.max(Math.round(FH * 0.18), Math.min(FH * 0.48, (ball.y + FH * 0.35) * 0.5));
+          }
+          if (p.slot === 2) {
+            ty = isAttacking ? Math.max(ty, Math.round(FH * 0.72)) : Math.min(Math.round(FH * 0.82), Math.max(FH * 0.52, (ball.y + FH * 0.65) * 0.5));
+          }
+          if (p.slot === 3) {
+            tx = Math.max(Math.round(FW * 0.12), Math.min(FW - Math.round(FW * 0.12), isAttacking ? (ball.x - atkDir * Math.round(220 * FIELD_SCALE)) : (ball.x - atkDir * Math.round(140 * FIELD_SCALE))));
+          }
+          if (p.slot === 4) {
+            tx = Math.max(Math.round(FW * 0.14), Math.min(FW - Math.round(FW * 0.14), isAttacking ? (ball.x + atkDir * Math.round(330 * FIELD_SCALE)) : (ball.x + atkDir * Math.round(100 * FIELD_SCALE))));
+          }
+          tx = Math.max(Math.round(FW * 0.07), Math.min(FW - Math.round(FW * 0.07), tx));
+          ty = Math.max(Math.round(FH * 0.08), Math.min(FH - Math.round(FH * 0.08), ty));
+
+          // Secondary defender helps close down enemy near own penalty box
+          if (!isAttacking && ballOwnerObj && ballOwnerObj.team !== p.team && (p.slot === 1 || p.slot === 2) && dBall < 320 && (p.team === "blue" ? ball.x < FW * 0.42 : ball.x > FW * 0.58)) {
+            tx = (tx + ball.x) * 0.5;
+            ty = (ty + ball.y) * 0.5;
+            if (dBall < 140 && p.stamina >= 40 && p.dashT <= 0) {
+              p.dashT = 0.45; p.stamina -= 24;
+            }
+          }
 
           players.forEach(other => {
             if (other.id !== p.id && other.team === p.team) {
               const sd = Math.hypot(p.x - other.x, p.y - other.y);
-              if (sd > 0 && sd < 185) {
-                const push = ((185 - sd) / 185) * 110;
+              if (sd > 0 && sd < 220) {
+                const push = ((220 - sd) / 220) * 140;
                 tx += ((p.x - other.x) / sd) * push;
                 ty += ((p.y - other.y) / sd) * push;
               }
             }
           });
           const d = Math.hypot(tx - p.x, ty - p.y);
-          if (d > 14) { dirX = (tx - p.x) / d; dirY = (ty - p.y) / d; throttle = Math.min(1, (d - 10) / 48); }
+          if (d > 12) { dirX = (tx - p.x) / d; dirY = (ty - p.y) / d; throttle = Math.min(1, (d - 8) / 38); }
         }
 
         if (p.tackleT > 0) {
@@ -1322,7 +1348,7 @@
           const topSpd = p.role.speed * (p.dashT > 0 ? 1.85 : 1);
           const tvx = dirX * topSpd * throttle;
           const tvy = dirY * topSpd * throttle;
-          const smooth = p.isHuman ? Math.min(1, dt * 18) : Math.min(1, dt * 11);
+          const smooth = p.isHuman ? Math.min(1, dt * 18) : Math.min(1, dt * 15);
           p.vx += (tvx - p.vx) * smooth;
           p.vy += (tvy - p.vy) * smooth;
         }
@@ -1380,37 +1406,38 @@
           const nearestOpp = players.reduce((minD, o) => o.team !== owner.team ? Math.min(minD, Math.hypot(o.x - owner.x, o.y - owner.y)) : minD, Infinity);
           const meCalling = me && me.team === owner.team && me.callT > 0;
 
-          if (owner.slot !== 0 && distGoal < (meCalling ? 290 : 480)) {
-            owner.kickT = 0.28; owner.kickCd = 0.55; ball.ownerId = null;
-            const aimY = FH / 2 + (owner.y < FH / 2 ? 82 : -82);
+          if (owner.slot !== 0 && distGoal < (meCalling ? 340 : Math.round(520 * FIELD_SCALE))) {
+            owner.kickT = 0.26; owner.kickCd = 0.50; ball.ownerId = null;
+            const aimY = FH / 2 + (owner.y < FH / 2 ? 96 : -96);
             const ga = Math.atan2(aimY - ball.y, goalX - ball.x);
             ball.x += Math.cos(ga) * 16; ball.y += Math.sin(ga) * 16;
-            ball.vx = Math.cos(ga) * 760; ball.vy = Math.sin(ga) * 760; ball.vz = 185;
-            fx.push({ x: ball.x, y: ball.y, r: 10, maxR: 42, col: "#38bdf8", life: 0.3 });
+            ball.vx = Math.cos(ga) * 840; ball.vy = Math.sin(ga) * 840; ball.vz = 195;
+            fx.push({ x: ball.x, y: ball.y, r: 10, maxR: 46, col: "#38bdf8", life: 0.3 });
           } else {
             let bestMate = null, bestScore = -Infinity;
             players.forEach(m => {
               if (m.team !== owner.team || m.id === owner.id) return;
               if (m.slot === 0 && !m.isHuman) return;
               const dMate = Math.hypot(m.x - owner.x, m.y - owner.y);
-              if (dMate < 95 || dMate > 820) return;
+              if (dMate < 95 || dMate > 1060) return;
               const forwardGain = (m.x - owner.x) * atkDir;
               const oppNearMate = players.reduce((md, o) => o.team !== owner.team ? Math.min(md, Math.hypot(o.x - m.x, o.y - m.y)) : md, Infinity);
-              if (m.isHuman && m.callT > 0 && oppNearMate < 65) return;
-              const callBonus = (m.isHuman && m.callT > 0) ? 280 : (m.isHuman ? 95 : 0);
-              const score = forwardGain * 0.75 + oppNearMate * 1.0 + callBonus;
+              if (m.isHuman && m.callT > 0 && oppNearMate < 55) return;
+              const callBonus = (m.isHuman && m.callT > 0) ? 340 : (m.isHuman ? 120 : 0);
+              const score = forwardGain * 0.85 + oppNearMate * 1.1 + callBonus;
               if (score > bestScore) { bestScore = score; bestMate = m; }
             });
-            if (bestMate && (owner.slot === 0 || nearestOpp < 145 || bestScore > 190 || (bestMate.isHuman && bestMate.callT > 0))) {
-              owner.kickT = 0.22; owner.kickCd = 0.50;
+            if (bestMate && (owner.slot === 0 || nearestOpp < 175 || bestScore > 180 || (bestMate.isHuman && bestMate.callT > 0))) {
+              owner.kickT = 0.22; owner.kickCd = 0.45;
               if (bestMate.isHuman) bestMate.callT = 0;
               ball.ownerId = null;
-              const leadX = Math.max(70, Math.min(FW - 70, bestMate.x + atkDir * 55));
-              const pa = Math.atan2(bestMate.y - ball.y, leadX - ball.x);
-              const pSpd = Math.min(680, Math.max(490, Math.hypot(leadX - ball.x, bestMate.y - ball.y) * 1.35));
+              const leadX = Math.max(70, Math.min(FW - 70, bestMate.x + bestMate.vx * 0.22 + atkDir * 70));
+              const leadY = Math.max(50, Math.min(FH - 50, bestMate.y + bestMate.vy * 0.22));
+              const pa = Math.atan2(leadY - ball.y, leadX - ball.x);
+              const pSpd = Math.min(840, Math.max(520, Math.hypot(leadX - ball.x, leadY - ball.y) * 1.45));
               ball.x += Math.cos(pa) * 20; ball.y += Math.sin(pa) * 20;
-              ball.vx = Math.cos(pa) * pSpd; ball.vy = Math.sin(pa) * pSpd; ball.vz = 100;
-              fx.push({ x: ball.x, y: ball.y, r: 8, maxR: 34, col: "#34d399", life: 0.28 });
+              ball.vx = Math.cos(pa) * pSpd; ball.vy = Math.sin(pa) * pSpd; ball.vz = 110;
+              fx.push({ x: ball.x, y: ball.y, r: 8, maxR: 36, col: "#34d399", life: 0.28 });
             }
           }
         }
@@ -1699,7 +1726,7 @@
       const jerseys = ["#0284c7", "#e11d48", "#f59e0b", "#e2e8f0", "#7c3aed", "#059669"];
       const skins = ["#fde68a", "#f5c498", "#d99e70", "#a1623b"];
       const hairs = ["#0f172a", "#78350f", "#ca8a04", "#9a3412", "#475569"];
-      const standCam = camX * 0.28;
+      const standCam = 0;
       for (let row = 0; row < 3; row++) {
         const ry = 76 + row * 19;
         ctx.fillStyle = row === 0 ? "#1e293b" : row === 1 ? "#263349" : "#334155";
@@ -1723,7 +1750,7 @@
 
       ctx.fillStyle = "#020617"; ctx.fillRect(0, 128, VW, 24);
       ctx.fillStyle = "#38bdf8"; ctx.font = "900 11px sans-serif"; ctx.textAlign = "left";
-      for (let ax = (-(camX * 0.5) % 320) - 320; ax < VW + 320; ax += 320) {
+      for (let ax = 12; ax < VW; ax += 320) {
         ctx.fillText("★ 鬼島 5v5 技能足球聯賽 ★ FIFA HEROES 2.5D", ax, 144);
       }
 
@@ -2027,7 +2054,7 @@
       if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = 1;
       if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = 1;
       if (e.key === " " && !e.repeat) { e.preventDefault(); pressShootOrTackle(); }
-      if (e.key === "j" || e.key === "J") doPass();
+      if ((e.key === "j" || e.key === "J") && !e.repeat) pressPass();
       if (e.key === "q" || e.key === "Q") triggerSkill();
       if (e.key === "Shift") doDash();
     });
@@ -2037,6 +2064,7 @@
       if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = 0;
       if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = 0;
       if (e.key === " " && isCharging) releaseShootOrTackle();
+      if ((e.key === "j" || e.key === "J") && isPassCharging) releasePass();
     });
     const pressPulse = el => {
       if (!el) return;
@@ -2047,7 +2075,10 @@
     bs.addEventListener("pointerdown", e => { e.preventDefault(); try { bs.setPointerCapture(e.pointerId); } catch {} pressPulse(bs); pressShootOrTackle(); });
     bs.addEventListener("pointerup", () => { if (isCharging) releaseShootOrTackle(); });
     bs.addEventListener("pointercancel", () => { if (isCharging) releaseShootOrTackle(); });
-    document.getElementById("btnPass").addEventListener("pointerdown", e => { e.preventDefault(); pressPulse(e.currentTarget); doPass(); });
+    const bpBtn = document.getElementById("btnPass");
+    bpBtn.addEventListener("pointerdown", e => { e.preventDefault(); try { bpBtn.setPointerCapture(e.pointerId); } catch {} pressPulse(bpBtn); pressPass(); });
+    bpBtn.addEventListener("pointerup", () => { if (isPassCharging) releasePass(); });
+    bpBtn.addEventListener("pointercancel", () => { if (isPassCharging) releasePass(); });
     document.getElementById("btnSkill").addEventListener("pointerdown", e => { e.preventDefault(); pressPulse(e.currentTarget); triggerSkill(); });
     document.getElementById("btnDash").addEventListener("pointerdown", e => { e.preventDefault(); pressPulse(e.currentTarget); doDash(); });
 
