@@ -483,7 +483,12 @@
     const canvas = document.getElementById("pitch");
     const ctx = canvas.getContext("2d");
     let VW = 960;
-    const VH = 540, FW = 2200, FH = 920;
+    const VH = 540, FW = 3080, FH = 1288;
+    const FIELD_SCALE = FW / 2200; // 1.4x
+    const GOAL_MIN_Y = Math.round(FH / 2 - 145);
+    const GOAL_MAX_Y = Math.round(FH / 2 + 145);
+    const BOX_W = Math.round(295 * FIELD_SCALE);
+    const BOX_PAD_Y = Math.round(220 * (FH / 920));
     function syncPitchSize() {
       const w = canvas.clientWidth || window.innerWidth || 960;
       const h = canvas.clientHeight || window.innerHeight || 540;
@@ -725,9 +730,9 @@
 
     function project(wx, wy, wz = 0) {
       const ny = wy / FH;
-      const persp = 0.68 + ny * 0.40;
-      const sx = VW * 0.5 + (wx - camX) * persp * 0.78;
-      const sy = 305 + (wy - camY) * 0.374 - wz * persp;
+      const persp = 0.74 + ny * 0.42;
+      const sx = VW * 0.5 + (wx - camX) * persp * 0.92;
+      const sy = 335 + (wy - camY) * 0.43 - wz * persp;
       return { sx, sy, s: persp };
     }
 
@@ -1453,7 +1458,7 @@
       }
 
       if (ball.y < 24 || ball.y > FH - 24) { ball.vy *= -0.82; ball.y = Math.max(24, Math.min(FH - 24, ball.y)); }
-      const inGoalY = ball.y > 330 && ball.y < 590;
+      const inGoalY = ball.y > GOAL_MIN_Y && ball.y < GOAL_MAX_Y;
       if (ball.x < 28 && inGoalY) {
         scoreRed++; document.getElementById("scoreRed").textContent = String(scoreRed);
         goalNetShake = 1; showBanner("🔴 烈焰紅隊 GOAL！"); resetPositions("blue");
@@ -1464,8 +1469,10 @@
         ball.vx *= -0.82; ball.x = Math.max(28, Math.min(FW - 28, ball.x));
       }
 
-      const targetCamX = me ? me.x : ball.x;
-      const targetCamY = me ? me.y : ball.y;
+      const rawCamX = me ? me.x : ball.x;
+      const rawCamY = me ? me.y : ball.y;
+      const targetCamX = Math.max(220, Math.min(FW - 220, rawCamX));
+      const targetCamY = Math.max(180, Math.min(FH - 180, rawCamY));
       camX += (targetCamX - camX) * Math.min(1, dt * 8.5);
       camY += (targetCamY - camY) * Math.min(1, dt * 8.5);
 
@@ -1723,32 +1730,33 @@
       ctx.save();
       ctx.beginPath(); ctx.rect(0, 152, VW, VH - 152); ctx.clip();
       ctx.fillStyle = "#0b2e1b"; ctx.fillRect(0, 152, VW, VH - 152);
-      for (let i = 0; i < 18; i++) {
-        const x0 = (i / 18) * FW, x1 = ((i + 1) / 18) * FW;
+      const stripeCount = 24;
+      for (let i = 0; i < stripeCount; i++) {
+        const x0 = (i / stripeCount) * FW, x1 = ((i + 1) / stripeCount) * FW;
         const tl = project(x0, 0), tr = project(x1, 0), br = project(x1, FH), bl = project(x0, FH);
         ctx.fillStyle = i % 2 === 0 ? "#16a34a" : "#15803d";
         ctx.beginPath(); ctx.moveTo(tl.sx, tl.sy); ctx.lineTo(tr.sx, tr.sy); ctx.lineTo(br.sx, br.sy); ctx.lineTo(bl.sx, bl.sy); ctx.closePath(); ctx.fill();
       }
-      ctx.restore();
 
       const drawPolyLine = pts => {
         ctx.beginPath();
         pts.forEach(([x, y], idx) => { const p = project(x, y); if (idx === 0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy); });
         ctx.stroke();
       };
-      ctx.strokeStyle = "rgba(255,255,255,0.78)"; ctx.lineWidth = 2.5;
+      ctx.strokeStyle = "rgba(255,255,255,0.82)"; ctx.lineWidth = 2.6;
       drawPolyLine([[28, 20], [FW - 28, 20], [FW - 28, FH - 20], [28, FH - 20], [28, 20]]);
       drawPolyLine([[FW / 2, 20], [FW / 2, FH - 20]]);
-      drawPolyLine([[28, 220], [295, 220], [295, FH - 220], [28, FH - 220]]);
-      drawPolyLine([[FW - 28, 220], [FW - 295, 220], [FW - 295, FH - 220], [FW - 28, FH - 220]]);
+      drawPolyLine([[28, BOX_PAD_Y], [BOX_W, BOX_PAD_Y], [BOX_W, FH - BOX_PAD_Y], [28, FH - BOX_PAD_Y]]);
+      drawPolyLine([[FW - 28, BOX_PAD_Y], [FW - BOX_W, BOX_PAD_Y], [FW - BOX_W, FH - BOX_PAD_Y], [FW - 28, FH - BOX_PAD_Y]]);
       const mc = project(FW / 2, FH / 2);
-      ctx.beginPath(); ctx.ellipse(mc.sx, mc.sy, 115 * mc.s, 68 * mc.s, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(mc.sx, mc.sy, 145 * mc.s, 84 * mc.s, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
 
       const drawGoal = (gx, outDir, tintCol, postGlow) => {
         const shake = goalNetShake > 0 ? Math.sin(goalNetShake * 26) * 7 * outDir : 0;
-        const bx = gx + outDir * 78 + shake * 0.6, tx = gx + outDir * 64 + shake;
-        const fb1 = project(gx, 330, 0), fb2 = project(gx, 590, 0), ft1 = project(gx, 330, 96), ft2 = project(gx, 590, 96);
-        const bb1 = project(bx, 330, 0), bb2 = project(bx, 590, 0), bt1 = project(tx, 330, 88), bt2 = project(tx, 590, 88);
+        const bx = gx + outDir * 82 + shake * 0.6, tx = gx + outDir * 68 + shake;
+        const fb1 = project(gx, GOAL_MIN_Y, 0), fb2 = project(gx, GOAL_MAX_Y, 0), ft1 = project(gx, GOAL_MIN_Y, 96), ft2 = project(gx, GOAL_MAX_Y, 96);
+        const bb1 = project(bx, GOAL_MIN_Y, 0), bb2 = project(bx, GOAL_MAX_Y, 0), bt1 = project(tx, GOAL_MIN_Y, 88), bt2 = project(tx, GOAL_MAX_Y, 88);
         ctx.fillStyle = "rgba(0,0,0,0.34)";
         ctx.beginPath(); ctx.moveTo(fb1.sx, fb1.sy); ctx.lineTo(bb1.sx, bb1.sy); ctx.lineTo(bb2.sx, bb2.sy); ctx.lineTo(fb2.sx, fb2.sy); ctx.closePath(); ctx.fill();
         const drawNetPanel = (p1, p2, p3, p4, rows, cols) => {
@@ -1915,6 +1923,79 @@
           }
         }
       });
+
+      // Off-screen ball tracking indicator
+      const bp = project(ball.x, ball.y, ball.z);
+      const outLeft = bp.sx < -4, outRight = bp.sx > VW + 4, outTop = bp.sy < 146, outBottom = bp.sy > VH + 4;
+      if (outLeft || outRight || outTop || outBottom) {
+        const cx = VW * 0.5, cy = (152 + VH) * 0.5;
+        const dx = bp.sx - cx, dy = bp.sy - cy;
+        const ang = Math.atan2(dy, dx);
+        const padX = 46, minY = 186, maxY = VH - 46;
+        const halfW = cx - padX;
+        const tx = Math.abs(Math.cos(ang)) > 0.001 ? halfW / Math.abs(Math.cos(ang)) : 1e9;
+        const halfH = Math.sin(ang) >= 0 ? (maxY - cy) : (cy - minY);
+        const ty = Math.abs(Math.sin(ang)) > 0.001 ? halfH / Math.abs(Math.sin(ang)) : 1e9;
+        const tHit = Math.min(tx, ty);
+        const ix = Math.max(padX, Math.min(VW - padX, cx + Math.cos(ang) * tHit));
+        const iy = Math.max(minY, Math.min(maxY, cy + Math.sin(ang) * tHit));
+
+        const pulse = 1 + Math.sin(performance.now() * 0.01) * 0.08;
+        const isHot = ball.fire > 0 || ball.meteor > 0;
+        const ringCol = isHot ? "#f97316" : "#38bdf8";
+
+        ctx.save();
+        ctx.translate(ix, iy);
+
+        // Directional chevron pointer
+        ctx.save();
+        ctx.rotate(ang);
+        ctx.fillStyle = ringCol;
+        ctx.beginPath();
+        ctx.moveTo(27 * pulse, 0);
+        ctx.lineTo(15 * pulse, -8 * pulse);
+        ctx.lineTo(15 * pulse, 8 * pulse);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // Circular badge background
+        ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+        ctx.strokeStyle = ringCol;
+        ctx.lineWidth = 2.6;
+        ctx.shadowColor = ringCol;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(0, 0, 17, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // Crisp mini soccer ball glyph
+        ctx.fillStyle = isHot ? "#fde047" : "#ffffff";
+        ctx.beginPath();
+        ctx.arc(0, -1, 7.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#0f172a";
+        ctx.beginPath();
+        ctx.arc(0, -1, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Distance label below badge
+        const meNow = players.find(p => p.isHuman);
+        const refX = meNow ? meNow.x : camX;
+        const refY = meNow ? meNow.y : camY;
+        const distM = Math.max(1, Math.round(Math.hypot(ball.x - refX, ball.y - refY) / 36));
+        ctx.font = "900 10px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#ffffff";
+        ctx.strokeStyle = "rgba(2, 6, 23, 0.9)";
+        ctx.lineWidth = 3;
+        ctx.strokeText(`${distM}m`, 0, 12);
+        ctx.fillText(`${distM}m`, 0, 12);
+
+        ctx.restore();
+      }
       ctx.restore();
     }
 
