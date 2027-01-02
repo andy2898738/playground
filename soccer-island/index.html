@@ -542,7 +542,7 @@
     let kickoffCd = 0, kickoffTakerId = null;
 
     function clampCamX(x) { return Math.max(260, Math.min(FW - 260, x)); }
-    function clampCamY(y) { return Math.max(395, Math.min(FH - 444, y)); }
+    function clampCamY(y) { return Math.max(360, Math.min(FH - 340, y)); }
 
     function updatePosUI() {
       document.getElementById("btnMatchPos").textContent = playAsGK ? "門將 #1" : "前鋒 #9";
@@ -1870,54 +1870,98 @@
       if (!ball) return;
       syncPitchSize();
       ctx.save();
-      const sky = ctx.createLinearGradient(0, 0, 0, 170);
-      sky.addColorStop(0, "#020617"); sky.addColorStop(1, "#1e3a8a");
-      ctx.fillStyle = sky; ctx.fillRect(0, 0, VW, VH);
+      // Dark stadium apron background across full screen
+      ctx.fillStyle = "#0b2e1b";
+      ctx.fillRect(0, 0, VW, VH);
 
-      [140, VW - 140].forEach(lx => {
-        const g = ctx.createRadialGradient(lx, 26, 4, lx, 110, 190);
-        g.addColorStop(0, "rgba(255,255,255,0.42)"); g.addColorStop(1, "rgba(255,255,255,0)");
-        ctx.fillStyle = g; ctx.fillRect(lx - 200, 0, 400, 220);
-        ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.roundRect(lx - 18, 18, 36, 10, 4); ctx.fill();
-      });
+      // World-space top edge of the pitch (wy = 0)
+      const topLeftW = project(0, 0);
+      const topRightW = project(FW, 0);
+      const turfTopY = topLeftW.sy;
+      const ledH = 22;
+      const standH = 68;
+      const standTopY = turfTopY - ledH - standH;
 
-      // Tiered Stadium Stands + Cheering Human Spectators
-      ctx.fillStyle = "#0f172a"; ctx.fillRect(0, 62, VW, 68);
-      const tNow = performance.now() * 0.004;
-      const jerseys = ["#0284c7", "#e11d48", "#f59e0b", "#e2e8f0", "#7c3aed", "#059669"];
-      const skins = ["#fde68a", "#f5c498", "#d99e70", "#a1623b"];
-      const hairs = ["#0f172a", "#78350f", "#ca8a04", "#9a3412", "#475569"];
-      const standCam = 0;
-      for (let row = 0; row < 3; row++) {
-        const ry = 76 + row * 19;
-        ctx.fillStyle = row === 0 ? "#1e293b" : row === 1 ? "#263349" : "#334155";
-        ctx.fillRect(0, ry - 10, VW, 20);
-        const stepX = 22;
-        for (let idx = Math.floor((standCam - 40) / stepX); idx <= Math.ceil((standCam + VW + 40) / stepX); idx++) {
-          const seed = Math.abs(idx * 37 + row * 131);
-          if (seed % 11 === 0) continue;
-          const sx = idx * stepX - standCam + (row % 2) * 11;
-          const cheer = (goalNetShake > 0 ? 1.8 : 0.7) * Math.max(0, Math.sin(tNow + idx * 0.35 + row * 0.8));
-          const cy = ry - cheer * 2.2;
-          ctx.fillStyle = jerseys[seed % jerseys.length];
-          ctx.beginPath(); ctx.roundRect(sx - 6.5, cy - 1, 13, 10, 4); ctx.fill();
-          ctx.strokeStyle = skins[(seed + 1) % skins.length]; ctx.lineWidth = 2.1; ctx.lineCap = "round";
-          const armUp = (seed % 3 === 0 || goalNetShake > 0) ? (5 + cheer * 3.5) : (1.5 + cheer * 2);
-          ctx.beginPath(); ctx.moveTo(sx - 5.5, cy + 1); ctx.lineTo(sx - 8.5, cy - armUp); ctx.moveTo(sx + 5.5, cy + 1); ctx.lineTo(sx + 8.5, cy - armUp); ctx.stroke();
-          ctx.fillStyle = skins[seed % skins.length]; ctx.beginPath(); ctx.arc(sx, cy - 5.2, 4.1, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = hairs[(seed + 2) % hairs.length]; ctx.beginPath(); ctx.arc(sx, cy - 6.2, 4.2, Math.PI, Math.PI * 2); ctx.fill();
+      // Sky & stadium floodlights only when visible above the stands
+      if (turfTopY > 0) {
+        const skyH = Math.max(0, turfTopY);
+        const sky = ctx.createLinearGradient(0, 0, 0, skyH);
+        sky.addColorStop(0, "#020617");
+        sky.addColorStop(1, "#1e3a8a");
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, VW, skyH);
+
+        if (standTopY > -40) {
+          [260, FW / 2, FW - 260].forEach(lwx => {
+            const lp = project(lwx, 0);
+            if (lp.sx < -220 || lp.sx > VW + 220) return;
+            const ly = standTopY - 26;
+            const g = ctx.createRadialGradient(lp.sx, ly, 4, lp.sx, ly + 85, 190 * lp.s);
+            g.addColorStop(0, "rgba(255,255,255,0.40)");
+            g.addColorStop(1, "rgba(255,255,255,0)");
+            ctx.fillStyle = g;
+            ctx.fillRect(lp.sx - 200, Math.max(0, ly - 30), 400, 220);
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.roundRect(lp.sx - 18, ly - 5, 36, 10, 4);
+            ctx.fill();
+          });
+        }
+
+        // World-space tiered stadium stands anchored to the pitch edge (wy = 0)
+        const sLeft = Math.max(-40, topLeftW.sx - 120);
+        const sRight = Math.min(VW + 40, topRightW.sx + 120);
+        if (turfTopY > 0 && sRight > sLeft) {
+          ctx.fillStyle = "#0f172a";
+          ctx.fillRect(sLeft, standTopY, sRight - sLeft, standH + ledH);
+
+          const tNow = performance.now() * 0.004;
+          const jerseys = ["#0284c7", "#e11d48", "#f59e0b", "#e2e8f0", "#7c3aed", "#059669"];
+          const skins = ["#fde68a", "#f5c498", "#d99e70", "#a1623b"];
+          const hairs = ["#0f172a", "#78350f", "#ca8a04", "#9a3412", "#475569"];
+          const stepWX = 32;
+          for (let row = 0; row < 3; row++) {
+            const ry = standTopY + 18 + row * 19;
+            ctx.fillStyle = row === 0 ? "#1e293b" : row === 1 ? "#263349" : "#334155";
+            ctx.fillRect(sLeft, ry - 10, sRight - sLeft, 20);
+            if (ry < -24 || ry > VH + 24) continue;
+            for (let wx = -80; wx <= FW + 80; wx += stepWX) {
+              const sp = project(wx + (row % 2) * 16, 0);
+              const sx = sp.sx;
+              if (sx < -24 || sx > VW + 24) continue;
+              const idx = Math.floor((wx + 80) / stepWX);
+              const seed = Math.abs(idx * 37 + row * 131);
+              if (seed % 11 === 0) continue;
+              const cheer = (goalNetShake > 0 ? 1.8 : 0.7) * Math.max(0, Math.sin(tNow + idx * 0.35 + row * 0.8));
+              const cy = ry - cheer * 2.2;
+              ctx.fillStyle = jerseys[seed % jerseys.length];
+              ctx.beginPath(); ctx.roundRect(sx - 6.5, cy - 1, 13, 10, 4); ctx.fill();
+              ctx.strokeStyle = skins[(seed + 1) % skins.length]; ctx.lineWidth = 2.1; ctx.lineCap = "round";
+              const armUp = (seed % 3 === 0 || goalNetShake > 0) ? (5 + cheer * 3.5) : (1.5 + cheer * 2);
+              ctx.beginPath(); ctx.moveTo(sx - 5.5, cy + 1); ctx.lineTo(sx - 8.5, cy - armUp); ctx.moveTo(sx + 5.5, cy + 1); ctx.lineTo(sx + 8.5, cy - armUp); ctx.stroke();
+              ctx.fillStyle = skins[seed % skins.length]; ctx.beginPath(); ctx.arc(sx, cy - 5.2, 4.1, 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = hairs[(seed + 2) % hairs.length]; ctx.beginPath(); ctx.arc(sx, cy - 6.2, 4.2, Math.PI, Math.PI * 2); ctx.fill();
+            }
+          }
+
+          // World-space LED ad board flush on top sideline
+          const ledY = turfTopY - ledH;
+          if (ledY < VH && ledY + ledH > 0) {
+            ctx.fillStyle = "#020617";
+            ctx.fillRect(sLeft, ledY, sRight - sLeft, ledH);
+            ctx.fillStyle = "#38bdf8";
+            ctx.font = "900 10.5px sans-serif";
+            ctx.textAlign = "left";
+            for (let wx = 0; wx < FW; wx += 440) {
+              const ap = project(wx, 0);
+              if (ap.sx < -360 || ap.sx > VW + 60) continue;
+              ctx.fillText("★ 鬼島 5v5 技能足球聯賽 ★ FIFA HEROES 2.5D", ap.sx + 10, ledY + 15);
+            }
+          }
         }
       }
 
-      ctx.fillStyle = "#020617"; ctx.fillRect(0, 128, VW, 24);
-      ctx.fillStyle = "#38bdf8"; ctx.font = "900 11px sans-serif"; ctx.textAlign = "left";
-      for (let ax = 12; ax < VW; ax += 320) {
-        ctx.fillText("★ 鬼島 5v5 技能足球聯賽 ★ FIFA HEROES 2.5D", ax, 144);
-      }
-
       ctx.save();
-      ctx.beginPath(); ctx.rect(0, 152, VW, VH - 152); ctx.clip();
-      ctx.fillStyle = "#0b2e1b"; ctx.fillRect(0, 152, VW, VH - 152);
       const stripeCount = 24;
       for (let i = 0; i < stripeCount; i++) {
         const x0 = (i / stripeCount) * FW, x1 = ((i + 1) / stripeCount) * FW;
@@ -2158,16 +2202,16 @@
           }
         }
       });
-      ctx.restore(); // End y >= 152 pitch clip
+      ctx.restore(); // End pitch entity drawing
 
-      // Off-screen ball tracking indicator (exact clip boundary + non-overlapping pill + HUD avoidance)
+      // Off-screen ball tracking indicator (full-screen world-space bounds + non-overlapping pill + HUD avoidance)
       const bp = project(ball.x, ball.y, ball.z);
-      const outLeft = bp.sx < -4, outRight = bp.sx > VW + 4, outTop = bp.sy < 152, outBottom = bp.sy > VH + 4;
+      const outLeft = bp.sx < -4, outRight = bp.sx > VW + 4, outTop = bp.sy < 12, outBottom = bp.sy > VH + 4;
       if (kickoffCd <= 0 && (outLeft || outRight || outTop || outBottom)) {
-        const cx = VW * 0.5, cy = (152 + VH) * 0.5;
+        const cx = VW * 0.5, cy = VH * 0.5;
         const dx = bp.sx - cx, dy = bp.sy - cy;
         const ang = Math.atan2(dy, dx);
-        const padX = 48, minY = 186, maxY = VH - 64;
+        const padX = 48, minY = 68, maxY = VH - 64;
         const halfW = cx - padX;
         const tx = Math.abs(Math.cos(ang)) > 0.001 ? halfW / Math.abs(Math.cos(ang)) : 1e9;
         const halfH = Math.sin(ang) >= 0 ? (maxY - cy) : (cy - minY);
