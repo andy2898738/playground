@@ -134,9 +134,10 @@ button { touch-action: manipulation; }
 }
 .hud-mini-btn:active { transform: scale(0.95); }
 .hud-mini-btn.ready {
-  border-color: rgba(251, 191, 36, 0.65);
-  background: rgba(245, 158, 11, 0.24);
-  color: #fde68a;
+  border-color: rgba(253, 224, 71, 0.85);
+  background: linear-gradient(135deg, rgba(217, 119, 6, 0.95), rgba(180, 83, 9, 0.95));
+  color: #fffbeb;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 .hud-mini-btn.relief-ready {
   border-color: rgba(52, 211, 153, 0.7);
@@ -224,13 +225,13 @@ button { font-family: inherit; }
   padding: 9px 13px; font-size: 13px; transition: transform 0.12s, opacity 0.15s;
   white-space: nowrap;
 }
-.btn-primary { background: linear-gradient(135deg, #14b8a6, #0284c7); color: #fff; }
+.btn-primary { background: linear-gradient(135deg, #0f766e, #0369a1); color: #ffffff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }
 .btn-gold { background: linear-gradient(135deg, #fbbf24, #d97706); color: #1e1b18; }
-.btn-secondary { background: rgba(255, 255, 255, 0.12); color: #f8fafc; border: 1px solid rgba(255,255,255,0.16); }
+.btn-secondary { background: rgba(255, 255, 255, 0.14); color: #f8fafc; border: 1px solid rgba(255,255,255,0.2); }
 .btn-tiny { background: rgba(45, 212, 191, 0.22); color: #99f6e4; font-size: 11px; padding: 4px 8px; border-radius: 8px; }
 .btn-sm { padding: 6px 10px; font-size: 12px; }
 .full { width: 100%; }
-button:disabled { opacity: 0.42; cursor: not-allowed; }
+button:disabled { opacity: 0.62; filter: saturate(0.55); cursor: not-allowed; }
 button:not(:disabled):active { transform: scale(0.96); }
 
 .modal-backdrop {
@@ -291,7 +292,7 @@ button:not(:disabled):active { transform: scale(0.96); }
 .action-bar > button { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .action-bar.action-bar-3 { flex-wrap: nowrap; gap: 6px; }
 .action-bar.action-bar-3 > button { flex: 1 1 0; min-width: 0; padding: 9px 6px; font-size: 12.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 10px; border: 0; cursor: pointer; }
-.btn-water { background: linear-gradient(135deg, #38bdf8, #0284c7); color: #fff; box-shadow: 0 2px 8px rgba(14, 165, 233, 0.28); }
+.btn-water { background: linear-gradient(135deg, #0284c7, #0369a1); color: #ffffff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); box-shadow: 0 2px 8px rgba(14, 165, 233, 0.28); }
 .visit-mode-banner { position: fixed; top: auto !important; bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 54px); left: 50%; transform: translateX(-50%); z-index: 42; display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: auto; height: auto; max-width: calc(100vw - 24px); padding: 5px 12px; border-radius: 999px; background: rgba(15, 23, 42, 0.88); border: 1px solid rgba(52, 211, 153, 0.52); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.36); color: #fff; text-align: center; pointer-events: none; }
 .visit-banner-info { display: flex; flex-direction: column; align-items: center; min-width: 0; gap: 1px; line-height: 1.25; }
 .visit-banner-info span { font-size: 11.5px; font-weight: 800; color: #6ee7b7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }

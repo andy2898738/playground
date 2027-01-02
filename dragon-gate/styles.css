@@ -860,7 +860,10 @@ button:disabled {
   font-size: 0.73rem;
   font-weight: 800;
   line-height: 1.24;
-  word-break: break-word;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
   flex: 1;
 }
 
@@ -1537,7 +1540,7 @@ button:disabled {
 /* Toast Banner — Multi-line wrap so zero text is ever cut off */
 .toast-banner {
   position: fixed;
-  top: calc(var(--effective-safe-top) + 6px);
+  top: calc(var(--effective-safe-top) + 56px);
   left: 50%;
   transform: translateX(-50%) translateY(-18px);
   background: rgba(18, 25, 52, 0.96);

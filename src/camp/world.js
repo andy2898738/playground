@@ -4928,9 +4928,9 @@ export class CampWorld {
       this.tentCtrl.applyLevel(tentLv);
     }
     if (this.zoneLabels && this.zoneLabels.tent) {
-      const names = { 1: ["tent", "帳篷儲物箱"], 2: ["tent", "Lv.2 雙層大帳篷"], 3: ["cabin", "Lv.3 原木小屋"], 4: ["castle", "Lv.4 石砌宅邸"] };
+      const names = { 1: ["tent", "冒險帳篷"], 2: ["tent", "Lv.2 雙層大帳篷"], 3: ["cabin", "Lv.3 原木小屋"], 4: ["castle", "Lv.4 石砌宅邸"] };
       const inc = this.store.getTentAccumulatedIncome ? this.store.getTentAccumulatedIncome(now) : { coins: 0 };
-      const [iconKey, base] = names[tentLv] || ["tent", "帳篷儲物箱"];
+      const [iconKey, base] = names[tentLv] || ["tent", "冒險帳篷"];
       setWorldLabelHtml(this.zoneLabels.tent, iconKey, base, inc.coins > 0 ? "coin" : "", inc.coins > 0 ? `+${inc.coins}` : "");
     }
 
@@ -6438,7 +6438,9 @@ export class CampWorld {
       const el = this.zoneLabels[z.id];
       if (!el) return;
       tmp.set(z.pos.x, z.labelY ?? 2.2, z.pos.z).project(this.camera);
-      const hidden = tmp.z > 1;
+      const rawX = (tmp.x * 0.5 + 0.5) * w;
+      const rawY = (-tmp.y * 0.5 + 0.5) * h;
+      const hidden = tmp.z > 1 || rawX < -120 || rawX > w + 120 || rawY < -90 || rawY > h + 90;
       const prev = cache.get(z.id);
       if (hidden) {
         if (!prev || !prev.hidden) {
@@ -6447,8 +6449,13 @@ export class CampWorld {
           cache.set(z.id, { hidden: true, x: -9999, y: -9999 });
         }
       } else {
-        const x = Math.round((tmp.x * 0.5 + 0.5) * w * 2) * 0.5;
-        const y = Math.round((-tmp.y * 0.5 + 0.5) * h * 2) * 0.5;
+        const padX = Math.min(62, Math.max(46, w * 0.16));
+        const minY = w <= 600 ? 108 : 74;
+        const maxY = h - 86;
+        const clampedX = Math.max(padX, Math.min(w - padX, rawX));
+        const clampedY = Math.max(minY, Math.min(maxY, rawY));
+        const x = Math.round(clampedX * 2) * 0.5;
+        const y = Math.round(clampedY * 2) * 0.5;
         if (!prev || prev.hidden) {
           el.style.opacity = "1";
           el.style.pointerEvents = "auto";

@@ -409,7 +409,7 @@ function openFarmModal() {
       : "";
 
     body.innerHTML = `
-      <div class="panel-tip">選擇上方種子點擊空地種植，<b>地瓜苗永久免費</b>。</div>
+      <div class="panel-tip">選擇上方種子點擊空地種植，<b>地瓜苗永久免費</b>（背包有種子優先使用，用完自動免費補種）。</div>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;margin-bottom:8px;border-radius:10px;background:rgba(251,191,36,0.12);border:1px solid rgba(251,191,36,0.28);font-size:12.5px;font-weight:800;color:#fde68a;">
         <span>💰 目前持有金幣</span>
         <span style="color:#fbbf24;font-size:13.5px;">${fmtCoins(store.coins)} 幣</span>
