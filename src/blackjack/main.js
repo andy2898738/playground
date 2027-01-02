@@ -321,6 +321,15 @@ import { BlackjackRoomClient } from "./rtdb.js";
     if (!r) return;
     // Charge ante / double / split idempotently for both host and guest BEFORE payout settlement
     syncRoundBetCharges(r);
+    // Settle local player payout once per roundId BEFORE rendering seats so seat coins stay in sync with header
+    if (r.phase === "settled" && state.settledRoundId !== r.roundId) {
+      state.settledRoundId = r.roundId;
+      const me = r.players.find((p) => p.id === state.playerId);
+      if (me) {
+        const totalPayout = me.hands.reduce((sum, h) => sum + (h.payout || 0), 0);
+        if (totalPayout > 0) mutateCoins(totalPayout, "鬼島21點結算派彩");
+      }
+    }
     if ($("tableShoeCount")) $("tableShoeCount").textContent = `餘 ${r.shoe.length}張`;
     if ($("tableAntePill")) $("tableAntePill").textContent = `注 ${r.ante}`;
 
@@ -384,16 +393,6 @@ import { BlackjackRoomClient } from "./rtdb.js";
     if ($("btnDouble")) $("btnDouble").disabled = !myTurn || state.actionBusy || !canDoubleHand(myHand, state.coins);
     if ($("btnSplit")) $("btnSplit").disabled = !myTurn || state.actionBusy || !canSplitHand(myHand, curTurnP.hands.length, state.coins);
     if ($("btnNextRound")) $("btnNextRound").style.display = client.isHost ? "inline-flex" : "none";
-
-    // Settle local player payout once per roundId
-    if (r.phase === "settled" && state.settledRoundId !== r.roundId) {
-      state.settledRoundId = r.roundId;
-      const me = r.players.find((p) => p.id === state.playerId);
-      if (me) {
-        const totalPayout = me.hands.reduce((sum, h) => sum + (h.payout || 0), 0);
-        if (totalPayout > 0) mutateCoins(totalPayout, "鬼島21點結算派彩");
-      }
-    }
   }
 
   async function doAction(act) {
@@ -498,6 +497,7 @@ import { BlackjackRoomClient } from "./rtdb.js";
   async function backToWaiting() {
     clearTimeout(state.aiTimer);
     clearInterval(state.turnTick);
+    state.round = null;
     if (client.isHost) await client.patchRoom({ status: "waiting", roundState: null });
     switchView("view-waiting");
     renderWaitingRoom();
@@ -597,6 +597,8 @@ import { BlackjackRoomClient } from "./rtdb.js";
 
   client.onRoomUpdate = async (rd) => {
     if (rd.status === "waiting") {
+      // Ignore stale RTDB "waiting" snapshots while host is actively running a table round
+      if (client.isHost && state.round) return;
       const wasOnTable = $("view-table")?.classList.contains("active");
       if (wasOnTable) switchView("view-waiting");
       renderWaitingRoom();

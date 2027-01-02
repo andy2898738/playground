@@ -82,7 +82,7 @@ export function createRoundState({ shoe, seats, ante, roundId = 1 }) {
     id: s.id,
     name: s.name,
     isAI: Boolean(s.isAI),
-    coins: Number(s.coins ?? 500),
+    coins: Math.max(0, Number(s.coins ?? 500) - ante),
     hands: [
       {
         cards: [draw(), draw()],
