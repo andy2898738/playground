@@ -777,28 +777,94 @@
       queueNetAction("dash");
     }
 
-    function performPass(p) {
+    function findPassLockTarget(p, pwr = 0) {
+      if (!p) return null;
+      const clampedPwr = Math.max(0, Math.min(1, Number(pwr) || 0));
+      const atkDir = p.team === "blue" ? 1 : -1;
+      const desiredDist = 200 + clampedPwr * 880;
+      const hasAim = Math.hypot(p.fx, p.fy) > 0.1;
+      const aimX = hasAim ? p.fx : atkDir;
+      const aimY = hasAim ? p.fy : 0;
+      const mates = players.filter(m => m.team === p.team && m.id !== p.id);
+      if (!mates.length) return null;
+
+      let best = null, bestScore = -Infinity;
+      mates.forEach(m => {
+        const dx = m.x - p.x, dy = m.y - p.y;
+        const d = Math.hypot(dx, dy) || 1;
+        const dot = (dx * aimX + dy * aimY) / d; // -1..1
+        // Soft directional cone: strongly favor teammates in facing direction
+        const dirScore = dot >= 0 ? dot * 340 : dot * 420;
+        // Distance matching: holding longer smoothly shifts lock from near -> mid -> far teammates
+        const distScore = -Math.abs(d - desiredDist) * 0.72;
+        // Slight preference for attacking teammates & away from own GK unless aiming back
+        const forwardBonus = (dx * atkDir) * (0.12 + clampedPwr * 0.22);
+        const gkPenalty = (m.slot === 0 && dot < 0.5) ? -220 : 0;
+        const score = dirScore + distScore + forwardBonus + gkPenalty;
+        if (score > bestScore) { bestScore = score; best = m; }
+      });
+      return best;
+    }
+
+    function performPass(p, pwr = 0) {
       if (!p || p.frozen > 0) return;
       if (ball.ownerId === p.id || Math.hypot(ball.x - p.x, ball.y - p.y) < 58) {
         p.kickT = 0.22; p.callT = 0;
-        ball.ownerId = null; p.kickCd = 0.42;
+        ball.ownerId = null; p.kickCd = 0.38;
+        const clampedPwr = Math.max(0, Math.min(1, Number(pwr) || 0));
         const atkDir = p.team === "blue" ? 1 : -1;
-        const mates = players.filter(m => m.team === p.team && m.id !== p.id).sort((a, b) => (b.x - a.x) * atkDir);
-        const target = mates[0] || { x: p.x + atkDir * 200, y: p.y };
-        const a = Math.atan2(target.y - ball.y, target.x - ball.x);
-        ball.vx = Math.cos(a) * 610; ball.vy = Math.sin(a) * 610; ball.vz = 115;
-        fx.push({ x: ball.x, y: ball.y, r: 10, maxR: 42, col: "#34d399", life: 0.35 });
+        const target = findPassLockTarget(p, clampedPwr);
+        const desiredDist = 200 + clampedPwr * 880;
+
+        let tx, ty;
+        if (target) {
+          // Soft lock onto the chosen teammate with subtle movement lead
+          const leadT = 0.16 + clampedPwr * 0.18;
+          tx = Math.max(40, Math.min(FW - 40, target.x + target.vx * leadT + atkDir * 35 * clampedPwr));
+          ty = Math.max(40, Math.min(FH - 40, target.y + target.vy * leadT));
+        } else {
+          const aimX = Math.hypot(p.fx, p.fy) > 0.1 ? p.fx : atkDir;
+          const aimY = Math.hypot(p.fx, p.fy) > 0.1 ? p.fy : 0;
+          tx = ball.x + aimX * desiredDist;
+          ty = ball.y + aimY * desiredDist;
+        }
+        const dist = Math.hypot(tx - ball.x, ty - ball.y);
+        const a = Math.atan2(ty - ball.y, tx - ball.x);
+        const spd = Math.max(480, Math.min(1080, 480 + clampedPwr * 520, dist * 1.65 + 220));
+        ball.vx = Math.cos(a) * spd;
+        ball.vy = Math.sin(a) * spd;
+        ball.vz = 85 + Math.min(1, dist / 900) * 190 + clampedPwr * 60;
+        fx.push({ x: ball.x, y: ball.y, r: 10, maxR: 38 + clampedPwr * 26, col: clampedPwr > 0.55 ? "#2dd4bf" : "#34d399", life: 0.35 });
+        if (target) fx.push({ x: target.x, y: target.y, r: 14, maxR: 44, col: "#34d399", life: 0.32 });
       } else {
         p.callT = 1.6;
         fx.push({ x: p.x, y: p.y, r: 12, maxR: 54, col: "#facc15", life: 0.4 });
       }
     }
 
-    function doPass() {
+    function pressPass() {
       const me = players.find(p => p.isHuman);
       if (!me || me.frozen > 0) return;
-      performPass(me);
-      queueNetAction("pass");
+      if (ball.ownerId === me.id || Math.hypot(ball.x - me.x, ball.y - me.y) < 58) {
+        isPassCharging = true;
+      } else {
+        doPass(0);
+      }
+    }
+
+    function releasePass() {
+      const me = players.find(p => p.isHuman);
+      const pwr = Math.min(1, passCharge);
+      passCharge = 0; isPassCharging = false;
+      if (!me || me.frozen > 0) return;
+      doPass(pwr);
+    }
+
+    function doPass(pwr = 0) {
+      const me = players.find(p => p.isHuman);
+      if (!me || me.frozen > 0) return;
+      performPass(me, pwr);
+      queueNetAction("pass", pwr);
     }
 
     function performShootOrTackle(p, pwr = 0) {
@@ -1801,6 +1867,54 @@
       };
       drawGoal(28, -1, "rgba(56,189,248,0.16)", "#38bdf8");
       drawGoal(FW - 28, 1, "rgba(244,63,94,0.16)", "#f43f5e");
+
+      // Soft teammate lock-on guide while charging pass
+      if (isPassCharging) {
+        const mePass = players.find(p => p.isHuman);
+        if (mePass && (ball.ownerId === mePass.id || Math.hypot(ball.x - mePass.x, ball.y - mePass.y) < 58)) {
+          const lockMate = findPassLockTarget(mePass, passCharge);
+          if (lockMate) {
+            const pFrom = project(ball.x, ball.y, 4);
+            const pTo = project(lockMate.x, lockMate.y, 4);
+            const pulse = 1 + Math.sin(performance.now() * 0.014) * 0.1;
+            const col = passCharge > 0.55 ? "#2dd4bf" : "#34d399";
+            ctx.save();
+            // Dashed passing lane line on turf
+            ctx.strokeStyle = col;
+            ctx.globalAlpha = 0.72;
+            ctx.lineWidth = 3;
+            ctx.setLineDash([8, 6]);
+            ctx.beginPath();
+            ctx.moveTo(pFrom.sx, pFrom.sy);
+            ctx.lineTo(pTo.sx, pTo.sy);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Pulsing target ring under locked teammate
+            ctx.globalAlpha = 0.92;
+            ctx.lineWidth = 3 * pTo.s;
+            ctx.shadowColor = col;
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            ctx.ellipse(pTo.sx, pTo.sy, 24 * pTo.s * pulse, 14 * pTo.s * pulse, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+
+            // Lock badge above target (if visible on screen)
+            if (pTo.sx >= 16 && pTo.sx <= VW - 16 && pTo.sy >= 160 && pTo.sy <= VH - 16) {
+              ctx.font = "900 10.5px sans-serif";
+              ctx.textAlign = "center";
+              ctx.fillStyle = col;
+              ctx.strokeStyle = "rgba(2, 6, 23, 0.9)";
+              ctx.lineWidth = 3;
+              const lockTxt = `🎯 #${lockMate.num}`;
+              ctx.strokeText(lockTxt, pTo.sx, pTo.sy - 62 * pTo.s);
+              ctx.fillText(lockTxt, pTo.sx, pTo.sy - 62 * pTo.s);
+            }
+            ctx.restore();
+          }
+        }
+      }
 
       fx.forEach(f => {
         const p = project(f.x, f.y), prog = 1 - f.life / 0.55;
