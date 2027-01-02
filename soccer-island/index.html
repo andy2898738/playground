@@ -47,8 +47,8 @@
     <!-- Single-Row Top Header (wraps cleanly on narrow portrait) -->
     <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 px-3 py-2 bg-slate-950/90 border-b border-white/10 shrink-0">
       <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap sm:flex-nowrap min-w-0">
-        <button id="btnExitTower" class="ti-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold cursor-pointer whitespace-nowrap"><span data-ti="camp" data-ti-size="14"></span> 營地</button>
-        <button id="btnOpenTravel" class="ti-btn px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-sky-200 text-xs font-black cursor-pointer whitespace-nowrap"><span data-ti="airship" data-ti-size="14"></span> 他島</button>
+        <button id="btnExitTower" class="ti-btn px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold cursor-pointer whitespace-nowrap"><span data-ti="camp" data-ti-size="14"></span> 營地</button>
+        <button id="btnOpenTravel" class="ti-btn px-2.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-sky-200 text-xs font-black cursor-pointer whitespace-nowrap"><span data-ti="airship" data-ti-size="14"></span> 他島</button>
         <span class="ti-nowrap text-xs sm:text-sm font-black text-amber-400" style="display:inline-flex;align-items:center;gap:5px;"><span data-ti="soccer" data-ti-size="15"></span> 5v5足球</span>
         <span id="connBadge" class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-[10px] text-emerald-300 whitespace-nowrap">連線</span>
         <span class="text-[11px] text-slate-300 whitespace-nowrap">房號 <b id="roomCodeTxt" class="font-mono text-white">------</b></span>
@@ -56,12 +56,12 @@
       </div>
 
       <div class="flex items-center gap-1.5 flex-wrap sm:flex-nowrap shrink-0">
-        <div class="flex items-center gap-1 bg-slate-900 border border-slate-700 rounded-lg px-2 py-0.5">
+        <div class="flex items-center gap-1 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1">
           <input id="joinCodeInput" type="text" maxlength="6" placeholder="6碼房號" class="w-16 bg-transparent text-xs font-mono text-white outline-none" />
-          <button id="btnJoinRoom" class="px-2 py-0.5 rounded bg-sky-500 text-slate-950 text-[11px] font-black cursor-pointer whitespace-nowrap">加入</button>
+          <button id="btnJoinRoom" class="px-2.5 py-1 rounded bg-sky-500 text-slate-950 text-[11px] font-black cursor-pointer whitespace-nowrap">加入</button>
         </div>
-        <button id="btnOpenInvite" class="ti-btn px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 text-xs font-black cursor-pointer whitespace-nowrap"><span data-ti="friends" data-ti-size="14"></span> 邀請</button>
-        <button id="btnFillAI" class="ti-btn px-2.5 py-1 rounded-lg bg-sky-500/20 border border-sky-400/50 text-sky-200 text-xs font-black cursor-pointer whitespace-nowrap">補滿</button>
+        <button id="btnOpenInvite" class="ti-btn px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 border border-indigo-400/70 text-white text-xs font-black cursor-pointer whitespace-nowrap shadow-sm"><span data-ti="friends" data-ti-size="14"></span> 邀請</button>
+        <button id="btnFillAI" class="ti-btn px-2.5 py-1.5 rounded-lg bg-sky-500/20 border border-sky-400/50 text-sky-200 text-xs font-black cursor-pointer whitespace-nowrap">補滿</button>
       </div>
     </div>
 
@@ -73,23 +73,23 @@
           <div class="rounded-2xl bg-sky-950/35 border border-sky-500/35 p-2 flex flex-col gap-1.5 min-h-0">
             <div class="flex items-center justify-between px-1 shrink-0 whitespace-nowrap">
               <span class="text-xs font-black text-sky-300">藍隊</span>
-              <button onclick="SoccerApp.switchTeam('blue')" class="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/25 border border-sky-400/50 text-sky-200 font-bold cursor-pointer whitespace-nowrap">加入</button>
+              <button id="btnJoinBlue" onclick="SoccerApp.switchTeam('blue')" class="text-[10.5px] px-2.5 py-1 rounded-full bg-sky-500/25 border border-sky-400/50 text-sky-200 font-bold cursor-pointer whitespace-nowrap">加入</button>
             </div>
             <div id="blueRoster" class="flex-1 flex flex-col justify-between gap-1 min-h-0"></div>
           </div>
           <div class="rounded-2xl bg-rose-950/35 border border-rose-500/35 p-2 flex flex-col gap-1.5 min-h-0">
             <div class="flex items-center justify-between px-1 shrink-0 whitespace-nowrap">
               <span class="text-xs font-black text-rose-300">紅隊</span>
-              <button onclick="SoccerApp.switchTeam('red')" class="text-[10px] px-2 py-0.5 rounded-full bg-rose-500/25 border border-rose-400/50 text-rose-200 font-bold cursor-pointer whitespace-nowrap">加入</button>
+              <button id="btnJoinRed" onclick="SoccerApp.switchTeam('red')" class="text-[10.5px] px-2.5 py-1 rounded-full bg-rose-500/25 border border-rose-400/50 text-rose-200 font-bold cursor-pointer whitespace-nowrap">加入</button>
             </div>
             <div id="redRoster" class="flex-1 flex flex-col justify-between gap-1 min-h-0"></div>
           </div>
         </div>
 
         <!-- Bottom Left: Hero Pills & Position Toggle (Single-line) -->
-        <div class="rounded-xl bg-slate-900/85 border border-white/10 px-2.5 py-1.5 flex items-center justify-between gap-2 shrink-0 whitespace-nowrap overflow-hidden">
+        <div class="rounded-xl bg-slate-900/85 border border-white/10 px-2 py-1.5 flex items-center justify-between gap-2 shrink-0 whitespace-nowrap overflow-hidden">
           <div id="heroPills" class="flex-1 min-w-0 flex items-center gap-1 overflow-x-auto"></div>
-          <button id="btnTogglePos" class="px-2.5 py-1 rounded-lg bg-purple-500/25 border border-purple-400/60 text-purple-200 text-[11px] font-black cursor-pointer shrink-0 whitespace-nowrap">前鋒 #9</button>
+          <button id="btnTogglePos" class="px-3 py-1.5 rounded-lg bg-purple-500/25 border border-purple-400/60 text-purple-200 text-[11px] font-black cursor-pointer shrink-0 whitespace-nowrap">前鋒 #9</button>
         </div>
       </div>
 
@@ -108,12 +108,12 @@
         </div>
 
         <!-- Compact Sportsbook Card (運彩模式) -->
-        <div class="flex-1 min-h-0 rounded-2xl bg-gradient-to-br from-amber-950/40 to-slate-900/90 border border-amber-400/40 p-2.5 flex flex-col justify-between gap-1.5">
+        <div class="flex-1 min-h-0 rounded-2xl bg-gradient-to-br from-amber-950/40 to-slate-900/90 border border-amber-400/40 p-2.5 flex flex-col justify-center gap-2">
           <div class="flex items-center justify-between whitespace-nowrap">
             <span class="text-xs font-black text-amber-300">運彩模式</span>
-            <button id="btnToggleBetMode" class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/25 border border-emerald-400 text-emerald-300 cursor-pointer whitespace-nowrap">● 開啟</button>
+            <button id="btnToggleBetMode" class="px-3 py-1 rounded-full text-[10.5px] font-black bg-emerald-500/25 border border-emerald-400 text-emerald-300 cursor-pointer whitespace-nowrap">● 開啟</button>
           </div>
-          <div id="betPanel" class="flex-1 flex flex-col justify-between gap-1.5">
+          <div id="betPanel" class="flex flex-col gap-2">
             <div class="grid grid-cols-2 gap-2">
               <button id="betBlue" class="px-2.5 py-2 rounded-xl border-2 flex items-center justify-between cursor-pointer border-sky-400 bg-sky-500/20 whitespace-nowrap">
                 <span class="text-xs font-black text-sky-200">藍勝</span>
@@ -124,9 +124,9 @@
                 <span class="text-xs font-black text-amber-300">2.05x</span>
               </button>
             </div>
-            <div class="flex items-center justify-between gap-1 whitespace-nowrap">
-              <span class="text-[10px] font-bold text-slate-300 shrink-0">下注</span>
-              <div id="betAmtOptions" class="flex items-center gap-1"></div>
+            <div class="flex items-center justify-between gap-1.5 whitespace-nowrap">
+              <span class="text-[11px] font-bold text-slate-300 shrink-0">下注</span>
+              <div id="betAmtOptions" class="flex items-center gap-1.5"></div>
             </div>
             <div id="betReturnTxt" class="text-[11px] font-black text-emerald-300 text-right whitespace-nowrap truncate">藍勝可領 $370（淨賺 +$170）</div>
           </div>
@@ -143,10 +143,11 @@
   <div id="view-match" class="view relative items-center justify-center bg-slate-950">
     <canvas id="pitch" width="960" height="540" class="w-full h-full block"></canvas>
 
-    <!-- Top-Left Quick Exit & GK Toggle -->
+    <!-- Top-Left Quick Exit, GK Toggle & Sound -->
     <div class="match-top-hud absolute top-2.5 left-3 flex items-center gap-1.5">
-      <button id="btnLeaveMatch" class="px-2.5 py-1 rounded-full bg-slate-950/75 border border-white/15 text-[11px] font-bold text-slate-200 cursor-pointer">🏠 回等待房</button>
-      <button id="btnMatchPos" class="px-2.5 py-1 rounded-full bg-purple-600/35 border border-purple-400/60 text-[11px] font-black text-purple-100 cursor-pointer">⚔️ 前鋒 #9</button>
+      <button id="btnLeaveMatch" class="px-2.5 py-1 rounded-full bg-slate-950/75 border border-white/15 text-[11px] font-bold text-slate-200 cursor-pointer whitespace-nowrap">🏠 回等待房</button>
+      <button id="btnMatchPos" class="px-2.5 py-1 rounded-full bg-purple-600/35 border border-purple-400/60 text-[11px] font-black text-purple-100 cursor-pointer whitespace-nowrap">⚔️ 前鋒 #9</button>
+      <button id="btnMuteAudio" class="px-2 py-1 rounded-full bg-slate-950/75 border border-white/15 text-[11px] font-bold text-slate-200 cursor-pointer whitespace-nowrap" title="音效開關">🔊</button>
     </div>
 
     <!-- Top-Center Broadcast Scoreboard -->
@@ -169,8 +170,8 @@
       <div id="bannerText" class="px-8 py-3 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-white text-2xl sm:text-4xl font-black tracking-wider shadow-2xl border-2 border-white/40"></div>
     </div>
 
-    <!-- Bottom Skill Callout (non-blocking) -->
-    <div id="skillCallout" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-slate-950/85 border border-amber-400/60 text-amber-200 text-xs font-black tracking-wide shadow-lg pointer-events-none z-20"></div>
+    <!-- Skill Callout (positioned above mini-radar, non-blocking) -->
+    <div id="skillCallout" class="hidden absolute bottom-16 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-slate-950/85 border border-amber-400/60 text-amber-200 text-xs font-black tracking-wide shadow-lg pointer-events-none z-20 whitespace-nowrap"></div>
 
     <!-- 3-2-1 Kickoff Countdown Overlay (transparent so ball drop is visible) -->
     <div id="countdownOverlay" class="hidden absolute inset-x-0 top-16 flex flex-col items-center justify-center pointer-events-none z-20">
@@ -185,8 +186,8 @@
     </div>
 
     <!-- Bottom-Right: Circular Mobile Skill & Action HUD -->
-    <div class="absolute bottom-3 right-3 sm:bottom-5 sm:right-5 w-48 h-40 sm:w-56 sm:h-44 pointer-events-none">
-      <button id="btnDash" class="hud-btn pointer-events-auto absolute bottom-1 right-32 sm:right-36 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-slate-900/75 border-2 border-cyan-400/70 flex flex-col items-center justify-center shadow-lg cursor-pointer overflow-hidden">
+    <div class="absolute bottom-2.5 right-2.5 sm:bottom-4 sm:right-4 w-48 h-40 sm:w-56 sm:h-44 pointer-events-none">
+      <button id="btnDash" class="hud-btn pointer-events-auto absolute bottom-1 right-32 sm:right-36 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-slate-900/60 border-2 border-cyan-400/70 flex flex-col items-center justify-center shadow-lg cursor-pointer overflow-hidden">
         <svg class="absolute inset-0 w-full h-full -rotate-90 pointer-events-none" viewBox="0 0 56 56">
           <circle cx="28" cy="28" r="24" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="3.5" />
           <circle id="dashRing" cx="28" cy="28" r="24" fill="none" stroke="#22d3ee" stroke-width="3.5" stroke-dasharray="151" stroke-dashoffset="0" stroke-linecap="round" />
@@ -195,7 +196,7 @@
         <span id="dashLabel" class="text-[9px] font-black text-cyan-200 mt-0.5 relative z-10">衝刺</span>
       </button>
 
-      <button id="btnPass" class="hud-btn pointer-events-auto absolute bottom-16 right-28 sm:bottom-20 sm:right-32 w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-emerald-950/80 border-2 border-emerald-400/85 flex flex-col items-center justify-center shadow-lg cursor-pointer overflow-hidden">
+      <button id="btnPass" class="hud-btn pointer-events-auto absolute bottom-16 right-28 sm:bottom-20 sm:right-32 w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-emerald-950/65 border-2 border-emerald-400/85 flex flex-col items-center justify-center shadow-lg cursor-pointer overflow-hidden">
         <svg class="absolute inset-0 w-full h-full -rotate-90 pointer-events-none" viewBox="0 0 64 64">
           <circle cx="32" cy="32" r="28" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="4" />
           <circle id="passRing" cx="32" cy="32" r="28" fill="none" stroke="#34d399" stroke-width="4" stroke-dasharray="176" stroke-dashoffset="176" stroke-linecap="round" />
@@ -204,7 +205,7 @@
         <span id="passLabel" class="relative z-10 text-[10px] font-black text-emerald-200 mt-0.5">要球</span>
       </button>
 
-      <button id="btnSkill" class="hud-btn skill-ready pointer-events-auto absolute bottom-24 right-4 sm:bottom-28 sm:right-5 rounded-full bg-amber-950/85 border-2 border-amber-400 flex flex-col items-center justify-center shadow-xl cursor-pointer overflow-hidden" style="width:62px;height:62px;">
+      <button id="btnSkill" class="hud-btn skill-ready pointer-events-auto absolute bottom-24 right-3 sm:bottom-28 sm:right-4 rounded-full bg-amber-950/68 border-2 border-amber-400 flex flex-col items-center justify-center shadow-xl cursor-pointer overflow-hidden" style="width:58px;height:58px;">
         <svg class="absolute inset-0 w-full h-full -rotate-90 pointer-events-none" viewBox="0 0 64 64">
           <circle cx="32" cy="32" r="28" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="4" />
           <circle id="skillRing" cx="32" cy="32" r="28" fill="none" stroke="#facc15" stroke-width="4" stroke-dasharray="176" stroke-dashoffset="0" stroke-linecap="round" />
@@ -213,12 +214,12 @@
         <span id="skillLabel" class="text-[9px] font-black text-amber-200 mt-0.5 relative z-10">大招</span>
       </button>
 
-      <button id="btnShoot" class="hud-btn pointer-events-auto absolute bottom-1 right-2 rounded-full bg-gradient-to-br from-sky-500/90 to-blue-700/90 border-2 border-white/80 flex flex-col items-center justify-center shadow-[0_8px_24px_rgba(2,132,199,0.55)] cursor-pointer overflow-hidden" style="width:82px;height:82px;">
+      <button id="btnShoot" class="hud-btn pointer-events-auto absolute bottom-1 right-1.5 rounded-full bg-gradient-to-br from-sky-500/72 to-blue-700/72 border-2 border-white/80 flex flex-col items-center justify-center shadow-[0_8px_24px_rgba(2,132,199,0.45)] cursor-pointer overflow-hidden" style="width:76px;height:76px;">
         <svg class="absolute inset-0 w-full h-full -rotate-90 pointer-events-none" viewBox="0 0 80 80">
           <circle cx="40" cy="40" r="35" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="5" />
           <circle id="shootRing" cx="40" cy="40" r="35" fill="none" stroke="#f97316" stroke-width="5" stroke-dasharray="220" stroke-dashoffset="220" stroke-linecap="round" />
         </svg>
-        <span class="relative z-10" data-ti="shoot" data-ti-size="26"></span>
+        <span class="relative z-10" data-ti="shoot" data-ti-size="24"></span>
         <span id="shootLabel" class="text-[10px] font-black text-white mt-0.5 relative z-10">射門/鏟</span>
       </button>
     </div>
@@ -400,12 +401,14 @@
       const redHumans = roomPlayers.filter(p => p.team === "red");
 
       const fillRoster = (humans, team) => {
+        const jerseyOrder = team === "blue" ? [9, 7, 4, 5, 1] : [10, 7, 4, 5, 1];
         const out = [];
         humans.forEach((p, idx) => {
           const r = ROLES.find(x => x.id === p.heroId) || ROLES[0];
+          const num = p.pos === "gk" ? 1 : (jerseyOrder[idx] || 9);
           out.push({
             name: p.name, icon: r.icon,
-            pos: p.pos === "gk" ? "門將#1" : (idx === 0 ? "前鋒#9" : `隊友#${idx + 4}`),
+            pos: p.pos === "gk" ? "門將#1" : (idx === 0 ? `前鋒#${num}` : `隊友#${num}`),
             isMe: p.id === session.playerId, isAI: false
           });
         });
@@ -413,10 +416,11 @@
           const idx = out.length;
           const isGK = idx === 4 && !out.some(x => x.pos.includes("門將"));
           const r = isGK ? ROLES[3] : ROLES[idx % 4];
+          const num = isGK ? 1 : (jerseyOrder[idx] || (idx + 4));
           out.push({
             name: isGK ? "AI 門將" : `AI 球員${idx + 1}`,
             icon: r.icon,
-            pos: isGK ? "門將#1" : `#${idx + 4}`,
+            pos: isGK ? "門將#1" : `#${num}`,
             isMe: false, isAI: true
           });
         }
@@ -434,9 +438,28 @@
       setHtmlIfChanged("blueRoster", fillRoster(blueHumans, "blue"));
       setHtmlIfChanged("redRoster", fillRoster(redHumans, "red"));
 
-      const shortHero = { striker: "烈焰", winger: "閃電", defender: "冰霜", keeper: "磁力" };
+      const btnJoinBlue = document.getElementById("btnJoinBlue");
+      const btnJoinRed = document.getElementById("btnJoinRed");
+      if (btnJoinBlue) {
+        const onBlue = myTeam === "blue";
+        btnJoinBlue.textContent = onBlue ? "✓ 本隊" : "加入";
+        btnJoinBlue.disabled = onBlue;
+        btnJoinBlue.className = onBlue
+          ? "text-[10.5px] px-2.5 py-1 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300/70 font-bold cursor-default whitespace-nowrap"
+          : "text-[10.5px] px-2.5 py-1 rounded-full bg-sky-500/25 hover:bg-sky-500/40 border border-sky-400/60 text-sky-200 font-bold cursor-pointer whitespace-nowrap";
+      }
+      if (btnJoinRed) {
+        const onRed = myTeam === "red";
+        btnJoinRed.textContent = onRed ? "✓ 本隊" : "加入";
+        btnJoinRed.disabled = onRed;
+        btnJoinRed.className = onRed
+          ? "text-[10.5px] px-2.5 py-1 rounded-full bg-rose-500/15 border border-rose-400/30 text-rose-300/70 font-bold cursor-default whitespace-nowrap"
+          : "text-[10.5px] px-2.5 py-1 rounded-full bg-rose-500/25 hover:bg-rose-500/40 border border-rose-400/60 text-rose-200 font-bold cursor-pointer whitespace-nowrap";
+      }
+
+      const shortHero = { striker: "烈焰·流星", winger: "閃電·瞬移", defender: "冰霜·冰封", keeper: "磁力·吸球" };
       setHtmlIfChanged("heroPills", ROLES.map(h => `
-        <button onclick="SoccerApp.selectHero('${h.id}')" class="flex-1 min-w-0 px-1 py-1 rounded-lg text-[10px] font-bold border cursor-pointer whitespace-nowrap text-center ${h.id === myHero.id ? "border-amber-400 bg-amber-500/20 text-amber-200" : "border-slate-700 bg-slate-800 text-slate-300"}">${h.icon}${shortHero[h.id]}</button>
+        <button onclick="SoccerApp.selectHero('${h.id}')" title="${h.name}：${h.skill}" class="flex-1 min-w-0 px-1.5 py-1.5 rounded-lg text-[10px] font-bold border cursor-pointer whitespace-nowrap overflow-hidden text-ellipsis text-center ${h.id === myHero.id ? "border-amber-400 bg-amber-500/20 text-amber-200" : "border-slate-700 bg-slate-800 text-slate-300"}">${h.icon}${shortHero[h.id]}</button>
       `).join(""));
 
       const rTime = (client.roomData && client.roomData.matchTime) || matchTime;
@@ -457,8 +480,8 @@
       ].join(""));
 
       setHtmlIfChanged("betAmtOptions", [
-        ...[50, 200, 500].map(a => `<button onclick="SoccerApp.setBetAmt(${a})" class="px-2 py-0.5 rounded-lg text-[10px] font-black border cursor-pointer whitespace-nowrap ${betAmt === a ? "border-emerald-400 bg-emerald-500/25 text-emerald-200" : "border-slate-700 bg-slate-800 text-slate-300"}">$${a}</button>`),
-        `<button onclick="SoccerApp.openCustom('bet')" class="px-2 py-0.5 rounded-lg text-[10px] font-black border border-dashed border-amber-400/60 bg-amber-500/10 text-amber-300 cursor-pointer whitespace-nowrap">自訂</button>`
+        ...[50, 200, 500].map(a => `<button onclick="SoccerApp.setBetAmt(${a})" class="px-2.5 py-1 rounded-lg text-[10.5px] font-black border cursor-pointer whitespace-nowrap ${betAmt === a ? "border-emerald-400 bg-emerald-500/25 text-emerald-200" : "border-slate-700 bg-slate-800 text-slate-300"}">$${a}</button>`),
+        `<button onclick="SoccerApp.openCustom('bet')" class="px-2.5 py-1 rounded-lg text-[10.5px] font-black border border-dashed border-amber-400/60 bg-amber-500/10 text-amber-300 cursor-pointer whitespace-nowrap">自訂</button>`
       ].join(""));
 
       const odds = betTeam === "blue" ? 1.85 : 2.05;
@@ -518,12 +541,17 @@
     let lastNetSyncAt = 0, netSeq = 0, pendingNetAct = null, pendingNetPwr = 0;
     let kickoffCd = 0, kickoffTakerId = null;
 
+    function clampCamX(x) { return Math.max(260, Math.min(FW - 260, x)); }
+    function clampCamY(y) { return Math.max(395, Math.min(FH - 444, y)); }
+
     function updatePosUI() {
       document.getElementById("btnMatchPos").textContent = playAsGK ? "門將 #1" : "前鋒 #9";
       document.getElementById("shootLabel").textContent = playAsGK ? "飛撲/開球" : "射門/鏟";
+      const sl = document.getElementById("skillLabel");
+      if (sl && myHero && myHero.skill) sl.textContent = myHero.skill.slice(0, 2);
       const si = document.getElementById("skillIcon");
       if (si && window.TowerIcons) {
-        const iconKey = myHero.id === "defender" ? "shield" : myHero.id === "sprinter" ? "sprint" : "ult";
+        const iconKey = myHero.id === "defender" ? "shield" : (myHero.id === "winger" || myHero.id === "sprinter") ? "sprint" : "ult";
         si.innerHTML = window.TowerIcons.ICONS[iconKey] || window.TowerIcons.ICONS.ult;
       }
     }
@@ -634,8 +662,8 @@
       pushTeam(blueForm, "blue", 1);
       pushTeam(redForm, "red", -1);
       const meReset = players.find(p => p.isHuman);
-      if (meReset) { camX = meReset.x; camY = meReset.y; }
-      else { camX = FW / 2; camY = FH / 2; }
+      if (meReset) { camX = clampCamX(meReset.x); camY = clampCamY(meReset.y); }
+      else { camX = clampCamX(FW / 2); camY = clampCamY(FH / 2); }
       const ct = document.getElementById("countdownTeam");
       if (ct) ct.textContent = kickoffTeam === "blue" ? "⚽ 鬼島藍隊開球" : "🔴 烈焰紅隊開球";
       updatePosUI();
@@ -762,6 +790,54 @@
       }
     }
 
+    // Lightweight Web Audio API Synthesizer (zero external files)
+    const SFX = (() => {
+      let ac = null, muted = false;
+      const getCtx = () => {
+        if (muted) return null;
+        if (!ac) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) ac = new Ctx();
+        }
+        if (ac && ac.state === "suspended") ac.resume().catch(() => {});
+        return ac;
+      };
+      const tone = (freq, endFreq, dur, type = "sine", vol = 0.14) => {
+        try {
+          const c = getCtx(); if (!c) return;
+          const o = c.createOscillator(), g = c.createGain();
+          o.type = type;
+          o.frequency.setValueAtTime(freq, c.currentTime);
+          if (endFreq) o.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), c.currentTime + dur);
+          g.gain.setValueAtTime(vol, c.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
+          o.connect(g); g.connect(c.destination);
+          o.start(); o.stop(c.currentTime + dur);
+        } catch {}
+      };
+      const vib = ms => { try { if (!muted && navigator.vibrate) navigator.vibrate(ms); } catch {} };
+      return {
+        isMuted: () => muted,
+        toggle: () => { muted = !muted; return muted; },
+        pass: () => { tone(240, 110, 0.08, "triangle", 0.16); vib(10); },
+        kick: (strong) => { tone(strong ? 190 : 165, 55, strong ? 0.16 : 0.11, "sawtooth", strong ? 0.2 : 0.15); vib(strong ? 24 : 14); },
+        tackle: () => { tone(130, 50, 0.12, "square", 0.11); vib(14); },
+        skill: () => { tone(360, 780, 0.18, "triangle", 0.15); vib(20); },
+        whistle: () => { tone(2650, 2500, 0.16, "sine", 0.12); setTimeout(() => tone(2750, 2600, 0.22, "sine", 0.12), 180); },
+        goal: () => {
+          [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, f * 1.02, 0.22, "triangle", 0.16), i * 85));
+          vib([30, 40, 50]);
+        }
+      };
+    })();
+    const muteBtnEl = document.getElementById("btnMuteAudio");
+    if (muteBtnEl) {
+      muteBtnEl.onclick = () => {
+        const m = SFX.toggle();
+        muteBtnEl.textContent = m ? "🔇" : "🔊";
+      };
+    }
+
     function performDash(p) {
       if (!p || p.frozen > 0 || p.dashT > 0 || p.stamina < 35) return;
       p.stamina = Math.max(0, p.stamina - 35);
@@ -836,6 +912,7 @@
         ball.vz = 85 + Math.min(1, dist / 900) * 190 + clampedPwr * 60;
         fx.push({ x: ball.x, y: ball.y, r: 10, maxR: 38 + clampedPwr * 26, col: clampedPwr > 0.55 ? "#2dd4bf" : "#34d399", life: 0.35 });
         if (target) fx.push({ x: target.x, y: target.y, r: 14, maxR: 44, col: "#34d399", life: 0.32 });
+        if (p.isHuman) SFX.pass();
       } else {
         p.callT = 1.6;
         fx.push({ x: p.x, y: p.y, r: 12, maxR: 54, col: "#facc15", life: 0.4 });
@@ -872,16 +949,23 @@
       const atkDir = p.team === "blue" ? 1 : -1;
       if (ball.ownerId === p.id || Math.hypot(ball.x - p.x, ball.y - p.y) < 58) {
         ball.ownerId = null; p.kickCd = 0.45; p.kickT = 0.28;
-        let tx = p.team === "blue" ? FW - 20 : 20, ty = FH / 2 + (Math.random() - 0.5) * 140;
+        let tx = p.team === "blue" ? FW - 20 : 20;
+        // Aim shot top/bottom corner using player's joystick or facing direction (instead of random)
+        const rawAimY = p.isHuman
+          ? (joyVec.active ? joyVec.y : ((keys.down - keys.up) || p.fy))
+          : p.fy;
+        const aimY = Math.max(-1, Math.min(1, rawAimY || 0));
+        let ty = Math.max(GOAL_MIN_Y + 14, Math.min(GOAL_MAX_Y - 14, FH / 2 + aimY * 135));
         if (p.slot === 0) {
           const fwds = players.filter(m => m.team === p.team && m.id !== p.id).sort((a, b) => (b.x - a.x) * atkDir);
           if (fwds[0]) { tx = fwds[0].x + atkDir * 70; ty = fwds[0].y; }
         }
         const a = Math.atan2(ty - ball.y, tx - ball.x);
-        const spd = (p.slot === 0 ? 680 : 600) + pwr * 440;
+        const spd = (p.slot === 0 ? 680 : 620) + pwr * 450;
         ball.vx = Math.cos(a) * spd; ball.vy = Math.sin(a) * spd; ball.vz = 175 + pwr * 220;
         if (pwr > 0.55) ball.fire = 0.8;
         fx.push({ x: ball.x, y: ball.y, r: 14, maxR: 58, col: pwr > 0.55 ? "#f97316" : "#38bdf8", life: 0.4 });
+        if (p.isHuman) SFX.kick(pwr > 0.55);
       } else if (p.slot === 0) {
         p.dashT = 0.60; p.tackleT = 0.60;
         const db = Math.hypot(ball.x - p.x, ball.y - p.y);
@@ -892,10 +976,12 @@
           p.vx = p.fx * 380; p.vy = p.fy * 380;
         }
         fx.push({ x: p.x, y: p.y, r: 12, maxR: 52, col: "#c084fc", life: 0.45 });
+        if (p.isHuman) SFX.tackle();
       } else {
         p.dashT = 0.55; p.tackleT = 0.55;
         p.vx = p.fx * 440; p.vy = p.fy * 440;
         fx.push({ x: p.x, y: p.y, r: 10, maxR: 40, col: "#fbbf24", life: 0.40 });
+        if (p.isHuman) SFX.tackle();
       }
     }
 
@@ -1011,7 +1097,10 @@
     function triggerSkill() {
       if (kickoffCd > 0) return;
       const me = players.find(p => p.isHuman);
-      if (activateSkill(me)) queueNetAction("skill");
+      if (activateSkill(me)) {
+        SFX.skill();
+        queueNetAction("skill");
+      }
     }
 
     function step(dt) {
@@ -1021,7 +1110,7 @@
       if (goalNetShake > 0) goalNetShake = Math.max(0, goalNetShake - dt * 4);
       if (isCharging) shootCharge = Math.min(1, shootCharge + dt * 1.45);
       document.getElementById("shootRing").setAttribute("stroke-dashoffset", String(220 * (1 - shootCharge)));
-      if (isPassCharging) passCharge = Math.min(1, passCharge + dt * 1.65);
+      if (isPassCharging) passCharge = Math.min(1, passCharge + dt * 2.25);
       const passRingEl = document.getElementById("passRing");
       if (passRingEl) passRingEl.setAttribute("stroke-dashoffset", String(176 * (1 - passCharge)));
 
@@ -1070,8 +1159,8 @@
         ball.spin += dt * spinRate;
         rotateBallMat(ball, 0, 0, dt, spinRate);
         const meKick = players.find(p => p.isHuman);
-        const kTargetX = meKick ? meKick.x : FW / 2;
-        const kTargetY = meKick ? meKick.y : FH / 2;
+        const kTargetX = clampCamX(meKick ? meKick.x : FW / 2);
+        const kTargetY = clampCamY(meKick ? meKick.y : FH / 2);
         camX += (kTargetX - camX) * Math.min(1, dt * 8.5);
         camY += (kTargetY - camY) * Math.min(1, dt * 8.5);
         if (cdOv && cdNum) {
@@ -1081,6 +1170,7 @@
         for (let i = fx.length - 1; i >= 0; i--) { fx[i].life -= dt; if (fx[i].life <= 0) fx.splice(i, 1); }
         if (kickoffCd <= 0) {
           if (cdOv) cdOv.classList.add("hidden");
+          SFX.whistle();
           ball.z = 0;
           if (taker && !isNetClient) {
             ball.x = taker.x + taker.fx * 18;
@@ -1359,9 +1449,9 @@
           if (dLead > 8) { dirX = (leadX - p.x) / dLead; dirY = (leadY - p.y) / dLead; throttle = 1.0; }
           if (dBall > 70 && dBall < 430 && p.stamina >= 35 && p.dashT <= 0) {
             p.dashT = 0.58; p.stamina -= 26;
-          } else if (ballOwnerObj && ballOwnerObj.team !== p.team && dBall < 92 && p.tackleT <= 0 && p.dashT <= 0 && p.kickCd <= 0) {
-            p.dashT = 0.52; p.tackleT = 0.52;
-            p.vx = dirX * 485; p.vy = dirY * 485;
+          } else if (ballOwnerObj && ballOwnerObj.team !== p.team && dBall < 80 && p.tackleT <= 0 && p.dashT <= 0 && p.kickCd <= 0) {
+            p.dashT = 0.48; p.tackleT = 0.48; p.kickCd = 0.55;
+            p.vx = dirX * 455; p.vy = dirY * 455;
             fx.push({ x: p.x, y: p.y, r: 10, maxR: 42, col: "#fbbf24", life: 0.36 });
           }
         } else {
@@ -1485,11 +1575,11 @@
               if (m.team !== owner.team || m.id === owner.id) return;
               if (m.slot === 0 && !m.isHuman) return;
               const dMate = Math.hypot(m.x - owner.x, m.y - owner.y);
-              if (dMate < 95 || dMate > 1060) return;
+              if (dMate < 95 || dMate > 1180) return;
               const forwardGain = (m.x - owner.x) * atkDir;
               const oppNearMate = players.reduce((md, o) => o.team !== owner.team ? Math.min(md, Math.hypot(o.x - m.x, o.y - m.y)) : md, Infinity);
-              if (m.isHuman && m.callT > 0 && oppNearMate < 55) return;
-              const callBonus = (m.isHuman && m.callT > 0) ? 340 : (m.isHuman ? 120 : 0);
+              if (m.isHuman && m.callT > 0 && oppNearMate < 38) return;
+              const callBonus = (m.isHuman && m.callT > 0) ? 520 : (m.isHuman ? 120 : 0);
               const score = forwardGain * 0.85 + oppNearMate * 1.1 + callBonus;
               if (score > bestScore) { bestScore = score; bestMate = m; }
             });
@@ -1554,18 +1644,18 @@
       const inGoalY = ball.y > GOAL_MIN_Y && ball.y < GOAL_MAX_Y;
       if (ball.x < 28 && inGoalY) {
         scoreRed++; document.getElementById("scoreRed").textContent = String(scoreRed);
-        goalNetShake = 1; showBanner("🔴 烈焰紅隊 GOAL！"); resetPositions("blue");
+        goalNetShake = 1; SFX.goal(); showBanner("🔴 烈焰紅隊 GOAL！"); resetPositions("blue");
       } else if (ball.x > FW - 28 && inGoalY) {
         scoreBlue++; document.getElementById("scoreBlue").textContent = String(scoreBlue);
-        goalNetShake = 1; showBanner("⚽ 鬼島藍隊 GOAL！"); resetPositions("red");
+        goalNetShake = 1; SFX.goal(); showBanner("⚽ 鬼島藍隊 GOAL！"); resetPositions("red");
       } else if (ball.x < 28 || ball.x > FW - 28) {
         ball.vx *= -0.82; ball.x = Math.max(28, Math.min(FW - 28, ball.x));
       }
 
       const rawCamX = me ? me.x : ball.x;
       const rawCamY = me ? me.y : ball.y;
-      const targetCamX = Math.max(220, Math.min(FW - 220, rawCamX));
-      const targetCamY = Math.max(180, Math.min(FH - 180, rawCamY));
+      const targetCamX = clampCamX(rawCamX);
+      const targetCamY = clampCamY(rawCamY);
       camX += (targetCamX - camX) * Math.min(1, dt * 8.5);
       camY += (targetCamY - camY) * Math.min(1, dt * 8.5);
 
@@ -1843,7 +1933,6 @@
       drawPolyLine([[FW - 28, BOX_PAD_Y], [FW - BOX_W, BOX_PAD_Y], [FW - BOX_W, FH - BOX_PAD_Y], [FW - 28, FH - BOX_PAD_Y]]);
       const mc = project(FW / 2, FH / 2);
       ctx.beginPath(); ctx.ellipse(mc.sx, mc.sy, 145 * mc.s, 84 * mc.s, 0, 0, Math.PI * 2); ctx.stroke();
-      ctx.restore();
 
       const drawGoal = (gx, outDir, tintCol, postGlow) => {
         const shake = goalNetShake > 0 ? Math.sin(goalNetShake * 26) * 7 * outDir : 0;
@@ -2064,22 +2153,27 @@
           }
         }
       });
+      ctx.restore(); // End y >= 152 pitch clip
 
-      // Off-screen ball tracking indicator
+      // Off-screen ball tracking indicator (exact clip boundary + non-overlapping pill + HUD avoidance)
       const bp = project(ball.x, ball.y, ball.z);
-      const outLeft = bp.sx < -4, outRight = bp.sx > VW + 4, outTop = bp.sy < 146, outBottom = bp.sy > VH + 4;
-      if (outLeft || outRight || outTop || outBottom) {
+      const outLeft = bp.sx < -4, outRight = bp.sx > VW + 4, outTop = bp.sy < 152, outBottom = bp.sy > VH + 4;
+      if (kickoffCd <= 0 && (outLeft || outRight || outTop || outBottom)) {
         const cx = VW * 0.5, cy = (152 + VH) * 0.5;
         const dx = bp.sx - cx, dy = bp.sy - cy;
         const ang = Math.atan2(dy, dx);
-        const padX = 46, minY = 186, maxY = VH - 46;
+        const padX = 48, minY = 186, maxY = VH - 64;
         const halfW = cx - padX;
         const tx = Math.abs(Math.cos(ang)) > 0.001 ? halfW / Math.abs(Math.cos(ang)) : 1e9;
         const halfH = Math.sin(ang) >= 0 ? (maxY - cy) : (cy - minY);
         const ty = Math.abs(Math.sin(ang)) > 0.001 ? halfH / Math.abs(Math.sin(ang)) : 1e9;
         const tHit = Math.min(tx, ty);
-        const ix = Math.max(padX, Math.min(VW - padX, cx + Math.cos(ang) * tHit));
-        const iy = Math.max(minY, Math.min(maxY, cy + Math.sin(ang) * tHit));
+        let ix = Math.max(padX, Math.min(VW - padX, cx + Math.cos(ang) * tHit));
+        let iy = Math.max(minY, Math.min(maxY, cy + Math.sin(ang) * tHit));
+
+        // Keep indicator clear of bottom-left joystick & bottom-right action buttons
+        if (ix < 185 && iy > VH - 185) iy = Math.min(iy, VH - 190);
+        if (ix > VW - 265 && iy > VH - 230) iy = Math.min(iy, VH - 236);
 
         const pulse = 1 + Math.sin(performance.now() * 0.01) * 0.08;
         const isHot = ball.fire > 0 || ball.meteor > 0;
@@ -2093,48 +2187,120 @@
         ctx.rotate(ang);
         ctx.fillStyle = ringCol;
         ctx.beginPath();
-        ctx.moveTo(27 * pulse, 0);
-        ctx.lineTo(15 * pulse, -8 * pulse);
-        ctx.lineTo(15 * pulse, 8 * pulse);
+        ctx.moveTo(25 * pulse, 0);
+        ctx.lineTo(14 * pulse, -7.5 * pulse);
+        ctx.lineTo(14 * pulse, 7.5 * pulse);
         ctx.closePath();
         ctx.fill();
         ctx.restore();
 
         // Circular badge background
-        ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+        ctx.fillStyle = "rgba(15, 23, 42, 0.90)";
         ctx.strokeStyle = ringCol;
-        ctx.lineWidth = 2.6;
+        ctx.lineWidth = 2.4;
         ctx.shadowColor = ringCol;
         ctx.shadowBlur = 10;
         ctx.beginPath();
-        ctx.arc(0, 0, 17, 0, Math.PI * 2);
+        ctx.arc(0, 0, 15, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
         ctx.shadowBlur = 0;
 
-        // Crisp mini soccer ball glyph
+        // Crisp centered mini soccer ball glyph (no text overlap)
         ctx.fillStyle = isHot ? "#fde047" : "#ffffff";
         ctx.beginPath();
-        ctx.arc(0, -1, 7.5, 0, Math.PI * 2);
+        ctx.arc(0, 0, 7.2, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = "#0f172a";
         ctx.beginPath();
-        ctx.arc(0, -1, 2.8, 0, Math.PI * 2);
+        ctx.arc(0, 0, 2.7, 0, Math.PI * 2);
         ctx.fill();
 
-        // Distance label below badge
+        // Distance pill cleanly positioned BELOW the circular badge
         const meNow = players.find(p => p.isHuman);
         const refX = meNow ? meNow.x : camX;
         const refY = meNow ? meNow.y : camY;
         const distM = Math.max(1, Math.round(Math.hypot(ball.x - refX, ball.y - refY) / 36));
+        const distTxt = `${distM}m`;
         ctx.font = "900 10px sans-serif";
+        const tw = Math.max(28, ctx.measureText(distTxt).width + 10);
+        ctx.fillStyle = "rgba(2, 6, 23, 0.88)";
+        ctx.strokeStyle = ringCol;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(-tw / 2, 18, tw, 15, 7);
+        ctx.fill();
+        ctx.stroke();
         ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
         ctx.fillStyle = "#ffffff";
-        ctx.strokeStyle = "rgba(2, 6, 23, 0.9)";
-        ctx.lineWidth = 3;
-        ctx.strokeText(`${distM}m`, 0, 12);
-        ctx.fillText(`${distM}m`, 0, 12);
+        ctx.fillText(distTxt, 0, 25.5);
 
+        ctx.restore();
+      }
+
+      // Compact Tactical Mini-Radar (bottom-center, non-blocking)
+      {
+        const rw = 138, rh = 56;
+        const rx = Math.round((VW - rw) * 0.5);
+        const ry = VH - rh - 8;
+        ctx.save();
+        ctx.fillStyle = "rgba(2, 20, 14, 0.68)";
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.45)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(rx, ry, rw, rh, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        // Pitch markings on radar
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(rx + rw * 0.5, ry + 3);
+        ctx.lineTo(rx + rw * 0.5, ry + rh - 3);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(rx + rw * 0.5, ry + rh * 0.5, 7, 0, Math.PI * 2);
+        ctx.stroke();
+        const boxRW = (BOX_W / FW) * rw;
+        const boxRH = ((FH - BOX_PAD_Y * 2) / FH) * rh;
+        ctx.strokeRect(rx + 2, ry + (rh - boxRH) * 0.5, boxRW, boxRH);
+        ctx.strokeRect(rx + rw - 2 - boxRW, ry + (rh - boxRH) * 0.5, boxRW, boxRH);
+
+        // Current camera viewport hint box
+        const vpW = Math.min(rw - 4, (VW / (0.92 * FW)) * rw);
+        const vpH = Math.min(rh - 4, ((VH - 152) / (0.43 * FH)) * rh);
+        const vpX = Math.max(rx + 2, Math.min(rx + rw - 2 - vpW, rx + (camX / FW) * rw - vpW * 0.5));
+        const vpY = Math.max(ry + 2, Math.min(ry + rh - 2 - vpH, ry + (camY / FH) * rh - vpH * 0.5));
+        ctx.strokeStyle = "rgba(250, 204, 21, 0.42)";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(vpX, vpY, vpW, vpH);
+
+        // Players on radar
+        players.forEach(p => {
+          const px = rx + 3 + (p.x / FW) * (rw - 6);
+          const py = ry + 3 + (p.y / FH) * (rh - 6);
+          ctx.fillStyle = p.team === "blue" ? "#38bdf8" : "#f43f5e";
+          ctx.beginPath();
+          ctx.arc(px, py, p.isHuman ? 3.4 : 2.5, 0, Math.PI * 2);
+          ctx.fill();
+          if (p.isHuman) {
+            ctx.strokeStyle = "#fde047";
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.arc(px, py, 5.2, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        });
+
+        // Ball on radar
+        const bx = rx + 3 + (ball.x / FW) * (rw - 6);
+        const by = ry + 3 + (ball.y / FH) * (rh - 6);
+        ctx.fillStyle = (ball.fire > 0 || ball.meteor > 0) ? "#f97316" : "#ffffff";
+        ctx.beginPath();
+        ctx.arc(bx, by, 2.8, 0, Math.PI * 2);
+        ctx.fill();
         ctx.restore();
       }
       ctx.restore();
