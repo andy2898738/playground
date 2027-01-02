@@ -1459,21 +1459,48 @@
             fx.push({ x: p.x, y: p.y, r: 10, maxR: 42, col: "#fbbf24", life: 0.36 });
           }
         } else {
-          const isAttacking = ballOwnerTeam === p.team;
-          const ballShift = (ball.x - FW / 2) * (isAttacking ? 0.64 : 0.50);
-          let tx = p.homeX + ballShift + (isAttacking ? atkDir * Math.round(290 * FIELD_SCALE) : -atkDir * Math.round(160 * FIELD_SCALE));
-          let ty = p.homeY + (ball.y - FH / 2) * (isAttacking ? 0.32 : 0.42);
+          const humanCarrier = ballOwnerObj && ballOwnerObj.isHuman && ballOwnerObj.team === p.team;
+          const ballInOppHalf = (ball.x - FW / 2) * atkDir > 0;
+          const isAttacking = (ballOwnerObj ? ballOwnerObj.team === p.team : ballOwnerTeam === p.team) || humanCarrier;
+          const ballShift = (ball.x - FW / 2) * (isAttacking ? 0.78 : 0.50);
+          let tx = p.homeX + ballShift + (isAttacking ? atkDir * Math.round(360 * FIELD_SCALE) : -atkDir * Math.round(160 * FIELD_SCALE));
+          let ty = p.homeY + (ball.y - FH / 2) * (isAttacking ? 0.34 : 0.42);
           if (p.slot === 1) {
-            ty = isAttacking ? Math.min(ty, Math.round(FH * 0.28)) : Math.max(Math.round(FH * 0.18), Math.min(FH * 0.48, (ball.y + FH * 0.35) * 0.5));
+            if (isAttacking) {
+              // Upper flank pushes up into attacking support, overlapping when ball is on upper side
+              const overlap = ball.y < FH * 0.5 ? Math.round(280 * FIELD_SCALE) : Math.round(80 * FIELD_SCALE);
+              tx = Math.max(FW * 0.5 - atkDir * Math.round(260 * FIELD_SCALE), Math.min(FW - Math.round(FW * 0.14), ball.x - atkDir * Math.round(180 * FIELD_SCALE) + atkDir * overlap));
+              ty = Math.min(Math.round(FH * 0.24), Math.max(Math.round(FH * 0.10), ball.y - 240));
+            } else {
+              ty = Math.max(Math.round(FH * 0.18), Math.min(FH * 0.48, (ball.y + FH * 0.35) * 0.5));
+            }
           }
           if (p.slot === 2) {
-            ty = isAttacking ? Math.max(ty, Math.round(FH * 0.72)) : Math.min(Math.round(FH * 0.82), Math.max(FH * 0.52, (ball.y + FH * 0.65) * 0.5));
+            if (isAttacking) {
+              // Lower flank pushes up into attacking support, overlapping when ball is on lower side
+              const overlap = ball.y >= FH * 0.5 ? Math.round(280 * FIELD_SCALE) : Math.round(80 * FIELD_SCALE);
+              tx = Math.max(FW * 0.5 - atkDir * Math.round(260 * FIELD_SCALE), Math.min(FW - Math.round(FW * 0.14), ball.x - atkDir * Math.round(180 * FIELD_SCALE) + atkDir * overlap));
+              ty = Math.max(Math.round(FH * 0.76), Math.min(Math.round(FH * 0.90), ball.y + 240));
+            } else {
+              ty = Math.min(Math.round(FH * 0.82), Math.max(FH * 0.52, (ball.y + FH * 0.65) * 0.5));
+            }
           }
           if (p.slot === 3) {
-            tx = Math.max(Math.round(FW * 0.12), Math.min(FW - Math.round(FW * 0.12), isAttacking ? (ball.x - atkDir * Math.round(220 * FIELD_SCALE)) : (ball.x - atkDir * Math.round(140 * FIELD_SCALE))));
+            // Make active forward diagonal run ahead of the ball when attacking (great target for pass lock-on!)
+            const runAhead = (isAttacking && (humanCarrier || ballInOppHalf)) ? Math.round(280 * FIELD_SCALE) : -Math.round(140 * FIELD_SCALE);
+            tx = Math.max(Math.round(FW * 0.14), Math.min(FW - Math.round(FW * 0.12), ball.x + atkDir * runAhead));
+            if (isAttacking) {
+              const targetSideY = ball.y < FH * 0.5 ? FH * 0.68 : FH * 0.32;
+              ty = targetSideY;
+            }
           }
           if (p.slot === 4) {
-            tx = Math.max(Math.round(FW * 0.14), Math.min(FW - Math.round(FW * 0.14), isAttacking ? (ball.x + atkDir * Math.round(330 * FIELD_SCALE)) : (ball.x + atkDir * Math.round(100 * FIELD_SCALE))));
+            tx = Math.max(Math.round(FW * 0.14), Math.min(FW - Math.round(FW * 0.11), isAttacking ? (ball.x + atkDir * Math.round(380 * FIELD_SCALE)) : (ball.x + atkDir * Math.round(100 * FIELD_SCALE))));
+          }
+          // When attacking in opponent's half, pull the whole line up past deep defense
+          if (isAttacking && ballInOppHalf) {
+            const minAtkLine = p.team === "blue" ? (FW * 0.44) : (FW * 0.56);
+            tx = p.team === "blue" ? Math.max(tx, minAtkLine) : Math.min(tx, minAtkLine);
           }
           tx = Math.max(Math.round(FW * 0.07), Math.min(FW - Math.round(FW * 0.07), tx));
           ty = Math.max(Math.round(FH * 0.08), Math.min(FH - Math.round(FH * 0.08), ty));
