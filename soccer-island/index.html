@@ -180,9 +180,9 @@
     </div>
 
     <!-- Bottom-Left: 360° Analog Virtual Joystick -->
-    <div id="joyZone" class="absolute bottom-3 left-3 sm:bottom-5 sm:left-5 w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-white/10 border-2 border-white/25 backdrop-blur-sm flex items-center justify-center cursor-pointer touch-none">
+    <div id="joyZone" class="absolute bottom-3 left-3 sm:bottom-5 sm:left-5 w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-white/10 border-2 border-white/25 backdrop-blur-sm flex items-center justify-center cursor-pointer touch-none z-30" style="touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;">
       <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full border border-dashed border-white/20 pointer-events-none"></div>
-      <div id="joyKnob" class="absolute w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-gradient-to-b from-white/90 to-slate-300/80 border-2 border-white shadow-lg pointer-events-none"></div>
+      <div id="joyKnob" class="absolute w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-gradient-to-b from-white/90 to-slate-300/80 border-2 border-white shadow-lg pointer-events-none will-change-transform"></div>
     </div>
 
     <!-- Bottom-Right: Circular Mobile Skill & Action HUD -->
@@ -613,7 +613,7 @@
       stickyOwner = kickoffTeam;
       stickyPresser.blue = null;
       stickyPresser.red = null;
-      kickoffCd = 3.0;
+      kickoffCd = 2.0;
       const blueForm = [[110, 460, 1], [620, 175, 4], [620, 745, 5], [820, 420, 7], [970, 520, 9]];
       const redForm = [[2090, 460, 1], [1580, 175, 4], [1580, 745, 5], [1380, 420, 7], [1230, 520, 10]];
       const kickoffSlot = Math.random() < 0.5 ? 4 : 3;
@@ -1350,6 +1350,7 @@
 
       const ballOwnerObj = ball.ownerId ? players.find(p => p.id === ball.ownerId && p.frozen <= 0) : null;
 
+      const hasAnyHuman = t => players.some(pl => pl.team === t && (pl.isHuman || pl.remotePid));
       players.forEach(p => {
         if (p.skillCd > 0) p.skillCd = Math.max(0, p.skillCd - dt);
         if (p.dashT > 0) p.dashT = Math.max(0, p.dashT - dt);
@@ -1357,7 +1358,10 @@
         if (p.kickT > 0) p.kickT = Math.max(0, p.kickT - dt);
         if (p.kickCd > 0) p.kickCd = Math.max(0, p.kickCd - dt);
         if (p.callT > 0) p.callT = Math.max(0, p.callT - dt);
-        if (!p.isHuman && p.dashT <= 0) p.stamina = Math.min(100, p.stamina + 20 * dt);
+        const myTeamAllAI = !hasAnyHuman(p.team);
+        const otherTeamHasHuman = hasAnyHuman(p.team === "blue" ? "red" : "blue");
+        const isSoloEnemyAI = !p.isHuman && myTeamAllAI && otherTeamHasHuman;
+        if (!p.isHuman && p.dashT <= 0) p.stamina = Math.min(100, p.stamina + (isSoloEnemyAI ? 16 : 24) * dt);
         if (p.frozen > 0) { p.frozen = Math.max(0, p.frozen - dt); p.vx = 0; p.vy = 0; return; }
 
         let dirX = 0, dirY = 0, throttle = 0;
@@ -1367,21 +1371,21 @@
         const distOppGoal = Math.hypot(oppGoalX - p.x, FH / 2 - p.y);
         const nearestOpp = players.reduce((md, o) => o.team !== p.team && o.frozen <= 0 ? Math.min(md, Math.hypot(o.x - p.x, o.y - p.y)) : md, Infinity);
 
-        // Smart AI skill triggers
+        // Smart AI skill triggers (slightly gentler cooldown/range for solo all-AI enemy team)
         if (!p.isHuman && p.skillCd <= 0 && p.tackleT <= 0) {
-          if (p.role.id === "striker" && ball.ownerId === p.id && distOppGoal < 560 && Math.abs(p.y - FH / 2) < 260) {
+          if (p.role.id === "striker" && ball.ownerId === p.id && distOppGoal < (isSoloEnemyAI ? 460 : 580) && Math.abs(p.y - FH / 2) < 260) {
             activateSkill(p);
           } else if (p.role.id === "winger") {
             if (ball.ownerId === p.id && nearestOpp < 115 && (p.team === "blue" ? p.x < FW - 220 : p.x > 220)) {
               p.fx = atkDir; p.fy = (FH / 2 - p.y) * 0.002;
               activateSkill(p);
-            } else if ((!ballOwnerObj || ballOwnerObj.team !== p.team) && stickyPresser[p.team] === p.id && dBall > 145 && dBall < 235) {
+            } else if ((!ballOwnerObj || ballOwnerObj.team !== p.team) && stickyPresser[p.team] === p.id && dBall > 145 && dBall < (isSoloEnemyAI ? 215 : 265)) {
               p.fx = (ball.x - p.x) / dBall; p.fy = (ball.y - p.y) / dBall;
               activateSkill(p);
             }
-          } else if (p.role.id === "defender" && ballOwnerObj && ballOwnerObj.team !== p.team && dBall < 160) {
+          } else if (p.role.id === "defender" && ballOwnerObj && ballOwnerObj.team !== p.team && dBall < (isSoloEnemyAI ? 130 : 175)) {
             activateSkill(p);
-          } else if (p.role.id === "keeper" && dBall < 175 && ((ballOwnerObj && ballOwnerObj.team !== p.team) || (!ballOwnerObj && Math.hypot(ball.vx, ball.vy) > 260))) {
+          } else if (p.role.id === "keeper" && dBall < (isSoloEnemyAI ? 155 : 200) && ((ballOwnerObj && ballOwnerObj.team !== p.team) || (!ballOwnerObj && Math.hypot(ball.vx, ball.vy) > 260))) {
             activateSkill(p);
           }
         }
@@ -1409,7 +1413,7 @@
           });
           const ty = Math.max(95, Math.min(FH - 95, FH / 2 + avoidY));
           const d = Math.hypot(goalX - p.x, ty - p.y);
-          if (d > 10) { dirX = (goalX - p.x) / d; dirY = (ty - p.y) / d; throttle = 1.0; }
+          if (d > 10) { dirX = (goalX - p.x) / d; dirY = (ty - p.y) / d; throttle = isSoloEnemyAI ? 0.90 : 1.0; }
         } else if (p.slot === 0) {
           const ownGoalX = p.team === "blue" ? 72 : FW - 72;
           const shotIncoming = !ballOwnerObj && (p.team === "blue" ? (ball.vx < -170 && ball.x < FW * 0.58) : (ball.vx > 170 && ball.x > FW * 0.42));
@@ -1420,19 +1424,19 @@
             const predY = Math.max(GOAL_MIN_Y + 5, Math.min(GOAL_MAX_Y - 5, ball.y + ball.vy * tHit));
             const tx = ownGoalX + (p.team === "blue" ? 22 : -22);
             const d = Math.hypot(tx - p.x, predY - p.y);
-            if (d > 6) { dirX = (tx - p.x) / d; dirY = (predY - p.y) / d; throttle = 1.0; }
-            if (dBall < 240 && p.tackleT <= 0 && p.dashT <= 0) {
+            if (d > 6) { dirX = (tx - p.x) / d; dirY = (predY - p.y) / d; throttle = isSoloEnemyAI ? 0.88 : 1.0; }
+            if (dBall < (isSoloEnemyAI ? 200 : 250) && p.tackleT <= 0 && p.dashT <= 0) {
               p.dashT = 0.60; p.tackleT = 0.60;
               const da = Math.atan2(predY - p.y, (ownGoalX - p.x) * 0.35);
-              p.vx = Math.cos(da) * 485; p.vy = Math.sin(da) * 485;
+              p.vx = Math.cos(da) * (isSoloEnemyAI ? 440 : 490); p.vy = Math.sin(da) * (isSoloEnemyAI ? 440 : 490);
               fx.push({ x: p.x, y: p.y, r: 12, maxR: 52, col: "#c084fc", life: 0.42 });
             }
           } else if (inOwnBox) {
             const d = Math.hypot(ball.x - p.x, ball.y - p.y);
-            if (d > 8) { dirX = (ball.x - p.x) / d; dirY = (ball.y - p.y) / d; throttle = 1.0; }
+            if (d > 8) { dirX = (ball.x - p.x) / d; dirY = (ball.y - p.y) / d; throttle = isSoloEnemyAI ? 0.90 : 1.0; }
             if (ballOwnerObj && ballOwnerObj.team !== p.team && d < 125 && p.tackleT <= 0 && p.dashT <= 0 && p.kickCd <= 0) {
               p.dashT = 0.60; p.tackleT = 0.60;
-              p.vx = dirX * 485; p.vy = dirY * 485;
+              p.vx = dirX * 475; p.vy = dirY * 475;
               fx.push({ x: p.x, y: p.y, r: 12, maxR: 52, col: "#c084fc", life: 0.42 });
             }
           } else {
@@ -1446,12 +1450,12 @@
           const leadX = ball.x + (ballOwnerObj ? ballOwnerObj.vx * 0.16 : ball.vx * 0.18);
           const leadY = ball.y + (ballOwnerObj ? ballOwnerObj.vy * 0.16 : ball.vy * 0.18);
           const dLead = Math.hypot(leadX - p.x, leadY - p.y);
-          if (dLead > 8) { dirX = (leadX - p.x) / dLead; dirY = (leadY - p.y) / dLead; throttle = 1.0; }
-          if (dBall > 70 && dBall < 430 && p.stamina >= 35 && p.dashT <= 0) {
-            p.dashT = 0.58; p.stamina -= 26;
-          } else if (ballOwnerObj && ballOwnerObj.team !== p.team && dBall < 80 && p.tackleT <= 0 && p.dashT <= 0 && p.kickCd <= 0) {
-            p.dashT = 0.48; p.tackleT = 0.48; p.kickCd = 0.55;
-            p.vx = dirX * 455; p.vy = dirY * 455;
+          if (dLead > 8) { dirX = (leadX - p.x) / dLead; dirY = (leadY - p.y) / dLead; throttle = isSoloEnemyAI ? 0.90 : 1.0; }
+          if (dBall > 75 && dBall < (isSoloEnemyAI ? 300 : 440) && p.stamina >= (isSoloEnemyAI ? 48 : 35) && p.dashT <= 0) {
+            p.dashT = isSoloEnemyAI ? 0.42 : 0.58; p.stamina -= 26;
+          } else if (ballOwnerObj && ballOwnerObj.team !== p.team && dBall < (isSoloEnemyAI ? 70 : 84) && p.tackleT <= 0 && p.dashT <= 0 && p.kickCd <= 0) {
+            p.dashT = 0.48; p.tackleT = 0.48; p.kickCd = isSoloEnemyAI ? 0.85 : 0.52;
+            p.vx = dirX * (isSoloEnemyAI ? 420 : 465); p.vy = dirY * (isSoloEnemyAI ? 420 : 465);
             fx.push({ x: p.x, y: p.y, r: 10, maxR: 42, col: "#fbbf24", life: 0.36 });
           }
         } else {
@@ -1494,17 +1498,18 @@
             }
           });
           const d = Math.hypot(tx - p.x, ty - p.y);
-          if (d > 12) { dirX = (tx - p.x) / d; dirY = (ty - p.y) / d; throttle = Math.min(1, (d - 8) / 38); }
+          if (d > 12) { dirX = (tx - p.x) / d; dirY = (ty - p.y) / d; throttle = Math.min(isSoloEnemyAI ? 0.90 : 1, (d - 8) / 38); }
         }
 
         if (p.tackleT > 0) {
           p.vx *= Math.pow(0.18, dt);
           p.vy *= Math.pow(0.18, dt);
         } else {
-          const topSpd = p.role.speed * (p.dashT > 0 ? 1.85 : 1);
+          const teamPaceMul = isSoloEnemyAI ? 0.92 : 1.0;
+          const topSpd = p.role.speed * teamPaceMul * (p.dashT > 0 ? 1.85 : 1);
           const tvx = dirX * topSpd * throttle;
           const tvy = dirY * topSpd * throttle;
-          const smooth = p.isHuman ? Math.min(1, dt * 18) : Math.min(1, dt * 15);
+          const smooth = p.isHuman ? Math.min(1, dt * 18) : Math.min(1, dt * (isSoloEnemyAI ? 11.5 : 15.5));
           p.vx += (tvx - p.vx) * smooth;
           p.vy += (tvy - p.vy) * smooth;
         }
@@ -2309,17 +2314,41 @@
     // Joystick & Controls
     const joyZone = document.getElementById("joyZone"), joyKnob = document.getElementById("joyKnob");
     function updateJoy(cx, cy) {
-      const rect = joyZone.getBoundingClientRect(), maxR = rect.width * 0.36;
+      const rect = joyZone.getBoundingClientRect();
+      if (!rect.width) return;
+      const maxR = rect.width * 0.36;
       let dx = cx - (rect.left + rect.width / 2), dy = cy - (rect.top + rect.height / 2);
       const d = Math.hypot(dx, dy);
       if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
       joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
       joyVec.x = dx / maxR; joyVec.y = dy / maxR;
     }
-    joyZone.addEventListener("pointerdown", e => { e.preventDefault(); joyZone.setPointerCapture(e.pointerId); joyVec.active = true; joyVec.pid = e.pointerId; updateJoy(e.clientX, e.clientY); });
-    joyZone.addEventListener("pointermove", e => { if (joyVec.active && e.pointerId === joyVec.pid) updateJoy(e.clientX, e.clientY); });
-    const resetJoy = e => { if (e.pointerId === joyVec.pid) { joyVec.active = false; joyVec.x = 0; joyVec.y = 0; joyKnob.style.transform = "translate(0px, 0px)"; } };
-    joyZone.addEventListener("pointerup", resetJoy); joyZone.addEventListener("pointercancel", resetJoy);
+    function resetJoyState() {
+      joyVec.active = false;
+      joyVec.pid = null;
+      joyVec.x = 0;
+      joyVec.y = 0;
+      joyKnob.style.transform = "translate(0px, 0px)";
+    }
+    joyZone.addEventListener("pointerdown", e => {
+      e.preventDefault();
+      e.stopPropagation();
+      try { joyZone.setPointerCapture(e.pointerId); } catch {}
+      joyVec.active = true;
+      joyVec.pid = e.pointerId;
+      updateJoy(e.clientX, e.clientY);
+    }, { passive: false });
+    window.addEventListener("pointermove", e => {
+      if (joyVec.active && e.pointerId === joyVec.pid) {
+        updateJoy(e.clientX, e.clientY);
+      }
+    }, { passive: true });
+    const resetJoy = e => {
+      if (!e || e.pointerId === joyVec.pid) resetJoyState();
+    };
+    window.addEventListener("pointerup", resetJoy);
+    window.addEventListener("pointercancel", resetJoy);
+    window.addEventListener("blur", resetJoyState);
 
     function pressShootOrTackle() {
       const me = players.find(p => p.isHuman);
